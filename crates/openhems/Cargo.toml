@@ -1,0 +1,47 @@
+[package]
+name = "openhems"
+description = "Open home energy management system"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+
+[[bin]]
+name = "openhems"
+path = "src/main.rs"
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-http.workspace = true
+openhems-tariff.workspace = true
+openhems-forecast.workspace = true
+openhems-planner.workspace = true
+openhems-control.workspace = true
+openhems-grid.workspace = true
+openhems-driver.workspace = true
+openhems-drivers.workspace = true
+openhems-store.workspace = true
+openhems-api.workspace = true
+openhems-sim.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+jiff.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

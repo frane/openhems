@@ -1,0 +1,26 @@
+[package]
+name = "openhems-sim"
+description = "Simulated household: PV, battery, vehicle, heat pump and loads as drivers over a shared physical model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-driver.workspace = true
+openhems-forecast.workspace = true
+serde.workspace = true
+jiff.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+openhems-http.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
