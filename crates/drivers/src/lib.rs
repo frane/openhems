@@ -425,6 +425,26 @@ mod tests {
     }
 
     #[test]
+    fn speedwire_config() {
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "meter"
+            protocol = "speedwire"
+            transport = "multicast"
+            serial = 1900000001
+            "#,
+        )
+        .unwrap();
+        assert!(matches!(
+            c,
+            DriverConfig::Meter {
+                protocol: meters::Protocol::Speedwire,
+                link: meters::Link::Multicast { serial: Some(1_900_000_001), .. }
+            }
+        ));
+    }
+
+    #[test]
     fn config_builds() {
         let c: DriverConfig = toml::from_str(
             r#"

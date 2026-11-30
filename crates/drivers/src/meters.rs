@@ -307,6 +307,8 @@ pub enum Protocol {
     Sml,
     P1,
     D0,
+    /// SMA Energy Meter / Sunny Home Manager multicast datagrams.
+    Speedwire,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -319,6 +321,135 @@ pub enum Link {
     },
     /// A TCP bridge (ser2net, ESP-based readers).
     Tcp { host: String, port: u16 },
+    /// UDP multicast in the local network (Speedwire).
+    Multicast {
+        /// Only datagrams of this meter serial number (all meters when absent).
+        #[serde(default)]
+        serial: Option<u32>,
+        /// Local interface address to join the group on (default: any).
+        #[serde(default)]
+        interface: Option<std::net::Ipv4Addr>,
+    },
+}
+
+// ---------------------------------------------------------------- Speedwire
+
+/// Multicast group and port of SMA energy meter datagrams.
+pub const SPEEDWIRE_GROUP: std::net::Ipv4Addr = std::net::Ipv4Addr::new(239, 12, 255, 254);
+pub const SPEEDWIRE_PORT: u16 = 9522;
+
+/// Parses an energy meter datagram: serial number and reading.
+///
+/// Layout: `SMA\0`, a 4-byte tag block, the group, then a data block with protocol id
+/// 0x6069 (or 0x6081), SUSy id, serial number and a millisecond ticker, followed by OBIS
+/// entries `[channel, index, type, tariff]` with 4-byte (instantaneous) or 8-byte
+/// (counter) big-endian values.
+pub fn speedwire_reading(d: &[u8]) -> Option<(u32, Reading)> {
+    if d.len() < 28 || &d[..4] != b"SMA\0" {
+        return None;
+    }
+    let proto = u16::from_be_bytes([d[16], d[17]]);
+    if proto != 0x6069 && proto != 0x6081 {
+        return None;
+    }
+    let data_len = usize::from(u16::from_be_bytes([d[12], d[13]]));
+    let serial = u32::from_be_bytes([d[20], d[21], d[22], d[23]]);
+    let end = (16 + data_len).min(d.len());
+    let mut r = Reading {
+        meter_id: Some(serial.to_string()),
+        ..Default::default()
+    };
+    let (mut p_in, mut p_out) = (None, None);
+    let mut ph_in = [None; 3];
+    let mut ph_out = [None; 3];
+    let mut i = 28;
+    while i + 4 <= end {
+        let (channel, index, ty) = (d[i], d[i + 1], d[i + 2]);
+        i += 4;
+        let n = match (channel, ty) {
+            (144, _) => 4, // software version
+            (_, 4) => 4,
+            (_, 8) => 8,
+            _ if channel == 0 && index == 0 => break, // end marker
+            _ => break,
+        };
+        if i + n > end {
+            break;
+        }
+        let v = if n == 4 {
+            f64::from(u32::from_be_bytes([d[i], d[i + 1], d[i + 2], d[i + 3]]))
+        } else {
+            u64::from_be_bytes(d[i..i + 8].try_into().ok()?) as f64
+        };
+        i += n;
+        if channel == 144 {
+            continue;
+        }
+        match (index, ty) {
+            (1, 4) => p_in = Some(v / 10.0),
+            (2, 4) => p_out = Some(v / 10.0),
+            // Counters in Ws.
+            (1, 8) => r.import_wh = Some(v / 3600.0),
+            (2, 8) => r.export_wh = Some(v / 3600.0),
+            (21 | 41 | 61, 4) => ph_in[usize::from((index - 21) / 20)] = Some(v / 10.0),
+            (22 | 42 | 62, 4) => ph_out[usize::from((index - 22) / 20)] = Some(v / 10.0),
+            (31 | 51 | 71, 4) => r.phase_current_a[usize::from((index - 31) / 20)] = Some(v / 1000.0),
+            (32 | 52 | 72, 4) => r.phase_voltage_v[usize::from((index - 32) / 20)] = Some(v / 1000.0),
+            _ => {}
+        }
+    }
+    if let (Some(a), Some(b)) = (p_in, p_out) {
+        r.power_w = Some(a - b);
+    }
+    for k in 0..3 {
+        if let (Some(a), Some(b)) = (ph_in[k], ph_out[k]) {
+            r.phase_power_w[k] = Some(a - b);
+        }
+    }
+    Some((serial, r))
+}
+
+fn speedwire_socket(interface: Option<std::net::Ipv4Addr>) -> std::io::Result<tokio::net::UdpSocket> {
+    use socket2::{Domain, Protocol as SockProto, Socket, Type};
+    let s = Socket::new(Domain::IPV4, Type::DGRAM, Some(SockProto::UDP))?;
+    // Other listeners (inverters' own software, a second HEMS) share the port.
+    s.set_reuse_address(true)?;
+    #[cfg(unix)]
+    s.set_reuse_port(true)?;
+    s.bind(&std::net::SocketAddr::from(([0, 0, 0, 0], SPEEDWIRE_PORT)).into())?;
+    s.join_multicast_v4(&SPEEDWIRE_GROUP, &interface.unwrap_or(std::net::Ipv4Addr::UNSPECIFIED))?;
+    s.set_nonblocking(true)?;
+    tokio::net::UdpSocket::from_std(s.into())
+}
+
+async fn speedwire_reader(
+    serial: Option<u32>,
+    interface: Option<std::net::Ipv4Addr>,
+    latest: Arc<Mutex<Option<(Reading, Timestamp)>>>,
+) {
+    loop {
+        let sock = match speedwire_socket(interface) {
+            Ok(s) => s,
+            Err(e) => {
+                tracing::warn!("speedwire: {e}");
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                continue;
+            }
+        };
+        let mut buf = [0u8; 1500];
+        loop {
+            let n = match tokio::time::timeout(Duration::from_secs(60), sock.recv(&mut buf)).await {
+                Ok(Ok(n)) => n,
+                _ => break,
+            };
+            if let Some((sn, r)) = speedwire_reading(&buf[..n])
+                && serial.is_none_or(|want| want == sn)
+                && r.power_w.is_some()
+            {
+                *latest.lock().unwrap() = Some((r, Timestamp::now()));
+            }
+        }
+    }
 }
 
 pub struct MeterDriver {
@@ -348,6 +479,9 @@ impl Drop for MeterDriver {
 }
 
 async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Reading, Timestamp)>>>) {
+    if let Link::Multicast { serial, interface } = link {
+        return speedwire_reader(serial, interface, latest).await;
+    }
     loop {
         let stream: std::result::Result<Box<dyn tokio::io::AsyncRead + Unpin + Send>, String> = match &link {
             Link::Tcp { host, port } => tokio::net::TcpStream::connect((host.as_str(), *port))
@@ -356,7 +490,7 @@ async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Readin
                 .map_err(|e| e.to_string()),
             Link::Serial { device, baud } => {
                 let default = match protocol {
-                    Protocol::Sml => 9600,
+                    Protocol::Sml | Protocol::Speedwire => 9600,
                     Protocol::P1 => 115_200,
                     Protocol::D0 => 9600,
                 };
@@ -371,6 +505,7 @@ async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Readin
                     .map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)
                     .map_err(|e| e.to_string())
             }
+            Link::Multicast { .. } => unreachable!("handled above"),
         };
         let mut s = match stream {
             Ok(s) => s,
@@ -400,6 +535,7 @@ async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Readin
                     }
                     buf.drain(..used.min(buf.len()));
                 }
+                Protocol::Speedwire => buf.clear(),
                 Protocol::P1 | Protocol::D0 => {
                     let text = String::from_utf8_lossy(&buf).into_owned();
                     if let Some((t, used)) = p1_telegram(&text) {
@@ -569,5 +705,39 @@ mod tests {
         );
         assert_eq!(r.import_wh, Some(12_345_678.9));
         assert!(r.power_w.is_some());
+    }
+
+    #[test]
+    fn speedwire_datagram() {
+        let mut body: Vec<u8> = vec![0x60, 0x69, 0x01, 0x74];
+        body.extend(1_900_000_001u32.to_be_bytes());
+        body.extend(1234u32.to_be_bytes());
+        let mut obis = |c: u8, t: u8, v: u64| {
+            body.extend([0, c, t, 0]);
+            if t == 8 {
+                body.extend(v.to_be_bytes());
+            } else {
+                body.extend((v as u32).to_be_bytes());
+            }
+        };
+        obis(1, 4, 12_345);
+        obis(1, 8, 3_600_000);
+        obis(2, 4, 0);
+        obis(2, 8, 1_800_000);
+        obis(21, 4, 5000);
+        obis(22, 4, 0);
+        obis(32, 4, 230_123);
+        body.extend([144, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0]);
+        let mut d = b"SMA\0\x00\x04\x02\xa0\x00\x00\x00\x01".to_vec();
+        d.extend((body.len() as u16).to_be_bytes());
+        d.extend([0x00, 0x10]);
+        d.extend(body);
+        let (sn, r) = speedwire_reading(&d).unwrap();
+        assert_eq!(sn, 1_900_000_001);
+        assert_eq!(r.power_w, Some(1234.5));
+        assert_eq!(r.import_wh, Some(1000.0));
+        assert_eq!(r.export_wh, Some(500.0));
+        assert_eq!(r.phase_power_w[0], Some(500.0));
+        assert_eq!(r.phase_voltage_v[0], Some(230.123));
     }
 }

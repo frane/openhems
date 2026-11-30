@@ -1639,6 +1639,7 @@ dependencies = [
  "quick-xml",
  "serde",
  "serde_json",
+ "socket2 0.6.5",
  "thiserror 2.0.21",
  "tokio",
  "tokio-serial",

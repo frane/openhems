@@ -56,6 +56,7 @@ hex = "0.4"
 tempfile = "3"
 quick-xml = { version = "0.37", features = ["serialize"] }
 libc = "0.2"
+socket2 = { version = "0.6", features = ["all"] }
 url = "2"
 eebus = { version = "0.16", features = ["runtime", "mdns", "ring"] }
 

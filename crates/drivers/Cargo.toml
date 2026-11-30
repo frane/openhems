@@ -29,6 +29,7 @@ url.workspace = true
 mdns-sd.workspace = true
 eebus.workspace = true
 quick-xml.workspace = true
+socket2.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc.workspace = true
