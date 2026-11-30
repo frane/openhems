@@ -1,0 +1,102 @@
+# Janitza B23 / B24 meters (Modbus RTU).
+id = "janitza-b23"
+vendor = "Janitza"
+model = "B23 / B24"
+description = "Meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Holding registers, IEEE-754 floats; energy in Wh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 19026
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 19020
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 19022
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 19024
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 19000
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 19002
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 19004
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 19012
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 19014
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 19016
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 19068
+type = "f32"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 19076
+type = "f32"
+every = 10

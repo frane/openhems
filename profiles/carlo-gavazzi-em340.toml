@@ -1,0 +1,122 @@
+# Carlo Gavazzi EM330/EM340/ET340 three-phase meters (Modbus RTU).
+id = "carlo-gavazzi-em340"
+vendor = "Carlo Gavazzi"
+model = "EM330 / EM340 / ET340"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+word_order = "little"
+quirks = [
+  "Input registers, 32-bit values with the low word first.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 40
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 18
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 20
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 22
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 2
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 4
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 12
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 14
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 16
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "frequency"
+table = "input"
+address = 51
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 52
+type = "i32"
+scale = 100.0
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 78
+type = "i32"
+scale = 100.0
+every = 10

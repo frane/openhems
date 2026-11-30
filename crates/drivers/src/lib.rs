@@ -26,7 +26,11 @@ pub mod sunspec;
 
 /// Modbus profiles shipped with OpenHEMS.
 pub const MODBUS_PROFILES: &[(&str, &str)] = &[
+    ("abb-b2x", include_str!("../../../profiles/abb-b2x.toml")),
     ("alpha-ess-smile", include_str!("../../../profiles/alpha-ess-smile.toml")),
+    ("carlo-gavazzi-em24", include_str!("../../../profiles/carlo-gavazzi-em24.toml")),
+    ("carlo-gavazzi-em340", include_str!("../../../profiles/carlo-gavazzi-em340.toml")),
+    ("chint-dtsu666", include_str!("../../../profiles/chint-dtsu666.toml")),
     ("deye-hybrid-3p", include_str!("../../../profiles/deye-hybrid-3p.toml")),
     ("e3dc", include_str!("../../../profiles/e3dc.toml")),
     ("eastron-sdm120", include_str!("../../../profiles/eastron-sdm120.toml")),
@@ -36,6 +40,7 @@ pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("growatt-hybrid", include_str!("../../../profiles/growatt-hybrid.toml")),
     ("heidelberg-energy-control", include_str!("../../../profiles/heidelberg-energy-control.toml")),
     ("huawei-sun2000", include_str!("../../../profiles/huawei-sun2000.toml")),
+    ("janitza-b23", include_str!("../../../profiles/janitza-b23.toml")),
     ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
     ("modbus-relay-8", include_str!("../../../profiles/modbus-relay-8.toml")),
     ("sma-battery", include_str!("../../../profiles/sma-battery.toml")),

@@ -1,0 +1,115 @@
+# Chint DTSU666 three-phase meters (also sold with Huawei and others).
+id = "chint-dtsu666"
+vendor = "Chint"
+model = "DTSU666"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Holding registers, IEEE-754 floats; power in 0.1 W, energy in kWh.",
+  "Often already polled by an inverter on the same RS485 bus: one master only.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 8210
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 8212
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 8214
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 8216
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 8198
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 8200
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 8202
+type = "f32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 8204
+type = "f32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 8206
+type = "f32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 8208
+type = "f32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 4126
+type = "f32"
+scale = 1000.0
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 4136
+type = "f32"
+scale = 1000.0
+every = 10
