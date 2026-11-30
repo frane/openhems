@@ -130,6 +130,13 @@ pub struct ControlSettings {
     pub battery_priority_soc: Soc,
     #[serde(default = "one")]
     pub cycle_seconds: u64,
+    /// Battery reserve kept for the house during a grid outage.
+    #[serde(default = "soc60")]
+    pub off_grid_reserve: Soc,
+}
+
+fn soc60() -> Soc {
+    Soc::percent(60.0)
 }
 
 fn soc20() -> Soc {
@@ -144,6 +151,7 @@ impl Default for ControlSettings {
         Self {
             battery_priority_soc: soc20(),
             cycle_seconds: 1,
+            off_grid_reserve: soc60(),
         }
     }
 }
@@ -239,6 +247,12 @@ pub struct Config {
     /// OCPP central system for charge points.
     #[serde(default)]
     pub ocpp: Option<OcppConfig>,
+    /// Comparisons on the costs page and in `openhems compare`.
+    #[serde(default)]
+    pub analysis: crate::analysis::AnalysisConfig,
+    /// Notifications (ntfy, webhooks).
+    #[serde(default, rename = "notify")]
+    pub notify: Vec<crate::notify::NotifyConfig>,
     /// Simulated world settings when devices use `sim`.
     #[serde(default)]
     pub simulation: Option<openhems_sim::WorldConfig>,

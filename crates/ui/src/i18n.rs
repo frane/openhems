@@ -51,6 +51,8 @@ pub fn t(l: Lang, key: &str) -> &'static str {
         "price_now" => ("Preis jetzt", "Price now"),
         "today" => ("Heute", "Today"),
         "this_month" => ("Dieser Monat", "This month"),
+        "compare_30" => ("Letzte 30 Tage: was wäre wenn", "Last 30 days: what if"),
+        "difference" => ("Unterschied", "Difference"),
         "projected" => ("Hochrechnung", "Projected"),
         "cost" => ("Kosten", "Cost"),
         "avg_price" => ("Ø Preis", "Avg. price"),
@@ -288,7 +290,84 @@ pub fn reason(l: Lang, r: &Reason, time: &dyn Fn(&str) -> String) -> String {
                 )
             }
         }
+        "off_grid" | "grid_lost" => {
+            if de {
+                "Netzausfall: Haus läuft auf Speicher und PV, Plan ausgesetzt".into()
+            } else {
+                "Grid outage: the house runs on battery and PV, plan suspended".into()
+            }
+        }
+        "grid_restored" => {
+            if de {
+                "Netz wieder da: Plan wird neu berechnet".into()
+            } else {
+                "Grid restored: re-planning".into()
+            }
+        }
+        "finding" => format!(
+            "{}: {} — {}",
+            p(r, "asset"),
+            finding(l, p(r, "code"))
+                .0
+                .replace("Hinweis", p(r, "code"))
+                .replace("Notice", p(r, "code")),
+            p(r, "evidence")
+        ),
         _ => r.to_string(),
+    }
+}
+
+/// Title and suggested action of a diagnostic finding.
+pub fn finding(lang: Lang, code: &str) -> (&'static str, &'static str) {
+    let (de, en) = match code {
+        "short_cycling" => (
+            (
+                "Taktet häufig",
+                "Heizkurve, Hysterese und Mindestlaufzeit prüfen; ein Puffer oder eine niedrigere Vorlauftemperatur hilft oft.",
+            ),
+            (
+                "Short cycling",
+                "Check the heating curve, the hysteresis and the minimum run time; a buffer or a lower flow temperature often helps.",
+            ),
+        ),
+        "pv_underperformance" => (
+            (
+                "PV liefert weniger als erwartet",
+                "Ausrichtung und Leistung in der Konfiguration, Verschattung, Verschmutzung und Fehler des Wechselrichters prüfen.",
+            ),
+            (
+                "PV below expectation",
+                "Check orientation and peak power in the configuration, shading, soiling and the inverter's errors.",
+            ),
+        ),
+        "writes_not_followed" => (
+            (
+                "Befehle werden nicht befolgt",
+                "Fernsteuerung am Gerät, Firmware und Verbindung prüfen.",
+            ),
+            (
+                "Commands not followed",
+                "Check the device's remote-control setting, its firmware and the connection.",
+            ),
+        ),
+        _ => (("Hinweis", ""), ("Notice", "")),
+    };
+    match lang {
+        Lang::De => de,
+        Lang::En => en,
+    }
+}
+
+/// Label of a comparison row.
+pub fn comparison(lang: Lang, label: &str) -> String {
+    if lang == Lang::En {
+        return label.to_owned();
+    }
+    match label {
+        "actual" => "Tatsächlich".into(),
+        "without battery" => "Ohne Speicher".into(),
+        "without PV and battery" => "Ohne PV und Speicher".into(),
+        l => l.replace("tariff: ", "Tarif: ").replace("battery ", "Speicher "),
     }
 }
 

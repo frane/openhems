@@ -418,8 +418,19 @@ async fn overview(State(s): State<AppState>, h: HeaderMap) -> Response {
     // Notices.
     let offline: Vec<&openhems_api::DeviceStatus> = l.devices.iter().filter(|d| !d.online).collect();
     let limits = &l.state.grid_limits;
-    if !offline.is_empty() || !limits.is_empty() {
+    if !offline.is_empty() || !limits.is_empty() || !l.findings.is_empty() {
         let _ = write!(body, "<section><h2>{}</h2>", c.t("warnings"));
+        for f in &l.findings {
+            let (title, action) = i18n::finding(c.lang, &f.code);
+            let _ = write!(
+                body,
+                "<p class=warn><b>{}: {}</b> — {}<br><span class=sub>{}</span></p>",
+                esc(&c.name(&openhems_model::AssetId::new(f.asset.clone()))),
+                esc(title),
+                esc(&f.evidence),
+                esc(if action.is_empty() { &f.action } else { action })
+            );
+        }
         for d in offline {
             let _ = write!(
                 body,
@@ -1050,6 +1061,32 @@ async fn costs(State(s): State<AppState>, h: HeaderMap) -> Response {
             kwh(m.import.as_wh()),
             money(&c, m.total.amount())
         );
+    }
+    if !l.comparisons.is_empty() {
+        let base = l.comparisons[0].cost.total.amount();
+        let _ = write!(
+            body,
+            "<section><h2>{}</h2><table><tr><th></th><th>{}</th><th>{}</th><th>{}</th><th>{}</th></tr>",
+            c.t("compare_30"),
+            c.t("import"),
+            c.t("export"),
+            c.t("total"),
+            c.t("difference")
+        );
+        for x in &l.comparisons {
+            let d = x.cost.total.amount() - base;
+            let _ = write!(
+                body,
+                "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}{}</td></tr>",
+                esc(&i18n::comparison(c.lang, &x.label)),
+                kwh(x.cost.import.as_wh()),
+                kwh(x.cost.export.as_wh()),
+                money(&c, x.cost.total.amount()),
+                if d > 0.0 { "+" } else { "" },
+                money(&c, d)
+            );
+        }
+        body.push_str("</table></section>");
     }
     let inv = s.store.invoices().unwrap_or_default();
     if !inv.is_empty() {

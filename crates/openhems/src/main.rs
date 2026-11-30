@@ -5,8 +5,13 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
+mod analysis;
 mod config;
+mod diagnostics;
 mod discover;
+mod learn;
+mod notify;
+mod report;
 mod runtime;
 
 #[derive(Parser)]
@@ -91,6 +96,33 @@ enum Cmd {
     Compliance {
         #[arg(long)]
         out: Option<PathBuf>,
+    },
+    /// Commissioning report: every device, what it reports and controls, the grid
+    /// operator signal path (Markdown).
+    Report {
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// What the recorded days cost, and would have cost without the battery, without PV
+    /// and battery, under other tariffs and with other battery sizes.
+    Compare {
+        /// Days back from now.
+        #[arg(long, default_value_t = 30)]
+        days: u64,
+        /// Another tariff as `name=file.toml` (the file holds a `[tariff]` table).
+        #[arg(long = "tariff")]
+        tariffs: Vec<String>,
+        /// A battery as `capacity_kwh:power_kw`, e.g. `10:5`.
+        #[arg(long = "battery")]
+        batteries: Vec<String>,
+        /// Print JSON instead of a table.
+        #[arg(long)]
+        json: bool,
+        /// Explicit window instead of `--days`, e.g. 2026-06-01T00:00:00Z.
+        #[arg(long, requires = "to")]
+        from: Option<jiff::Timestamp>,
+        #[arg(long, requires = "from")]
+        to: Option<jiff::Timestamp>,
     },
 }
 
@@ -295,6 +327,76 @@ async fn main() -> Result<()> {
             match out {
                 Some(p) => std::fs::write(&p, csv)?,
                 None => print!("{csv}"),
+            }
+            Ok(())
+        }
+        Cmd::Report { out } => {
+            let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
+            let md = report::commissioning(&cfg).await;
+            match out {
+                Some(p) => std::fs::write(&p, md)?,
+                None => print!("{md}"),
+            }
+            Ok(())
+        }
+        Cmd::Compare {
+            days,
+            tariffs,
+            batteries,
+            json,
+            from,
+            to,
+        } => {
+            #[derive(serde::Deserialize)]
+            struct TariffFile {
+                tariff: openhems_tariff::Tariff,
+            }
+            let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
+            let store = openhems_store::Store::open(&cfg.store.path)?;
+            let mut others = Vec::new();
+            for t in &tariffs {
+                let (name, path) = t.split_once('=').context("--tariff name=file.toml")?;
+                let text = std::fs::read_to_string(path).with_context(|| path.to_owned())?;
+                let f: TariffFile = toml::from_str(&text).with_context(|| path.to_owned())?;
+                others.push((name.to_owned(), f.tariff));
+            }
+            let mut packs = Vec::new();
+            for b in &batteries {
+                let (c, p) = b.split_once(':').context("--battery capacity_kwh:power_kw")?;
+                packs.push((c.parse::<f64>()? * 1000.0, p.parse::<f64>()? * 1000.0));
+            }
+            let site = cfg.site();
+            let cal = openhems_units::Calendar::named(&site.timezone)?;
+            let w = match (from, to) {
+                (Some(f), Some(t)) => openhems_units::Interval::new(f, t),
+                _ => {
+                    let today = cal.day_of(cal.date(jiff::Timestamp::now()));
+                    openhems_units::Interval::new(
+                        openhems_units::interval::sub(today.start, std::time::Duration::from_secs(days * 86_400)),
+                        today.start,
+                    )
+                }
+            };
+            let r = analysis::compare(&site, &store, &cfg.tariff, w, &others, &packs);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                println!("{} – {}", w.start, w.end);
+                println!(
+                    "{:<36} {:>10} {:>10} {:>10} {:>10}",
+                    "", "import kWh", "export kWh", "net €", "vs actual"
+                );
+                let base = r.first().map_or(0.0, |c| c.cost.total.amount());
+                for c in &r {
+                    println!(
+                        "{:<36} {:>10.1} {:>10.1} {:>10.2} {:>+10.2}",
+                        c.label,
+                        c.cost.import.as_kwh(),
+                        c.cost.export.as_kwh(),
+                        c.cost.total.amount(),
+                        c.cost.total.amount() - base
+                    );
+                }
             }
             Ok(())
         }

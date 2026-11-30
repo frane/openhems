@@ -57,6 +57,28 @@ pub struct Live {
     /// EEBUS node: own SKI, peers waiting for approval, LPC state.
     #[serde(default)]
     pub eebus: Option<EebusStatus>,
+    /// Diagnostic findings from the recorded data.
+    #[serde(default)]
+    pub findings: Vec<Finding>,
+    /// The last 30 days as they were, and as they would have been (without battery,
+    /// without PV, other tariffs, other battery sizes).
+    #[serde(default)]
+    pub comparisons: Vec<Comparison>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Comparison {
+    pub label: String,
+    pub cost: CostSummary,
+}
+
+/// Something the recorded data shows that needs attention, with the evidence and what to do.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Finding {
+    pub asset: String,
+    pub code: String,
+    pub evidence: String,
+    pub action: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

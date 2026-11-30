@@ -1,0 +1,157 @@
+//! Notifications (requirements R-10.4): events of a minimum severity go to ntfy topics or
+//! webhooks.
+
+use std::sync::Arc;
+
+use openhems_http::{Http, Request};
+use openhems_model::{Event, EventKind, Severity};
+use serde::{Deserialize, Serialize};
+use tokio::sync::broadcast;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Target {
+    /// ntfy server and topic, e.g. url = "https://ntfy.sh", topic = "my-house".
+    Ntfy {
+        url: String,
+        topic: String,
+        #[serde(default)]
+        token: Option<String>,
+    },
+    /// POSTs the event as JSON.
+    Webhook {
+        url: String,
+        #[serde(default)]
+        bearer: Option<String>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NotifyConfig {
+    #[serde(flatten)]
+    pub target: Target,
+    #[serde(default = "notice")]
+    pub min_severity: Severity,
+}
+
+fn notice() -> Severity {
+    Severity::Notice
+}
+
+/// A one-line text for an event.
+pub fn text(e: &Event) -> (String, String) {
+    match &e.kind {
+        EventKind::DeviceOffline { asset, detail } => (format!("{asset} offline"), detail.clone()),
+        EventKind::DeviceFault { asset, fault } => (format!("{asset}: fault"), fault.clone()),
+        EventKind::ForeignWrite { asset, detail } => {
+            (format!("{asset}: changed by someone else"), detail.clone())
+        }
+        EventKind::GoalAtRisk { goal, detail } => (format!("Goal at risk: {goal}"), detail.clone()),
+        EventKind::GoalMissed { goal, detail } => (format!("Goal missed: {goal}"), detail.clone()),
+        EventKind::GridLimitStarted { limit } => (
+            "Grid operator limit".into(),
+            format!("{:.0} W ({:?})", limit.power.w(), limit.source),
+        ),
+        EventKind::GridLimitEnded { .. } => ("Grid operator limit ended".into(), String::new()),
+        EventKind::ControlStateChanged { from, to } => ("Grid control".into(), format!("{from:?} → {to:?}")),
+        EventKind::PlanFailed { detail } => ("Planning failed".into(), detail.clone()),
+        EventKind::DataSourceFailed { source, detail } => (format!("{source} failed"), detail.clone()),
+        EventKind::OwnerOverride { asset, detail } => (format!("{asset}: override"), detail.clone()),
+        EventKind::Message { reason } => ("OpenHEMS".into(), reason.to_string()),
+        other => (
+            "OpenHEMS".into(),
+            serde_json::to_string(other).unwrap_or_default(),
+        ),
+    }
+}
+
+pub fn request(t: &Target, e: &Event) -> Request {
+    match t {
+        Target::Ntfy { url, topic, token } => {
+            let (title, body) = text(e);
+            let prio = match e.severity {
+                Severity::Error => "high",
+                Severity::Warning => "default",
+                _ => "low",
+            };
+            let mut r = Request::post(format!("{}/{}", url.trim_end_matches('/'), topic))
+                .header("Title", title)
+                .header("Priority", prio)
+                .header("Tags", "zap");
+            r.body = Some(body.into_bytes());
+            if let Some(t) = token {
+                r = r.bearer(t);
+            }
+            r
+        }
+        Target::Webhook { url, bearer } => {
+            let mut r = Request::post(url).json(e);
+            if let Some(b) = bearer {
+                r = r.bearer(b);
+            }
+            r
+        }
+    }
+}
+
+/// Forwards events until the channel closes. Repeated identical titles within ten minutes
+/// are sent once.
+pub async fn run(cfg: Vec<NotifyConfig>, http: Arc<dyn Http>, mut events: broadcast::Receiver<Event>) {
+    let mut recent: std::collections::HashMap<String, std::time::Instant> = Default::default();
+    loop {
+        let e = match events.recv().await {
+            Ok(e) => e,
+            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(_) => return,
+        };
+        let key = text(&e).0;
+        if recent
+            .get(&key)
+            .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(600))
+        {
+            continue;
+        }
+        let mut sent = false;
+        for c in cfg.iter().filter(|c| e.severity >= c.min_severity) {
+            if let Err(err) = http.send(request(&c.target, &e)).await {
+                tracing::warn!("notification: {err}");
+            }
+            sent = true;
+        }
+        if sent {
+            recent.insert(key, std::time::Instant::now());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use openhems_model::AssetId;
+
+    #[test]
+    fn ntfy_request() {
+        let e = Event::new(
+            "2026-11-30T10:00:00Z".parse().unwrap(),
+            EventKind::DeviceOffline {
+                asset: AssetId::new("wallbox"),
+                detail: "timeout".into(),
+            },
+        );
+        let r = request(
+            &Target::Ntfy {
+                url: "https://ntfy.sh/".into(),
+                topic: "house".into(),
+                token: None,
+            },
+            &e,
+        );
+        assert_eq!(r.url, "https://ntfy.sh/house");
+        assert!(
+            r.headers
+                .iter()
+                .any(|(k, v)| k == "Title" && v == "wallbox offline")
+        );
+        assert_eq!(e.severity, Severity::Warning);
+    }
+}

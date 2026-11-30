@@ -80,6 +80,9 @@ enum CoreMsg {
     PvService(Forecast<Power>),
     Co2(Forecast<openhems_units::Co2Intensity>),
     Plan(std::result::Result<Plan, String>),
+    HeatModels(BTreeMap<AssetId, openhems_forecast::heat::HeatModel>),
+    Findings(Vec<openhems_api::Finding>),
+    Comparisons(Vec<openhems_api::Comparison>),
 }
 
 /// Options of `openhems run`.
@@ -213,6 +216,13 @@ struct Core {
     last_costs: Option<Timestamp>,
     costs_today: Option<openhems_tariff::CostSummary>,
     month: Option<openhems_tariff::Projection>,
+    /// Learned heat demand per heat pump.
+    heat_models: BTreeMap<AssetId, openhems_forecast::heat::HeatModel>,
+    last_learn: Option<Timestamp>,
+    findings: Vec<openhems_api::Finding>,
+    comparisons: Vec<openhems_api::Comparison>,
+    last_diagnostics: Option<Timestamp>,
+    off_grid: bool,
     dry_run: bool,
     /// Import and export prices from a month ago to the end of the horizon, recomputed
     /// when prices arrive and every 15 minutes.
@@ -446,6 +456,14 @@ impl Core {
         let state = self.state.clone();
         let goals = self.goals(now);
         let weather = self.weather.clone();
+        let heat: BTreeMap<AssetId, Forecast<Power>> = match &weather {
+            Some(wf) => self
+                .heat_models
+                .iter()
+                .map(|(a, m)| (a.clone(), m.forecast(wf, w, openhems_units::QUARTER_HOUR)))
+                .collect(),
+            None => BTreeMap::new(),
+        };
         let co2 = self.co2.clone();
         let objective = self.cfg.planner.objective.clone();
         let export_cap = self.cfg.grid.export.effective_cap(
@@ -476,7 +494,7 @@ impl Core {
                 export_prices: Some(&export),
                 pv: pv.as_ref(),
                 base_load: base.as_ref(),
-                heat_demand: BTreeMap::new(),
+                heat_demand: heat.iter().map(|(a, f)| (a.clone(), f)).collect(),
                 weather: weather.as_ref(),
                 co2: co2.as_ref(),
                 goals: &goals,
@@ -739,6 +757,25 @@ impl Core {
             });
             self.last_rollup = Some(now);
             self.calibrate(now);
+            self.record_weather(now);
+        }
+        if self
+            .last_learn
+            .is_none_or(|t| now.as_second() - t.as_second() >= 86_400)
+        {
+            self.last_learn = Some(now);
+            self.learn(now);
+        }
+        if self
+            .last_diagnostics
+            .is_none_or(|t| now.as_second() - t.as_second() >= 3600)
+        {
+            self.last_diagnostics = Some(now);
+            let (site, store, tx) = (self.site.clone(), self.store.clone(), self.core_tx.clone());
+            tokio::task::spawn_blocking(move || {
+                let f = crate::diagnostics::run(&site, &store, now);
+                let _ = tx.blocking_send(CoreMsg::Findings(f));
+            });
         }
         if self
             .last_costs
@@ -747,7 +784,77 @@ impl Core {
             self.update_costs(now);
             self.last_costs = Some(now);
         }
-        let _ = out.notes;
+        let off_grid = out.notes.iter().any(|r| r.code == "off_grid");
+        if off_grid != self.off_grid {
+            self.off_grid = off_grid;
+            self.event(EventKind::Message {
+                reason: openhems_model::Reason::new(if off_grid { "grid_lost" } else { "grid_restored" }),
+            });
+            self.replan = !off_grid;
+        }
+    }
+
+    /// Records the forecast's outdoor temperature, so the heat model can be learned without
+    /// an outdoor sensor.
+    fn record_weather(&mut self, now: Timestamp) {
+        if let Some(p) = self
+            .weather
+            .as_ref()
+            .and_then(|w| w.points.iter().find(|p| p.interval.contains(now)))
+        {
+            self.samples.push((
+                AssetId::new(crate::learn::WEATHER),
+                Channel::Temperature(openhems_model::TempRole::Outdoor),
+                now,
+                p.temperature.c(),
+                Quality::Estimated,
+            ));
+        }
+    }
+
+    /// Re-fits the heat demand of each heat pump from the last 60 days.
+    fn learn(&mut self, now: Timestamp) {
+        let (site, store, cal, tx) = (
+            self.site.clone(),
+            self.store.clone(),
+            self.cal.clone(),
+            self.core_tx.clone(),
+        );
+        tokio::task::spawn_blocking(move || {
+            let models: BTreeMap<AssetId, openhems_forecast::heat::HeatModel> = site
+                .assets_of(AssetKind::HeatPump)
+                .filter_map(|a| {
+                    let m = crate::learn::heat_model(&store, &cal, a, now, 60)?;
+                    let _ = store.put(&format!("heat_model:{}", a.id), &m, now);
+                    Some((a.id.clone(), m))
+                })
+                .collect();
+            let _ = tx.blocking_send(CoreMsg::HeatModels(models));
+        });
+        // What the last 30 days cost, and would have cost otherwise.
+        let (site, store, cal, tx) = (
+            self.site.clone(),
+            self.store.clone(),
+            self.cal.clone(),
+            self.core_tx.clone(),
+        );
+        let (tariff, analysis) = (self.cfg.tariff.clone(), self.cfg.analysis.clone());
+        tokio::task::spawn_blocking(move || {
+            let today = cal.day_of(cal.date(now));
+            let w = Interval::new(
+                interval::sub(today.start, Duration::from_secs(30 * 86_400)),
+                today.start,
+            );
+            let c = crate::analysis::compare(
+                &site,
+                &store,
+                &tariff,
+                w,
+                &analysis.tariffs(),
+                &analysis.batteries(),
+            );
+            let _ = tx.blocking_send(CoreMsg::Comparisons(c));
+        });
     }
 
     /// Learns the PV correction from the last full quarter hour.
@@ -865,6 +972,8 @@ impl Core {
                 })
                 .collect(),
             grid_phase: self.interface.as_ref().map(|i| format!("{:?}", i.phase())),
+            findings: self.findings.clone(),
+            comparisons: self.comparisons.clone(),
             eebus: self.eebus.as_ref().map(|e| {
                 let s = e.status();
                 openhems_api::EebusStatus {
@@ -1282,6 +1391,7 @@ pub async fn run(
     });
     let control_cfg = ControlConfig {
         battery_priority_soc: cfg.control.battery_priority_soc,
+        off_grid_reserve: cfg.control.off_grid_reserve,
         consumption_control: consumption,
         ..ControlConfig::default()
     };
@@ -1323,6 +1433,21 @@ pub async fn run(
         last_costs: None,
         costs_today: None,
         month: None,
+        heat_models: site
+            .assets_of(AssetKind::HeatPump)
+            .filter_map(|a| {
+                store
+                    .get(&format!("heat_model:{}", a.id))
+                    .ok()
+                    .flatten()
+                    .map(|m| (a.id.clone(), m))
+            })
+            .collect(),
+        last_learn: None,
+        findings: Vec::new(),
+        comparisons: Vec::new(),
+        last_diagnostics: None,
+        off_grid: false,
         dry_run: opts.dry_run,
         curves: None,
         events: events.clone(),
@@ -1380,6 +1505,13 @@ pub async fn run(
             tracing::error!("web server: {e}");
         }
     });
+    if !cfg.notify.is_empty() {
+        tokio::spawn(crate::notify::run(
+            cfg.notify.clone(),
+            http.clone(),
+            events.subscribe(),
+        ));
+    }
     if let Some(m) = cfg.mqtt.clone() {
         tokio::spawn(openhems_api::mqtt::run(m, live_rx.clone(), act_tx.clone()));
     }
@@ -1412,6 +1544,29 @@ pub async fn run(
                         core.pv_services.push(f);
                     }
                     CoreMsg::Co2(f) => core.co2 = Some(f),
+                    CoreMsg::HeatModels(m) => {
+                        for (a, h) in &m {
+                            tracing::info!(
+                                "{a}: heat demand {:.1} kWh per kelvin-day below {:.1} °C (r² {:.2})",
+                                h.per_kelvin_day.as_kwh(),
+                                h.balance_point.c(),
+                                h.r2
+                            );
+                        }
+                        core.heat_models.extend(m);
+                    }
+                    CoreMsg::Comparisons(c) => core.comparisons = c,
+                    CoreMsg::Findings(f) => {
+                        for x in f.iter().filter(|x| !core.findings.contains(x)) {
+                            core.event(EventKind::Message {
+                                reason: openhems_model::Reason::new("finding")
+                                    .with("asset", &x.asset)
+                                    .with("code", &x.code)
+                                    .with("evidence", &x.evidence),
+                            });
+                        }
+                        core.findings = f;
+                    }
                     CoreMsg::Plan(r) => {
                         core.planning = false;
                         match r {
