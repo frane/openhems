@@ -109,6 +109,8 @@ pub struct PeerInfo {
     pub ready: bool,
     pub power_w: Option<f64>,
     pub applied_limit_w: Option<Option<f64>>,
+    /// What OpenHEMS last asked for; the guard may hold it back (five-minute spacing).
+    pub required_w: Option<Option<f64>>,
     pub nominal_max_w: Option<f64>,
 }
 
@@ -401,8 +403,12 @@ async fn run(
                                 Some(w) => LimitWrite::active(w),
                                 None => LimitWrite::deactivated(),
                             };
-                            if let Err(e) = guard.require(dev, Some(w), now) {
-                                tracing::warn!("EEBUS limit for {ski}: {e:?}");
+                            match guard.require(dev, Some(w), now) {
+                                Ok(()) => {
+                                    status.lock().unwrap().peers.entry(ski.clone()).or_default().required_w =
+                                        Some(watts);
+                                }
+                                Err(e) => tracing::warn!("EEBUS limit for {ski}: {e:?}"),
                             }
                         }
                     }

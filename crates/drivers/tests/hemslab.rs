@@ -149,17 +149,13 @@ async fn eebus_limits_a_heat_pump() {
     let u = drv.poll(&cx).await.unwrap();
     println!("{u:?}");
     drv.release(&cx).await.unwrap();
-    let mut released = false;
-    for _ in 0..20 {
-        tokio::time::sleep(Duration::from_millis(500)).await;
-        let s = hemslab_state().await;
-        let v = device_view(&s, "heat-pump-1");
-        if v["limit_watts"].is_null() || v["state"].as_str().is_some_and(|s| s.starts_with("unlimited")) {
-            released = true;
-            println!("released: state {}", v["state"]);
-            break;
-        }
-    }
-    assert!(released, "the limit was released");
+    // The release is the next ordinary write; the guard spaces those five minutes apart
+    // (LPC implementation guide), so it is queued, not yet on the wire.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(
+        service.peer(ski).and_then(|p| p.required_w),
+        Some(None),
+        "release queued"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }

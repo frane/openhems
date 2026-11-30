@@ -160,9 +160,12 @@ impl WritePolicy {
         // Foreign write: the device reports something other than what we wrote, and we did
         // not write recently (a fresh write may not be visible yet).
         if let (Some(ours), Some(dev)) = (&st.last_written, device) {
+            // A write may take effect only after the point's own interval (devices or
+            // protocols that space writes hold a change back until then).
+            let settle = 30 + pol.min_interval.as_secs() as i64;
             let settled = st
                 .last_write_at
-                .is_none_or(|t| now.as_second() - t.as_second() > 30);
+                .is_none_or(|t| now.as_second() - t.as_second() > settle);
             if settled && !dev.close_to(ours, pol.tolerance) && st.conflict.is_none() {
                 st.conflict = Some(dev.clone());
                 st.conflict_since = Some(now);

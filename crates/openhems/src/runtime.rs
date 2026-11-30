@@ -1454,6 +1454,29 @@ pub async fn run(
         core_tx: core_tx.clone(),
         cfg: cfg.clone(),
     };
+    // EEBUS limits (LPC): the implementation guide spaces writes five minutes apart, and
+    // the guard holds a change back until then. The write policy follows the same rhythm,
+    // so a held-back change is not taken for the device ignoring it.
+    for (asset, (dev, _)) in &core.asset_device {
+        let eebus = cfg.devices.iter().any(|d| {
+            &d.id == dev
+                && matches!(
+                    &d.driver,
+                    DeviceDriver::Real(openhems_drivers::DriverConfig::Eebus { .. })
+                )
+        });
+        if eebus {
+            core.policy.policies.insert(
+                (asset.clone(), Control::PowerLimit(Direction::In)),
+                openhems_control::PointPolicy {
+                    deadband: 200.0,
+                    min_interval: Duration::from_secs(300),
+                    tolerance: 200.0,
+                    ..openhems_control::PointPolicy::default()
+                },
+            );
+        }
+    }
     core.event(EventKind::Started {
         version: env!("CARGO_PKG_VERSION").into(),
     });
