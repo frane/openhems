@@ -1478,23 +1478,27 @@ async fn forecast_task(
                 Err(e) => tracing::warn!("PV forecast from {}: {e}", p.id()),
             }
         }
-        if let Some(c) = &cfg.forecast.co2_country {
-            use openhems_forecast::carbon::CarbonSource;
-            let src = openhems_forecast::carbon::EnergyChartsCo2 { country: c.clone() };
-            if let Ok(f) = src.forecast(http.as_ref(), now).await {
-                let _ = core.send(CoreMsg::Co2(f)).await;
-            }
-        } else if let (Some(t), Some(z)) = (
-            &cfg.forecast.electricity_maps_token,
-            &cfg.forecast.electricity_maps_zone,
-        ) {
-            use openhems_forecast::carbon::CarbonSource;
-            let src = openhems_forecast::carbon::ElectricityMaps {
-                token: t.clone(),
-                zone: z.clone(),
-            };
-            if let Ok(f) = src.forecast(http.as_ref(), now).await {
-                let _ = core.send(CoreMsg::Co2(f)).await;
+        use openhems_forecast::carbon::CarbonConfig;
+        let co2 = cfg.forecast.co2.clone().or_else(|| {
+            cfg.forecast
+                .co2_country
+                .clone()
+                .map(|country| CarbonConfig::EnergyCharts { country })
+                .or_else(|| {
+                    cfg.forecast
+                        .electricity_maps_token
+                        .clone()
+                        .zip(cfg.forecast.electricity_maps_zone.clone())
+                        .map(|(token, zone)| CarbonConfig::ElectricityMaps { token, zone })
+                })
+        });
+        if let Some(c) = co2 {
+            let src = c.build();
+            match src.forecast(http.as_ref(), now).await {
+                Ok(f) => {
+                    let _ = core.send(CoreMsg::Co2(f)).await;
+                }
+                Err(e) => tracing::warn!("CO2 from {}: {e}", src.id()),
             }
         }
         tokio::time::sleep(Duration::from_secs(3600)).await;

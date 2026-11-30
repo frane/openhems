@@ -65,7 +65,10 @@ pub struct ForecastConfig {
     pub weather: Vec<WeatherConfig>,
     #[serde(default)]
     pub pv: Vec<PvConfig>,
-    /// Carbon intensity: "energy_charts" (Germany) or an Electricity Maps token.
+    /// Carbon intensity source.
+    #[serde(default)]
+    pub co2: Option<openhems_forecast::carbon::CarbonConfig>,
+    /// Shorthand for the Energy-Charts source with a country code.
     #[serde(default)]
     pub co2_country: Option<String>,
     #[serde(default)]

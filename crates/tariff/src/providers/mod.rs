@@ -14,11 +14,16 @@ use serde::{Deserialize, Serialize};
 use crate::curve::{PriceCurve, PricePoint};
 use crate::invoice::Invoice;
 
+pub mod amber;
 pub mod awattar;
+pub mod elering;
+pub mod energi_data_service;
 pub mod energy_charts;
 pub mod entsoe;
 pub mod nomos;
+pub mod nordpool;
 pub mod octopus;
+pub mod smartenergy;
 pub mod tibber;
 
 #[derive(Debug, thiserror::Error)]
@@ -89,6 +94,20 @@ pub enum ProviderConfig {
         product: String,
         tariff: String,
     },
+    /// Nord Pool day-ahead (area code such as "SE3", "NO1", "FI", "DK1"; currency EUR, SEK, NOK, DKK).
+    NordPool {
+        area: String,
+        #[serde(default = "eur")]
+        currency: String,
+    },
+    /// Energi Data Service (Denmark, DK1 or DK2).
+    EnergiDataService { area: String },
+    /// Elering (ee, lv, lt, fi).
+    Elering { country: String },
+    /// smartENERGY (Austria).
+    SmartEnergy,
+    /// Amber Electric (Australia): API token and site id.
+    Amber { token: String, site: String },
     Nomos {
         client_id: String,
         client_secret: String,
@@ -99,6 +118,9 @@ pub enum ProviderConfig {
     },
 }
 
+fn eur() -> String {
+    "EUR".into()
+}
 fn de() -> String {
     "de".into()
 }
@@ -114,6 +136,11 @@ impl ProviderConfig {
             Self::Entsoe { token, zone } => Box::new(entsoe::Entsoe::new(token, zone)?),
             Self::Tibber { token, home } => Box::new(tibber::Tibber::new(token, home.clone())),
             Self::Octopus { product, tariff } => Box::new(octopus::Octopus::new(product, tariff)),
+            Self::NordPool { area, currency } => Box::new(nordpool::NordPool::new(area, currency)),
+            Self::EnergiDataService { area } => Box::new(energi_data_service::EnergiDataService::new(area)?),
+            Self::Elering { country } => Box::new(elering::Elering::new(country)?),
+            Self::SmartEnergy => Box::new(smartenergy::SmartEnergy),
+            Self::Amber { token, site } => Box::new(amber::Amber::new(token, site)),
             Self::Nomos {
                 client_id,
                 client_secret,

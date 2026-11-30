@@ -126,6 +126,171 @@ impl CarbonSource for EnergyChartsCo2 {
     }
 }
 
+/// National Grid ESO Carbon Intensity API (Great Britain, no key); regional with a postcode
+/// district (e.g. "RG10").
+pub struct UkCarbonIntensity {
+    pub postcode: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct UkItem {
+    from: String,
+    to: String,
+    intensity: UkIntensity,
+}
+
+#[derive(Deserialize)]
+struct UkIntensity {
+    forecast: Option<f64>,
+    #[serde(default)]
+    actual: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum UkBody {
+    Regional { data: UkRegion },
+    National { data: Vec<UkItem> },
+}
+
+#[derive(Deserialize)]
+struct UkRegion {
+    data: Vec<UkItem>,
+}
+
+fn uk_time(s: &str) -> Result<Timestamp, Error> {
+    // "2026-11-30T10:00Z": no seconds.
+    let full = if s.len() == 17 { format!("{}:00Z", &s[..16]) } else { s.to_owned() };
+    full.parse().map_err(Error::parse)
+}
+
+pub fn parse_uk(body: &[u8], issued: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
+    let items = match serde_json::from_slice::<UkBody>(body).map_err(Error::parse)? {
+        UkBody::Regional { data } => data.data,
+        UkBody::National { data } => data,
+    };
+    let mut pts = Vec::new();
+    for i in items {
+        let Some(v) = i.intensity.actual.or(i.intensity.forecast) else {
+            continue;
+        };
+        pts.push(ForecastPoint::new(
+            Interval::new(uk_time(&i.from)?, uk_time(&i.to)?),
+            Co2Intensity::grams_per_kwh(v),
+        ));
+    }
+    Ok(Forecast::new("uk_carbon_intensity", issued, pts))
+}
+
+#[async_trait]
+impl CarbonSource for UkCarbonIntensity {
+    fn id(&self) -> &str {
+        "uk_carbon_intensity"
+    }
+    async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
+        let from = now.strftime("%Y-%m-%dT%H:%MZ").to_string();
+        let url = match &self.postcode {
+            Some(pc) => format!("https://api.carbonintensity.org.uk/regional/intensity/{from}/fw48h/postcode/{pc}"),
+            None => format!("https://api.carbonintensity.org.uk/intensity/{from}/fw48h"),
+        };
+        let r = http.send(Request::get(url).header("Accept", "application/json")).await?;
+        r.check()?;
+        parse_uk(&r.body, now)
+    }
+}
+
+/// Corrently GrünstromIndex (Germany, by postcode, no key): forecast of the CO₂ intensity
+/// of the regional mix.
+pub struct Corrently {
+    pub zip: String,
+}
+
+#[derive(Deserialize)]
+struct CoBody {
+    forecast: Vec<CoItem>,
+}
+
+#[derive(Deserialize)]
+struct CoItem {
+    #[serde(rename = "timeStamp")]
+    time_stamp: i64,
+    co2_g_standard: Option<f64>,
+}
+
+pub fn parse_corrently(body: &[u8], issued: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
+    let b: CoBody = serde_json::from_slice(body).map_err(Error::parse)?;
+    let items: Vec<(Timestamp, Option<f64>)> = b
+        .forecast
+        .iter()
+        .map(|i| Timestamp::from_millisecond(i.time_stamp).map(|t| (t, i.co2_g_standard)))
+        .collect::<Result<_, _>>()
+        .map_err(Error::parse)?;
+    let starts: Vec<Timestamp> = items.iter().map(|(t, _)| *t).collect();
+    let ivs = intervals_from_starts(&starts, core::time::Duration::from_secs(3600));
+    let pts = ivs
+        .into_iter()
+        .zip(items)
+        .filter_map(|(iv, (_, v))| Some(ForecastPoint::new(iv, Co2Intensity::grams_per_kwh(v?))))
+        .collect();
+    Ok(Forecast::new("corrently", issued, pts))
+}
+
+#[async_trait]
+impl CarbonSource for Corrently {
+    fn id(&self) -> &str {
+        "corrently"
+    }
+    async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
+        let r = http
+            .send(Request::get("https://api.corrently.io/v2.0/gsi/prediction").query(&[("zip", &self.zip)]))
+            .await?;
+        r.check()?;
+        parse_corrently(&r.body, now)
+    }
+}
+
+/// Carbon intensity source (one entry in the config file).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "snake_case")]
+pub enum CarbonConfig {
+    /// Energy-Charts (Germany and neighbours, no key).
+    EnergyCharts {
+        #[serde(default = "de")]
+        country: String,
+    },
+    /// Electricity Maps (worldwide, API key).
+    ElectricityMaps { token: String, zone: String },
+    /// Carbon Intensity API (Great Britain, optional postcode district for regional values).
+    UkCarbonIntensity {
+        #[serde(default)]
+        postcode: Option<String>,
+    },
+    /// Corrently GrünstromIndex (Germany, by postcode).
+    Corrently { zip: String },
+}
+
+fn de() -> String {
+    "de".into()
+}
+
+impl CarbonConfig {
+    pub fn build(&self) -> Box<dyn CarbonSource> {
+        match self {
+            Self::EnergyCharts { country } => Box::new(EnergyChartsCo2 {
+                country: country.clone(),
+            }),
+            Self::ElectricityMaps { token, zone } => Box::new(ElectricityMaps {
+                token: token.clone(),
+                zone: zone.clone(),
+            }),
+            Self::UkCarbonIntensity { postcode } => Box::new(UkCarbonIntensity {
+                postcode: postcode.clone(),
+            }),
+            Self::Corrently { zip } => Box::new(Corrently { zip: zip.clone() }),
+        }
+    }
+}
+
 /// Mean intensity over an interval for reporting.
 pub fn mean(f: &Forecast<Co2Intensity>, w: Interval) -> Option<Co2Intensity> {
     f.mean_over(w)
@@ -147,5 +312,25 @@ mod tests {
             br#"{"unix_seconds":[1796032800,1796033700],"co2eq":[350.0,null],"co2eq_forecast":[null,340.0]}"#;
         let f = parse_energy_charts(ec, now).unwrap();
         assert_eq!(f.points[1].p50, Co2Intensity::grams_per_kwh(340.0));
+    }
+
+    #[test]
+    fn parses_uk_and_corrently() {
+        let now: Timestamp = "2026-11-30T10:00:00Z".parse().unwrap();
+        let national = br#"{"data":[{"from":"2026-11-30T10:00Z","to":"2026-11-30T10:30Z","intensity":{"forecast":180,"actual":null,"index":"moderate"}},
+            {"from":"2026-11-30T10:30Z","to":"2026-11-30T11:00Z","intensity":{"forecast":172,"index":"moderate"}}]}"#;
+        let f = parse_uk(national, now).unwrap();
+        assert_eq!(f.points.len(), 2);
+        assert_eq!(f.points[1].p50, Co2Intensity::grams_per_kwh(172.0));
+        let regional = br#"{"data":{"regionid":12,"shortname":"South England","postcode":"RG10","data":[
+            {"from":"2026-11-30T10:00Z","to":"2026-11-30T10:30Z","intensity":{"forecast":95,"index":"low"},"generationmix":[]}]}}"#;
+        assert_eq!(parse_uk(regional, now).unwrap().points.len(), 1);
+        let co = br#"{"forecast":[{"epochtime":1796032800,"eevalue":61,"co2_g_standard":310,"co2_g_oekostrom":120,"timeStamp":1796032800000},
+            {"epochtime":1796036400,"eevalue":64,"co2_g_standard":295,"timeStamp":1796036400000}],"location":{"zip":"69168"}}"#;
+        let f = parse_corrently(co, now).unwrap();
+        assert_eq!(f.points.len(), 2);
+        assert_eq!(f.points[0].interval.end, f.points[1].interval.start);
+        let c: CarbonConfig = serde_json::from_str(r#"{"provider":"uk_carbon_intensity","postcode":"RG10"}"#).unwrap();
+        assert_eq!(c.build().id(), "uk_carbon_intensity");
     }
 }
