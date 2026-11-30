@@ -96,7 +96,10 @@ mod tests {
             {"TimeUTC":"2026-11-30T10:00:00","TimeDK":"2026-11-30T11:00:00","PriceArea":"DK1","DayAheadPriceDKK":690.0,"DayAheadPriceEUR":92.5}]}"#;
         let p = parse(body).unwrap();
         assert_eq!(p.len(), 2);
-        assert_eq!(p[0].interval.start, "2026-11-30T10:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2026-11-30T10:00:00Z".parse::<Timestamp>().unwrap()
+        );
         assert_eq!(p[0].interval.end, p[1].interval.start);
         let old = br#"{"records":[{"HourUTC":"2024-01-01T00:00:00","PriceArea":"DK2","SpotPriceEUR":50.0}]}"#;
         assert_eq!(parse(old).unwrap().len(), 1);

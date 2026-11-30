@@ -28,91 +28,259 @@ pub mod tesla;
 /// Modbus profiles shipped with OpenHEMS.
 pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("abb-b2x", include_str!("../../../profiles/abb-b2x.toml")),
-    ("abb-terra-ac", include_str!("../../../profiles/abb-terra-ac.toml")),
+    (
+        "abb-terra-ac",
+        include_str!("../../../profiles/abb-terra-ac.toml"),
+    ),
     ("alfen-eve", include_str!("../../../profiles/alfen-eve.toml")),
-    ("alpha-ess-smile", include_str!("../../../profiles/alpha-ess-smile.toml")),
-    ("askoheat-plus", include_str!("../../../profiles/askoheat-plus.toml")),
+    (
+        "alpha-ess-smile",
+        include_str!("../../../profiles/alpha-ess-smile.toml"),
+    ),
+    (
+        "askoheat-plus",
+        include_str!("../../../profiles/askoheat-plus.toml"),
+    ),
     ("bender-cc", include_str!("../../../profiles/bender-cc.toml")),
     ("bg-ds100", include_str!("../../../profiles/bg-ds100.toml")),
-    ("carlo-gavazzi-em24", include_str!("../../../profiles/carlo-gavazzi-em24.toml")),
-    ("carlo-gavazzi-em340", include_str!("../../../profiles/carlo-gavazzi-em340.toml")),
-    ("cfos-power-brain", include_str!("../../../profiles/cfos-power-brain.toml")),
-    ("chint-dtsu666", include_str!("../../../profiles/chint-dtsu666.toml")),
-    ("deye-hybrid-3p", include_str!("../../../profiles/deye-hybrid-3p.toml")),
+    (
+        "carlo-gavazzi-em24",
+        include_str!("../../../profiles/carlo-gavazzi-em24.toml"),
+    ),
+    (
+        "carlo-gavazzi-em340",
+        include_str!("../../../profiles/carlo-gavazzi-em340.toml"),
+    ),
+    (
+        "cfos-power-brain",
+        include_str!("../../../profiles/cfos-power-brain.toml"),
+    ),
+    (
+        "chint-dtsu666",
+        include_str!("../../../profiles/chint-dtsu666.toml"),
+    ),
+    (
+        "deye-hybrid-3p",
+        include_str!("../../../profiles/deye-hybrid-3p.toml"),
+    ),
     ("e3dc", include_str!("../../../profiles/e3dc.toml")),
-    ("eastron-sdm120", include_str!("../../../profiles/eastron-sdm120.toml")),
-    ("eastron-sdm630", include_str!("../../../profiles/eastron-sdm630.toml")),
-    ("eltako-dsz15dm", include_str!("../../../profiles/eltako-dsz15dm.toml")),
+    (
+        "eastron-sdm120",
+        include_str!("../../../profiles/eastron-sdm120.toml"),
+    ),
+    (
+        "eastron-sdm630",
+        include_str!("../../../profiles/eastron-sdm630.toml"),
+    ),
+    (
+        "eltako-dsz15dm",
+        include_str!("../../../profiles/eltako-dsz15dm.toml"),
+    ),
     ("em2go-home", include_str!("../../../profiles/em2go-home.toml")),
     ("etrel-inch", include_str!("../../../profiles/etrel-inch.toml")),
     ("finder-7m38", include_str!("../../../profiles/finder-7m38.toml")),
     ("fox-ess-h3", include_str!("../../../profiles/fox-ess-h3.toml")),
     ("goodwe-et", include_str!("../../../profiles/goodwe-et.toml")),
-    ("growatt-hybrid", include_str!("../../../profiles/growatt-hybrid.toml")),
-    ("heidelberg-energy-control", include_str!("../../../profiles/heidelberg-energy-control.toml")),
-    ("huawei-sun2000", include_str!("../../../profiles/huawei-sun2000.toml")),
-    ("idm-navigator", include_str!("../../../profiles/idm-navigator.toml")),
-    ("inepro-pro380", include_str!("../../../profiles/inepro-pro380.toml")),
+    (
+        "growatt-hybrid",
+        include_str!("../../../profiles/growatt-hybrid.toml"),
+    ),
+    (
+        "heidelberg-energy-control",
+        include_str!("../../../profiles/heidelberg-energy-control.toml"),
+    ),
+    (
+        "huawei-sun2000",
+        include_str!("../../../profiles/huawei-sun2000.toml"),
+    ),
+    (
+        "idm-navigator",
+        include_str!("../../../profiles/idm-navigator.toml"),
+    ),
+    (
+        "inepro-pro380",
+        include_str!("../../../profiles/inepro-pro380.toml"),
+    ),
     ("janitza-b23", include_str!("../../../profiles/janitza-b23.toml")),
-    ("keba-p30-modbus", include_str!("../../../profiles/keba-p30-modbus.toml")),
-    ("keba-p40-modbus", include_str!("../../../profiles/keba-p40-modbus.toml")),
-    ("kostal-plenticore", include_str!("../../../profiles/kostal-plenticore.toml")),
-    ("lambda-heatpump", include_str!("../../../profiles/lambda-heatpump.toml")),
+    (
+        "keba-p30-modbus",
+        include_str!("../../../profiles/keba-p30-modbus.toml"),
+    ),
+    (
+        "keba-p40-modbus",
+        include_str!("../../../profiles/keba-p40-modbus.toml"),
+    ),
+    (
+        "kostal-plenticore",
+        include_str!("../../../profiles/kostal-plenticore.toml"),
+    ),
+    (
+        "lambda-heatpump",
+        include_str!("../../../profiles/lambda-heatpump.toml"),
+    ),
     ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
-    ("mennekes-amtron-4you", include_str!("../../../profiles/mennekes-amtron-4you.toml")),
-    ("mennekes-amtron-compact", include_str!("../../../profiles/mennekes-amtron-compact.toml")),
-    ("modbus-relay-8", include_str!("../../../profiles/modbus-relay-8.toml")),
-    ("mypv-ac-thor", include_str!("../../../profiles/mypv-ac-thor.toml")),
+    (
+        "mennekes-amtron-4you",
+        include_str!("../../../profiles/mennekes-amtron-4you.toml"),
+    ),
+    (
+        "mennekes-amtron-compact",
+        include_str!("../../../profiles/mennekes-amtron-compact.toml"),
+    ),
+    (
+        "modbus-relay-8",
+        include_str!("../../../profiles/modbus-relay-8.toml"),
+    ),
+    (
+        "mypv-ac-thor",
+        include_str!("../../../profiles/mypv-ac-thor.toml"),
+    ),
     ("mypv-elwa-2", include_str!("../../../profiles/mypv-elwa-2.toml")),
     ("mypv-elwa-e", include_str!("../../../profiles/mypv-elwa-e.toml")),
-    ("nibe-s-series", include_str!("../../../profiles/nibe-s-series.toml")),
-    ("orno-or-we-516", include_str!("../../../profiles/orno-or-we-516.toml")),
+    (
+        "nibe-s-series",
+        include_str!("../../../profiles/nibe-s-series.toml"),
+    ),
+    (
+        "orno-or-we-516",
+        include_str!("../../../profiles/orno-or-we-516.toml"),
+    ),
     ("peblar", include_str!("../../../profiles/peblar.toml")),
-    ("phoenix-charx", include_str!("../../../profiles/phoenix-charx.toml")),
-    ("phoenix-ev-eth", include_str!("../../../profiles/phoenix-ev-eth.toml")),
-    ("schneider-charge-pro", include_str!("../../../profiles/schneider-charge-pro.toml")),
-    ("schneider-evlink-pro", include_str!("../../../profiles/schneider-evlink-pro.toml")),
-    ("schneider-iem3000", include_str!("../../../profiles/schneider-iem3000.toml")),
-    ("siemens-pac2200", include_str!("../../../profiles/siemens-pac2200.toml")),
-    ("siemens-versicharge", include_str!("../../../profiles/siemens-versicharge.toml")),
+    (
+        "phoenix-charx",
+        include_str!("../../../profiles/phoenix-charx.toml"),
+    ),
+    (
+        "phoenix-ev-eth",
+        include_str!("../../../profiles/phoenix-ev-eth.toml"),
+    ),
+    (
+        "schneider-charge-pro",
+        include_str!("../../../profiles/schneider-charge-pro.toml"),
+    ),
+    (
+        "schneider-evlink-pro",
+        include_str!("../../../profiles/schneider-evlink-pro.toml"),
+    ),
+    (
+        "schneider-iem3000",
+        include_str!("../../../profiles/schneider-iem3000.toml"),
+    ),
+    (
+        "siemens-pac2200",
+        include_str!("../../../profiles/siemens-pac2200.toml"),
+    ),
+    (
+        "siemens-versicharge",
+        include_str!("../../../profiles/siemens-versicharge.toml"),
+    ),
     ("sma-battery", include_str!("../../../profiles/sma-battery.toml")),
-    ("socomec-countis", include_str!("../../../profiles/socomec-countis.toml")),
-    ("sofar-hyd-g3", include_str!("../../../profiles/sofar-hyd-g3.toml")),
-    ("solaredge-storage", include_str!("../../../profiles/solaredge-storage.toml")),
-    ("solax-hybrid", include_str!("../../../profiles/solax-hybrid.toml")),
-    ("solax-x3-evc", include_str!("../../../profiles/solax-x3-evc.toml")),
-    ("solis-hybrid", include_str!("../../../profiles/solis-hybrid.toml")),
-    ("stiebel-isg-wpm", include_str!("../../../profiles/stiebel-isg-wpm.toml")),
-    ("sungrow-ac-charger", include_str!("../../../profiles/sungrow-ac-charger.toml")),
+    (
+        "socomec-countis",
+        include_str!("../../../profiles/socomec-countis.toml"),
+    ),
+    (
+        "sofar-hyd-g3",
+        include_str!("../../../profiles/sofar-hyd-g3.toml"),
+    ),
+    (
+        "solaredge-storage",
+        include_str!("../../../profiles/solaredge-storage.toml"),
+    ),
+    (
+        "solax-hybrid",
+        include_str!("../../../profiles/solax-hybrid.toml"),
+    ),
+    (
+        "solax-x3-evc",
+        include_str!("../../../profiles/solax-x3-evc.toml"),
+    ),
+    (
+        "solis-hybrid",
+        include_str!("../../../profiles/solis-hybrid.toml"),
+    ),
+    (
+        "stiebel-isg-wpm",
+        include_str!("../../../profiles/stiebel-isg-wpm.toml"),
+    ),
+    (
+        "sungrow-ac-charger",
+        include_str!("../../../profiles/sungrow-ac-charger.toml"),
+    ),
     ("sungrow-sh", include_str!("../../../profiles/sungrow-sh.toml")),
     ("varta", include_str!("../../../profiles/varta.toml")),
-    ("vestel-evc04", include_str!("../../../profiles/vestel-evc04.toml")),
+    (
+        "vestel-evc04",
+        include_str!("../../../profiles/vestel-evc04.toml"),
+    ),
     ("victron-gx", include_str!("../../../profiles/victron-gx.toml")),
-    ("wallbe-eco-pro", include_str!("../../../profiles/wallbe-eco-pro.toml")),
-    ("webasto-next", include_str!("../../../profiles/webasto-next.toml")),
+    (
+        "wallbe-eco-pro",
+        include_str!("../../../profiles/wallbe-eco-pro.toml"),
+    ),
+    (
+        "webasto-next",
+        include_str!("../../../profiles/webasto-next.toml"),
+    ),
 ];
 
 /// HTTP profiles shipped with OpenHEMS.
 pub const HTTP_PROFILES: &[(&str, &str)] = &[
     ("ahoydtu", include_str!("../../../profiles/ahoydtu-http.toml")),
-    ("apsystems-ez1", include_str!("../../../profiles/apsystems-ez1-http.toml")),
-    ("enphase-envoy", include_str!("../../../profiles/enphase-envoy-http.toml")),
-    ("homeassistant-meter", include_str!("../../../profiles/homeassistant-meter-http.toml")),
-    ("homeassistant-switch", include_str!("../../../profiles/homeassistant-switch-http.toml")),
-    ("homeassistant-vehicle", include_str!("../../../profiles/homeassistant-vehicle-http.toml")),
-    ("homewizard-kwh", include_str!("../../../profiles/homewizard-kwh-http.toml")),
-    ("homewizard-p1", include_str!("../../../profiles/homewizard-p1-http.toml")),
-    ("kostal-piko", include_str!("../../../profiles/kostal-piko-http.toml")),
+    (
+        "apsystems-ez1",
+        include_str!("../../../profiles/apsystems-ez1-http.toml"),
+    ),
+    (
+        "enphase-envoy",
+        include_str!("../../../profiles/enphase-envoy-http.toml"),
+    ),
+    (
+        "homeassistant-meter",
+        include_str!("../../../profiles/homeassistant-meter-http.toml"),
+    ),
+    (
+        "homeassistant-switch",
+        include_str!("../../../profiles/homeassistant-switch-http.toml"),
+    ),
+    (
+        "homeassistant-vehicle",
+        include_str!("../../../profiles/homeassistant-vehicle-http.toml"),
+    ),
+    (
+        "homewizard-kwh",
+        include_str!("../../../profiles/homewizard-kwh-http.toml"),
+    ),
+    (
+        "homewizard-p1",
+        include_str!("../../../profiles/homewizard-p1-http.toml"),
+    ),
+    (
+        "kostal-piko",
+        include_str!("../../../profiles/kostal-piko-http.toml"),
+    ),
     ("openevse", include_str!("../../../profiles/openevse-http.toml")),
-    ("powerfox-cloud", include_str!("../../../profiles/powerfox-cloud-http.toml")),
-    ("powerfox-local", include_str!("../../../profiles/powerfox-local-http.toml")),
+    (
+        "powerfox-cloud",
+        include_str!("../../../profiles/powerfox-cloud-http.toml"),
+    ),
+    (
+        "powerfox-local",
+        include_str!("../../../profiles/powerfox-local-http.toml"),
+    ),
     ("senec", include_str!("../../../profiles/senec-http.toml")),
     ("smartevse", include_str!("../../../profiles/smartevse-http.toml")),
     ("smartfox", include_str!("../../../profiles/smartfox-http.toml")),
     ("sonnen", include_str!("../../../profiles/sonnen-http.toml")),
     ("tasmota", include_str!("../../../profiles/tasmota-http.toml")),
-    ("tesla-powerwall", include_str!("../../../profiles/tesla-powerwall-http.toml")),
-    ("volkszaehler", include_str!("../../../profiles/volkszaehler-http.toml")),
+    (
+        "tesla-powerwall",
+        include_str!("../../../profiles/tesla-powerwall-http.toml"),
+    ),
+    (
+        "volkszaehler",
+        include_str!("../../../profiles/volkszaehler-http.toml"),
+    ),
     ("warp", include_str!("../../../profiles/warp-http.toml")),
     ("youless", include_str!("../../../profiles/youless-http.toml")),
 ];
@@ -407,35 +575,73 @@ mod tests {
         for _ in 0..5 {
             http.on("", Response::ok("{}"));
         }
-        let cx = openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
-        let get = |id: &str| HttpProfile::parse(HTTP_PROFILES.iter().find(|(k, _)| *k == id).unwrap().1).unwrap();
+        let cx =
+            openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
+        let get =
+            |id: &str| HttpProfile::parse(HTTP_PROFILES.iter().find(|(k, _)| *k == id).unwrap().1).unwrap();
         let mut sonnen = HttpDriver::new(get("sonnen"), "http://192.0.2.9", None, Some("t0ken".into()));
         sonnen
-            .apply(&cx, "battery", Control::PowerSetpoint, &Value::Power(Power::watts(-2000.0)))
+            .apply(
+                &cx,
+                "battery",
+                Control::PowerSetpoint,
+                &Value::Power(Power::watts(-2000.0)),
+            )
             .await
             .unwrap();
         let sent = http.sent();
         assert_eq!(sent[0].url, "http://192.0.2.9/api/v2/configurations");
         assert_eq!(sent[1].url, "http://192.0.2.9/api/v2/setpoint/discharge/2000");
-        assert!(sent[1].headers.iter().any(|(k, v)| k == "Auth-Token" && v == "t0ken"));
+        assert!(
+            sent[1]
+                .headers
+                .iter()
+                .any(|(k, v)| k == "Auth-Token" && v == "t0ken")
+        );
         let mut evse = HttpDriver::new(get("smartevse"), "http://192.0.2.10", None, None);
-        evse.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(3.0)))
-            .await
-            .unwrap();
+        evse.apply(
+            &cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::amps(3.0)),
+        )
+        .await
+        .unwrap();
         assert_eq!(http.sent()[2].url, "http://192.0.2.10/settings?mode=4");
-        evse.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(10.0)))
-            .await
-            .unwrap();
-        assert_eq!(http.sent()[3].url, "http://192.0.2.10/settings?mode=1&override_current=100");
+        evse.apply(
+            &cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::amps(10.0)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            http.sent()[3].url,
+            "http://192.0.2.10/settings?mode=1&override_current=100"
+        );
         // Parameters fill entity ids; reads without a configured entity are left out.
-        let mut ha = HttpDriver::new(get("homeassistant-switch"), "http://192.0.2.11:8123", None, Some("tok".into()))
-            .with_params([("switch".to_string(), "switch.boiler".to_string())].into());
+        let mut ha = HttpDriver::new(
+            get("homeassistant-switch"),
+            "http://192.0.2.11:8123",
+            None,
+            Some("tok".into()),
+        )
+        .with_params([("switch".to_string(), "switch.boiler".to_string())].into());
         let caps = &ha.describe().assets[0].capabilities;
         assert_eq!(caps.len(), 2, "{caps:?}");
-        ha.apply(&cx, "load", Control::Switch, &Value::Bool(true)).await.unwrap();
+        ha.apply(&cx, "load", Control::Switch, &Value::Bool(true))
+            .await
+            .unwrap();
         let last = http.sent().pop().unwrap();
-        assert_eq!(last.url, "http://192.0.2.11:8123/api/services/homeassistant/turn_on");
-        assert_eq!(last.body.as_deref(), Some(br#"{"entity_id":"switch.boiler"}"#.as_slice()));
+        assert_eq!(
+            last.url,
+            "http://192.0.2.11:8123/api/services/homeassistant/turn_on"
+        );
+        assert_eq!(
+            last.body.as_deref(),
+            Some(br#"{"entity_id":"switch.boiler"}"#.as_slice())
+        );
     }
 
     #[tokio::test]
@@ -444,19 +650,38 @@ mod tests {
         use openhems_http::{Response, ScriptedHttp};
         use openhems_model::{Channel, Value};
         let http = std::sync::Arc::new(ScriptedHttp::new());
-        let get = |id: &str| HttpProfile::parse(HTTP_PROFILES.iter().find(|(k, _)| *k == id).unwrap().1).unwrap();
-        let cx = openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
+        let get =
+            |id: &str| HttpProfile::parse(HTTP_PROFILES.iter().find(|(k, _)| *k == id).unwrap().1).unwrap();
+        let cx =
+            openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
         // Session login, then the token as bearer.
-        http.on("/api/login/Basic", Response::ok(r#"{"email":"a@b.c","token":"T0K","loginTime":"x"}"#));
+        http.on(
+            "/api/login/Basic",
+            Response::ok(r#"{"email":"a@b.c","token":"T0K","loginTime":"x"}"#),
+        );
         http.on("aggregates", Response::ok(r#"{"site":{"instant_power":512.0},"battery":{"instant_power":-1000.0},"solar":{"instant_power":1600.0}}"#));
         http.on("soe", Response::ok(r#"{"percentage":52.5}"#));
-        let mut pw = HttpDriver::new(get("tesla-powerwall"), "https://192.0.2.20", Some(("a@b.c".into(), "pw".into())), None)
-            .with_client(None);
+        let mut pw = HttpDriver::new(
+            get("tesla-powerwall"),
+            "https://192.0.2.20",
+            Some(("a@b.c".into(), "pw".into())),
+            None,
+        )
+        .with_client(None);
         let u = pw.poll(&cx).await.unwrap();
         let sent = http.sent();
         assert!(String::from_utf8_lossy(sent[0].body.as_deref().unwrap()).contains(r#""password":"pw""#));
-        assert!(sent[1].headers.iter().any(|(k, v)| k == "Authorization" && v == "Bearer T0K"));
-        assert_eq!(u[0].value, Value::Power(openhems_units::Power::watts(1000.0)), "charging is positive");
+        assert!(
+            sent[1]
+                .headers
+                .iter()
+                .any(|(k, v)| k == "Authorization" && v == "Bearer T0K")
+        );
+        assert_eq!(
+            u[0].value,
+            Value::Power(openhems_units::Power::watts(1000.0)),
+            "charging is positive"
+        );
         assert!((u[1].value.as_soc().unwrap().as_percent() - 50.0).abs() < 1e-3);
         // POST reads with hex-typed values.
         http.on("lala.cgi", Response::ok(r#"{"ENERGY":{"GUI_BAT_DATA_FUEL_CHARGE":"fl_42480000","GUI_BAT_DATA_POWER":"fl_C3480000","GUI_GRID_POW":"fl_00000000","GUI_INVERTER_POWER":"fl_44960000"}}"#));
@@ -484,6 +709,30 @@ mod tests {
     }
 
     #[test]
+    fn vehicle_and_parameter_configs() {
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "tesla"
+            vin = "VIN1"
+            client_id = "cid"
+            refresh_token = "rt"
+            "#,
+        )
+        .unwrap();
+        assert!(matches!(c, DriverConfig::Tesla(ref t) if t.region == "eu" && t.wake_interval_min == 30));
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "http"
+            profile = "homeassistant-vehicle"
+            base_url = "http://ha:8123"
+            params = { soc = "sensor.soc" }
+            "#,
+        )
+        .unwrap();
+        assert!(build(&c, None).is_ok());
+    }
+
+    #[test]
     fn speedwire_config() {
         let c: DriverConfig = toml::from_str(
             r#"
@@ -498,7 +747,10 @@ mod tests {
             c,
             DriverConfig::Meter {
                 protocol: meters::Protocol::Speedwire,
-                link: meters::Link::Multicast { serial: Some(1_900_000_001), .. }
+                link: meters::Link::Multicast {
+                    serial: Some(1_900_000_001),
+                    ..
+                }
             }
         ));
     }

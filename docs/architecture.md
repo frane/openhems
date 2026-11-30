@@ -136,6 +136,32 @@ consumers in priority order, each with its own start threshold, stop threshold a
 (hysteresis), minimum power (car: 6 A × phases × voltage), phase switching rules, and
 minimum on/off times. Modes per asset (R-4.1, R-4.12) select which of these rules apply.
 
+**Charging.** Modes: off, solar, min + solar, fast, and boost (solar, plus the home battery
+down to `control.boost_floor`). Per charger and vehicle:
+
+- Start and stop thresholds with enable/disable delays; a solar share below 100 % lets
+  the car draw part of its minimum from the grid.
+- 1/3-phase switching: phases are chosen just before a start; a running session drops
+  to one phase only if one phase is sustainable, and goes back to three after the enable
+  delay; after a switch the current is held through a settle window; with switching, the
+  stop threshold is judged on one phase.
+- Welcome charge (some cars only wake their charger with a short start), vehicle minimum
+  SoC (charged fast up to it), vehicle limit SoC, coarse-current vehicles (1 A steps).
+- Fast charging below a price (`cheap_below`) or CO₂ intensity (`clean_below`); export
+  priority (`export_above`): the car takes export only above a level.
+- Home battery: held while the car charges from the grid, or released for the car above
+  `buffer_soc` / `buffer_start_soc`.
+- Circuits: a charger's current is capped by the headroom of every circuit it sits in
+  (nested fuses or power caps), with measured phase currents and a 2 A margin.
+- Sessions: plug-in to plug-out, with energy, own-PV share, cost, CO₂ and peak power;
+  stored and exported (`openhems sessions`).
+
+**Peak shaving.** Above `control.peak_limit_w`, or when a phase current reaches the fuse,
+the battery is switched to self-consumption at full discharge power, overriding a hold.
+
+**Pass-through.** Switches named in `grid.passthrough` follow the grid operator's contact
+directly (e.g. a heat pump's EVU-lock input).
+
 **Off grid.** When a device reports `off_grid`, or the grid meter reports no voltage on any
 phase, the controller ignores the plan (made for grid prices) and raises the battery's
 priority threshold to the configured reserve (`control.off_grid_reserve`, default 60 %):
@@ -144,8 +170,12 @@ flexible consumers only get what the battery would store above it. The runtime l
 
 ### 5.4 Grid operator limits (`grid`)
 
-- EEBUS LPC/LPP through the Controllable System role; relay input through a GPIO, Modbus
-  digital input or any relay/IO module input.
+- EEBUS LPC (consumption) and LPP (production) through the Controllable System role;
+  relay input through a GPIO, Modbus digital input or any relay/IO module input.
+- Feed-in steps (`grid.feed_in_steps`): contacts that cap production at a percentage of
+  the rated power (e.g. 60/30/0 %), applied like an LPP limit. During a production limit
+  the battery stores instead of exporting; during a consumption limit it is not charged
+  from the grid.
 - A consumption limit is applied to the sum of controllable consumers (EMS mode): the
   controller allocates the allowed power by priority, never below each device's legal
   minimum; non-controllable load is measured and accounted for.
@@ -173,6 +203,9 @@ Mixed-integer linear program over `T` intervals (15 min, horizon up to 48 h):
 - **Appliances**: one start within the window, fixed profile.
 - **Grid**: import/export limits per interval (fuse, §14a windows, EEG cap), no export at
   negative prices when it earns nothing.
+- **Hybrid inverters**: a battery whose parent is a PV inverter is DC-coupled; the AC
+  output `PV − curtailment + Σ(discharge − charge)` is bounded by the inverter's AC limit,
+  so PV above the limit can still go into the battery instead of being clipped.
 - **Objective**: `Σ price⁺ₜ g⁺ₜ − price⁻ₜ g⁻ₜ + wear · b⁻ₜ + comfort penalties + peak penalty
   − value(E_T)`.
 
@@ -209,7 +242,16 @@ differences that drove each decision. The explanation module turns them into rea
   from the recorded weather forecast. Accepted when r² > 0.3; fed to the planner as the
   space-heating demand (hot water is modelled separately).
 - **Prices**: published day-ahead prices; beyond them, supplier forecasts where offered,
-  else a statistical forecast, marked `forecast` (R-8.3).
+  else a statistical forecast, marked `forecast` (R-8.3). Providers: aWATTar,
+  Energy-Charts, ENTSO-E, Nord Pool, Energi Data Service, Elering (spot); Tibber, Octopus,
+  Nomos, smartENERGY, Amber (supplier).
+- **Anchoring and risk**: the PV forecast for the next hours is scaled towards what the
+  roof produces now (fading out over a few hours); `planner.risk` (0–1) plans with a
+  lower quantile of PV, so a cloudy surprise costs less.
+- **Carbon**: Energy-Charts, Electricity Maps, Carbon Intensity API (Great Britain,
+  regional), Corrently (Germany, by postcode).
+- **Learning**: battery usable capacity and round-trip efficiency from operation;
+  findings when they fall below the rating.
 
 ## 8. Drivers (`driver`, `drivers`)
 
@@ -247,6 +289,44 @@ pub trait Driver: Send {
 - **GPIO**: Linux GPIO character device (uAPI v2); output lines are relays, input lines
   contacts (grid operator) or off-grid signals; outputs return to their idle level on
   release.
+- **EEBUS**: one node (SHIP over TLS, mDNS, trust by SKI). Towards the control box: LPC
+  and LPP as Controllable System with heartbeat and failsafe. Towards devices: LPC and
+  OHPCF (compressor start) for heat pumps, OPEV/OSCEV as energy guard for wallboxes,
+  monitoring (MPC, MGCP, EVCEM, EVSOC) for power, currents, grid values and vehicle SoC.
+- **Speedwire**: SMA energy meter datagrams from the multicast group, filtered by serial.
+- **Vehicles**: Tesla Fleet API natively (reads never wake the car; a wake-up only for a
+  command or a plugged-in car at home with stale data, at most every 30 minutes; rotating
+  refresh tokens kept next to the database with owner-only permissions; commands through
+  a signing proxy); any other brand through its Home Assistant entities or TeslaMate.
+
+### 8.3 Profiles
+
+The generic drivers execute declarative profiles; vendor knowledge stays in data.
+
+- **Modbus**: registers (table, address, type including strings, word order), scale,
+  offset, sign, status labels by number or text, flags by values or texts, "not
+  available" markers, per-register firmware ranges, values summed from several registers,
+  magnitude plus direction bit; block reads (gaps up to 8 registers, refused blocks fall
+  back to single reads); registers a device refuses are skipped for 100 polls instead of
+  failing the device; standby noise suppressed. Controls: scale and limits, enumerated
+  values, a zero threshold, direction registers written before the magnitude, an enable
+  register that pauses without touching the current, mirrored registers, preparation
+  writes, release values, flash budget. Init writes, keepalive writes (also faster than
+  the poll), and setpoint refresh for devices that fall back when not refreshed.
+- **HTTP/JSON**: GET or POST reads, JSON pointers with array selection by field and
+  counting from the end, numbers with units and hex-typed values, text and flags; controls
+  with enumerated values, separate pause and negative-direction requests, one-time
+  preparation requests, release requests and setpoint refresh; session logins (token and
+  cookies, re-login on 401), headers with secrets, parameters for entity ids, devices
+  with self-signed certificates.
+- **MQTT**: topics with a device placeholder, JSON pointers, payload templates.
+
+### 8.4 Robustness
+
+- Energy counters pass a guard: spurious zeros, impossible jumps (more than 1 MW in an
+  interval) and resets are caught; a reset continues the total with an offset.
+- Write policy per protocol (e.g. EEBUS limit writes at most every five minutes, as the
+  use case requires); writes by others are detected only after a settle time.
 
 ### 8.2 Findings and comparisons
 
@@ -295,7 +375,8 @@ SQLite in WAL mode, one file:
 - `rollups`: 1 min, 15 min, 1 h, 1 day aggregates (min/max/avg power, energy deltas),
   kept forever.
 - `costs`: per interval and asset, recomputed when prices or data are corrected.
-- `decisions`, `commands`, `limits` (compliance log), `plans`, `events`.
+- `decisions`, `commands`, `limits` (compliance log), `plans`, `events`, `sessions`
+  (charging sessions).
 - `config_history`: every configuration version.
 
 Corrections (late meter data, final prices) trigger recomputation of the affected

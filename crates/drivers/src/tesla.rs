@@ -118,9 +118,11 @@ pub fn parse_vehicle_data(body: &[u8]) -> Result<VehicleState> {
         range_m: num(&cs["battery_range"]).map(|mi| mi * 1609.344),
         limit_soc: num(&cs["charge_limit_soc"]),
         charging_state: cs["charging_state"].as_str().map(str::to_owned),
-        climate: r["climate_state"]["is_climate_on"]
-            .as_bool()
-            .map(|on| on || r["climate_state"]["is_preconditioning"].as_bool().unwrap_or(false)),
+        climate: r["climate_state"]["is_climate_on"].as_bool().map(|on| {
+            on || r["climate_state"]["is_preconditioning"]
+                .as_bool()
+                .unwrap_or(false)
+        }),
         inside_temp: num(&r["climate_state"]["inside_temp"]),
         position: num(&r["drive_state"]["latitude"]).zip(num(&r["drive_state"]["longitude"])),
     })
@@ -197,7 +199,9 @@ impl Tesla {
             ]))
             .await?;
         if r.status == 401 || r.status == 400 {
-            return Err(Error::Config("Tesla refresh token rejected; sign in again".into()));
+            return Err(Error::Config(
+                "Tesla refresh token rejected; sign in again".into(),
+            ));
         }
         r.check()?;
         let t: TokenResponse = serde_json::from_slice(&r.body).map_err(|e| Error::Protocol(e.to_string()))?;
@@ -215,7 +219,8 @@ impl Tesla {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let _ = std::fs::set_permissions(&self.token_file, std::fs::Permissions::from_mode(0o600));
+                    let _ =
+                        std::fs::set_permissions(&self.token_file, std::fs::Permissions::from_mode(0o600));
                 }
             }
         }
@@ -252,7 +257,10 @@ impl Tesla {
         if v["response"]["result"].as_bool() == Some(false) {
             let reason = v["response"]["reason"].as_str().unwrap_or("refused");
             // Already in the requested state is fine.
-            if !matches!(reason, "is_charging" | "not_charging" | "already_set" | "complete") {
+            if !matches!(
+                reason,
+                "is_charging" | "not_charging" | "already_set" | "complete"
+            ) {
                 return Err(Error::Device(format!("vehicle: {reason}")));
             }
         }
@@ -278,8 +286,13 @@ impl Tesla {
     async fn wake(&mut self, cx: &DriverCx) -> Result<()> {
         self.last_wake = Some(cx.now());
         let vin = self.cfg.vin.clone();
-        self.post(cx, &format!("/api/1/vehicles/{vin}/wake_up"), serde_json::json!({}), false)
-            .await
+        self.post(
+            cx,
+            &format!("/api/1/vehicles/{vin}/wake_up"),
+            serde_json::json!({}),
+            false,
+        )
+        .await
     }
 
     /// Waits briefly for the car to come online after a wake-up.
@@ -385,7 +398,11 @@ impl Driver for Tesla {
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
         let now = cx.now();
         // Charging or plugged in: every minute; otherwise every 5 minutes (billed API).
-        let every = if self.state.plugged() == Some(true) { 60 } else { 300 };
+        let every = if self.state.plugged() == Some(true) {
+            60
+        } else {
+            300
+        };
         if self
             .last_poll
             .is_some_and(|t| now.as_second() - t.as_second() < every - 5)
@@ -422,7 +439,13 @@ impl Driver for Tesla {
         Ok(self.updates(now))
     }
 
-    async fn apply(&mut self, cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         if asset != "vehicle" {
             return Err(Error::Unsupported(format!("{asset}: {control}")));
         }
@@ -438,8 +461,13 @@ impl Driver for Tesla {
                     .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
                 // The car accepts 50–100 %.
                 let p = p.clamp(50.0, 100.0).round();
-                self.post(cx, &cmd("set_charge_limit"), serde_json::json!({ "percent": p }), true)
-                    .await?;
+                self.post(
+                    cx,
+                    &cmd("set_charge_limit"),
+                    serde_json::json!({ "percent": p }),
+                    true,
+                )
+                .await?;
                 self.state.limit_soc = Some(p);
             }
             Control::Start | Control::Switch => {
@@ -453,8 +481,13 @@ impl Driver for Tesla {
                     .ok_or_else(|| Error::Unsupported(format!("value {value}")))?
                     .round()
                     .max(0.0);
-                self.post(cx, &cmd("set_charging_amps"), serde_json::json!({ "charging_amps": a }), true)
-                    .await?;
+                self.post(
+                    cx,
+                    &cmd("set_charging_amps"),
+                    serde_json::json!({ "charging_amps": a }),
+                    true,
+                )
+                .await?;
             }
             c => return Err(Error::Unsupported(format!("vehicle: {c}"))),
         }
@@ -503,7 +536,10 @@ mod tests {
             "oauth2",
             Response::ok(r#"{"access_token":"a1","refresh_token":"r2","expires_in":28800}"#),
         );
-        http.on("/api/1/vehicles/VIN1", Response::ok(r#"{"response":{"state":"asleep"}}"#));
+        http.on(
+            "/api/1/vehicles/VIN1",
+            Response::ok(r#"{"response":{"state":"asleep"}}"#),
+        );
         let now: Timestamp = "2026-11-30T10:00:00Z".parse().unwrap();
         let cx = DriverCx::new(Arc::new(C(now)), http.clone());
         let mut t = Tesla::new(
@@ -521,7 +557,8 @@ mod tests {
         );
         t.connect(&cx).await.unwrap();
         // The rotated refresh token is kept.
-        let saved: Tokens = serde_json::from_slice(&std::fs::read(dir.join("tesla-VIN1.json")).unwrap()).unwrap();
+        let saved: Tokens =
+            serde_json::from_slice(&std::fs::read(dir.join("tesla-VIN1.json")).unwrap()).unwrap();
         assert_eq!(saved.refresh_token, "r2");
         let u = t.poll(&cx).await.unwrap();
         assert!(u.is_empty());
@@ -530,10 +567,16 @@ mod tests {
         // Plugged in at home with old data: one wake-up.
         t.state.charging_state = Some("Stopped".into());
         t.last_poll = None;
-        http.on("/api/1/vehicles/VIN1", Response::ok(r#"{"response":{"state":"asleep"}}"#));
+        http.on(
+            "/api/1/vehicles/VIN1",
+            Response::ok(r#"{"response":{"state":"asleep"}}"#),
+        );
         http.on("wake_up", Response::ok(r#"{"response":{"state":"online"}}"#));
         t.poll(&cx).await.unwrap();
-        assert_eq!(http.sent().iter().filter(|r| r.url.contains("wake_up")).count(), 1);
+        assert_eq!(
+            http.sent().iter().filter(|r| r.url.contains("wake_up")).count(),
+            1
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -101,13 +101,20 @@ pub enum ProviderConfig {
         currency: String,
     },
     /// Energi Data Service (Denmark, DK1 or DK2).
-    EnergiDataService { area: String },
+    EnergiDataService {
+        area: String,
+    },
     /// Elering (ee, lv, lt, fi).
-    Elering { country: String },
+    Elering {
+        country: String,
+    },
     /// smartENERGY (Austria).
     SmartEnergy,
     /// Amber Electric (Australia): API token and site id.
-    Amber { token: String, site: String },
+    Amber {
+        token: String,
+        site: String,
+    },
     Nomos {
         client_id: String,
         client_secret: String,

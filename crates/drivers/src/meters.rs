@@ -417,7 +417,10 @@ fn speedwire_socket(interface: Option<std::net::Ipv4Addr>) -> std::io::Result<to
     #[cfg(unix)]
     s.set_reuse_port(true)?;
     s.bind(&std::net::SocketAddr::from(([0, 0, 0, 0], SPEEDWIRE_PORT)).into())?;
-    s.join_multicast_v4(&SPEEDWIRE_GROUP, &interface.unwrap_or(std::net::Ipv4Addr::UNSPECIFIED))?;
+    s.join_multicast_v4(
+        &SPEEDWIRE_GROUP,
+        &interface.unwrap_or(std::net::Ipv4Addr::UNSPECIFIED),
+    )?;
     s.set_nonblocking(true)?;
     tokio::net::UdpSocket::from_std(s.into())
 }

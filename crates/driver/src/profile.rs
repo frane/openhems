@@ -564,7 +564,8 @@ impl ProfileDriver {
     /// A control write, remembered for `keepalive.repeat`.
     async fn write_control(&mut self, r: &Register, raw: f64) -> Result<()> {
         self.write_reg(r, raw).await?;
-        self.last.retain(|(x, _)| (x.table, x.address) != (r.table, r.address));
+        self.last
+            .retain(|(x, _)| (x.table, x.address) != (r.table, r.address));
         self.last.push((r.clone(), raw));
         Ok(())
     }
@@ -678,7 +679,10 @@ impl Driver for ProfileDriver {
             let cached: Option<Vec<u16>> = (0..n)
                 .map(|i| words.get(&(r.reg.table, r.reg.address + i)).copied())
                 .collect();
-            if matches!(r.reg.ty, RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)) {
+            if matches!(
+                r.reg.ty,
+                RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)
+            ) {
                 let w = match cached {
                     Some(w) => w,
                     None => match self.bus.read(self.unit, r.reg.table, r.reg.address, n).await {
@@ -695,7 +699,11 @@ impl Driver for ProfileDriver {
                 out.push(ChannelUpdate::new(
                     self.profile.asset_of(&r.asset),
                     r.channel,
-                    text_value(r.channel, text.trim_matches(|c: char| c == '\0' || c.is_whitespace()), r),
+                    text_value(
+                        r.channel,
+                        text.trim_matches(|c: char| c == '\0' || c.is_whitespace()),
+                        r,
+                    ),
                     now,
                 ));
                 continue;
@@ -738,7 +746,10 @@ impl Driver for ProfileDriver {
             }
             if r.add {
                 let asset = self.profile.asset_of(&r.asset).to_owned();
-                if let Some(prev) = out.iter_mut().rev().find(|u: &&mut ChannelUpdate| u.asset == asset && u.channel == r.channel)
+                if let Some(prev) = out
+                    .iter_mut()
+                    .rev()
+                    .find(|u: &&mut ChannelUpdate| u.asset == asset && u.channel == r.channel)
                     && let Some(p) = prev.value.as_f64()
                 {
                     let mut x2 = p + x;
@@ -821,7 +832,8 @@ impl Driver for ProfileDriver {
         }
         let mut x = control_number(&def, value)?;
         let negative = x < 0.0;
-        let split = !(def.when_positive.is_empty() && def.when_negative.is_empty() && def.when_zero.is_empty());
+        let split =
+            !(def.when_positive.is_empty() && def.when_negative.is_empty() && def.when_zero.is_empty());
         if split {
             let pre = if x > 0.0 {
                 def.when_positive.clone()
@@ -1226,14 +1238,24 @@ repeat = true
         assert_eq!(u[0].value, Value::Text("charging".into()));
         assert_eq!(u[1].value, Value::Bool(true));
 
-        drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(10.0)))
-            .await
-            .unwrap();
+        drv.apply(
+            &cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::amps(10.0)),
+        )
+        .await
+        .unwrap();
         assert_eq!(bank.get(1, Table::Holding, 30, 2), vec![10, 1]);
         // Pause: only the enable register, the current stays.
-        drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::ZERO))
-            .await
-            .unwrap();
+        drv.apply(
+            &cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::ZERO),
+        )
+        .await
+        .unwrap();
         assert_eq!(bank.get(1, Table::Holding, 30, 2), vec![10, 0]);
         drv.apply(&cx, "charger", Control::Phases, &Value::Number(1.0))
             .await

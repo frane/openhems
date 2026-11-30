@@ -226,7 +226,8 @@ impl HttpDriver {
         secret: Option<String>,
     ) -> Self {
         let client = profile.insecure.then(|| {
-            std::sync::Arc::new(openhems_http::Client::insecure_local()) as std::sync::Arc<dyn openhems_http::Http>
+            std::sync::Arc::new(openhems_http::Client::insecure_local())
+                as std::sync::Arc<dyn openhems_http::Http>
         });
         Self {
             profile,
@@ -268,12 +269,11 @@ impl HttpDriver {
     fn unresolved(&self, path: &str) -> bool {
         let p = self.subst(path);
         p.split('{').skip(1).any(|rest| {
-            rest.split_once('}')
-                .is_some_and(|(name, _)| {
-                    !["secret", "value", "int", "bool", "onoff", "ONOFF"].contains(&name)
-                        && !name.is_empty()
-                        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-                })
+            rest.split_once('}').is_some_and(|(name, _)| {
+                !["secret", "value", "int", "bool", "onoff", "ONOFF"].contains(&name)
+                    && !name.is_empty()
+                    && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            })
         })
     }
 
@@ -417,7 +417,9 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
                 a.iter().find(|e| {
                     e.get(k).is_some_and(|f| match f {
                         serde_json::Value::String(t) => t == want,
-                        serde_json::Value::Number(n) => n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x)),
+                        serde_json::Value::Number(n) => {
+                            n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x))
+                        }
                         serde_json::Value::Bool(b) => want == if *b { "true" } else { "false" },
                         _ => false,
                     })
@@ -439,7 +441,10 @@ pub fn pointer_number(v: &serde_json::Value, pointer: &str) -> Option<f64> {
     let x = lookup(v, pointer)?;
     x.as_f64()
         .or_else(|| x.as_bool().map(|b| f64::from(u8::from(b))))
-        .or_else(|| x.as_str().and_then(|s| typed_hex(s).or_else(|| leading_number(s))))
+        .or_else(|| {
+            x.as_str()
+                .and_then(|s| typed_hex(s).or_else(|| leading_number(s)))
+        })
 }
 
 /// Values given as a type prefix and hex digits ("fl_43C80000" = 400.0, "u8_2A" = 42,
@@ -463,7 +468,13 @@ fn leading_number(s: &str) -> Option<f64> {
     let t = s.trim();
     let end = t
         .char_indices()
-        .find(|(i, c)| !(c.is_ascii_digit() || *c == '.' || ((*c == '-' || *c == '+') && *i == 0) || *c == 'e' || *c == 'E'))
+        .find(|(i, c)| {
+            !(c.is_ascii_digit()
+                || *c == '.'
+                || ((*c == '-' || *c == '+') && *i == 0)
+                || *c == 'e'
+                || *c == 'E')
+        })
         .map_or(t.len(), |(i, _)| i);
     t[..end].parse().ok()
 }
@@ -540,7 +551,13 @@ impl Driver for HttpDriver {
 
     async fn connect(&mut self, cx: &DriverCx) -> Result<()> {
         // Reachability check with the first read path.
-        if let Some(r) = self.profile.read.iter().find(|r| !self.unresolved(&r.path)).cloned() {
+        if let Some(r) = self
+            .profile
+            .read
+            .iter()
+            .find(|r| !self.unresolved(&r.path))
+            .cloned()
+        {
             self.read_doc(cx, &r).await?;
         }
         Ok(())
@@ -610,13 +627,21 @@ impl Driver for HttpDriver {
                 sign_from: None,
             };
             if r.add
-                && let Some(prev) = out.iter_mut().rev().find(|u| u.asset == asset && u.channel == r.channel)
+                && let Some(prev) = out
+                    .iter_mut()
+                    .rev()
+                    .find(|u| u.asset == asset && u.channel == r.channel)
                 && let Some(p) = prev.value.as_f64()
             {
                 prev.value = channel_value(r.channel, p + x, Some(&fake));
                 continue;
             }
-            out.push(ChannelUpdate::new(asset, r.channel, channel_value(r.channel, x, Some(&fake)), now));
+            out.push(ChannelUpdate::new(
+                asset,
+                r.channel,
+                channel_value(r.channel, x, Some(&fake)),
+                now,
+            ));
         }
         Ok(out)
     }
@@ -679,7 +704,11 @@ impl Driver for HttpDriver {
                 body: def.body.clone(),
             },
         };
-        let raw = if x < 0.0 && def.when_negative.is_none() { -raw } else { raw };
+        let raw = if x < 0.0 && def.when_negative.is_none() {
+            -raw
+        } else {
+            raw
+        };
         self.call(cx, &call, raw, text.as_deref()).await?;
         self.last
             .insert((asset.to_owned(), control), (call, raw, text.clone()));

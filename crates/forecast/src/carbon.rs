@@ -160,7 +160,11 @@ struct UkRegion {
 
 fn uk_time(s: &str) -> Result<Timestamp, Error> {
     // "2026-11-30T10:00Z": no seconds.
-    let full = if s.len() == 17 { format!("{}:00Z", &s[..16]) } else { s.to_owned() };
+    let full = if s.len() == 17 {
+        format!("{}:00Z", &s[..16])
+    } else {
+        s.to_owned()
+    };
     full.parse().map_err(Error::parse)
 }
 
@@ -190,10 +194,14 @@ impl CarbonSource for UkCarbonIntensity {
     async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
         let from = now.strftime("%Y-%m-%dT%H:%MZ").to_string();
         let url = match &self.postcode {
-            Some(pc) => format!("https://api.carbonintensity.org.uk/regional/intensity/{from}/fw48h/postcode/{pc}"),
+            Some(pc) => {
+                format!("https://api.carbonintensity.org.uk/regional/intensity/{from}/fw48h/postcode/{pc}")
+            }
             None => format!("https://api.carbonintensity.org.uk/intensity/{from}/fw48h"),
         };
-        let r = http.send(Request::get(url).header("Accept", "application/json")).await?;
+        let r = http
+            .send(Request::get(url).header("Accept", "application/json"))
+            .await?;
         r.check()?;
         parse_uk(&r.body, now)
     }
@@ -330,7 +338,8 @@ mod tests {
         let f = parse_corrently(co, now).unwrap();
         assert_eq!(f.points.len(), 2);
         assert_eq!(f.points[0].interval.end, f.points[1].interval.start);
-        let c: CarbonConfig = serde_json::from_str(r#"{"provider":"uk_carbon_intensity","postcode":"RG10"}"#).unwrap();
+        let c: CarbonConfig =
+            serde_json::from_str(r#"{"provider":"uk_carbon_intensity","postcode":"RG10"}"#).unwrap();
         assert_eq!(c.build().id(), "uk_carbon_intensity");
     }
 }

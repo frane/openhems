@@ -23,9 +23,12 @@ impl Amber {
     }
 
     pub fn request(&self) -> Request {
-        Request::get(format!("https://api.amber.com.au/v1/sites/{}/prices/current", self.site))
-            .query(&[("next", "288"), ("previous", "0"), ("resolution", "30")])
-            .bearer(&self.token)
+        Request::get(format!(
+            "https://api.amber.com.au/v1/sites/{}/prices/current",
+            self.site
+        ))
+        .query(&[("next", "288"), ("previous", "0"), ("resolution", "30")])
+        .bearer(&self.token)
     }
 }
 
@@ -53,7 +56,10 @@ pub fn parse(body: &[u8]) -> Result<Vec<PricePoint>, Error> {
             } else {
                 s
             };
-            Ok(PricePoint::new(Interval::new(s, e), Price::per_kwh(i.per_kwh / 100.0)))
+            Ok(PricePoint::new(
+                Interval::new(s, e),
+                Price::per_kwh(i.per_kwh / 100.0),
+            ))
         })
         .collect()
 }
@@ -88,7 +94,10 @@ mod tests {
           {"type":"CurrentInterval","duration":30,"perKwh":-5.2,"startTime":"2026-11-30T11:00:01Z","endTime":"2026-11-30T11:30:00Z","channelType":"feedIn"}]"#;
         let p = parse(body).unwrap();
         assert_eq!(p.len(), 1);
-        assert_eq!(p[0].interval.start, "2026-11-30T11:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2026-11-30T11:00:00Z".parse::<Timestamp>().unwrap()
+        );
         assert!((p[0].price.as_cents_per_kwh() - 24.3).abs() < 1e-9);
     }
 }

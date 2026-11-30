@@ -52,7 +52,9 @@ impl PriceProvider for SmartEnergy {
         PriceKind::Spot
     }
     async fn fetch(&self, http: &dyn Http, w: Interval) -> Result<PriceCurve, Error> {
-        let r = http.send(Request::get("https://apis.smartenergy.at/market/v1/price")).await?;
+        let r = http
+            .send(Request::get("https://apis.smartenergy.at/market/v1/price"))
+            .await?;
         r.check()?;
         Ok(clip(parse(&r.body)?, w))
     }
@@ -68,7 +70,10 @@ mod tests {
             {"date":"2026-11-30T11:00:00+01:00","value":11.6},{"date":"2026-11-30T11:15:00+01:00","value":10.9}]}"#;
         let p = parse(body).unwrap();
         assert_eq!(p.len(), 2);
-        assert_eq!(p[0].interval.start, "2026-11-30T10:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2026-11-30T10:00:00Z".parse::<Timestamp>().unwrap()
+        );
         assert!((p[0].price.as_cents_per_kwh() - 11.6).abs() < 1e-9);
     }
 }

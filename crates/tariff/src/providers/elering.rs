@@ -24,7 +24,8 @@ impl Elering {
 
     pub fn request(&self, w: Interval) -> Request {
         let f = |t: Timestamp| t.strftime("%Y-%m-%dT%H:%M:%S.000Z").to_string();
-        Request::get("https://dashboard.elering.ee/api/nps/price").query(&[("start", &f(w.start)), ("end", &f(w.end))])
+        Request::get("https://dashboard.elering.ee/api/nps/price")
+            .query(&[("start", &f(w.start)), ("end", &f(w.end))])
     }
 }
 
@@ -82,7 +83,10 @@ mod tests {
             "fi":[{"timestamp":1796032800,"price":12.0}]}}"#;
         let p = parse(body, "ee").unwrap();
         assert_eq!(p.len(), 2);
-        assert_eq!(p[0].interval.end.as_second() - p[0].interval.start.as_second(), 900);
+        assert_eq!(
+            p[0].interval.end.as_second() - p[0].interval.start.as_second(),
+            900
+        );
         assert_eq!(parse(body, "lv").unwrap().len(), 0);
     }
 }
