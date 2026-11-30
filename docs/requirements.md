@@ -336,7 +336,53 @@ are compared against measurements so the best one wins per site.
 | Cloud | vendor REST/MQTT clouds for heat pumps, wallboxes, inverters, batteries and vehicles; OAuth2, API keys, token refresh, rate limits |
 | Integration out | REST, WebSocket, MQTT (Home Assistant discovery), Prometheus, Modbus TCP server (OpenHEMS as a meter/controller for other systems), EEBUS (OpenHEMS as energy manager) |
 
-Each protocol has a transport crate with a sans-I/O core and a simulator (§R-13.5).
+Each protocol has a transport crate with a sans-I/O core and a simulator (R-13.5).
+
+Depth follows relevance: protocols that control energy (Modbus/SunSpec, EEBUS, OCPP,
+SG-Ready, vendor APIs of inverters, batteries, wallboxes and heat pumps, meters) get
+full drivers with control and quirks; building and radio protocols (KNX, BACnet, Zigbee,
+Z-Wave, BLE) start with measuring and switching through their gateways; demand-response
+protocols are implemented when a supplier or grid operator offers them to households.
+
+### 4.16 Beyond control
+
+What a home energy system can do once it measures everything and plans ahead:
+
+- R-16.1 **Replay.** Every input (measurements, prices, forecasts, limits, owner actions)
+  is recorded so that any past decision can be replayed exactly: "why did the battery
+  charge from the grid last night at 03:00?" has a reproducible answer.
+- R-16.2 **What-if on your own data.** Simulate a past period or a full year with
+  changes: another tariff (dynamic vs. fixed vs. time-of-use), a bigger battery, more
+  PV, a different heating curve, a second car, §14a module 1 vs. 3. Result: costs,
+  self-sufficiency, CO₂, comfort. Answers tariff and investment questions with
+  measured data instead of brochures.
+- R-16.3 **Counterfactual savings.** "What would the same days have cost without
+  OpenHEMS?" computed from the recorded data, not estimated.
+- R-16.4 **Diagnostics.** Detect device problems from data: heat pump short-cycling,
+  falling efficiency, defrost anomalies, pressure or flow problems where measured,
+  recurring fault codes with their time pattern, PV underperformance against the
+  calibrated forecast, battery capacity fade, meters drifting apart. Each finding with
+  evidence and a suggested action.
+- R-16.5 **Learn the house.** Identify the building's thermal behaviour (heat loss,
+  thermal mass, heating curve) from data, so heat-pump planning needs no manual
+  modelling.
+- R-16.6 **Uncertainty.** Forecasts carry ranges; plans keep headroom where it is cheap
+  (e.g. battery space for a sunnier-than-forecast afternoon) instead of betting on the
+  median.
+- R-16.7 **Objectives the owner chooses.** Cost, CO₂, self-sufficiency, comfort and
+  battery health as weighted objectives; presets ("cheapest", "greenest", "most
+  independent").
+- R-16.8 **Bidirectional charging ready.** A car is modelled as a battery that can also
+  discharge (vehicle-to-home, vehicle-to-grid) when the charger and car support it.
+- R-16.9 **Backup operation.** When the grid fails and the system runs on battery
+  backup, shed non-essential loads and stretch the battery.
+- R-16.10 **Shared energy.** Sites with several households or meters (multi-family
+  houses, tenant electricity, energy sharing) as a later extension of the site model.
+- R-16.11 **Remote access without a vendor cloud.** Reachable from the phone away from
+  home through a self-hosted path (VPN, own relay) or an optional end-to-end encrypted
+  relay; never required.
+- R-16.12 **Commissioning reports.** For installers: device list, protocol tests, write
+  tests, §14a signal test, exported as a document.
 
 ## 5. Non-functional requirements
 

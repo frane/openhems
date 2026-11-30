@@ -241,6 +241,15 @@ pub trait Driver: Send {
 | OCPP | meter values, status, transactions | charging profiles | profile validity |
 | EEBUS | MPC, EV data, heat pump data | LPC/LPP, OHPCF | heartbeat, failsafe |
 
+## 8a. Input journal and replay
+
+All inputs to the decision cores — measurements, prices, forecasts, limits, owner
+actions, the clock — are appended to an input journal. Because controller and planner
+are sans-I/O and deterministic (seeded where randomness is used), replaying the journal
+reproduces every decision. The same mechanism drives what-if simulations: replay
+recorded inputs with a changed configuration (tariff, battery size, heating curve) and
+compare outcomes (requirements §4.16).
+
 ## 9. Storage (`store`)
 
 SQLite in WAL mode, one file:
