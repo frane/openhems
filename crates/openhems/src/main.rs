@@ -372,7 +372,10 @@ async fn main() -> Result<()> {
                 _ => {
                     let today = cal.day_of(cal.date(jiff::Timestamp::now()));
                     openhems_units::Interval::new(
-                        openhems_units::interval::sub(today.start, std::time::Duration::from_secs(days * 86_400)),
+                        openhems_units::interval::sub(
+                            today.start,
+                            std::time::Duration::from_secs(days * 86_400),
+                        ),
                         today.start,
                     )
                 }

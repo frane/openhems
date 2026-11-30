@@ -124,6 +124,17 @@ pub struct Eebus {
     tx: mpsc::Sender<Cmd>,
 }
 
+/// Parses a SKI written with or without separators.
+pub fn parse_ski(s: &str) -> std::result::Result<Ski, String> {
+    let n = normalize_ski(s);
+    if n.len() != 40 {
+        return Err(format!(
+            "SKI `{s}`: expected 40 hexadecimal characters (shown on the device, in its app or by `openhems discover`)"
+        ));
+    }
+    n.parse().map_err(|e| format!("SKI `{s}`: {e:?}"))
+}
+
 pub fn normalize_ski(s: &str) -> String {
     s.chars()
         .filter(|c| c.is_ascii_hexdigit())
@@ -266,9 +277,7 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
     let ski = id.ski;
     let trust = trust_store(&cfg.state_dir);
     for p in &cfg.peers {
-        let s: Ski = normalize_ski(&p.ski)
-            .parse()
-            .map_err(|e| format!("SKI {}: {e:?}", p.ski))?;
+        let s = parse_ski(&p.ski)?;
         trust.remember(TrustedPeer::new(s));
     }
     let node = Node::new(ship_id.as_str(), ShipTls::new(id), trust.clone());
@@ -281,7 +290,7 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
     for p in &cfg.peers {
         if let Some(a) = &p.address {
             let addr: SocketAddr = a.parse().map_err(|e| format!("{a}: {e}"))?;
-            let s: Ski = normalize_ski(&p.ski).parse().map_err(|e| format!("SKI: {e:?}"))?;
+            let s = parse_ski(&p.ski)?;
             hub.remember(s, addr);
         }
     }

@@ -337,6 +337,20 @@ impl Config {
                 "the tariff takes the supplier's prices: add a [[prices]] source of the supplier".into(),
             );
         }
+        if let Some(e) = &self.eebus {
+            for p in &e.peers {
+                if let Err(m) = openhems_drivers::eebus::parse_ski(&p.ski) {
+                    errs.push(format!("eebus.peers: {m}"));
+                }
+            }
+        }
+        for d in &self.devices {
+            if let DeviceDriver::Real(openhems_drivers::DriverConfig::Eebus { ski, .. }) = &d.driver
+                && let Err(m) = openhems_drivers::eebus::parse_ski(ski)
+            {
+                errs.push(format!("device `{}`: {m}", d.id));
+            }
+        }
         if self.api.listen.parse::<std::net::SocketAddr>().is_err() {
             errs.push(format!(
                 "api.listen `{}` is not an address like 0.0.0.0:8080",
