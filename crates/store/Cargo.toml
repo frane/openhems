@@ -1,0 +1,22 @@
+[package]
+name = "openhems-store"
+description = "SQLite storage: samples, rollups, prices, plans, decisions, events, compliance log, input journal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-tariff.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
