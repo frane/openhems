@@ -6,9 +6,11 @@ An open-source home energy management system written in Rust. It measures, plans
 - **Controls in real time.** Every second the controller follows the plan and corrects for reality: a passing cloud, the kettle, the fuse. Surplus goes to consumers by priority; fuses and the grid connection are never overloaded.
 - **Explains itself.** Every decision is logged with its reason ("charging 01:00–04:30: cheapest hours before 07:00, avg 21.4 ct/kWh"), every write is read back, and a device that does not follow is reported.
 - **Knows the grid rules.** §14a EnWG (controllable consumers) via EEBUS from the control box or a relay contact, with heartbeat, failsafe and a compliance log for the grid operator; feed-in caps and no export at negative prices.
-- **Talks to your devices.** Modbus (TCP, RTU, UDP), SunSpec, EEBUS, OCPP 1.6J and 2.0.1, SG-Ready, smart meter interfaces (SML, DSMR P1, D0), HTTP and MQTT devices, declarative device profiles.
+- **Talks to your devices.** Modbus (TCP, RTU, UDP), SunSpec, EEBUS, OCPP 1.6J and 2.0.1, SEMP, KNXnet/IP, SG-Ready, GPIO relays and contacts, smart meter interfaces (SML, DSMR P1, D0), HTTP and MQTT devices, declarative device profiles.
 - **Knows your prices.** Dynamic tariffs from the day-ahead market (aWATTar, Energy-Charts, ENTSO-E) or from your supplier (Nomos, Tibber, Octopus), time-of-use and fixed tariffs, time-variable grid fees, levies, VAT, base fees; costs per day and month with projection; invoices.
-- **Forecasts.** PV from weather (Open-Meteo, DWD) with a physical model that calibrates itself on your roof, or from Forecast.Solar and Solcast; household load from your history; grid CO₂ intensity.
+- **Forecasts and learns.** PV from weather (Open-Meteo, DWD) with a physical model that calibrates itself on your roof, or from Forecast.Solar and Solcast; household load from your history; the building's heat demand per degree below its balance point, learned from the heat pump; grid CO₂ intensity.
+- **Tells you what it sees.** Diagnostics from the recorded data (short-cycling heat pump, PV below expectation, devices not following commands) with evidence and what to check; what the last 30 days would have cost without the battery, without PV, under other tariffs or with another battery size; notifications via ntfy or webhooks.
+- **Keeps the lights on.** During a grid outage (reported by the inverter, a contact or a dead meter) the plan is suspended and the battery keeps a reserve for the house; flexible consumers only get surplus.
 - **Runs anywhere.** One static binary for Linux (x86-64, ARM64, ARMv7) and macOS, ~10 MB, SQLite storage, web interface built in (no JavaScript), REST and WebSocket API, MQTT with Home Assistant discovery, Prometheus metrics.
 
 ## Quick start
@@ -35,6 +37,8 @@ Build from source with `cargo build --release -p openhems`.
 | `openhems user <name>` / `openhems token <name>` | Create a login or an API token for the configuration. |
 | `openhems backup <file>` | Copy the database while running. |
 | `openhems compliance` | Export the grid-operator compliance log as CSV. |
+| `openhems report` | Commissioning report (Markdown): every device, what it reports and controls, the grid-operator signal path and its last record. |
+| `openhems compare --days 30 --tariff other=other.toml --battery 10:5` | What the recorded days cost, and would have cost without the battery, without PV and battery, under other tariffs and with other battery sizes. |
 
 ## Configuration
 
@@ -99,6 +103,20 @@ weekdays = [1, 2, 3, 4, 5]
 at = "07:00"
 ```
 
+Notifications and comparisons:
+
+```toml
+[[notify]]
+kind = "ntfy"
+url = "https://ntfy.sh"
+topic = "secret:ntfy_topic"
+min_severity = "warning"
+
+[analysis]
+batteries = [{ capacity_kwh = 10.0, power_kw = 5.0 }]
+tariffs = [{ name = "Fixed", tariff = { vat = 0.19, energy = { type = "fixed", price = 0.30 } } }]
+```
+
 `examples/simulation.toml` is a complete, commented configuration. The web interface edits the same file; every save is validated and versioned.
 
 ## Devices
@@ -116,6 +134,9 @@ Support is organised by protocol and device class; vendors plug in as drivers or
 | **SG-Ready** via any two relays, Modbus relay boards or Modbus-emulated contacts | ✓ | four states with dwell times and block limits |
 | **Fronius** Solar API, **OpenDTU** | ✓ | OpenDTU power limit |
 | **Smart meters**: SML, DSMR P1, IEC 62056-21 D0 (serial or TCP bridge) | ✓ | |
+| **SEMP** appliances and gateways | ✓ | on/off, start, recommended power |
+| **KNX** group objects via KNXnet/IP tunnelling (DPT 1, 5, 9, 13, 14) | ✓ | as configured (switch, setpoints, SG-Ready) |
+| **GPIO** of the host (Linux character device) | contacts, off-grid signal | relays (loads, SG-Ready) |
 | **Modbus profiles**: Heidelberg Energy Control (and chargers built on it), LG Therma V, Eastron SDM630/SDM120, Victron GX, Huawei SUN2000, 8-channel relay boards | ✓ | as the profile defines |
 | **Generic** Modbus, HTTP/JSON and MQTT profiles (e.g. Tasmota) | ✓ | as the profile defines |
 

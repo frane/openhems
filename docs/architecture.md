@@ -37,13 +37,14 @@ openhems/
 │   ├── grid/         §14a and EEG rules: limits, minimum power, compliance log
 │   ├── driver/       driver SDK: traits, transports (Modbus TCP/RTU, HTTP, MQTT, WebSocket),
 │   │                 declarative profiles, quirks, capture and replay
-│   ├── drivers/      protocol drivers (sunspec, eebus CS/CEM, ocpp, sg-ready, matter, semp,
+│   ├── drivers/      protocol drivers (sunspec, eebus CS/CEM, ocpp, sg-ready, semp, knx, gpio,
 │   │                 meters, generic modbus/http/mqtt) and vendor drivers per device class
 │   ├── store/        SQLite storage: samples, rollups, decisions, plans, config history
 │   ├── api/          HTTP server: REST, WebSocket, auth, MQTT bridge, HA discovery, metrics
 │   ├── ui/           web interface rendered on the server (HTML, inline SVG charts, forms)
 │   ├── sim/          simulated devices for every driver kind, scenario runner
-│   └── openhems/     the binary: config, runtime wiring, CLI
+│   └── openhems/     the binary: config, runtime wiring, CLI, learning (heat model),
+│                     diagnostics, what-if analysis, commissioning report, notifications
 ├── profiles/         declarative device profiles (TOML)
 ├── docs/
 └── tests/            end-to-end scenarios
@@ -135,6 +136,12 @@ consumers in priority order, each with its own start threshold, stop threshold a
 (hysteresis), minimum power (car: 6 A × phases × voltage), phase switching rules, and
 minimum on/off times. Modes per asset (R-4.1, R-4.12) select which of these rules apply.
 
+**Off grid.** When a device reports `off_grid`, or the grid meter reports no voltage on any
+phase, the controller ignores the plan (made for grid prices) and raises the battery's
+priority threshold to the configured reserve (`control.off_grid_reserve`, default 60 %):
+flexible consumers only get what the battery would store above it. The runtime logs
+`grid_lost` / `grid_restored` and re-plans when the grid is back.
+
 ### 5.4 Grid operator limits (`grid`)
 
 - EEBUS LPC/LPP through the Controllable System role; relay input through a GPIO, Modbus
@@ -196,7 +203,11 @@ differences that drove each decision. The explanation module turns them into rea
   from measured production (shading, soiling, misconfigured orientation).
 - **Base load**: robust profile by weekday and time of day from history, excluding
   controllable loads; blended with the last hours.
-- **Heat demand**: from outdoor temperature (heating curve learned from history).
+- **Heat demand**: degree-day model per heat pump (balance point, energy per kelvin-day,
+  base), fitted daily on the last 60 days of electrical power × COP at the hour's outdoor
+  temperature; the outdoor temperature comes from the heat pump's sensor or, without one,
+  from the recorded weather forecast. Accepted when r² > 0.3; fed to the planner as the
+  space-heating demand (hot water is modelled separately).
 - **Prices**: published day-ahead prices; beyond them, supplier forecasts where offered,
   else a statistical forecast, marked `forecast` (R-8.3).
 
@@ -228,6 +239,23 @@ pub trait Driver: Send {
 - **Quirks**: per-driver, named, documented deviations (e.g. "limit writes with a
   duration are ignored; write without duration and refresh").
 - **Capture/replay**: transports can tee traffic to a file; `sim` replays it.
+- **SEMP**: `Device2EM` documents (device info, status, planning requests) are polled;
+  `EM2Device` switches devices and sets a recommended power for modulating ones.
+- **KNX**: one KNXnet/IP tunnel connection (NAT mode, heartbeat every 60 s); group objects
+  map a group address and DPT to a channel or control; writes are read back from the
+  status address.
+- **GPIO**: Linux GPIO character device (uAPI v2); output lines are relays, input lines
+  contacts (grid operator) or off-grid signals; outputs return to their idle level on
+  release.
+
+### 8.2 Findings and comparisons
+
+Every hour the runtime derives findings from the last 24 hours (heat pump short cycling,
+PV below the calibrated model, writes not followed), each with evidence and a suggested
+action; new findings become events and notifications. Once a day it recomputes what the
+last 30 days cost under the configured tariff, without the battery, without PV and
+battery, under the tariffs in `[analysis]` and with the battery sizes there (simulated for
+self-consumption from the recorded net load).
 
 ### 8.1 Device class contracts
 
