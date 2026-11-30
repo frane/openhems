@@ -56,6 +56,10 @@ tempfile = "3"
 quick-xml = { version = "0.37", features = ["serialize"] }
 url = "2"
 
+[workspace.lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"
+
 [profile.release]
 strip = true
 lto = "thin"
