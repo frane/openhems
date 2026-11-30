@@ -1,0 +1,19 @@
+[package]
+name = "openhems-control"
+description = "Real-time controller: plan execution, surplus, load management, arbitration and safe writes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-planner.workspace = true
+openhems-grid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+tracing.workspace = true
