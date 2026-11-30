@@ -707,6 +707,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "openhems-grid"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "openhems-model",
+ "openhems-units",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
 name = "openhems-http"
 version = "0.1.0"
 dependencies = [

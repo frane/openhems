@@ -1,0 +1,17 @@
+[package]
+name = "openhems-grid"
+description = "Grid operator limits: controllable consumption and production, failsafe, allocation and compliance log"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+tracing.workspace = true
