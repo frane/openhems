@@ -20,6 +20,7 @@ pub mod elering;
 pub mod energi_data_service;
 pub mod energy_charts;
 pub mod entsoe;
+pub mod json;
 pub mod nomos;
 pub mod nordpool;
 pub mod octopus;
@@ -115,6 +116,30 @@ pub enum ProviderConfig {
         token: String,
         site: String,
     },
+    /// REE ESIOS (Spain): PVPC by default (indicator 1001), region "Península",
+    /// "Canarias", "Baleares", "Ceuta" or "Melilla".
+    Esios {
+        token: String,
+        #[serde(default = "pvpc")]
+        indicator: u32,
+        #[serde(default = "peninsula")]
+        region: String,
+    },
+    /// EKZ dynamic tariff (Switzerland), e.g. "400D".
+    Ekz {
+        tariff: String,
+    },
+    /// Groupe E dynamic tariff (Switzerland).
+    GroupeE,
+    /// Any JSON API: URL, item array, start/end/value pointers, unit.
+    Json {
+        #[serde(flatten)]
+        spec: crate::series::SeriesSpec,
+        #[serde(default)]
+        unit: json::PriceUnit,
+        #[serde(default = "all_in")]
+        kind: PriceKind,
+    },
     Nomos {
         client_id: String,
         client_secret: String,
@@ -125,6 +150,15 @@ pub enum ProviderConfig {
     },
 }
 
+fn pvpc() -> u32 {
+    1001
+}
+fn peninsula() -> String {
+    "Península".into()
+}
+fn all_in() -> PriceKind {
+    PriceKind::AllIn
+}
 fn eur() -> String {
     "EUR".into()
 }
@@ -148,6 +182,28 @@ impl ProviderConfig {
             Self::Elering { country } => Box::new(elering::Elering::new(country)?),
             Self::SmartEnergy => Box::new(smartenergy::SmartEnergy),
             Self::Amber { token, site } => Box::new(amber::Amber::new(token, site)),
+            Self::Esios {
+                token,
+                indicator,
+                region,
+            } => Box::new(json::JsonPrices::esios(token, *indicator, region)),
+            Self::Ekz { tariff } => Box::new(json::JsonPrices::swiss(
+                "ekz",
+                format!(
+                    "https://api.tariffs.ekz.ch/v1/tariffs?tariff_name=integrated_{tariff}&start_timestamp={{hour}}&end_timestamp={{in_48h}}"
+                ),
+            )),
+            Self::GroupeE => Box::new(json::JsonPrices::swiss(
+                "groupe_e",
+                "https://api.tariffs.groupe-e.ch/v2/tariffs?start_timestamp={hour}&end_timestamp={in_48h}"
+                    .into(),
+            )),
+            Self::Json { spec, unit, kind } => Box::new(json::JsonPrices {
+                id: "json".into(),
+                spec: spec.clone(),
+                unit: *unit,
+                kind: *kind,
+            }),
             Self::Nomos {
                 client_id,
                 client_secret,

@@ -63,6 +63,38 @@ pub enum PvConfig {
         /// Rooftop site resource ids (one per array as configured at the service).
         sites: Vec<String>,
     },
+    /// pvnode (site id and API key); values are averages of the 15 minutes before each
+    /// timestamp.
+    Pvnode { site: String, api_key: String },
+    /// Any JSON API with PV power in W (use `scale` for kW).
+    Json {
+        #[serde(flatten)]
+        spec: openhems_tariff::series::SeriesSpec,
+    },
+}
+
+/// PV power forecast from a JSON series.
+pub struct JsonPv {
+    pub id: String,
+    pub spec: openhems_tariff::series::SeriesSpec,
+}
+
+#[async_trait]
+impl PvSource for JsonPv {
+    fn id(&self) -> &str {
+        &self.id
+    }
+    async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<Forecast<Power>, Error> {
+        let rows = openhems_tariff::series::fetch(&self.spec, http, now)
+            .await
+            .map_err(|e| Error::Parse(e.to_string()))?;
+        let pts = rows
+            .into_iter()
+            .filter(|(iv, _)| iv.end > now)
+            .map(|(iv, w)| crate::ForecastPoint::new(iv, Power::watts(w.max(0.0))))
+            .collect();
+        Ok(Forecast::new(self.id.clone(), now, pts))
+    }
 }
 
 impl WeatherConfig {
@@ -92,6 +124,27 @@ impl PvConfig {
             Self::Solcast { api_key, sites } => Box::new(solcast::Solcast {
                 api_key: api_key.clone(),
                 sites: sites.clone(),
+            }),
+            Self::Pvnode { site, api_key } => Box::new(JsonPv {
+                id: "pvnode".into(),
+                spec: openhems_tariff::series::SeriesSpec {
+                    url: format!(
+                        "https://api.pvnode.com/v2/forecast/{site}?forecast_days=2&past_days=0&timezone=utc"
+                    ),
+                    headers: [("Authorization".to_string(), format!("Bearer {api_key}"))].into(),
+                    items: "/values".into(),
+                    filter: None,
+                    start: "/timestamp".into(),
+                    end: None,
+                    value: "/pv_power".into(),
+                    scale: 1.0,
+                    step_minutes: 15,
+                    time_is_end: true,
+                },
+            }),
+            Self::Json { spec } => Box::new(JsonPv {
+                id: "json_pv".into(),
+                spec: spec.clone(),
             }),
         }
     }

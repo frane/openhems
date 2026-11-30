@@ -10,6 +10,7 @@ pub mod costs;
 pub mod curve;
 pub mod invoice;
 pub mod providers;
+pub mod series;
 pub mod tariff;
 
 pub use costs::{CostSummary, Flow, Projection, Savings, project, savings, summarize};

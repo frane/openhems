@@ -275,6 +275,60 @@ pub enum CarbonConfig {
     },
     /// Corrently GrünstromIndex (Germany, by postcode).
     Corrently { zip: String },
+    /// Energinet CO₂ emission forecast (Denmark, DK1 or DK2), 5-minute values.
+    Energinet { area: String },
+    /// Green Grid Compass CO₂ intensity forecast (European zones, e.g. "DE", "NL").
+    GreenGridCompass { zone: String },
+    /// Any JSON API with values in g/kWh.
+    Json {
+        #[serde(flatten)]
+        spec: openhems_tariff::series::SeriesSpec,
+    },
+}
+
+/// CO₂ intensity from a JSON series.
+pub struct JsonCarbon {
+    pub id: String,
+    pub spec: openhems_tariff::series::SeriesSpec,
+}
+
+#[async_trait]
+impl CarbonSource for JsonCarbon {
+    fn id(&self) -> &str {
+        &self.id
+    }
+    async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
+        let rows = openhems_tariff::series::fetch(&self.spec, http, now)
+            .await
+            .map_err(|e| Error::Parse(e.to_string()))?;
+        let pts = rows
+            .into_iter()
+            .filter(|(iv, _)| iv.end > now)
+            .map(|(iv, v)| ForecastPoint::new(iv, Co2Intensity::grams_per_kwh(v)))
+            .collect();
+        Ok(Forecast::new(self.id.clone(), now, pts))
+    }
+}
+
+fn series(
+    url: String,
+    items: &str,
+    start: &str,
+    value: &str,
+    step: u32,
+) -> openhems_tariff::series::SeriesSpec {
+    openhems_tariff::series::SeriesSpec {
+        url,
+        headers: Default::default(),
+        items: items.into(),
+        filter: None,
+        start: start.into(),
+        end: None,
+        value: value.into(),
+        scale: 1.0,
+        step_minutes: step,
+        time_is_end: false,
+    }
 }
 
 fn de() -> String {
@@ -295,6 +349,35 @@ impl CarbonConfig {
                 postcode: postcode.clone(),
             }),
             Self::Corrently { zip } => Box::new(Corrently { zip: zip.clone() }),
+            Self::Energinet { area } => Box::new(JsonCarbon {
+                id: "energinet_co2".into(),
+                spec: series(
+                    format!(
+                        "https://api.energidataservice.dk/dataset/CO2EmisProg?filter=%7B%22PriceArea%22:%5B%22{}%22%5D%7D&start=now-PT15M&sort=Minutes5UTC%20asc",
+                        area.to_ascii_uppercase()
+                    ),
+                    "/records",
+                    "/Minutes5UTC",
+                    "/CO2Emission",
+                    5,
+                ),
+            }),
+            Self::GreenGridCompass { zone } => Box::new(JsonCarbon {
+                id: "green_grid_compass".into(),
+                spec: series(
+                    format!(
+                        "https://explore.traxes.io/explore/greengrid-compass/v1/co2-intensity-forecast?zone={zone}&start={{today}}T00:00:00Z&end={{day_after}}T23:00:00Z"
+                    ),
+                    "/measurements/0/measurementValues",
+                    "/timestamp",
+                    "/value",
+                    60,
+                ),
+            }),
+            Self::Json { spec } => Box::new(JsonCarbon {
+                id: "json_co2".into(),
+                spec: spec.clone(),
+            }),
         }
     }
 }
@@ -341,5 +424,17 @@ mod tests {
         let c: CarbonConfig =
             serde_json::from_str(r#"{"provider":"uk_carbon_intensity","postcode":"RG10"}"#).unwrap();
         assert_eq!(c.build().id(), "uk_carbon_intensity");
+    }
+
+    #[test]
+    fn energinet_preset() {
+        let c = CarbonConfig::Energinet { area: "dk1".into() };
+        assert_eq!(c.build().id(), "energinet_co2");
+        let spec = series("u".into(), "/records", "/Minutes5UTC", "/CO2Emission", 5);
+        let body = br#"{"records":[{"Minutes5UTC":"2026-11-30T10:00:00","Minutes5DK":"2026-11-30T11:00:00","PriceArea":"DK1","CO2Emission":112.0},
+            {"Minutes5UTC":"2026-11-30T10:05:00","PriceArea":"DK1","CO2Emission":118.0}]}"#;
+        let r = openhems_tariff::series::parse(&spec, body).unwrap();
+        assert_eq!(r.len(), 2);
+        assert_eq!(r[1].0.end.as_second() - r[1].0.start.as_second(), 300);
     }
 }
