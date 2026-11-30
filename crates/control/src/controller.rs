@@ -45,6 +45,8 @@ pub struct ControlConfig {
     pub boost_floor: Soc,
     /// Keep grid import below this with the battery (peak shaving), if set.
     pub peak_limit: Option<Power>,
+    /// Relays that pass a consumption limit on to devices with their own control input.
+    pub passthrough: Vec<AssetId>,
 }
 
 impl Default for ControlConfig {
@@ -62,6 +64,7 @@ impl Default for ControlConfig {
             buffer_start_soc: None,
             boost_floor: Soc::percent(20.0),
             peak_limit: None,
+            passthrough: Vec::new(),
         }
     }
 }
@@ -424,6 +427,24 @@ impl Controller {
         let battery = home_battery(site, st);
         let consumption_limited = st.grid_limit(Direction::In, now).is_some();
         let production_limited = st.grid_limit(Direction::Out, now).is_some();
+
+        // ---- Pass a consumption limit on to devices' own control inputs. ----
+        for id in &self.cfg.passthrough {
+            cmds.push(
+                Command::new(
+                    id.clone(),
+                    Control::Switch,
+                    Value::Bool(consumption_limited),
+                    Origin::Grid,
+                    Reason::new(if consumption_limited {
+                        "grid_limit_passthrough"
+                    } else {
+                        "no_grid_limit"
+                    }),
+                )
+                .until(until),
+            );
+        }
 
         // ---- Batteries. ----
         for a in site.assets_of(AssetKind::Battery).filter(|a| controllable(a)) {

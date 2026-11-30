@@ -599,6 +599,97 @@ impl Core {
                 };
             }
         }
+        // Feed-in limits: EEBUS LPP from the control box, and steps of a ripple control
+        // receiver.
+        let pv_peak: Power = self
+            .site
+            .assets_of(AssetKind::Pv)
+            .filter_map(|a| a.pv())
+            .map(|p| p.peak_power())
+            .sum();
+        let lpp = self
+            .eebus
+            .as_ref()
+            .filter(|_| self.cfg.eebus.as_ref().is_some_and(|c| c.production_limit))
+            .and_then(|e| e.production_limit());
+        let step = self
+            .cfg
+            .grid
+            .feed_in_steps
+            .iter()
+            .filter(|s| {
+                self.state
+                    .asset(&s.asset)
+                    .and_then(|a| a.flag(Channel::Contact))
+                    .unwrap_or(false)
+            })
+            .map(|s| s.percent)
+            .fold(None, |m: Option<f64>, p| Some(m.map_or(p, |m| m.min(p))));
+        let out_limit: Option<(Power, openhems_model::LimitSource)> = match (lpp, step) {
+            (Some((w, fs)), Some(p)) => {
+                let s = pv_peak * (p / 100.0);
+                Some(if s.w() < w {
+                    (s, openhems_model::LimitSource::Contact)
+                } else {
+                    (
+                        Power::watts(w),
+                        if fs {
+                            openhems_model::LimitSource::Failsafe
+                        } else {
+                            openhems_model::LimitSource::Lpp
+                        },
+                    )
+                })
+            }
+            (Some((w, fs)), None) => Some((
+                Power::watts(w),
+                if fs {
+                    openhems_model::LimitSource::Failsafe
+                } else {
+                    openhems_model::LimitSource::Lpp
+                },
+            )),
+            (None, Some(p)) => Some((pv_peak * (p / 100.0), openhems_model::LimitSource::Contact)),
+            (None, None) => None,
+        };
+        let had = self
+            .state
+            .grid_limits
+            .iter()
+            .find(|l| l.direction == Direction::Out)
+            .map(|l| l.power);
+        if out_limit.map(|l| l.0) != had {
+            let rec = openhems_grid::Record {
+                at: now,
+                direction: Direction::Out,
+                event: match out_limit {
+                    Some((_, source)) => openhems_grid::RecordKind::Received { source },
+                    None => openhems_grid::RecordKind::Released,
+                },
+                limit: out_limit.map(|l| l.0),
+                measured: Some(
+                    -self
+                        .controller
+                        .balance(&self.site, &self.state)
+                        .grid
+                        .min(Power::ZERO),
+                ),
+                grid: self.site.grid_meter().and_then(|g| self.state.power_of(&g.id)),
+            };
+            let _ = self.store.log_compliance(now, &rec);
+            self.compliance.push(rec);
+            self.replan = true;
+        }
+        self.state.grid_limits.retain(|l| l.direction != Direction::Out);
+        if let Some((power, source)) = out_limit {
+            self.state.grid_limits.push(openhems_model::GridLimit {
+                direction: Direction::Out,
+                power,
+                source,
+                since: now,
+                until: None,
+            });
+        }
         self.state.grid_limits.retain(|l| l.is_active_at(now));
         self.state.at = Some(now);
 
@@ -998,6 +1089,8 @@ impl Core {
                     port: s.port,
                     lpc_state: s.lpc_state,
                     lpc_limit_w: s.lpc_limit_w,
+                    lpp_state: s.lpp_state,
+                    lpp_limit_w: s.lpp_limit_w,
                     pending: s.pending,
                     peers: s
                         .peers
@@ -1413,6 +1506,7 @@ pub async fn run(
         buffer_start_soc: cfg.control.buffer_start_soc,
         boost_floor: cfg.control.boost_floor,
         peak_limit: cfg.control.peak_limit_w.map(Power::watts),
+        passthrough: cfg.grid.passthrough.clone(),
         consumption_control: consumption,
         ..ControlConfig::default()
     };

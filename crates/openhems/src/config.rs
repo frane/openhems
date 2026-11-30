@@ -89,6 +89,21 @@ pub struct GridConfig {
     pub contact_asset: Option<AssetId>,
     #[serde(default)]
     pub contact_limit_w: Option<f64>,
+    /// Feed-in reduction from a ripple control receiver or control box: while the contact
+    /// of `asset` is closed, feed-in is limited to `percent` of the installed PV power.
+    /// The lowest closed step wins (e.g. 0 %, 30 %, 60 %).
+    #[serde(default)]
+    pub feed_in_steps: Vec<FeedInStep>,
+    /// Switch outputs (relays) that pass a consumption limit on to devices with their own
+    /// control input: closed while a limit is in force.
+    #[serde(default)]
+    pub passthrough: Vec<AssetId>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FeedInStep {
+    pub asset: AssetId,
+    pub percent: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -17,17 +17,21 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use eebus::model::ElectricalConnectionPhaseName as Phase;
 use eebus::model::{AddressDevice, DeviceType, EntityType};
 use eebus::runtime::{Hub, HubEvent, Node, TrustStore, TrustedPeer};
 use eebus::ship::{ShipId, Ski};
 use eebus::spine::{Engine, LocalDevice, LocalEntity};
 use eebus::tls::ShipTls;
+use eebus::usecases::emobility::charging::{self, ChargingCurrents, OverloadGuardActor};
+use eebus::usecases::emobility::{evcem, evsoc, opev, oscev};
 use eebus::usecases::limitation::{
     self, ControllableSystem, ControllableSystemActor, CsConfig, CsFeatures, EffectiveLimit,
     EnergyGuardActor, GuardEvent, LimitWrite, LimitationState,
 };
 use eebus::usecases::monitoring::{self, MonitoringApplianceActor};
-use eebus::usecases::{lpc, mpc};
+use eebus::usecases::monitoring::{Measurand, Quantity};
+use eebus::usecases::{lpc, lpp, mgcp, mpc, ohpcf};
 use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Direction, Value};
 use openhems_units::Power;
@@ -60,6 +64,15 @@ pub struct EebusConfig {
     /// Nominal maximum consumption of the household (W).
     #[serde(default)]
     pub nominal_max_w: Option<f64>,
+    /// Also act as Controllable System for production limits (LPP, feed-in caps).
+    #[serde(default)]
+    pub production_limit: bool,
+    /// Feed-in limit applied when the control box goes silent (W); none = no limit.
+    #[serde(default)]
+    pub production_failsafe_w: Option<f64>,
+    /// Nominal maximum feed-in of the site (W), usually the installed PV power.
+    #[serde(default)]
+    pub production_nominal_max_w: Option<f64>,
     /// Trusted peers: control boxes and devices.
     #[serde(default)]
     pub peers: Vec<EebusPeer>,
@@ -95,6 +108,10 @@ pub struct Status {
     pub lpc_state: Option<String>,
     pub lpc_limit_w: Option<f64>,
     pub lpc_failsafe: bool,
+    /// The LPP state and the feed-in limit in force.
+    pub lpp_state: Option<String>,
+    pub lpp_limit_w: Option<f64>,
+    pub lpp_failsafe: bool,
     /// Per peer SKI: connected, device address.
     pub peers: BTreeMap<String, PeerInfo>,
     /// Peers asking to be trusted.
@@ -112,10 +129,24 @@ pub struct PeerInfo {
     /// What OpenHEMS last asked for; the guard may hold it back (five-minute spacing).
     pub required_w: Option<Option<f64>>,
     pub nominal_max_w: Option<f64>,
+    /// A wallbox answering OPEV (per-phase current limits).
+    pub ev: bool,
+    /// The car's charging band (min, max A), once it said so.
+    pub ev_band: Option<(f64, f64)>,
+    /// Currents per phase (EVCEM or MPC), A.
+    pub currents: [Option<f64>; 3],
+    /// The car's state of charge (EVSOC), %.
+    pub ev_soc: Option<f64>,
+    /// A heat pump compressor offering flexibility (OHPCF): (power W, running).
+    pub compressor: Option<(Option<f64>, bool)>,
+    /// Grid connection point power (MGCP), W, import positive.
+    pub grid_w: Option<f64>,
 }
 
 enum Cmd {
     Limit { ski: String, watts: Option<f64> },
+    Current { ski: String, amps: Option<f64> },
+    Compressor { ski: String, run: bool },
     Approve { ski: String },
 }
 
@@ -155,11 +186,40 @@ impl Eebus {
         s.lpc_limit_w.map(|w| (w, s.lpc_failsafe))
     }
 
+    /// The feed-in limit the control box has in force (None = unlimited).
+    pub fn production_limit(&self) -> Option<(f64, bool)> {
+        let s = self.status.lock().unwrap();
+        s.lpp_limit_w.map(|w| (w, s.lpp_failsafe))
+    }
+
     pub async fn limit(&self, ski: &str, watts: Option<f64>) -> std::result::Result<(), String> {
         self.tx
             .send(Cmd::Limit {
                 ski: normalize_ski(ski),
                 watts,
+            })
+            .await
+            .map_err(|_| "EEBUS service stopped".to_string())
+    }
+
+    /// Per-phase current limit for a wallbox over OPEV (obligation) and OSCEV
+    /// (recommendation); `None` lifts the curtailment.
+    pub async fn current(&self, ski: &str, amps: Option<f64>) -> std::result::Result<(), String> {
+        self.tx
+            .send(Cmd::Current {
+                ski: normalize_ski(ski),
+                amps,
+            })
+            .await
+            .map_err(|_| "EEBUS service stopped".to_string())
+    }
+
+    /// Starts (or stops) a heat pump compressor's offered process (OHPCF).
+    pub async fn compressor(&self, ski: &str, run: bool) -> std::result::Result<(), String> {
+        self.tx
+            .send(Cmd::Compressor {
+                ski: normalize_ski(ski),
+                run,
             })
             .await
             .map_err(|_| "EEBUS service stopped".to_string())
@@ -222,6 +282,7 @@ fn build(
 ) -> (
     Engine,
     Option<limitation::ControllableSystemBuilder>,
+    Option<limitation::ControllableSystemBuilder>,
     eebus::model::FeatureAddress,
     eebus::model::FeatureAddress,
 ) {
@@ -242,6 +303,53 @@ fn build(
             .with_feature(limitation::electrical_connection_feature(4));
     }
     device.add_entity(entity).expect("entity");
+    // Production limits live on an entity of their own: both use cases publish their
+    // limit under the same identifier, so they cannot share one LoadControl feature.
+    if cfg.production_limit {
+        device
+            .add_entity(
+                LocalEntity::new([2], EntityType::CEM)
+                    .with_feature(limitation::load_control_feature(1))
+                    .with_feature(limitation::device_configuration_feature(2))
+                    .with_feature(limitation::device_diagnosis_feature(3))
+                    .with_feature(limitation::device_diagnosis_client_feature(5))
+                    .with_feature(limitation::electrical_connection_feature(4)),
+            )
+            .expect("entity");
+    }
+    let lpp = cfg.production_limit.then(|| {
+        let features = CsFeatures {
+            load_control: device.address_of(&[2], 1),
+            device_configuration: device.address_of(&[2], 2),
+            device_diagnosis: device.address_of(&[2], 3),
+            device_diagnosis_client: device.address_of(&[2], 5),
+        };
+        // Without a failsafe value the system stays unlimited when the box goes silent.
+        let failsafe = cfg
+            .production_failsafe_w
+            .unwrap_or(cfg.production_nominal_max_w.unwrap_or(1.0e7));
+        let mut c = CsConfig::new(failsafe, Duration::from_secs(2 * 3600)).on_cem();
+        if let Some(n) = cfg.production_nominal_max_w {
+            c = c.with_nominal_max(n);
+        }
+        ControllableSystemActor::builder(
+            ControllableSystem::new(c, Duration::ZERO),
+            lpp::DIRECTION,
+            features,
+        )
+        .with_electrical_connection(device.address_of(&[2], 4))
+    });
+    // Wallbox guards: one entity each, so each has its own heartbeat (OPEV's four-second
+    // watchdog must not share a counter with anything else).
+    for e in [3u32, 4] {
+        device
+            .add_entity(
+                LocalEntity::new([e], EntityType::CEM)
+                    .with_feature(limitation::client_feature(1))
+                    .with_feature(OverloadGuardActor::device_diagnosis_feature(2)),
+            )
+            .expect("entity");
+    }
     let client = device.address_of(&[1], 10);
     let diagnosis = device.address_of(&[1], 3);
     let cs = cfg.controllable_system.then(|| {
@@ -267,9 +375,18 @@ fn build(
     if cfg.controllable_system {
         engine.add_use_case([1], 1, &lpc::CONTROLLABLE_SYSTEM);
     }
+    if cfg.production_limit {
+        engine.add_use_case([2], 1, &lpp::CONTROLLABLE_SYSTEM);
+    }
     engine.add_use_case([1], 1, &lpc::ENERGY_GUARD);
     engine.add_use_case([1], 1, &mpc::MONITORING_APPLIANCE);
-    (engine, cs, client, diagnosis)
+    engine.add_use_case([1], 1, &mgcp::MONITORING_APPLIANCE);
+    engine.add_use_case([3], 1, &opev::ENERGY_GUARD);
+    engine.add_use_case([4], 1, &oscev::CEM);
+    engine.add_use_case([1], 1, &evcem::ENERGY_GUARD);
+    engine.add_use_case([1], 1, &evsoc::MONITORING_APPLIANCE);
+    engine.add_use_case([1], 1, &ohpcf::CEM);
+    (engine, cs, lpp, client, diagnosis)
 }
 
 /// Starts the service; runs until the process ends.
@@ -283,7 +400,7 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
         trust.remember(TrustedPeer::new(s));
     }
     let node = Node::new(ship_id.as_str(), ShipTls::new(id), trust.clone());
-    let (engine, cs, client, diagnosis) = build(&cfg);
+    let (engine, cs, lpp, client, diagnosis) = build(&cfg);
     let mut hub = Hub::new(node, engine);
     let bound = hub
         .listen(("0.0.0.0", cfg.port))
@@ -336,7 +453,7 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
     let dir = cfg.state_dir.clone();
     tokio::spawn(async move {
         let _keep = mdns;
-        run(hub, cs, client, diagnosis, st, rx, trust, dir).await;
+        run(hub, cs, lpp, client, diagnosis, st, rx, trust, dir).await;
     });
     Ok(Eebus { status, tx })
 }
@@ -344,6 +461,7 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
 async fn run(
     mut hub: Hub,
     cs: Option<limitation::ControllableSystemBuilder>,
+    lpp: Option<limitation::ControllableSystemBuilder>,
     client: eebus::model::FeatureAddress,
     diagnosis: eebus::model::FeatureAddress,
     status: Arc<Mutex<Status>>,
@@ -353,7 +471,23 @@ async fn run(
 ) {
     let now = hub.now();
     let mut cs = cs.map(|b| b.install(hub.engine_mut(), now));
-    let mut guard = EnergyGuardActor::new(lpc::DIRECTION, client.clone(), diagnosis, Duration::ZERO);
+    let mut lpp = lpp.map(|b| b.install(hub.engine_mut(), now));
+    let mut guard = EnergyGuardActor::new(lpc::DIRECTION, client.clone(), diagnosis.clone(), Duration::ZERO);
+    let on = |entity: u32, feature: u32| {
+        let mut a = diagnosis.clone();
+        a.entity = Some(vec![entity.into()]);
+        a.feature = Some(feature.into());
+        a
+    };
+    // Wallboxes: the obligation (fuse) and the recommendation (surplus) are separate
+    // guards, each with its own heartbeat.
+    let mut ev_obligation = OverloadGuardActor::new(on(3, 1), on(3, 2), now);
+    let mut ev_recommendation = OverloadGuardActor::new(on(4, 1), on(4, 2), now);
+    let mut compressors: BTreeMap<String, (ohpcf::CompressorPeer, Option<ohpcf::CompressorOffer>)> =
+        BTreeMap::new();
+    let ohpcf_client = client.clone();
+    // Units found under MGCP: their power is the grid connection point's.
+    let mut grid_units: Vec<monitoring::UnitId> = Vec::new();
     let mut monitor = MonitoringApplianceActor::new(client);
     // SKI → SPINE device address, and back.
     let mut devices: BTreeMap<String, AddressDevice> = BTreeMap::new();
@@ -379,12 +513,30 @@ async fn run(
             }
         }
     };
+    let publish_lpp = |cs: &Option<ControllableSystemActor>, status: &Arc<Mutex<Status>>| {
+        if let Some(a) = cs {
+            let sys = a.system();
+            let mut s = status.lock().unwrap();
+            s.lpp_state = Some(format!("{:?}", sys.state()));
+            let l = sys.effective_limit();
+            s.lpp_failsafe = matches!(l, EffectiveLimit::Failsafe(_));
+            s.lpp_limit_w = match l {
+                EffectiveLimit::Active(_) | EffectiveLimit::Failsafe(_) => l.watts(),
+                _ => None,
+            };
+        }
+    };
     publish_cs(&cs, &status);
+    publish_lpp(&lpp, &status);
     loop {
         if let Some(a) = &cs {
             hub.wake_at(a.poll_timeout());
         }
+        if let Some(a) = &lpp {
+            hub.wake_at(a.poll_timeout());
+        }
         hub.wake_at(guard.poll_timeout());
+        hub.wake_at(ev_obligation.poll_timeout().min(ev_recommendation.poll_timeout()));
         hub.wake_at(hub.now() + Duration::from_secs(1));
         let now = hub.now();
         let ev = tokio::select! {
@@ -409,6 +561,27 @@ async fn run(
                                         Some(watts);
                                 }
                                 Err(e) => tracing::warn!("EEBUS limit for {ski}: {e:?}"),
+                            }
+                        }
+                    }
+                    Cmd::Current { ski, amps } => {
+                        if let Some(dev) = devices.get(&ski) {
+                            let c = amps.map_or_else(ChargingCurrents::default, ChargingCurrents::same);
+                            ev_obligation.require(dev, c);
+                            ev_recommendation.require(dev, c);
+                        }
+                    }
+                    Cmd::Compressor { ski, run } => {
+                        if let Some((peer, Some(offer))) = compressors.get(&ski) {
+                            let data = if run && offer.is_available() {
+                                Some(ohpcf::activate(offer.sequence, Duration::ZERO))
+                            } else if !run && offer.is_active() && offer.is_stoppable {
+                                Some(ohpcf::stop(offer.sequence))
+                            } else {
+                                None
+                            };
+                            if let Some(d) = data {
+                                hub.engine_mut().write(&peer.flexibility, &ohpcf_client, d, true, now);
                             }
                         }
                     }
@@ -457,11 +630,35 @@ async fn run(
                         guard.attach(hub.engine_mut(), peer, now);
                         controllable = true;
                     }
-                    if let Some(unit) =
-                        monitoring::locate(&remote, mpc::MONITORED_UNIT.name, mpc::MONITORED_UNIT.actor)
-                    {
-                        monitor.attach(hub.engine_mut(), unit, now);
+                    for (name, actor) in [
+                        (mpc::MONITORED_UNIT.name, mpc::MONITORED_UNIT.actor),
+                        (
+                            mgcp::GRID_CONNECTION_POINT.name,
+                            mgcp::GRID_CONNECTION_POINT.actor,
+                        ),
+                        (evcem::EV.name, evcem::EV.actor),
+                        (evsoc::EV.name, evsoc::EV.actor),
+                    ] {
+                        if let Some(unit) = monitoring::locate(&remote, name, actor) {
+                            if name == mgcp::GRID_CONNECTION_POINT.name {
+                                grid_units.push(unit.id());
+                            }
+                            monitor.attach(hub.engine_mut(), unit, now);
+                        }
                     }
+                    let mut ev = false;
+                    if let Some(p) = charging::locate(&remote, opev::PURPOSE) {
+                        ev_obligation.attach(hub.engine_mut(), p, now);
+                        ev = true;
+                    }
+                    if let Some(p) = charging::locate(&remote, oscev::PURPOSE) {
+                        ev_recommendation.attach(hub.engine_mut(), p, now);
+                    }
+                    if let Some(c) = ohpcf::locate(&remote) {
+                        c.follow(hub.engine_mut(), &ohpcf_client, now);
+                        compressors.insert(k.clone(), (c, None));
+                    }
+                    status.lock().unwrap().peers.entry(k.clone()).or_default().ev = ev;
                 }
                 let mut s = status.lock().unwrap();
                 let p = s.peers.entry(k).or_default();
@@ -472,16 +669,57 @@ async fn run(
                 if let Some(a) = cs.as_mut() {
                     let _ = a.handle_event(hub.engine_mut(), &event, now);
                 }
+                if let Some(a) = lpp.as_mut() {
+                    let _ = a.handle_event(hub.engine_mut(), &event, now);
+                }
                 reports.extend(guard.handle_event(hub.engine_mut(), &event, now));
+                let _ = ev_obligation.handle_event(hub.engine_mut(), &event, now);
+                let _ = ev_recommendation.handle_event(hub.engine_mut(), &event, now);
+                if let eebus::spine::SpineEvent::DataNotified {
+                    feature, resolved, ..
+                }
+                | eebus::spine::SpineEvent::ReplyReceived {
+                    feature, resolved, ..
+                } = &event
+                {
+                    for (k, (peer, offer)) in compressors.iter_mut() {
+                        if &peer.flexibility == feature {
+                            *offer = ohpcf::CompressorOffer::read(resolved);
+                            let mut s = status.lock().unwrap();
+                            s.peers.entry(k.clone()).or_default().compressor =
+                                offer.as_ref().map(|o| (o.power_watts, o.is_active()));
+                        }
+                    }
+                }
                 if monitor.handle_event(&event).is_some() {
                     let mut s = status.lock().unwrap();
                     for (k, dev) in &devices {
-                        let power = monitor
-                            .units()
-                            .filter(|u| &u.id().device == dev)
-                            .find_map(|u| monitor.readings(&u.id()).and_then(|r| r.total_power()));
-                        if let (Some(p), Some(info)) = (power, s.peers.get_mut(k)) {
-                            info.power_w = Some(p);
+                        let Some(info) = s.peers.get_mut(k) else { continue };
+                        for u in monitor.units().filter(|u| &u.id().device == dev) {
+                            let Some(r) = monitor.readings(&u.id()) else {
+                                continue;
+                            };
+                            let grid = grid_units.contains(&u.id());
+                            if let Some(p) = r.total_power() {
+                                if grid {
+                                    info.grid_w = Some(p);
+                                } else {
+                                    info.power_w = Some(p);
+                                }
+                            }
+                            for (i, ph) in [Phase::A, Phase::B, Phase::C].into_iter().enumerate() {
+                                if let Some(a) = r.value(&Measurand::on(Quantity::Current, ph))
+                                    && !grid
+                                {
+                                    info.currents[i] = Some(a);
+                                }
+                            }
+                            if let Some(soc) = r.value(&Measurand::unphased(Quantity::StateOfCharge)) {
+                                info.ev_soc = Some(soc);
+                            }
+                        }
+                        if let Some(b) = ev_obligation.band_of(dev).and_then(|b| b.narrowest()) {
+                            info.ev_band = Some(b);
                         }
                     }
                 }
@@ -490,7 +728,12 @@ async fn run(
                 if let Some(a) = cs.as_mut() {
                     let _ = a.handle_timeout(hub.engine_mut(), now);
                 }
+                if let Some(a) = lpp.as_mut() {
+                    let _ = a.handle_timeout(hub.engine_mut(), now);
+                }
                 reports.extend(guard.handle_timeout(hub.engine_mut(), now));
+                ev_obligation.handle_timeout(hub.engine_mut(), now);
+                ev_recommendation.handle_timeout(hub.engine_mut(), now);
             }
             HubEvent::PeerKeysUpdated { .. } | HubEvent::Paired { .. } => save_trust(&dir, &trust),
             _ => {}
@@ -530,6 +773,7 @@ async fn run(
             }
         }
         publish_cs(&cs, &status);
+        publish_lpp(&lpp, &status);
     }
 }
 
@@ -551,16 +795,46 @@ impl Driver for EebusDevice {
         if p.controllable || !p.connected {
             caps.push(Capability::Accepts(Control::PowerLimit(Direction::In)));
         }
+        if p.ev {
+            // Per-phase currents over OPEV/OSCEV. The car clamps to its own band: a
+            // limit below its minimum does not pause charging (LPC does).
+            caps.push(Capability::Accepts(Control::CurrentLimit));
+            for ph in openhems_model::Phase::ALL {
+                caps.push(Capability::Reads(Channel::PhaseCurrent(ph)));
+            }
+        }
+        if p.compressor.is_some() {
+            caps.push(Capability::Accepts(Control::Switch));
+            caps.push(Capability::Reads(Channel::Active));
+        }
+        if p.grid_w.is_some() {
+            caps.push(Capability::Reads(Channel::Power));
+        }
+        let mut assets = vec![AssetDescription {
+            key: "device".into(),
+            kind: self.kind,
+            capabilities: caps,
+        }];
+        if p.ev_soc.is_some() {
+            assets.push(AssetDescription {
+                key: "vehicle".into(),
+                kind: AssetKind::Vehicle,
+                capabilities: vec![Capability::Reads(Channel::Soc)],
+            });
+        }
+        if p.grid_w.is_some() {
+            assets.push(AssetDescription {
+                key: "grid".into(),
+                kind: AssetKind::Grid,
+                capabilities: vec![Capability::Reads(Channel::Power)],
+            });
+        }
         DeviceDescription {
             vendor: "EEBUS".into(),
             model: p.device.unwrap_or_default(),
             serial: Some(self.ski.clone()),
             firmware: None,
-            assets: vec![AssetDescription {
-                key: "device".into(),
-                kind: self.kind,
-                capabilities: caps,
-            }],
+            assets,
         }
     }
 
@@ -595,6 +869,40 @@ impl Driver for EebusDevice {
                 now,
             ));
         }
+        for (i, ph) in openhems_model::Phase::ALL.into_iter().enumerate() {
+            if let Some(a) = p.currents[i] {
+                out.push(ChannelUpdate::new(
+                    "device",
+                    Channel::PhaseCurrent(ph),
+                    Value::Current(openhems_units::Current::amps(a)),
+                    now,
+                ));
+            }
+        }
+        if let Some((_, running)) = p.compressor {
+            out.push(ChannelUpdate::new(
+                "device",
+                Channel::Active,
+                Value::Bool(running),
+                now,
+            ));
+        }
+        if let Some(soc) = p.ev_soc {
+            out.push(ChannelUpdate::new(
+                "vehicle",
+                Channel::Soc,
+                Value::Soc(openhems_units::Soc::percent(soc)),
+                now,
+            ));
+        }
+        if let Some(g) = p.grid_w {
+            out.push(ChannelUpdate::new(
+                "grid",
+                Channel::Power,
+                Value::Power(Power::watts(g)),
+                now,
+            ));
+        }
         Ok(out)
     }
 
@@ -605,8 +913,24 @@ impl Driver for EebusDevice {
         control: Control,
         value: &Value,
     ) -> Result<ApplyOutcome> {
-        if control != Control::PowerLimit(Direction::In) {
-            return Err(Error::Unsupported(format!("{control}")));
+        match (control, value) {
+            (Control::CurrentLimit, v) => {
+                let a = v.as_current().map(|c| c.a());
+                self.service
+                    .current(&self.ski, a.filter(|a| *a > 0.0))
+                    .await
+                    .map_err(Error::Device)?;
+                return Ok(ApplyOutcome::Applied { read_back: None });
+            }
+            (Control::Switch, Value::Bool(on)) => {
+                self.service
+                    .compressor(&self.ski, *on)
+                    .await
+                    .map_err(Error::Device)?;
+                return Ok(ApplyOutcome::Applied { read_back: None });
+            }
+            (Control::PowerLimit(Direction::In), _) => {}
+            _ => return Err(Error::Unsupported(format!("{control}"))),
         }
         let w = value.as_power().map(|p| p.w());
         // A limit at or above the device's maximum is no limit.
@@ -621,6 +945,12 @@ impl Driver for EebusDevice {
     }
 
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
+        if self.service.peer(&self.ski).is_some_and(|p| p.ev) {
+            self.service
+                .current(&self.ski, None)
+                .await
+                .map_err(Error::Device)?;
+        }
         self.service.limit(&self.ski, None).await.map_err(Error::Device)
     }
 }
@@ -643,6 +973,9 @@ mod tests {
             controllable_system: true,
             failsafe_w: 4200.0,
             nominal_max_w: Some(30_000.0),
+            production_limit: true,
+            production_failsafe_w: None,
+            production_nominal_max_w: Some(10_000.0),
             peers: vec![],
             mdns: false,
             name: "OpenHEMS-Test".into(),

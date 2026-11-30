@@ -1263,11 +1263,16 @@ async fn grid(State(s): State<AppState>, h: HeaderMap) -> Response {
     if let Some(e) = &l.eebus {
         let _ = write!(
             body,
-            "<section><h2>EEBUS</h2><p>SKI <code>{}</code> · port {} · LPC {}{}</p>",
+            "<section><h2>EEBUS</h2><p>SKI <code>{}</code> · port {} · LPC {}{}{}</p>",
             esc(&e.ski),
             e.port.map_or("–".into(), |p| p.to_string()),
             esc(e.lpc_state.as_deref().unwrap_or("–")),
-            e.lpc_limit_w.map_or(String::new(), |w2| format!(" · {}", w(w2)))
+            e.lpc_limit_w.map_or(String::new(), |w2| format!(" · {}", w(w2))),
+            e.lpp_state.as_deref().map_or(String::new(), |s| format!(
+                " · LPP {}{}",
+                esc(s),
+                e.lpp_limit_w.map_or(String::new(), |w2| format!(" · {}", w(w2)))
+            ))
         );
         for (ski, connected, power) in &e.peers {
             let _ = write!(

@@ -96,6 +96,9 @@ async fn eebus_limits_a_heat_pump() {
         controllable_system: true,
         failsafe_w: 4200.0,
         nominal_max_w: None,
+        production_limit: false,
+        production_failsafe_w: None,
+        production_nominal_max_w: None,
         peers: vec![EebusPeer {
             ski: ski.into(),
             address: Some(addr.into()),

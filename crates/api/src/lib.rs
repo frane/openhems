@@ -87,6 +87,10 @@ pub struct EebusStatus {
     pub port: Option<u16>,
     pub lpc_state: Option<String>,
     pub lpc_limit_w: Option<f64>,
+    #[serde(default)]
+    pub lpp_state: Option<String>,
+    #[serde(default)]
+    pub lpp_limit_w: Option<f64>,
     pub pending: Vec<String>,
     pub peers: Vec<(String, bool, Option<f64>)>,
 }
