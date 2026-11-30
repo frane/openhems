@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["Frane Bandov <frane.bandov@gmail.com>"]
+repository = "https://github.com/frane/openhems"
+
+[workspace.dependencies]
+openhems-units = { path = "crates/units" }
+openhems-model = { path = "crates/model" }
+openhems-tariff = { path = "crates/tariff" }
+openhems-forecast = { path = "crates/forecast" }
+openhems-planner = { path = "crates/planner" }
+openhems-control = { path = "crates/control" }
+openhems-grid = { path = "crates/grid" }
+openhems-driver = { path = "crates/driver" }
+openhems-drivers = { path = "crates/drivers" }
+openhems-store = { path = "crates/store" }
+openhems-api = { path = "crates/api" }
+openhems-sim = { path = "crates/sim" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+jiff = { version = "1", features = ["serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "sync", "signal", "fs", "io-util"] }
+async-trait = "0.1"
+futures = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+axum = { version = "0.8", features = ["ws", "macros"] }
+tower-http = { version = "0.6", features = ["fs", "cors", "trace", "compression-gzip"] }
+tokio-modbus = { version = "0.17", default-features = false, features = ["tcp", "rtu", "tcp-server"] }
+tokio-serial = "5"
+rumqttc = "0.24"
+rusqlite = { version = "0.32", features = ["bundled"] }
+good_lp = { version = "1.15", default-features = false, features = ["microlp"] }
+clap = { version = "4", features = ["derive", "env"] }
+tokio-tungstenite = "0.26"
+mdns-sd = "0.13"
+argon2 = "0.5"
+rand = "0.8"
+base64 = "0.22"
+bytes = "1"
+hex = "0.4"
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4
