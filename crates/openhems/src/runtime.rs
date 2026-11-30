@@ -121,8 +121,17 @@ async fn device_task(
     let mut backoff = Duration::from_secs(2);
     let mut tick = tokio::time::interval(every);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // Watchdogs shorter than the poll interval get their own timer.
+    let fast = drv.keepalive_interval().filter(|k| *k < every);
+    let mut ka = tokio::time::interval(fast.unwrap_or(Duration::from_secs(3600)));
+    ka.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         tokio::select! {
+            _ = ka.tick(), if fast.is_some() && connected => {
+                if let Err(e) = drv.keepalive(&cx).await {
+                    tracing::debug!("{id}: keepalive: {e}");
+                }
+            }
             _ = tick.tick() => {
                 if !connected {
                     match drv.connect(&cx).await {

@@ -179,6 +179,12 @@ pub trait Driver: Send {
     async fn keepalive(&mut self, _cx: &DriverCx) -> Result<()> {
         Ok(())
     }
+
+    /// How often [`Driver::keepalive`] must run when that is more often than the poll
+    /// interval (watchdogs with short timeouts).
+    fn keepalive_interval(&self) -> Option<Duration> {
+        None
+    }
 }
 
 /// Compares an applied value with its read-back.

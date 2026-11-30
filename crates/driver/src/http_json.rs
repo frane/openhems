@@ -234,6 +234,8 @@ impl Driver for HttpDriver {
                 negate: false,
                 true_when: r.true_when.clone(),
                 labels: Default::default(),
+                true_when_text: Vec::new(),
+                max_raw: None,
                 every: None,
                 firmware_min: None,
                 firmware_max: None,

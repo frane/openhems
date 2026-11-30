@@ -673,7 +673,9 @@ impl Controller {
                         .find(|v| v.kind == AssetKind::Vehicle && v.parent.as_ref() == Some(&a.id));
                     let vp = vehicle.and_then(|v| v.vehicle());
                     let vs = vehicle.and_then(|v| st.asset(&v.id));
-                    let vsoc = vs.and_then(|s| s.soc());
+                    // A vehicle source wins; otherwise the charger's own reading (ISO 15118
+                    // or vendor registers).
+                    let vsoc = vs.and_then(|s| s.soc()).or_else(|| cs.and_then(|s| s.soc()));
                     let charger = a.charger();
                     if let Some(c) = charger {
                         cfg.solar_share = c.solar_share;

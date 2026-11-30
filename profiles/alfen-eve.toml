@@ -1,0 +1,125 @@
+# Alfen Eve wallboxes (Modbus TCP, socket 1 = unit 1, socket 2 = unit 2).
+id = "alfen-eve"
+vendor = "Alfen"
+model = "Eve Single / Double / Pro-line"
+description = "Wallbox: current in 0.01 A steps as float, 1/3-phase switching, setpoint refresh"
+unit = 1
+poll = "5s"
+quirks = [
+  "Enable \"Active load balancing\" with \"Energy Management System\" as data source and Modbus TCP in the service installer.",
+  "The setpoint is only valid for the configured validity time (default 60 s): OpenHEMS writes it again every 25 s, otherwise the charger falls back to its safe current.",
+  "The status register holds IEC 61851 states as text (A, B1, B2, C1, C2, ...).",
+  "Phase switching needs a firmware and installation that allow it; the charger applies it at the next session start or pause.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1201
+type = { string = 5 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1201
+type = { string = 5 }
+true_when_text = ["B1", "B2", "C1", "C2", "D1", "D2"]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1201
+type = { string = 5 }
+true_when_text = ["C2", "D2"]
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 306
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 308
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 310
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 320
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 322
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 324
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 344
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 374
+type = "f64"
+every = 6
+
+[[read]]
+channel = "phases_in_use"
+table = "holding"
+address = 1215
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1210
+type = "f32"
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1210, type = "f32", write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+release = 16.0
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 1215, write = "single" }
+values = { "1" = 1, "3" = 3 }
+
+[keepalive]
+every = "25s"
+repeat = true

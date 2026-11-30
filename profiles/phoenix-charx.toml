@@ -1,0 +1,128 @@
+# Phoenix Contact CHARX SEC-3000/3050/3100/3150 charge controllers (Modbus TCP, connector 1 at 1000, connector 2 at 2000, ...).
+id = "phoenix-charx"
+vendor = "Phoenix Contact"
+model = "CHARX SEC-3xxx"
+description = "Wallbox: current, status, meter, vehicle SoC"
+unit = 1
+poll = "5s"
+quirks = [
+  "Registers of connector n start at n \u00d7 1000; this profile maps connector 1.",
+  "Voltages in mV, currents in mA, power in mW.",
+  "Status is the IEC 61851 state as text.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1299
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1299
+type = { string = 1 }
+true_when_text = ["B", "B1", "B2", "C", "C1", "C2", "D", "D1", "D2"]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1299
+type = { string = 1 }
+true_when_text = ["C", "C2", "D", "D2"]
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 1232
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 1234
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 1236
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 1238
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 1240
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 1242
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1244
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 1250
+type = "i64"
+every = 6
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 1264
+max_raw = 100
+
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 1265
+type = { string = 10 }
+every = 3
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1301
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1301, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+release = 32.0

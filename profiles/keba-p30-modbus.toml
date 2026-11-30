@@ -1,0 +1,144 @@
+# KEBA KeContact P30 (c/x series, Modbus TCP) (Modbus TCP).
+id = "keba-p30-modbus"
+vendor = "KEBA"
+model = "KeContact P30 (c/x series, Modbus TCP)"
+description = "Wallbox: current in mA, status, meter, 1/3-phase switching"
+unit = 255
+poll = "5s"
+write = "single"
+quirks = [
+  "Enable Modbus TCP (DIP switch on the P30, web interface on the P40).",
+  "Registers are 32-bit and must be read one by one; reads across register boundaries are refused.",
+  "Writes use function 06 only.",
+  "Phase switching needs the phase switch source set to Modbus (register 1550 = 3) by the installer.",
+  "Charging is paused with the separate enable register; the current must stay at 6 A or more.",
+  "After a phase switch the x-series may clear the enable state; the keepalive writes it again.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1000
+type = "u32"
+labels = { "0" = "starting", "1" = "not ready", "2" = "ready", "3" = "charging", "4" = "error", "5" = "suspended" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1004
+type = "u32"
+true_when = [5, 7]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1000
+type = "u32"
+true_when = [3]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 1008
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 1010
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 1012
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 1040
+type = "u32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 1042
+type = "u32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 1044
+type = "u32"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1020
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 1036
+type = "u32"
+scale = 0.1
+every = 6
+
+[[read]]
+channel = "phases_in_use"
+table = "holding"
+address = 1552
+type = "u32"
+scale = 2
+offset = 1
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 5004
+scale = 0.001
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 5004 }
+scale = 0.001
+min = 6.0
+max = 32.0
+tolerance = 0.1
+release = 32.0
+when_positive = [{ table = "holding", address = 5014, value = 1 }]
+when_zero = [{ table = "holding", address = 5014, value = 0 }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 5052 }
+values = { "1" = 0, "3" = 1 }
+
+[info]
+serial = { table = "holding", address = 1014, type = "u32" }
+firmware = { table = "holding", address = 1018, type = "u32" }
+
+[keepalive]
+every = "10s"
+repeat = true

@@ -1,0 +1,115 @@
+# Mennekes Amtron Compact 2.0s (Modbus RTU, unit 50).
+id = "mennekes-amtron-compact"
+vendor = "Mennekes"
+model = "Amtron Compact 2.0s"
+description = "Wallbox: current, release, 1/3-phase switching, status, meter; heartbeat"
+unit = 50
+poll = "5s"
+quirks = [
+  "Current and release are heartbeat registers: they only stay in force while the heartbeat token is written every few seconds.",
+  "State 6 means the charger waits for an energy manager release.",
+  "Phase switching applies while charging is paused.",
+]
+
+[defaults]
+baud = 57600
+parity = "even"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 256
+labels = { "1" = "A", "2" = "B", "3" = "B", "4" = "B", "5" = "C", "6" = "waiting for release" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 256
+true_when = [2, 3, 4, 5, 6]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 256
+true_when = [5]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 1280
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 1282
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 1284
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 1286
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 1288
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 1290
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1298
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 4096
+type = "f32"
+scale = 1000
+every = 6
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 0x0302, type = "f32", write = "multiple" }
+min = 6.0
+max = 32.0
+tolerance = 0.1
+release = 16.0
+when_positive = [{ table = "holding", address = 3333, value = 1 }]
+when_zero = [{ table = "holding", address = 3333, value = 0 }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 0x0D04 }
+values = { "1" = 1, "3" = 0 }
+
+[keepalive]
+every = "5s"
+writes = [{ table = "holding", address = 0x0D00, value = 21930 }]
+repeat = true

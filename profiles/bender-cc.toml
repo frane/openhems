@@ -1,0 +1,140 @@
+# Bender CC612/CC613 charge controllers (also in Mennekes Amtron Charge Control/Professional, Webasto Live, Ubitricity and many others).
+id = "bender-cc"
+vendor = "Bender"
+model = "CC612 / CC613"
+description = "Wallbox: current, status, meter, vehicle SoC and identifier"
+unit = 255
+poll = "5s"
+quirks = [
+  "Enable \"Modbus TCP Server for Energy Management Systems\" (HEMS) in the operator web interface.",
+  "Meter registers report 0xFFFFFFFF (or values with the top bit set while restarting) when no data is available; those are skipped.",
+  "The vehicle SoC is only available for vehicles that communicate via ISO 15118.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 122
+labels = { "1" = "A", "2" = "B", "3" = "C", "4" = "D" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 122
+true_when = [2, 3, 4]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 122
+true_when = [3, 4]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 212
+type = "u32"
+scale = 0.001
+max_raw = 2147483647
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 214
+type = "u32"
+scale = 0.001
+max_raw = 2147483647
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 216
+type = "u32"
+scale = 0.001
+max_raw = 2147483647
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 222
+type = "u32"
+max_raw = 2147483647
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 224
+type = "u32"
+max_raw = 2147483647
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 226
+type = "u32"
+max_raw = 2147483647
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 220
+type = "u32"
+max_raw = 2147483647
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 218
+type = "u32"
+max_raw = 2147483647
+every = 6
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 730
+max_raw = 100
+
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 720
+type = { string = 10 }
+every = 3
+
+[[read]]
+channel = "phases_in_use"
+table = "holding"
+address = 140
+scale = -0.5
+offset = 3.5
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1000
+scale = 1.0
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1000, write = "multiple" }
+scale = 1.0
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 1.0
+release = 32.0

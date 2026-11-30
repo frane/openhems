@@ -1,0 +1,113 @@
+# Wallbe Eco / Pro with the extended firmware (Phoenix controller, current in 0.1 A).
+id = "wallbe-eco-pro"
+vendor = "Wallbe"
+model = "Eco / Pro (extended firmware)"
+description = "Wallbox: enable contact, current, status, meter"
+unit = 255
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Charging is enabled with a coil; the current register only takes 6 A or more.",
+  "Status is the IEC 61851 letter in the low byte of an input register.",
+  "Measurements are 32-bit values with the low word first; only boxes with a built-in meter report them.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 100
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 100
+type = { string = 1 }
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 100
+type = { string = 1 }
+true_when_text = ["C", "D"]
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 108
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 110
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 112
+type = "i32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 114
+type = "i32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 116
+type = "i32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 118
+type = "i32"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 120
+type = "i32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 904
+type = "u32"
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 528
+scale = 0.1
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 528, write = "single" }
+scale = 0.1
+min = 6.0
+max = 32.0
+tolerance = 0.1
+release = 16.0
+when_positive = [{ table = "coil", address = 400, value = 1 }]
+when_zero = [{ table = "coil", address = 400, value = 0 }]
+hold_on_zero = true

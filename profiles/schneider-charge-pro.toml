@@ -1,0 +1,113 @@
+# Schneider Electric Charge Pro wallboxes (Modbus TCP).
+id = "schneider-charge-pro"
+vendor = "Schneider Electric"
+model = "Charge Pro"
+description = "Wallbox: current, status, meter; life bit"
+unit = 255
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Charge Pro: input registers for reading, function 16 writes.",
+  "Measurements are floats and integers with the low word first; power in kW.",
+  "Writes the life bit every 2 s while OpenHEMS controls the charger.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 1
+labels = { "0" = "A", "1" = "A", "2" = "A", "3" = "B", "4" = "B", "5" = "B", "6" = "A", "7" = "B", "8" = "C", "9" = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 1
+true_when = [3, 4, 5, 7, 8, 9]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 1
+true_when = [8, 9]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 2999
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 3001
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 3003
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 3027
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 3029
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 3031
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 3059
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 3203
+type = "u64"
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "input"
+address = 4004
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 4004, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+release = 32.0
+read_back = { table = "input", address = 4004 }
+
+[keepalive]
+every = "2s"
+writes = [{ table = "holding", address = 4000, value = 1, write = "multiple" }]

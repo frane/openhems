@@ -58,9 +58,15 @@ pub struct Read {
     /// For flags: raw values that mean "true".
     #[serde(default)]
     pub true_when: Vec<f64>,
-    /// For status channels: raw value → text.
+    /// For status channels: raw value (or text, for string registers) → text.
     #[serde(default)]
     pub labels: BTreeMap<String, String>,
+    /// For flags read from string registers: texts that mean "true".
+    #[serde(default)]
+    pub true_when_text: Vec<String>,
+    /// Raw values above this are "not available" markers and are skipped.
+    #[serde(default)]
+    pub max_raw: Option<f64>,
     /// Read only every n-th poll (slow-changing values).
     #[serde(default)]
     pub every: Option<u32>,
@@ -179,6 +185,10 @@ pub struct ControlDef {
     /// The register is stored in flash: the write policy must budget it.
     #[serde(default)]
     pub flash: bool,
+    /// With `when_zero`: a zero only runs those writes and leaves the value register as
+    /// it is (devices with a separate enable that reject a zero current).
+    #[serde(default)]
+    pub hold_on_zero: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -192,7 +202,12 @@ pub struct Write {
 pub struct Keepalive {
     #[serde(with = "openhems_model::asset::humantime_secs")]
     pub every: Duration,
+    #[serde(default)]
     pub writes: Vec<Write>,
+    /// Also write the last control values again (devices that fall back to a safe value
+    /// unless the setpoint is refreshed).
+    #[serde(default)]
+    pub repeat: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -366,10 +381,23 @@ pub fn channel_value(ch: Channel, x: f64, read: Option<&Read>) -> Value {
     }
 }
 
+/// Value of a channel read from a string register.
+pub fn text_value(ch: Channel, text: &str, read: &Read) -> Value {
+    match ch {
+        Channel::VehicleConnected
+        | Channel::Active
+        | Channel::SwitchState
+        | Channel::Contact
+        | Channel::AtHome => Value::Bool(read.true_when_text.iter().any(|t| t == text)),
+        _ => Value::Text(read.labels.get(text).cloned().unwrap_or_else(|| text.to_owned())),
+    }
+}
+
 /// Engineering number of a control value.
 pub fn control_number(def: &ControlDef, v: &Value) -> Result<f64> {
     let key = match v {
         Value::Text(t) => Some(t.clone()),
+        Value::Number(n) if n.fract() == 0.0 => Some(format!("{}", *n as i64)),
         Value::SgReady(s) => Some(s.number().to_string()),
         Value::Bool(b) => Some(b.to_string()),
         _ => None,
@@ -450,6 +478,8 @@ pub struct ProfileDriver {
     prepared: std::collections::BTreeSet<(String, Control)>,
     /// Registers the device answered with an exception: skipped until this poll.
     unsupported: BTreeMap<(Table, u16), u64>,
+    /// Control writes in the order they were made, for `keepalive.repeat`.
+    last: Vec<(Register, f64)>,
 }
 
 /// The leading number of a firmware string ("3.52.1" → 3.52, "v352" → 352).
@@ -478,6 +508,7 @@ impl ProfileDriver {
             last_keepalive: None,
             prepared: Default::default(),
             unsupported: BTreeMap::new(),
+            last: Vec::new(),
         }
     }
 
@@ -526,6 +557,21 @@ impl ProfileDriver {
     async fn write_all(&mut self, writes: &[Write]) -> Result<()> {
         for w in writes {
             self.write_reg(&w.reg, w.value).await?;
+        }
+        Ok(())
+    }
+
+    /// A control write, remembered for `keepalive.repeat`.
+    async fn write_control(&mut self, r: &Register, raw: f64) -> Result<()> {
+        self.write_reg(r, raw).await?;
+        self.last.retain(|(x, _)| (x.table, x.address) != (r.table, r.address));
+        self.last.push((r.clone(), raw));
+        Ok(())
+    }
+
+    async fn write_controls(&mut self, writes: &[Write]) -> Result<()> {
+        for w in writes {
+            self.write_control(&w.reg, w.value).await?;
         }
         Ok(())
     }
@@ -632,6 +678,28 @@ impl Driver for ProfileDriver {
             let cached: Option<Vec<u16>> = (0..n)
                 .map(|i| words.get(&(r.reg.table, r.reg.address + i)).copied())
                 .collect();
+            if matches!(r.reg.ty, RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)) {
+                let w = match cached {
+                    Some(w) => w,
+                    None => match self.bus.read(self.unit, r.reg.table, r.reg.address, n).await {
+                        Ok(w) => w,
+                        Err(Error::Device(_)) => {
+                            self.unsupported
+                                .insert((r.reg.table, r.reg.address), self.polls + 100);
+                            continue;
+                        }
+                        Err(e) => return Err(e),
+                    },
+                };
+                let text = decode_text(&w, r.reg.ty);
+                out.push(ChannelUpdate::new(
+                    self.profile.asset_of(&r.asset),
+                    r.channel,
+                    text_value(r.channel, text.trim_matches(|c: char| c == '\0' || c.is_whitespace()), r),
+                    now,
+                ));
+                continue;
+            }
             let raw = match cached {
                 Some(w) if !r.reg.ty.is_unimplemented(&w) => decode(&w, r.reg.ty, self.order(&r.reg)),
                 Some(_) => None,
@@ -651,6 +719,9 @@ impl Driver for ProfileDriver {
             let Some(raw) = raw else {
                 continue;
             };
+            if r.max_raw.is_some_and(|m| raw > m) {
+                continue;
+            }
             let mut x = raw * r.scale + r.offset;
             if r.negate {
                 x = -x;
@@ -759,9 +830,9 @@ impl Driver for ProfileDriver {
             } else {
                 def.when_zero.clone()
             };
-            self.write_all(&pre).await?;
+            self.write_controls(&pre).await?;
             x = x.abs();
-            if def.register.is_none() {
+            if def.register.is_none() || (x == 0.0 && def.hold_on_zero) {
                 // Direction-only control (e.g. a work mode per sign).
                 return Ok(ApplyOutcome::Applied { read_back: None });
             }
@@ -771,9 +842,9 @@ impl Driver for ProfileDriver {
             _ => def.register.clone().expect("validated"),
         };
         let raw = to_raw(&def, x);
-        self.write_reg(&reg, raw).await?;
+        self.write_control(&reg, raw).await?;
         for m in &def.mirror {
-            self.write_reg(m, raw).await?;
+            self.write_control(m, raw).await?;
         }
         if split {
             // The read-back of a magnitude says nothing about the direction.
@@ -818,7 +889,12 @@ impl Driver for ProfileDriver {
         let rel = self.profile.release.clone();
         self.write_all(&rel).await?;
         self.prepared.clear();
+        self.last.clear();
         Ok(())
+    }
+
+    fn keepalive_interval(&self) -> Option<Duration> {
+        self.profile.keepalive.as_ref().map(|k| k.every)
     }
 
     async fn keepalive(&mut self, cx: &DriverCx) -> Result<()> {
@@ -831,6 +907,11 @@ impl Driver for ProfileDriver {
             .is_none_or(|t| now.as_second() - t.as_second() >= k.every.as_secs() as i64)
         {
             self.write_all(&k.writes).await?;
+            if k.repeat {
+                for (r, raw) in self.last.clone() {
+                    self.write_reg(&r, raw).await?;
+                }
+            }
             self.last_keepalive = Some(now);
         }
         Ok(())
@@ -1078,5 +1159,90 @@ register = { table = "holding", address = 200, type = "u32" }
         assert_eq!(bank.get(1, Table::Holding, 200, 2), vec![1, 4464]);
         assert_eq!(firmware_number("v3.52.1"), Some(3.52));
         assert_eq!(firmware_number("352"), Some(352.0));
+    }
+
+    const WALLBOX: &str = r#"
+id = "test-wallbox"
+vendor = "Test"
+model = "Wallbox"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 10
+type = { string = 2 }
+labels = { "C2" = "charging" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 10
+type = { string = 2 }
+true_when_text = ["B1", "B2", "C1", "C2"]
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 20
+type = "u32"
+max_raw = 2147483647
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 30 }
+when_positive = [{ table = "holding", address = 31, value = 1 }]
+when_zero = [{ table = "holding", address = 31, value = 0 }]
+hold_on_zero = true
+min = 0.0
+max = 16.0
+zero_below = 6.0
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 40 }
+values = { "1" = 3725, "3" = 65535 }
+
+[keepalive]
+every = "25s"
+repeat = true
+"#;
+
+    #[tokio::test]
+    async fn text_status_enable_register_repeat_and_markers() {
+        let p = Profile::parse(WALLBOX).unwrap();
+        let bank = Bank::new();
+        bank.set(1, Table::Holding, 10, &[u16::from_be_bytes(*b"C2"), 0]);
+        bank.set(1, Table::Holding, 20, &[0xFFFF, 0xFFFF]);
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        let cx = cx();
+        drv.connect(&cx).await.unwrap();
+        let u = drv.poll(&cx).await.unwrap();
+        // The meter reports "not available": skipped.
+        assert_eq!(u.len(), 2);
+        assert_eq!(u[0].value, Value::Text("charging".into()));
+        assert_eq!(u[1].value, Value::Bool(true));
+
+        drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(10.0)))
+            .await
+            .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 30, 2), vec![10, 1]);
+        // Pause: only the enable register, the current stays.
+        drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::ZERO))
+            .await
+            .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 30, 2), vec![10, 0]);
+        drv.apply(&cx, "charger", Control::Phases, &Value::Number(1.0))
+            .await
+            .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 40, 1), vec![3725]);
+
+        // The device fell back; the keepalive writes the last values again.
+        bank.set(1, Table::Holding, 30, &[6, 1]);
+        drv.keepalive(&cx).await.unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 30, 2), vec![10, 0]);
     }
 }

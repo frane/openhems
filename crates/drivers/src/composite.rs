@@ -128,6 +128,18 @@ impl Driver for SgReadyRelays {
             .await
             .map(|_| ())
     }
+
+    async fn keepalive(&mut self, cx: &DriverCx) -> Result<()> {
+        self.a.0.keepalive(cx).await?;
+        self.b.0.keepalive(cx).await
+    }
+
+    fn keepalive_interval(&self) -> Option<std::time::Duration> {
+        match (self.a.0.keepalive_interval(), self.b.0.keepalive_interval()) {
+            (Some(x), Some(y)) => Some(x.min(y)),
+            (x, y) => x.or(y),
+        }
+    }
 }
 
 #[cfg(test)]

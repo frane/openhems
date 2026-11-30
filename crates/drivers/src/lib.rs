@@ -27,7 +27,9 @@ pub mod sunspec;
 /// Modbus profiles shipped with OpenHEMS.
 pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("abb-b2x", include_str!("../../../profiles/abb-b2x.toml")),
+    ("alfen-eve", include_str!("../../../profiles/alfen-eve.toml")),
     ("alpha-ess-smile", include_str!("../../../profiles/alpha-ess-smile.toml")),
+    ("bender-cc", include_str!("../../../profiles/bender-cc.toml")),
     ("bg-ds100", include_str!("../../../profiles/bg-ds100.toml")),
     ("carlo-gavazzi-em24", include_str!("../../../profiles/carlo-gavazzi-em24.toml")),
     ("carlo-gavazzi-em340", include_str!("../../../profiles/carlo-gavazzi-em340.toml")),
@@ -45,9 +47,17 @@ pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("huawei-sun2000", include_str!("../../../profiles/huawei-sun2000.toml")),
     ("inepro-pro380", include_str!("../../../profiles/inepro-pro380.toml")),
     ("janitza-b23", include_str!("../../../profiles/janitza-b23.toml")),
+    ("keba-p30-modbus", include_str!("../../../profiles/keba-p30-modbus.toml")),
+    ("keba-p40-modbus", include_str!("../../../profiles/keba-p40-modbus.toml")),
     ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
+    ("mennekes-amtron-4you", include_str!("../../../profiles/mennekes-amtron-4you.toml")),
+    ("mennekes-amtron-compact", include_str!("../../../profiles/mennekes-amtron-compact.toml")),
     ("modbus-relay-8", include_str!("../../../profiles/modbus-relay-8.toml")),
     ("orno-or-we-516", include_str!("../../../profiles/orno-or-we-516.toml")),
+    ("phoenix-charx", include_str!("../../../profiles/phoenix-charx.toml")),
+    ("phoenix-ev-eth", include_str!("../../../profiles/phoenix-ev-eth.toml")),
+    ("schneider-charge-pro", include_str!("../../../profiles/schneider-charge-pro.toml")),
+    ("schneider-evlink-pro", include_str!("../../../profiles/schneider-evlink-pro.toml")),
     ("schneider-iem3000", include_str!("../../../profiles/schneider-iem3000.toml")),
     ("siemens-pac2200", include_str!("../../../profiles/siemens-pac2200.toml")),
     ("sma-battery", include_str!("../../../profiles/sma-battery.toml")),
@@ -58,7 +68,10 @@ pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("solis-hybrid", include_str!("../../../profiles/solis-hybrid.toml")),
     ("sungrow-sh", include_str!("../../../profiles/sungrow-sh.toml")),
     ("varta", include_str!("../../../profiles/varta.toml")),
+    ("vestel-evc04", include_str!("../../../profiles/vestel-evc04.toml")),
     ("victron-gx", include_str!("../../../profiles/victron-gx.toml")),
+    ("wallbe-eco-pro", include_str!("../../../profiles/wallbe-eco-pro.toml")),
+    ("webasto-next", include_str!("../../../profiles/webasto-next.toml")),
 ];
 
 /// HTTP profiles shipped with OpenHEMS.

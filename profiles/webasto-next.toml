@@ -1,0 +1,100 @@
+# Webasto Next and Unite wallboxes (Modbus TCP).
+id = "webasto-next"
+vendor = "Webasto"
+model = "Next / Unite"
+description = "Wallbox: current, status, meter, identifier; life bit"
+unit = 255
+poll = "5s"
+quirks = [
+  "Enable \"HEMS\" / Modbus TCP in the installer web interface.",
+  "Writes the life bit every few seconds; without it the charger falls back to its failsafe current after the communication timeout.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1000
+labels = { "0" = "A", "1" = "B", "2" = "B", "3" = "C", "4" = "B", "7" = "error" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1000
+true_when = [1, 2, 3, 4]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1000
+true_when = [3]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 1008
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 1010
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 1012
+scale = 0.001
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1020
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 1036
+type = "u32"
+every = 6
+
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 1600
+type = { string = 10 }
+every = 3
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 5004
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 5004, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+release = 16.0
+
+[[init]]
+table = "holding"
+address = 6000
+value = 1
+
+[keepalive]
+every = "5s"
+writes = [{ table = "holding", address = 6000, value = 1 }]
