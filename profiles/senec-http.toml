@@ -1,0 +1,57 @@
+# SENEC.Home V2.1 and V3 storage systems through their local interface. Base URL: https://<host> (older firmware: http://).
+id = "senec"
+vendor = "SENEC"
+model = "Home V2.1 / V3"
+description = "Battery with PV and grid values (read only)"
+poll = "5s"
+insecure = true
+quirks = [
+  "Values are hex-encoded with a type prefix (fl_ = float); OpenHEMS decodes them.",
+  "Newer firmware serves the interface only over HTTPS with a self-signed certificate.",
+  "The local interface does not offer battery control.",
+]
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "grid"
+kind = "meter"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/lala.cgi"
+pointer = "/ENERGY/GUI_BAT_DATA_POWER"
+method = "POST"
+body = "{\"ENERGY\":{\"GUI_BAT_DATA_FUEL_CHARGE\":\"\",\"GUI_BAT_DATA_POWER\":\"\",\"GUI_GRID_POW\":\"\",\"GUI_INVERTER_POWER\":\"\",\"GUI_HOUSE_POW\":\"\"}}"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/lala.cgi"
+pointer = "/ENERGY/GUI_BAT_DATA_FUEL_CHARGE"
+method = "POST"
+body = "{\"ENERGY\":{\"GUI_BAT_DATA_FUEL_CHARGE\":\"\",\"GUI_BAT_DATA_POWER\":\"\",\"GUI_GRID_POW\":\"\",\"GUI_INVERTER_POWER\":\"\",\"GUI_HOUSE_POW\":\"\"}}"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/lala.cgi"
+pointer = "/ENERGY/GUI_INVERTER_POWER"
+method = "POST"
+body = "{\"ENERGY\":{\"GUI_BAT_DATA_FUEL_CHARGE\":\"\",\"GUI_BAT_DATA_POWER\":\"\",\"GUI_GRID_POW\":\"\",\"GUI_INVERTER_POWER\":\"\",\"GUI_HOUSE_POW\":\"\"}}"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/lala.cgi"
+pointer = "/ENERGY/GUI_GRID_POW"
+method = "POST"
+body = "{\"ENERGY\":{\"GUI_BAT_DATA_FUEL_CHARGE\":\"\",\"GUI_BAT_DATA_POWER\":\"\",\"GUI_GRID_POW\":\"\",\"GUI_INVERTER_POWER\":\"\",\"GUI_HOUSE_POW\":\"\"}}"

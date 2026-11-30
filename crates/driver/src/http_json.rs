@@ -46,6 +46,26 @@ pub struct JsonRead {
     /// Add to the previous value of the same asset and channel.
     #[serde(default)]
     pub add: bool,
+    /// Devices that answer reads to POST requests (query in the body).
+    #[serde(default = "get")]
+    pub method: String,
+    #[serde(default)]
+    pub body: Option<String>,
+}
+
+/// A login request run before the first read and again when a request is refused (401);
+/// its token is available as `{token}` and sent as a bearer token, its cookies are sent
+/// back.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Login {
+    #[serde(flatten)]
+    pub call: Call,
+    /// Pointer to the token in the JSON response.
+    #[serde(default)]
+    pub token: Option<String>,
+    /// Send the token as `Authorization: Bearer` (otherwise only as `{token}`).
+    #[serde(default)]
+    pub bearer: bool,
 }
 
 /// One HTTP request of a control.
@@ -141,6 +161,9 @@ pub struct HttpProfile {
     /// Send the last control requests again this often (setpoints with a watchdog).
     #[serde(default, with = "opt_secs")]
     pub refresh: Option<core::time::Duration>,
+    /// Session login (devices without basic authentication).
+    #[serde(default)]
+    pub login: Option<Login>,
 }
 
 mod opt_secs {
@@ -192,6 +215,7 @@ pub struct HttpDriver {
     last: BTreeMap<(String, Control), (Call, f64, Option<String>)>,
     last_refresh: Option<jiff::Timestamp>,
     params: BTreeMap<String, String>,
+    session: Option<(Option<String>, Vec<String>)>,
 }
 
 impl HttpDriver {
@@ -215,7 +239,15 @@ impl HttpDriver {
             last: BTreeMap::new(),
             last_refresh: None,
             params: BTreeMap::new(),
+            session: None,
         }
+    }
+
+    /// Replaces the driver's own client (for devices with self-signed certificates); `None`
+    /// uses the shared one.
+    pub fn with_client(mut self, client: Option<std::sync::Arc<dyn openhems_http::Http>>) -> Self {
+        self.client = client;
+        self
     }
 
     /// Values for `{name}` placeholders in paths and bodies.
@@ -249,8 +281,19 @@ impl HttpDriver {
         k.clone().unwrap_or_else(|| self.profile.assets[0].key.clone())
     }
 
+    fn fill_auth(&self, t: &str) -> String {
+        let token = self.session.as_ref().and_then(|s| s.0.as_deref()).unwrap_or("");
+        let pw = self.auth.as_ref().map_or("", |a| a.1.as_str());
+        let user = self.auth.as_ref().map_or("", |a| a.0.as_str());
+        self.subst(t)
+            .replace("{secret}", self.secret.as_deref().unwrap_or(""))
+            .replace("{token}", token)
+            .replace("{password}", pw)
+            .replace("{username}", user)
+    }
+
     fn request(&self, method: &str, path: &str) -> Request {
-        let path = self.subst(path).replace("{secret}", self.secret.as_deref().unwrap_or(""));
+        let path = self.fill_auth(path);
         let url = format!("{}{}", self.base, path);
         let mut r = match method.to_ascii_uppercase().as_str() {
             "POST" => Request::post(url),
@@ -261,8 +304,21 @@ impl HttpDriver {
                 r
             }
         };
-        if let Some((u, p)) = &self.auth {
-            r = r.basic(u, p);
+        match (&self.profile.login, &self.auth) {
+            (None, Some((u, p))) => r = r.basic(u, p),
+            (Some(l), _) => {
+                if let Some((tok, cookies)) = &self.session {
+                    if l.bearer
+                        && let Some(t) = tok
+                    {
+                        r = r.bearer(t);
+                    }
+                    if !cookies.is_empty() {
+                        r = r.header("Cookie", cookies.join("; "));
+                    }
+                }
+            }
+            _ => {}
         }
         for (k, v) in &self.profile.headers {
             r = r.header(k, v.replace("{secret}", self.secret.as_deref().unwrap_or("")));
@@ -282,10 +338,63 @@ impl HttpDriver {
         resp.json().map_err(Error::from)
     }
 
+    async fn login(&mut self, cx: &DriverCx) -> Result<()> {
+        let Some(l) = self.profile.login.clone() else {
+            return Ok(());
+        };
+        self.session = None;
+        let mut req = self.request(&l.call.method, &l.call.path);
+        if let Some(b) = &l.call.body {
+            req.body = Some(self.fill_auth(b).into_bytes());
+            req = req.header("Content-Type", &self.profile.content_type);
+        }
+        let resp = self.send(cx, req).await?;
+        if resp.status == 401 || resp.status == 403 {
+            return Err(Error::Config("login refused: check the password".into()));
+        }
+        resp.check()?;
+        let token = match &l.token {
+            Some(ptr) => {
+                let v: serde_json::Value = resp.json().map_err(Error::from)?;
+                Some(pointer_text(&v, ptr).ok_or_else(|| Error::Protocol("login: no token".into()))?)
+            }
+            None => None,
+        };
+        let cookies = resp
+            .headers
+            .iter()
+            .filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie"))
+            .filter_map(|(_, v)| v.split(';').next().map(str::to_owned))
+            .collect();
+        self.session = Some((token, cookies));
+        Ok(())
+    }
+
+    /// A read request (GET, or a POST with a query body); logs in again once on 401.
+    async fn read_doc(&mut self, cx: &DriverCx, r: &JsonRead) -> Result<serde_json::Value> {
+        for attempt in 0..2 {
+            if self.profile.login.is_some() && self.session.is_none() {
+                self.login(cx).await?;
+            }
+            let mut req = self.request(&r.method, &r.path);
+            if let Some(b) = &r.body {
+                req.body = Some(self.fill_auth(b).into_bytes());
+                req = req.header("Content-Type", &self.profile.content_type);
+            }
+            let resp = self.send(cx, req).await?;
+            if (resp.status == 401 || resp.status == 403) && self.profile.login.is_some() && attempt == 0 {
+                self.session = None;
+                continue;
+            }
+            return resp.json().map_err(Error::from);
+        }
+        Err(Error::Protocol("not authorised".into()))
+    }
+
     async fn call(&self, cx: &DriverCx, c: &Call, raw: f64, text: Option<&str>) -> Result<()> {
         let mut req = self.request(&c.method, &fill_text(&c.path, raw, text));
         if let Some(b) = &c.body {
-            req.body = Some(fill_text(&self.subst(b), raw, text).into_bytes());
+            req.body = Some(fill_text(&self.fill_auth(b), raw, text).into_bytes());
             req = req.header("Content-Type", &self.profile.content_type);
         }
         self.send(cx, req).await?.check()?;
@@ -330,7 +439,23 @@ pub fn pointer_number(v: &serde_json::Value, pointer: &str) -> Option<f64> {
     let x = lookup(v, pointer)?;
     x.as_f64()
         .or_else(|| x.as_bool().map(|b| f64::from(u8::from(b))))
-        .or_else(|| x.as_str().and_then(leading_number))
+        .or_else(|| x.as_str().and_then(|s| typed_hex(s).or_else(|| leading_number(s))))
+}
+
+/// Values given as a type prefix and hex digits ("fl_43C80000" = 400.0, "u8_2A" = 42,
+/// "i3_FFFFFFFF" = -1), as some storage systems report them.
+fn typed_hex(s: &str) -> Option<f64> {
+    let (ty, hex) = s.split_once('_')?;
+    let bits = u64::from_str_radix(hex, 16).ok()?;
+    Some(match ty {
+        "fl" => f64::from(f32::from_bits(bits as u32)),
+        "u1" | "u3" | "u6" | "u8" => bits as f64,
+        "i1" => f64::from(bits as u16 as i16),
+        "i3" => f64::from(bits as u32 as i32),
+        "i6" => bits as i64 as f64,
+        "i8" => f64::from(bits as u8 as i8),
+        _ => return None,
+    })
 }
 
 /// The number at the start of a text ("1234.5 W" → 1234.5).
@@ -415,8 +540,8 @@ impl Driver for HttpDriver {
 
     async fn connect(&mut self, cx: &DriverCx) -> Result<()> {
         // Reachability check with the first read path.
-        if let Some(r) = self.profile.read.iter().find(|r| !self.unresolved(&r.path)) {
-            self.fetch(cx, &r.path.clone()).await?;
+        if let Some(r) = self.profile.read.iter().find(|r| !self.unresolved(&r.path)).cloned() {
+            self.read_doc(cx, &r).await?;
         }
         Ok(())
     }
@@ -433,11 +558,12 @@ impl Driver for HttpDriver {
             {
                 continue;
             }
-            if !cache.contains_key(&r.path) {
-                let v = self.fetch(cx, &r.path).await?;
-                cache.insert(r.path.clone(), v);
+            let key = format!("{} {} {}", r.method, r.path, r.body.as_deref().unwrap_or(""));
+            if !cache.contains_key(&key) {
+                let v = self.read_doc(cx, &r).await?;
+                cache.insert(key.clone(), v);
             }
-            let doc = &cache[&r.path];
+            let doc = &cache[&key];
             let asset = self.asset_of(&r.asset);
             // Text: status and identifiers, flags given as words, labelled words.
             let num = pointer_number(doc, &r.pointer);
@@ -523,7 +649,11 @@ impl Driver for HttpDriver {
             _ => None,
         };
         let text = key.as_ref().and_then(|k| def.values.get(k)).cloned();
-        let mut x = match (&text, value.as_f64()) {
+        let num = match value {
+            Value::Soc(s) => Some(s.as_percent()),
+            v => v.as_f64(),
+        };
+        let mut x = match (&text, num) {
             (_, Some(x)) => x,
             (Some(_), None) => 0.0,
             (None, None) => return Err(Error::Unsupported(format!("value {value}"))),

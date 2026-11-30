@@ -1,0 +1,89 @@
+# Tesla Powerwall through the local Backup Gateway 2 API. Base URL: https://<gateway>. Username = the e-mail of the customer login, password = the customer password.
+id = "tesla-powerwall"
+vendor = "Tesla"
+model = "Powerwall 2 / + (Backup Gateway 2)"
+description = "Battery, PV and grid values from the gateway (read only)"
+poll = "5s"
+insecure = true
+login = { method = "POST", path = "/api/login/Basic", body = "{\"username\":\"customer\",\"password\":\"{password}\",\"email\":\"{username}\",\"force_sm_off\":false}", token = "/token", bearer = true }
+quirks = [
+  "The gateway uses a self-signed certificate.",
+  "The state of energy is rescaled like the Tesla app (5 % reserve hidden).",
+  "Powerwall 3 has no local API; use the Fleet API through Home Assistant instead.",
+  "Battery control is only available through the cloud.",
+]
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "grid"
+kind = "meter"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/api/meters/aggregates"
+pointer = "/battery/instant_power"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/api/system_status/soe"
+pointer = "/percentage"
+scale = 1.0526316
+offset = -5.263158
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+path = "/api/meters/aggregates"
+pointer = "/battery/energy_imported"
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+path = "/api/meters/aggregates"
+pointer = "/battery/energy_exported"
+every = 12
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api/meters/aggregates"
+pointer = "/solar/instant_power"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/api/meters/aggregates"
+pointer = "/solar/energy_exported"
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/meters/aggregates"
+pointer = "/site/instant_power"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/meters/aggregates"
+pointer = "/site/energy_imported"
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/api/meters/aggregates"
+pointer = "/site/energy_exported"
+every = 12

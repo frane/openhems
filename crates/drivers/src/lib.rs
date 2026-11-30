@@ -105,10 +105,12 @@ pub const HTTP_PROFILES: &[(&str, &str)] = &[
     ("openevse", include_str!("../../../profiles/openevse-http.toml")),
     ("powerfox-cloud", include_str!("../../../profiles/powerfox-cloud-http.toml")),
     ("powerfox-local", include_str!("../../../profiles/powerfox-local-http.toml")),
+    ("senec", include_str!("../../../profiles/senec-http.toml")),
     ("smartevse", include_str!("../../../profiles/smartevse-http.toml")),
     ("smartfox", include_str!("../../../profiles/smartfox-http.toml")),
     ("sonnen", include_str!("../../../profiles/sonnen-http.toml")),
     ("tasmota", include_str!("../../../profiles/tasmota-http.toml")),
+    ("tesla-powerwall", include_str!("../../../profiles/tesla-powerwall-http.toml")),
     ("volkszaehler", include_str!("../../../profiles/volkszaehler-http.toml")),
     ("youless", include_str!("../../../profiles/youless-http.toml")),
 ];
@@ -432,6 +434,37 @@ mod tests {
         let last = http.sent().pop().unwrap();
         assert_eq!(last.url, "http://192.0.2.11:8123/api/services/homeassistant/turn_on");
         assert_eq!(last.body.as_deref(), Some(br#"{"entity_id":"switch.boiler"}"#.as_slice()));
+    }
+
+    #[tokio::test]
+    async fn http_login_post_reads_and_typed_values() {
+        use openhems_driver::Driver;
+        use openhems_http::{Response, ScriptedHttp};
+        use openhems_model::{Channel, Value};
+        let http = std::sync::Arc::new(ScriptedHttp::new());
+        let get = |id: &str| HttpProfile::parse(HTTP_PROFILES.iter().find(|(k, _)| *k == id).unwrap().1).unwrap();
+        let cx = openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
+        // Session login, then the token as bearer.
+        http.on("/api/login/Basic", Response::ok(r#"{"email":"a@b.c","token":"T0K","loginTime":"x"}"#));
+        http.on("aggregates", Response::ok(r#"{"site":{"instant_power":512.0},"battery":{"instant_power":-1000.0},"solar":{"instant_power":1600.0}}"#));
+        http.on("soe", Response::ok(r#"{"percentage":52.5}"#));
+        let mut pw = HttpDriver::new(get("tesla-powerwall"), "https://192.0.2.20", Some(("a@b.c".into(), "pw".into())), None)
+            .with_client(None);
+        let u = pw.poll(&cx).await.unwrap();
+        let sent = http.sent();
+        assert!(String::from_utf8_lossy(sent[0].body.as_deref().unwrap()).contains(r#""password":"pw""#));
+        assert!(sent[1].headers.iter().any(|(k, v)| k == "Authorization" && v == "Bearer T0K"));
+        assert_eq!(u[0].value, Value::Power(openhems_units::Power::watts(1000.0)), "charging is positive");
+        assert!((u[1].value.as_soc().unwrap().as_percent() - 50.0).abs() < 1e-3);
+        // POST reads with hex-typed values.
+        http.on("lala.cgi", Response::ok(r#"{"ENERGY":{"GUI_BAT_DATA_FUEL_CHARGE":"fl_42480000","GUI_BAT_DATA_POWER":"fl_C3480000","GUI_GRID_POW":"fl_00000000","GUI_INVERTER_POWER":"fl_44960000"}}"#));
+        let mut senec = HttpDriver::new(get("senec"), "https://192.0.2.21", None, None).with_client(None);
+        let u = senec.poll(&cx).await.unwrap();
+        assert_eq!(http.sent().last().unwrap().method, openhems_http::Method::Post);
+        let soc = u.iter().find(|x| x.channel == Channel::Soc).unwrap();
+        assert!((soc.value.as_soc().unwrap().as_percent() - 50.0).abs() < 1e-9);
+        let pv = u.iter().find(|x| x.asset == "pv").unwrap();
+        assert_eq!(pv.value, Value::Power(openhems_units::Power::watts(-1200.0)));
     }
 
     #[test]

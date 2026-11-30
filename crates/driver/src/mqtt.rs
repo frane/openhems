@@ -288,9 +288,11 @@ impl Driver for MqttDriver {
             .iter()
             .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
-        let x = value
-            .as_f64()
-            .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+        let x = match value {
+            Value::Soc(s) => Some(s.as_percent()),
+            v => v.as_f64(),
+        }
+        .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
         let payload = crate::http_json::fill(&def.payload, x / def.scale);
         conn.client
             .publish(
