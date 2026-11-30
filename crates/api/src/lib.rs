@@ -21,7 +21,14 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{broadcast, mpsc, watch};
 
 pub mod auth;
+pub mod config_edit;
 pub mod mqtt;
+pub mod openapi;
+pub mod views;
+
+pub use views::{
+    BALANCE_CHARGE, BALANCE_CONSUMPTION, BALANCE_DISCHARGE, BALANCE_EXPORT, BALANCE_IMPORT, BALANCE_PV,
+};
 
 use auth::{Auth, Principal, Role};
 
@@ -137,6 +144,18 @@ pub struct AppState {
     pub config: Arc<tokio::sync::RwLock<String>>,
     pub version: &'static str,
     pub ui: Option<Arc<dyn Fn(&str) -> Option<(&'static str, Vec<u8>)> + Send + Sync>>,
+    /// OCPP server, to offer connected charge points during discovery.
+    pub ocpp: Option<openhems_drivers::ocpp::Server>,
+    pub discovery: Arc<tokio::sync::Mutex<Discovery>>,
+}
+
+/// State of the last discovery run.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Discovery {
+    pub running: bool,
+    pub started: Option<Timestamp>,
+    pub finished: Option<Timestamp>,
+    pub found: Vec<openhems_drivers::discovery::Found>,
 }
 
 #[derive(Debug)]
@@ -242,6 +261,17 @@ pub fn router(state: AppState) -> Router {
         .route("/api/config", get(get_config).put(put_config))
         .route("/api/config/history", get(config_history))
         .route("/api/grid/test", post(grid_test))
+        .route("/api/overview", get(overview))
+        .route("/api/stats", get(stats))
+        .route("/api/activities", get(activities))
+        .route("/api/logs", get(logs))
+        .route("/api/sessions", get(sessions))
+        .route("/api/discovery", get(discovery).post(start_discovery))
+        .route("/api/config/devices", post(add_device))
+        .route("/api/config/assets", post(add_asset))
+        .route("/api/profiles", get(profiles))
+        .route("/api/settings/storage", get(storage).put(put_storage))
+        .route("/api/openapi.json", get(openapi))
         .route("/api/ws", get(ws))
         .route("/metrics", get(metrics))
         .fallback(get(static_files))
@@ -795,6 +825,243 @@ pub async fn dispatch(s: &AppState, a: Action) -> Result<(), String> {
     }
 }
 
+async fn overview(State(s): State<AppState>) -> Json<views::Overview> {
+    let l = s.live.borrow().clone();
+    let st = s.clone();
+    Json(
+        tokio::task::spawn_blocking(move || views::overview(&st, &l))
+            .await
+            .unwrap_or_default(),
+    )
+}
+
+#[derive(Deserialize)]
+struct StatsQuery {
+    #[serde(default)]
+    period: views::Period,
+    #[serde(default)]
+    date: Option<jiff::civil::Date>,
+}
+
+async fn stats(
+    State(s): State<AppState>,
+    Query(q): Query<StatsQuery>,
+) -> Result<Json<views::Stats>, ApiError> {
+    let l = s.live.borrow().clone();
+    let st = s.clone();
+    tokio::task::spawn_blocking(move || views::stats(&st, &l, q.period, q.date))
+        .await
+        .map(Json)
+        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+}
+
+async fn activities(
+    State(s): State<AppState>,
+    Query(q): Query<Range>,
+) -> Result<Json<Vec<views::Activity>>, ApiError> {
+    let w = q.interval(7 * 86_400, 60);
+    let limit = q.limit.unwrap_or(100).min(2000);
+    let st = s.clone();
+    tokio::task::spawn_blocking(move || views::activities(&st, w, limit))
+        .await
+        .map(Json)
+        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+}
+
+#[derive(Deserialize)]
+struct LogQuery {
+    #[serde(flatten)]
+    range: Range,
+    #[serde(default)]
+    level: openhems_store::LogLevel,
+    #[serde(default)]
+    target: Option<String>,
+    #[serde(default)]
+    q: Option<String>,
+}
+
+async fn logs(
+    State(s): State<AppState>,
+    Query(q): Query<LogQuery>,
+) -> Result<Json<Vec<openhems_store::LogRecord>>, ApiError> {
+    Ok(Json(s.store.logs(
+        q.range.interval(86_400, 60),
+        q.level,
+        q.target.as_deref().filter(|t| !t.is_empty()),
+        q.q.as_deref().filter(|t| !t.is_empty()),
+        q.range.limit.unwrap_or(500).min(10_000),
+    )?))
+}
+
+async fn sessions(
+    State(s): State<AppState>,
+    Query(q): Query<Range>,
+) -> Result<Json<Vec<openhems_model::Session>>, ApiError> {
+    Ok(Json(s.store.sessions(q.interval(90 * 86_400, 60))?))
+}
+
+async fn discovery(State(s): State<AppState>) -> Json<Discovery> {
+    Json(s.discovery.lock().await.clone())
+}
+
+/// Starts a discovery run in the background (no-op while one runs).
+pub async fn run_discovery(s: &AppState, opts: openhems_drivers::discovery::Options) {
+    {
+        let mut d = s.discovery.lock().await;
+        if d.running {
+            return;
+        }
+        d.running = true;
+        d.started = Some(Timestamp::now());
+        d.found.clear();
+    }
+    let known: Vec<String> = s.live.borrow().devices.iter().map(|d| d.id.clone()).collect();
+    let configured = s.config.read().await.clone();
+    let st = s.clone();
+    tokio::spawn(async move {
+        let mut found = openhems_drivers::discovery::scan(&opts, st.ocpp.as_ref(), &known).await;
+        // Leave out what is configured already (same address or EEBUS SKI).
+        found.retain(|f| {
+            let host = f.address.split(':').next().unwrap_or("");
+            !(configured.contains(&format!("\"{host}\"")) || configured.contains(&format!("//{host}")))
+                && !f
+                    .key
+                    .strip_prefix("eebus:")
+                    .is_some_and(|ski| !ski.is_empty() && configured.contains(ski))
+        });
+        let mut d = st.discovery.lock().await;
+        d.found = found;
+        d.running = false;
+        d.finished = Some(Timestamp::now());
+    });
+}
+
+async fn start_discovery(
+    State(s): State<AppState>,
+    body: Option<Json<openhems_drivers::discovery::Options>>,
+) -> Json<Discovery> {
+    run_discovery(&s, body.map(|b| b.0).unwrap_or_default()).await;
+    Json(s.discovery.lock().await.clone())
+}
+
+/// Applies a changed configuration through the runtime (validated there).
+pub async fn apply_config(s: &AppState, toml: String) -> Result<(), String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    s.actions
+        .send((Action::ApplyConfig { toml }, Some(tx)))
+        .await
+        .map_err(|_| "runtime not running".to_string())?;
+    rx.await.map_err(|_| "no answer".to_string())?
+}
+
+async fn add_device(
+    State(s): State<AppState>,
+    Json(d): Json<config_edit::NewDevice>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let cur = s.config.read().await.clone();
+    let next = config_edit::add_device(&cur, &d).map_err(bad)?;
+    apply_config(&s, next).await.map_err(bad)?;
+    Ok(Json(serde_json::json!({ "ok": true, "id": d.id })))
+}
+
+async fn add_asset(
+    State(s): State<AppState>,
+    Json(a): Json<config_edit::NewAsset>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let cur = s.config.read().await.clone();
+    let next = config_edit::add_asset(&cur, &a).map_err(bad)?;
+    apply_config(&s, next).await.map_err(bad)?;
+    Ok(Json(serde_json::json!({ "ok": true, "id": a.id })))
+}
+
+/// A bundled device profile.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ProfileInfo {
+    pub id: String,
+    /// modbus, http, mqtt
+    pub transport: String,
+    pub vendor: String,
+    pub model: String,
+    pub description: String,
+    pub kinds: Vec<openhems_model::AssetKind>,
+    #[serde(default)]
+    pub quirks: Vec<String>,
+}
+
+pub fn profile_list() -> Vec<ProfileInfo> {
+    #[derive(Deserialize)]
+    struct Head {
+        vendor: String,
+        model: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        assets: Vec<openhems_driver::profile::ProfileAsset>,
+        #[serde(default)]
+        quirks: Vec<String>,
+    }
+    let mut out = Vec::new();
+    for (transport, list) in [
+        ("modbus", openhems_drivers::MODBUS_PROFILES),
+        ("http", openhems_drivers::HTTP_PROFILES),
+        ("mqtt", openhems_drivers::MQTT_PROFILES),
+    ] {
+        for (id, text) in list {
+            if let Ok(h) = toml::from_str::<Head>(text) {
+                out.push(ProfileInfo {
+                    id: (*id).to_owned(),
+                    transport: transport.into(),
+                    vendor: h.vendor,
+                    model: h.model,
+                    description: h.description,
+                    kinds: h.assets.iter().map(|a| a.kind).collect(),
+                    quirks: h.quirks,
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| (&a.vendor, &a.model).cmp(&(&b.vendor, &b.model)));
+    out
+}
+
+async fn profiles() -> Json<Vec<ProfileInfo>> {
+    Json(profile_list())
+}
+
+/// Retention and logging settings with the current table sizes.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Storage {
+    pub retention: openhems_store::Retention,
+    pub log_level: openhems_store::LogLevel,
+    #[serde(default)]
+    pub sizes: Vec<(String, i64)>,
+}
+
+pub async fn storage_settings(s: &AppState) -> Storage {
+    let cfg = s.config.read().await.clone();
+    let (retention, log_level) = config_edit::storage(&cfg);
+    Storage {
+        retention,
+        log_level,
+        sizes: s.store.table_sizes().unwrap_or_default(),
+    }
+}
+
+async fn storage(State(s): State<AppState>) -> Json<Storage> {
+    Json(storage_settings(&s).await)
+}
+
+async fn put_storage(State(s): State<AppState>, Json(b): Json<Storage>) -> Result<Json<Storage>, ApiError> {
+    let cur = s.config.read().await.clone();
+    let next = config_edit::set_storage(&cur, &b.retention, b.log_level).map_err(bad)?;
+    apply_config(&s, next).await.map_err(bad)?;
+    Ok(Json(storage_settings(&s).await))
+}
+
+async fn openapi() -> Json<serde_json::Value> {
+    Json(openapi::document())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -824,6 +1091,8 @@ mod tests {
                 ui: Some(Arc::new(|p: &str| {
                     (p == "index.html").then(|| ("text/html", b"<html></html>".to_vec()))
                 })),
+                ocpp: None,
+                discovery: Default::default(),
             },
             arx,
         )

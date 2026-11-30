@@ -59,7 +59,110 @@ CREATE TABLE IF NOT EXISTS config_history (ts INTEGER PRIMARY KEY, body TEXT NOT
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS invoices (id TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, start INTEGER NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, level INTEGER NOT NULL,
+    target TEXT NOT NULL, message TEXT NOT NULL, fields TEXT
+);
+CREATE INDEX IF NOT EXISTS logs_ts ON logs(ts);
 "#;
+
+/// Log severity (higher = more severe).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum LogLevel {
+    Trace = 0,
+    Debug = 1,
+    #[default]
+    Info = 2,
+    Warn = 3,
+    Error = 4,
+}
+
+impl LogLevel {
+    pub fn from_i64(n: i64) -> Self {
+        match n {
+            0 => Self::Trace,
+            1 => Self::Debug,
+            3 => Self::Warn,
+            4 => Self::Error,
+            _ => Self::Info,
+        }
+    }
+}
+
+/// One log record.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LogRecord {
+    #[serde(default)]
+    pub id: i64,
+    pub at: Timestamp,
+    pub level: LogLevel,
+    pub target: String,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fields: Option<serde_json::Value>,
+}
+
+/// How long each kind of record is kept (days; 0 = forever).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Retention {
+    /// Raw samples (rollups are kept).
+    #[serde(default = "d14")]
+    pub samples: u64,
+    /// One-minute rollups.
+    #[serde(default = "d90")]
+    pub minute_rollups: u64,
+    #[serde(default = "d30")]
+    pub logs: u64,
+    #[serde(default = "d365")]
+    pub events: u64,
+    #[serde(default = "d365")]
+    pub decisions: u64,
+    /// Input journal for replay and what-if.
+    #[serde(default = "d30")]
+    pub journal: u64,
+    #[serde(default = "d30")]
+    pub plans: u64,
+}
+
+fn d14() -> u64 {
+    14
+}
+fn d30() -> u64 {
+    30
+}
+fn d90() -> u64 {
+    90
+}
+fn d365() -> u64 {
+    365
+}
+
+impl Default for Retention {
+    fn default() -> Self {
+        Self {
+            samples: 14,
+            minute_rollups: 90,
+            logs: 30,
+            events: 365,
+            decisions: 365,
+            journal: 30,
+            plans: 30,
+        }
+    }
+}
+
+/// Rows removed by [`Store::apply_retention`], per table.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Pruned {
+    pub samples: usize,
+    pub rollups: usize,
+    pub logs: usize,
+    pub events: usize,
+    pub decisions: usize,
+    pub journal: usize,
+    pub plans: usize,
+}
 
 /// Aggregates samples in [?3, ?4) into buckets of ?2 ms at resolution ?1.
 const ROLLUP_SQL: &str =
@@ -300,6 +403,119 @@ impl Store {
             c.execute(ROLLUP_SQL, params![res, r_ms, from, to])?;
         }
         Ok(())
+    }
+
+    /// Applies the retention of every table; compliance records and daily data are kept.
+    pub fn apply_retention(&self, now: Timestamp, r: &Retention) -> Result<Pruned> {
+        let cut = |days: u64| ms(now) - (days as i64) * 86_400_000;
+        let mut out = Pruned::default();
+        if r.samples > 0 {
+            out.samples = self.prune(now, core::time::Duration::from_secs(r.samples * 86_400))?;
+        }
+        let c = self.c();
+        if r.minute_rollups > 0 {
+            out.rollups = c.execute(
+                "DELETE FROM rollups WHERE res = 60 AND ts < ?1",
+                params![cut(r.minute_rollups)],
+            )?;
+        }
+        for (days, sql, slot) in [
+            (r.logs, "DELETE FROM logs WHERE ts < ?1", &mut out.logs),
+            (r.events, "DELETE FROM events WHERE ts < ?1", &mut out.events),
+            (
+                r.decisions,
+                "DELETE FROM decisions WHERE ts < ?1",
+                &mut out.decisions,
+            ),
+            (r.journal, "DELETE FROM journal WHERE ts < ?1", &mut out.journal),
+            (r.plans, "DELETE FROM plans WHERE created < ?1", &mut out.plans),
+        ] {
+            if days > 0 {
+                *slot = c.execute(sql, params![cut(days)])?;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Appends log records.
+    pub fn insert_logs(&self, logs: &[LogRecord]) -> Result<()> {
+        let mut c = self.c();
+        let tx = c.transaction()?;
+        {
+            let mut st = tx.prepare_cached(
+                "INSERT INTO logs (ts, level, target, message, fields) VALUES (?1, ?2, ?3, ?4, ?5)",
+            )?;
+            for l in logs {
+                st.execute(params![
+                    ms(l.at),
+                    l.level as i64,
+                    l.target,
+                    l.message,
+                    l.fields.as_ref().map(|f| f.to_string())
+                ])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Log records in `w`, newest first, at or above `min`, optionally by target prefix
+    /// and text.
+    pub fn logs(
+        &self,
+        w: Interval,
+        min: LogLevel,
+        target: Option<&str>,
+        text: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<LogRecord>> {
+        let c = self.c();
+        let mut st = c.prepare_cached(
+            "SELECT id, ts, level, target, message, fields FROM logs
+             WHERE ts >= ?1 AND ts < ?2 AND level >= ?3
+               AND (?4 IS NULL OR target LIKE ?4 || '%')
+               AND (?5 IS NULL OR message LIKE '%' || ?5 || '%')
+             ORDER BY ts DESC, id DESC LIMIT ?6",
+        )?;
+        let rows = st.query_map(
+            params![ms(w.start), ms(w.end), min as i64, target, text, limit as i64],
+            |r| {
+                let fields: Option<String> = r.get(5)?;
+                Ok(LogRecord {
+                    id: r.get(0)?,
+                    at: ts(r.get(1)?),
+                    level: LogLevel::from_i64(r.get(2)?),
+                    target: r.get(3)?,
+                    message: r.get(4)?,
+                    fields: fields.and_then(|f| serde_json::from_str(&f).ok()),
+                })
+            },
+        )?;
+        Ok(rows.collect::<core::result::Result<_, _>>()?)
+    }
+
+    /// Row counts and database size, for the settings page.
+    pub fn table_sizes(&self) -> Result<Vec<(String, i64)>> {
+        let c = self.c();
+        let mut out = Vec::new();
+        for t in [
+            "samples",
+            "rollups",
+            "logs",
+            "events",
+            "decisions",
+            "journal",
+            "plans",
+            "sessions",
+            "compliance",
+        ] {
+            let n: i64 = c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get(0))?;
+            out.push((t.to_owned(), n));
+        }
+        let pages: i64 = c.query_row("PRAGMA page_count", [], |r| r.get(0))?;
+        let size: i64 = c.query_row("PRAGMA page_size", [], |r| r.get(0))?;
+        out.push(("bytes".into(), pages * size));
+        Ok(out)
     }
 
     /// Deletes samples older than the retention.
@@ -711,5 +927,56 @@ mod tests {
         s.backup(&to).unwrap();
         let b = Store::open(&to).unwrap();
         assert_eq!(b.get::<i32>("k").unwrap(), Some(1));
+    }
+
+    #[test]
+    fn logs_and_retention() {
+        let s = Store::memory().unwrap();
+        let now: Timestamp = "2026-11-30T12:00:00Z".parse().unwrap();
+        let old = Timestamp::from_second(now.as_second() - 40 * 86_400).unwrap();
+        s.insert_logs(&[
+            LogRecord {
+                id: 0,
+                at: old,
+                level: LogLevel::Info,
+                target: "openhems::runtime".into(),
+                message: "old".into(),
+                fields: None,
+            },
+            LogRecord {
+                id: 0,
+                at: now,
+                level: LogLevel::Warn,
+                target: "openhems_drivers::ocpp".into(),
+                message: "charge point offline".into(),
+                fields: Some(serde_json::json!({"cp":"G1"})),
+            },
+            LogRecord {
+                id: 0,
+                at: now,
+                level: LogLevel::Debug,
+                target: "openhems::runtime".into(),
+                message: "tick".into(),
+                fields: None,
+            },
+        ])
+        .unwrap();
+        let w = Interval::new(
+            Timestamp::UNIX_EPOCH,
+            Timestamp::from_second(now.as_second() + 1).unwrap(),
+        );
+        assert_eq!(s.logs(w, LogLevel::Info, None, None, 10).unwrap().len(), 2);
+        let warn = s
+            .logs(w, LogLevel::Warn, Some("openhems_drivers"), Some("offline"), 10)
+            .unwrap();
+        assert_eq!(warn[0].fields, Some(serde_json::json!({"cp":"G1"})));
+        let p = s.apply_retention(now, &Retention::default()).unwrap();
+        assert_eq!(p.logs, 1);
+        assert!(
+            s.table_sizes()
+                .unwrap()
+                .iter()
+                .any(|(t, n)| t == "logs" && *n == 2)
+        );
     }
 }

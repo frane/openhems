@@ -228,6 +228,37 @@ pub struct StoreConfig {
     /// Record every input to the journal (replay, what-if).
     #[serde(default = "yes")]
     pub journal: bool,
+    /// How long records are kept, per kind (days; 0 = forever). `retention_days` above
+    /// is the sample retention and wins when set to something other than 14.
+    #[serde(default)]
+    pub retention: openhems_store::Retention,
+}
+
+/// Logging to the database (searchable in the app).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LoggingConfig {
+    /// Lowest level stored: trace, debug, info, warn, error.
+    #[serde(default)]
+    pub level: openhems_store::LogLevel,
+}
+
+impl StoreConfig {
+    /// The effective retention.
+    pub fn effective_retention(&self) -> openhems_store::Retention {
+        let mut r = self.retention.clone();
+        if self.retention_days != 14 {
+            r.samples = self.retention_days;
+        }
+        r
+    }
+}
+
+impl Default for LoggingConfig {
+    fn default() -> Self {
+        Self {
+            level: openhems_store::LogLevel::Info,
+        }
+    }
 }
 
 fn db() -> PathBuf {
@@ -246,6 +277,7 @@ impl Default for StoreConfig {
             path: db(),
             retention_days: 14,
             journal: true,
+            retention: openhems_store::Retention::default(),
         }
     }
 }
@@ -277,6 +309,8 @@ pub struct Config {
     pub mqtt: Option<MqttConfig>,
     #[serde(default)]
     pub store: StoreConfig,
+    #[serde(default)]
+    pub logging: LoggingConfig,
     /// Directory with user device profiles.
     #[serde(default)]
     pub profiles: Option<PathBuf>,

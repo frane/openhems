@@ -10,6 +10,7 @@ use openhems_driver::profile::{Profile, ProfileDriver};
 use serde::{Deserialize, Serialize};
 
 pub mod composite;
+pub mod discovery;
 pub mod eebus;
 pub mod fronius;
 pub mod goe;

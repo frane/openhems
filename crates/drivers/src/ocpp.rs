@@ -339,6 +339,14 @@ impl Server {
         Self::default()
     }
 
+    /// Charge points connected right now (id, vendor/model from BootNotification when known).
+    pub fn connected_ids(&self) -> Vec<String> {
+        self.conns
+            .lock()
+            .map(|c| c.keys().cloned().collect())
+            .unwrap_or_default()
+    }
+
     /// Listens until the task is dropped.
     pub async fn listen(self, addr: std::net::SocketAddr) -> std::io::Result<()> {
         let l = tokio::net::TcpListener::bind(addr).await?;

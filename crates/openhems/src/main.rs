@@ -10,6 +10,7 @@ mod config;
 mod diagnostics;
 mod discover;
 mod learn;
+mod logs;
 mod notify;
 mod report;
 mod runtime;
@@ -134,12 +135,16 @@ enum Cmd {
 }
 
 fn logging(filter: &str) {
+    use tracing_subscriber::Layer;
     let f = tracing_subscriber::EnvFilter::try_new(filter)
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    tracing_subscriber::fmt()
-        .with_env_filter(f)
-        .with_target(false)
-        .init();
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+    // Console output follows the filter; the store layer keeps its own minimum level
+    // (set from `[logging]`) so the app can show logs below the console level.
+    let console = tracing_subscriber::fmt::layer().with_target(false).with_filter(f);
+    let store = logs::StoreLayer.with_filter(tracing_subscriber::filter::LevelFilter::DEBUG);
+    tracing_subscriber::registry().with(console).with(store).init();
 }
 
 /// Resolves on Ctrl-C or, on Unix, SIGTERM (systemd, containers).

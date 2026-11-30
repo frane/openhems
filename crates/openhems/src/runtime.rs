@@ -191,7 +191,63 @@ fn readback_channel(c: Control) -> Option<Channel> {
     }
 }
 
+pub use openhems_api::{
+    BALANCE_CHARGE, BALANCE_CONSUMPTION, BALANCE_DISCHARGE, BALANCE_EXPORT, BALANCE_IMPORT, BALANCE_PV,
+};
+
+/// Builds and starts device tasks (at start-up and for devices added while running).
+struct Spawner {
+    world: openhems_sim::World,
+    shared: openhems_drivers::Shared,
+    profiles: Option<std::path::PathBuf>,
+    clock: Arc<dyn Clock>,
+    http: Arc<dyn openhems_http::Http>,
+    core_tx: mpsc::Sender<CoreMsg>,
+}
+
+impl Spawner {
+    fn spawn(&self, d: &crate::config::DeviceConfig) -> Result<DeviceHandle, String> {
+        let drv: Box<dyn Driver> = match &d.driver {
+            DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &self.world),
+            DeviceDriver::Real(c) => openhems_drivers::build_with(c, self.profiles.as_deref(), &self.shared)?,
+        };
+        let every = poll_interval(d, drv.as_ref());
+        let desc = drv.describe();
+        let (tx, rx) = mpsc::channel(32);
+        let cx = DriverCx::new(self.clock.clone(), self.http.clone());
+        tokio::spawn(device_task(
+            d.id.clone(),
+            drv,
+            cx,
+            every,
+            rx,
+            self.core_tx.clone(),
+        ));
+        let driver_name = match &d.driver {
+            DeviceDriver::Sim { .. } => "sim".to_string(),
+            DeviceDriver::Real(c) => serde_json::to_value(c)
+                .ok()
+                .and_then(|v| v.get("driver").and_then(|x| x.as_str()).map(str::to_owned))
+                .unwrap_or_default(),
+        };
+        Ok(DeviceHandle {
+            tx,
+            read_only: d.read_only,
+            status: DeviceStatus {
+                id: d.id.clone(),
+                driver: driver_name,
+                description: desc,
+                online: false,
+                last_poll: None,
+                last_error: None,
+                read_only: d.read_only,
+            },
+        })
+    }
+}
+
 struct Core {
+    spawner: Arc<Spawner>,
     cfg: Config,
     site: Site,
     cal: Calendar,
@@ -796,6 +852,19 @@ impl Core {
             house.w(),
             Quality::Estimated,
         ));
+        // Site energy flows, split by direction so averages over any period are energies.
+        let b = &out.balance;
+        for (id, w) in [
+            (BALANCE_PV, b.pv.w().max(0.0)),
+            (BALANCE_CONSUMPTION, b.consumption.w().max(0.0)),
+            (BALANCE_IMPORT, b.grid.w().max(0.0)),
+            (BALANCE_EXPORT, (-b.grid.w()).max(0.0)),
+            (BALANCE_CHARGE, b.battery.w().max(0.0)),
+            (BALANCE_DISCHARGE, (-b.battery.w()).max(0.0)),
+        ] {
+            self.samples
+                .push((AssetId::new(id), Channel::Power, now, w, Quality::Estimated));
+        }
 
         for cmd in out.commands {
             let Some((dev, key)) = self.asset_device.get(&cmd.asset).cloned() else {
@@ -901,10 +970,17 @@ impl Core {
             .is_none_or(|t| now.as_second() - t.as_second() >= 60)
         {
             let store = self.store.clone();
-            let keep = Duration::from_secs(self.cfg.store.retention_days * 86_400);
+            let retention = self.cfg.store.effective_retention();
+            // Rollups every minute; retention once an hour.
+            let prune = now.as_second() % 3600 < 60;
             tokio::task::spawn_blocking(move || {
                 let _ = store.rollup(now);
-                let _ = store.prune(now, keep);
+                if prune {
+                    match store.apply_retention(now, &retention) {
+                        Ok(p) => tracing::debug!(?p, "retention applied"),
+                        Err(e) => tracing::warn!("retention: {e}"),
+                    }
+                }
             });
             self.last_rollup = Some(now);
             self.calibrate(now);
@@ -1167,6 +1243,9 @@ impl Core {
             &self.cal,
             true,
         ));
+        if let Some(c) = &self.costs_today {
+            let _ = self.store.put(&format!("cost:{}", self.cal.date(now)), c, now);
+        }
         let past = self.flows(Interval::new(month.start, now));
         self.month = Some(openhems_tariff::project(
             month,
@@ -1297,7 +1376,41 @@ impl Core {
                 self.cfg.tariff = c.tariff.clone();
                 self.cfg.goals = c.goals.clone();
                 self.cfg.planner = c.planner.clone();
+                self.cfg.store.retention = c.store.retention.clone();
+                self.cfg.store.retention_days = c.store.retention_days;
+                self.cfg.logging = c.logging.clone();
+                crate::logs::set_min_level(c.logging.level);
                 self.curves = None;
+                // New devices start now; new assets join the site. Changed or removed
+                // devices take effect after a restart.
+                for d in c.devices.iter().filter(|d| d.enabled != Some(false)) {
+                    if !self.devices.contains_key(&d.id) {
+                        match self.spawner.spawn(d) {
+                            Ok(h) => {
+                                tracing::info!(device = %d.id, "device added");
+                                self.devices.insert(d.id.clone(), h);
+                            }
+                            Err(e) => tracing::warn!(device = %d.id, "device not started: {e}"),
+                        }
+                    }
+                }
+                for a in &c.assets {
+                    if self.site.asset(&a.asset.id).is_none() {
+                        if let Some(dev) = &a.device {
+                            let key = a.key.clone().unwrap_or_else(|| a.asset.id.to_string());
+                            self.map.insert((dev.clone(), key.clone()), a.asset.id.clone());
+                            self.asset_device.insert(a.asset.id.clone(), (dev.clone(), key));
+                        }
+                        tracing::info!(asset = %a.asset.id, "asset added");
+                        self.site.assets.push(a.asset.clone());
+                    } else if let Some(x) = self.site.assets.iter_mut().find(|x| x.id == a.asset.id) {
+                        // Names and parameters apply at once.
+                        x.name = a.asset.name.clone();
+                        x.params = a.asset.params.clone();
+                    }
+                }
+                self.cfg.devices = c.devices.clone();
+                self.cfg.assets = c.assets.clone();
                 self.event(EventKind::ConfigReloaded);
                 self.replan = true;
             }
@@ -1526,6 +1639,9 @@ pub async fn run(
     );
     let now = clock.now();
     store.save_config(now, &text, Some("started")).ok();
+    // Logs into the database, at the configured level.
+    crate::logs::set_min_level(cfg.logging.level);
+    tokio::spawn(crate::logs::writer(crate::logs::connect(4096), store.clone()));
     let site = cfg.site();
     let cal = Calendar::named(&site.timezone).context("time zone")?;
 
@@ -1567,45 +1683,20 @@ pub async fn run(
             }
         });
     }
+    let spawner = Arc::new(Spawner {
+        world: world.clone(),
+        shared: shared.clone(),
+        profiles: cfg.profiles.clone(),
+        clock: clock.clone(),
+        http: http.clone(),
+        core_tx: core_tx.clone(),
+    });
     let mut devices = BTreeMap::new();
     for d in cfg.devices.iter().filter(|d| d.enabled != Some(false)) {
-        let drv: Box<dyn Driver> = match &d.driver {
-            DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &world),
-            DeviceDriver::Real(c) => {
-                match openhems_drivers::build_with(c, cfg.profiles.as_deref(), &shared) {
-                    Ok(d) => d,
-                    Err(e) => anyhow::bail!("device `{}`: {e}", d.id),
-                }
-            }
-        };
-        let every = poll_interval(d, drv.as_ref());
-        let desc = drv.describe();
-        let (tx, rx) = mpsc::channel(32);
-        let cx = DriverCx::new(clock.clone(), http.clone());
-        tokio::spawn(device_task(d.id.clone(), drv, cx, every, rx, core_tx.clone()));
-        let driver_name = match &d.driver {
-            DeviceDriver::Sim { .. } => "sim".to_string(),
-            DeviceDriver::Real(c) => serde_json::to_value(c)
-                .ok()
-                .and_then(|v| v.get("driver").and_then(|x| x.as_str()).map(str::to_owned))
-                .unwrap_or_default(),
-        };
-        devices.insert(
-            d.id.clone(),
-            DeviceHandle {
-                tx,
-                read_only: d.read_only,
-                status: DeviceStatus {
-                    id: d.id.clone(),
-                    driver: driver_name,
-                    description: desc,
-                    online: false,
-                    last_poll: None,
-                    last_error: None,
-                    read_only: d.read_only,
-                },
-            },
-        );
+        let h = spawner
+            .spawn(d)
+            .map_err(|e| anyhow::anyhow!("device `{}`: {e}", d.id))?;
+        devices.insert(d.id.clone(), h);
     }
     let mut map = BTreeMap::new();
     let mut asset_device = BTreeMap::new();
@@ -1654,6 +1745,7 @@ pub async fn run(
         .map(|p| PvModel::new(site.location.latitude, site.location.longitude, p));
 
     let mut core = Core {
+        spawner: spawner.clone(),
         site: site.clone(),
         cal,
         clock: clock.clone(),
@@ -1767,6 +1859,8 @@ pub async fn run(
         config: config_text.clone(),
         version: env!("CARGO_PKG_VERSION"),
         ui: None,
+        ocpp: Some(shared.ocpp.clone()),
+        discovery: Default::default(),
     };
     let listen = opts.listen.clone().unwrap_or(cfg.api.listen.clone());
     let addr: std::net::SocketAddr = listen
