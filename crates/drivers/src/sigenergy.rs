@@ -54,7 +54,7 @@ pub struct Sigenergy {
 
 impl Sigenergy {
     pub fn new(bus: Box<dyn Bus>, unit: Option<u8>) -> Self {
-        Self { bus, unit: unit.unwrap_or(PLANT), capacity: None, max_power: 1.0e9 }
+        Self { bus, unit: unit.unwrap_or(PLANT), capacity: None, max_power: 100_000.0 }
     }
 
     async fn read(&mut self, table: Table, addr: u16, ty: RegType) -> Result<Option<f64>> {
@@ -145,7 +145,10 @@ impl Driver for Sigenergy {
             }
         }
         if let Some(m) = maxc {
-            self.max_power = m.max(1.0);
+            // Some firmware reports 0 when the value is not available.
+            if m > 0.0 {
+                self.max_power = m;
+            }
             out.push(ChannelUpdate::new("battery", Channel::MaxChargePower, Value::Power(Power::watts(m)), now));
         }
         if let Some(m) = maxd {

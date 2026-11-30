@@ -45,6 +45,7 @@ pub fn router(state: AppState) -> Router {
         .route("/ui/replan", post(replan))
         .route("/ui/config", post(save_config))
         .route("/ui/grid-test", post(grid_test))
+        .route("/ui/eebus-approve", post(eebus_approve))
         .route("/app.css", get(|| async { ([(header::CONTENT_TYPE, "text/css"), (header::CACHE_CONTROL, "max-age=3600")], CSS) }))
         .route("/icon.svg", get(|| async { ([(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, "max-age=86400")], ICON) }))
         .route("/manifest.webmanifest", get(|| async { ([(header::CONTENT_TYPE, "application/manifest+json")], MANIFEST) }))
@@ -733,6 +734,28 @@ async fn grid(State(s): State<AppState>, h: HeaderMap) -> Response {
         c.t("set"),
         c.t("release")
     );
+    if let Some(e) = &l.eebus {
+        let _ = write!(
+            body,
+            "<section><h2>EEBUS</h2><p>SKI <code>{}</code> · port {} · LPC {}{}</p>",
+            esc(&e.ski),
+            e.port.map_or("–".into(), |p| p.to_string()),
+            esc(e.lpc_state.as_deref().unwrap_or("–")),
+            e.lpc_limit_w.map_or(String::new(), |w2| format!(" · {}", w(w2)))
+        );
+        for (ski, connected, power) in &e.peers {
+            let _ = write!(body, "<p>{} · {}{}</p>", esc(ski), if *connected { c.t("online") } else { c.t("offline") }, power.map_or(String::new(), |p| format!(" · {}", w(p))));
+        }
+        for ski in &e.pending {
+            let _ = write!(
+                body,
+                r#"<form method=post action="/ui/eebus-approve" class=row><code>{}</code> <input type=hidden name=ski value="{}"><button>Trust</button></form>"#,
+                esc(ski),
+                esc(ski)
+            );
+        }
+        body.push_str("</section>");
+    }
     let now = Timestamp::now();
     let w365 = Interval::new(interval::sub(now, std::time::Duration::from_secs(365 * 86_400)), interval::add(now, std::time::Duration::from_secs(60)));
     let records: Vec<openhems_grid::Record> = s.store.compliance(w365).unwrap_or_default();
@@ -960,6 +983,19 @@ async fn grid_test(State(s): State<AppState>, h: HeaderMap, Form(f): Form<GridTe
     }
     let watts = f.watts.trim().parse::<f64>().ok();
     let _ = dispatch(&s, Action::TestGridLimit { watts, minutes: f.minutes.clamp(1, 120) }).await;
+    back(&h, "/grid")
+}
+
+#[derive(Deserialize)]
+struct SkiForm {
+    ski: String,
+}
+
+async fn eebus_approve(State(s): State<AppState>, h: HeaderMap, Form(f): Form<SkiForm>) -> Response {
+    if let Err(r) = needs(&s, &h, openhems_api::auth::Role::Admin) {
+        return r;
+    }
+    let _ = dispatch(&s, Action::EebusApprove { ski: f.ski }).await;
     back(&h, "/grid")
 }
 

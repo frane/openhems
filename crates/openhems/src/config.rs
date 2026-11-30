@@ -217,6 +217,9 @@ pub struct Config {
     /// Directory with user device profiles.
     #[serde(default)]
     pub profiles: Option<PathBuf>,
+    /// EEBUS node (control box and devices).
+    #[serde(default)]
+    pub eebus: Option<openhems_drivers::eebus::EebusConfig>,
     /// OCPP central system for charge points.
     #[serde(default)]
     pub ocpp: Option<OcppConfig>,

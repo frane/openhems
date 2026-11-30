@@ -54,6 +54,19 @@ pub struct Live {
     pub month: Option<Projection>,
     pub sg_ready: BTreeMap<AssetId, u8>,
     pub grid_phase: Option<String>,
+    /// EEBUS node: own SKI, peers waiting for approval, LPC state.
+    #[serde(default)]
+    pub eebus: Option<EebusStatus>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct EebusStatus {
+    pub ski: String,
+    pub port: Option<u16>,
+    pub lpc_state: Option<String>,
+    pub lpc_limit_w: Option<f64>,
+    pub pending: Vec<String>,
+    pub peers: Vec<(String, bool, Option<f64>)>,
 }
 
 /// What users can ask the runtime to do.
@@ -68,6 +81,8 @@ pub enum Action {
     Replan,
     /// A new configuration (TOML); validated by the runtime before it is applied.
     ApplyConfig { toml: String },
+    /// Trust an EEBUS peer that asked to pair.
+    EebusApprove { ski: String },
     /// Test a grid limit locally (installer check); `None` releases it.
     TestGridLimit { watts: Option<f64>, minutes: u32 },
 }

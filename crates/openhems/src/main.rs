@@ -135,21 +135,29 @@ async fn main() -> Result<()> {
         Cmd::Check => {
             let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
             let errs = cfg.validate();
+            let mut problems = 0;
             for d in &cfg.devices {
-                if let config::DeviceDriver::Real(c) = &d.driver
-                    && let Err(e) = openhems_drivers::build(c, cfg.profiles.as_deref())
-                {
+                let config::DeviceDriver::Real(c) = &d.driver else { continue };
+                if matches!(c, openhems_drivers::DriverConfig::Eebus { .. }) {
+                    if cfg.eebus.is_none() {
+                        println!("device `{}`: EEBUS devices need an [eebus] section", d.id);
+                        problems += 1;
+                    }
+                    continue;
+                }
+                if let Err(e) = openhems_drivers::build(c, cfg.profiles.as_deref()) {
                     println!("device `{}`: {e}", d.id);
+                    problems += 1;
                 }
             }
-            if errs.is_empty() {
+            if errs.is_empty() && problems == 0 {
                 println!("{}: OK ({} assets, {} devices)", cli.config.display(), cfg.assets.len(), cfg.devices.len());
                 Ok(())
             } else {
                 for e in &errs {
                     println!("{e}");
                 }
-                bail!("{} problem(s)", errs.len())
+                bail!("{} problem(s)", errs.len() + problems)
             }
         }
         Cmd::Init { force } => {

@@ -10,6 +10,7 @@ use openhems_driver::profile::{Profile, ProfileDriver};
 use serde::{Deserialize, Serialize};
 
 pub mod composite;
+pub mod eebus;
 pub mod fronius;
 pub mod goe;
 pub mod keba;
@@ -124,6 +125,12 @@ pub enum DriverConfig {
         #[serde(default = "sixteen")]
         max_current: f64,
     },
+    /// A device speaking EEBUS (LPC Controllable System, MPC Monitored Unit).
+    Eebus {
+        ski: String,
+        #[serde(default = "heat_pump")]
+        kind: openhems_model::AssetKind,
+    },
     /// SG-Ready from two switch outputs of other devices.
     SgReadyRelays {
         a: Box<DriverConfig>,
@@ -131,6 +138,10 @@ pub enum DriverConfig {
         b: Box<DriverConfig>,
         b_key: String,
     },
+}
+
+fn heat_pump() -> openhems_model::AssetKind {
+    openhems_model::AssetKind::HeatPump
 }
 
 fn sixteen() -> f64 {
@@ -141,6 +152,7 @@ fn sixteen() -> f64 {
 #[derive(Clone, Default)]
 pub struct Shared {
     pub ocpp: ocpp::Server,
+    pub eebus: Option<eebus::Eebus>,
 }
 
 fn unit1() -> u8 {
@@ -184,6 +196,10 @@ pub fn build_with(cfg: &DriverConfig, profiles: Option<&Path>, shared: &Shared) 
         DriverConfig::Mqtt { profile, broker, prefix } => {
             let p: MqttProfile = toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
+        }
+        DriverConfig::Eebus { ski, kind } => {
+            let service = shared.eebus.clone().ok_or("EEBUS devices need an [eebus] section")?;
+            Box::new(eebus::EebusDevice { service, ski: ski.clone(), kind: *kind })
         }
         DriverConfig::Ocpp { charge_point, max_current } => Box::new(ocpp::OcppCharger::new(shared.ocpp.clone(), charge_point, *max_current)),
         DriverConfig::SgReadyRelays { a, a_key, b, b_key } => Box::new(composite::SgReadyRelays::new(

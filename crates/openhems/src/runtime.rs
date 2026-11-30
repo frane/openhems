@@ -153,7 +153,6 @@ fn readback_channel(c: Control) -> Option<Channel> {
         Control::PowerLimit(_) => Some(Channel::PowerLimit),
         Control::SgReady => Some(Channel::SgReadyState),
         Control::Switch => Some(Channel::SwitchState),
-        Control::Mode => Some(Channel::ControlMode),
         _ => None,
     }
 }
@@ -178,6 +177,8 @@ struct Core {
     map: BTreeMap<(String, String), AssetId>,
     asset_device: BTreeMap<AssetId, (String, String)>,
     interface: Option<Interface>,
+    eebus: Option<openhems_drivers::eebus::Eebus>,
+    eebus_limit: Option<(f64, bool)>,
     compliance: ComplianceLog,
     weather: Option<WeatherForecast>,
     pv_services: Vec<Forecast<Power>>,
@@ -420,6 +421,44 @@ impl Core {
                 }
             }
         }
+        // The control box over EEBUS (the eebus actor keeps heartbeat and failsafe rules).
+        if let Some(e) = &self.eebus
+            && self.cfg.eebus.as_ref().is_some_and(|c| c.controllable_system)
+        {
+            let lim = e.grid_limit();
+            if lim != self.eebus_limit {
+                let measured: Power =
+                    self.site.assets.iter().filter(|a| a.grid_controllable).filter_map(|a| self.state.power_of(&a.id)).sum();
+                let rec = openhems_grid::Record {
+                    at: now,
+                    direction: Direction::In,
+                    event: match (lim, self.eebus_limit) {
+                        (Some((_, true)), _) => openhems_grid::RecordKind::FailsafeEntered,
+                        (Some(_), _) => openhems_grid::RecordKind::Received { source: openhems_model::LimitSource::Lpc },
+                        (None, Some((_, true))) => openhems_grid::RecordKind::FailsafeLeft,
+                        (None, _) => openhems_grid::RecordKind::Released,
+                    },
+                    limit: lim.map(|(w, _)| Power::watts(w)),
+                    measured: Some(measured),
+                    grid: self.site.grid_meter().and_then(|g| self.state.power_of(&g.id)),
+                };
+                let _ = self.store.log_compliance(now, &rec);
+                self.compliance.push(rec);
+                self.eebus_limit = lim;
+                self.replan = true;
+            }
+            self.state.grid_limits.retain(|l| !matches!(l.source, openhems_model::LimitSource::Lpc | openhems_model::LimitSource::Failsafe));
+            if let Some((w, failsafe)) = lim {
+                self.state.grid_limits.push(openhems_model::GridLimit {
+                    direction: Direction::In,
+                    power: Power::watts(w),
+                    source: if failsafe { openhems_model::LimitSource::Failsafe } else { openhems_model::LimitSource::Lpc },
+                    since: now,
+                    until: None,
+                });
+                self.state.control_state = if failsafe { openhems_model::ControlState::Failsafe } else { openhems_model::ControlState::Limited };
+            }
+        }
         self.state.grid_limits.retain(|l| l.is_active_at(now));
         self.state.at = Some(now);
 
@@ -597,6 +636,17 @@ impl Core {
                 .filter_map(|a| self.controller.sg_state(&a.id).map(|s| (a.id.clone(), s.state.number())))
                 .collect(),
             grid_phase: self.interface.as_ref().map(|i| format!("{:?}", i.phase())),
+            eebus: self.eebus.as_ref().map(|e| {
+                let s = e.status();
+                openhems_api::EebusStatus {
+                    ski: s.ski,
+                    port: s.port,
+                    lpc_state: s.lpc_state,
+                    lpc_limit_w: s.lpc_limit_w,
+                    pending: s.pending,
+                    peers: s.peers.into_iter().map(|(k, p)| (k, p.connected, p.power_w)).collect(),
+                }
+            }),
         }
     }
 
@@ -659,6 +709,10 @@ impl Core {
                 self.event(EventKind::ConfigReloaded);
                 self.replan = true;
             }
+            Action::EebusApprove { ski } => match &self.eebus {
+                Some(e) => e.approve(&ski).await,
+                None => return Err("EEBUS is not configured".into()),
+            },
             Action::TestGridLimit { watts, minutes } => {
                 let Some(iface) = self.interface.as_mut() else { return Err("operator control is not enabled ([grid] consumption_control)".into()) };
                 iface.input(GridInput::Heartbeat, now);
@@ -816,7 +870,13 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
 
     // Devices.
     let world = openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default());
-    let shared = openhems_drivers::Shared::default();
+    let mut shared = openhems_drivers::Shared::default();
+    if let Some(e) = cfg.eebus.clone() {
+        match openhems_drivers::eebus::start(e).await {
+            Ok(h) => shared.eebus = Some(h),
+            Err(e) => anyhow::bail!("EEBUS: {e}"),
+        }
+    }
     let uses_ocpp = cfg.devices.iter().any(|d| matches!(&d.driver, DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { .. })));
     if uses_ocpp || cfg.ocpp.is_some() {
         let listen = cfg.ocpp.as_ref().map_or("0.0.0.0:8887".to_string(), |o| o.listen.clone());
@@ -913,6 +973,8 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
         map,
         asset_device,
         interface,
+        eebus: shared.eebus.clone(),
+        eebus_limit: None,
         compliance: ComplianceLog::default(),
         weather: None,
         pv_services: Vec::new(),
