@@ -28,6 +28,10 @@ tokio-serial.workspace = true
 url.workspace = true
 mdns-sd.workspace = true
 eebus.workspace = true
+quick-xml.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

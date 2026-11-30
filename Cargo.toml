@@ -55,6 +55,7 @@ bytes = "1"
 hex = "0.4"
 tempfile = "3"
 quick-xml = { version = "0.37", features = ["serialize"] }
+libc = "0.2"
 url = "2"
 eebus = { version = "0.16", features = ["runtime", "mdns", "ring"] }
 

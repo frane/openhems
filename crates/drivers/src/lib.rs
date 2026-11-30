@@ -13,10 +13,13 @@ pub mod composite;
 pub mod eebus;
 pub mod fronius;
 pub mod goe;
+pub mod gpio;
 pub mod keba;
+pub mod knx;
 pub mod meters;
 pub mod ocpp;
 pub mod opendtu;
+pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sunspec;
@@ -112,6 +115,12 @@ pub enum DriverConfig {
         host: String,
     },
     Shelly(shelly::ShellyConfig),
+    /// SEMP appliances and gateways (HTTP/XML).
+    Semp(semp::SempConfig),
+    /// KNX group objects over a KNXnet/IP tunnel.
+    Knx(knx::KnxConfig),
+    /// GPIO lines of the host as relays and contacts.
+    Gpio(gpio::GpioConfig),
     Fronius {
         host: String,
     },
@@ -236,6 +245,9 @@ pub fn build_with(
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
         DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
+        DriverConfig::Semp(c) => Box::new(semp::Semp::new(c.clone())),
+        DriverConfig::Knx(c) => Box::new(knx::Knx::new(c.clone()).map_err(|e| e.to_string())?),
+        DriverConfig::Gpio(c) => Box::new(gpio::Gpio::new(c.clone())),
         DriverConfig::Fronius { host } => Box::new(fronius::Fronius::new(host)),
         DriverConfig::Opendtu { host, password } => Box::new(opendtu::OpenDtu::new(host, password.clone())),
         DriverConfig::Http {

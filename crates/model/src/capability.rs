@@ -85,6 +85,9 @@ pub enum Channel {
     MaxChargePower,
     /// Maximum discharge power the device can deliver right now.
     MaxDischargePower,
+    /// The site is cut off from the grid and runs from its own sources (backup or island
+    /// operation), as reported by an inverter or backup box.
+    OffGrid,
 }
 
 impl fmt::Display for Channel {
