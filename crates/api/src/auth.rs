@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
+use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use base64::Engine;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
@@ -41,7 +41,10 @@ pub fn hash(secret: &str) -> String {
     let mut salt = [0u8; 16];
     rand::thread_rng().fill_bytes(&mut salt);
     let salt = SaltString::encode_b64(&salt).expect("salt");
-    Argon2::default().hash_password(secret.as_bytes(), &salt).expect("hash").to_string()
+    Argon2::default()
+        .hash_password(secret.as_bytes(), &salt)
+        .expect("hash")
+        .to_string()
 }
 
 pub fn verify(secret: &str, phc: &str) -> bool {
@@ -110,10 +113,16 @@ impl Auth {
         self.failures.lock().unwrap().remove(name);
         let u = user.expect("checked");
         let sid = new_secret();
-        self.sessions
-            .lock()
-            .unwrap()
-            .insert(sid.clone(), (Principal { name: u.name.clone(), role: u.role }, Instant::now()));
+        self.sessions.lock().unwrap().insert(
+            sid.clone(),
+            (
+                Principal {
+                    name: u.name.clone(),
+                    role: u.role,
+                },
+                Instant::now(),
+            ),
+        );
         Some(sid)
     }
 
@@ -134,7 +143,13 @@ impl Auth {
     }
 
     pub fn token(&self, secret: &str) -> Option<Principal> {
-        self.tokens.iter().find(|t| verify(secret, &t.hash)).map(|t| Principal { name: t.name.clone(), role: t.role })
+        self.tokens
+            .iter()
+            .find(|t| verify(secret, &t.hash))
+            .map(|t| Principal {
+                name: t.name.clone(),
+                role: t.role,
+            })
     }
 }
 
@@ -146,8 +161,16 @@ mod tests {
     fn login_and_tokens() {
         let secret = new_secret();
         let a = Auth::new(
-            vec![User { name: "frane".into(), password_hash: hash("pw"), role: Role::Admin }],
-            vec![Token { name: "ha".into(), hash: hash(&secret), role: Role::Viewer }],
+            vec![User {
+                name: "frane".into(),
+                password_hash: hash("pw"),
+                role: Role::Admin,
+            }],
+            vec![Token {
+                name: "ha".into(),
+                hash: hash(&secret),
+                role: Role::Viewer,
+            }],
         );
         assert!(!a.is_open());
         assert!(a.login("frane", "wrong").is_none());

@@ -91,14 +91,21 @@ impl Plan {
     }
 
     pub fn span(&self) -> Option<Interval> {
-        Some(Interval::new(self.steps.first()?.interval.start, self.steps.last()?.interval.end))
+        Some(Interval::new(
+            self.steps.first()?.interval.start,
+            self.steps.last()?.interval.end,
+        ))
     }
 
     /// Planned energy of a device over the horizon, Wh.
     pub fn device_energy_wh(&self, id: &AssetId) -> f64 {
         self.steps
             .iter()
-            .filter_map(|s| s.devices.get(id).map(|d| d.power_w * s.interval.duration().as_secs_f64() / 3600.0))
+            .filter_map(|s| {
+                s.devices
+                    .get(id)
+                    .map(|d| d.power_w * s.interval.duration().as_secs_f64() / 3600.0)
+            })
             .sum()
     }
 }

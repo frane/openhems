@@ -40,7 +40,12 @@ pub struct Sample<T> {
 
 impl<T> Sample<T> {
     pub fn measured(value: T, at: Timestamp, source: impl Into<String>) -> Self {
-        Self { value, at, quality: Quality::Measured, source: source.into() }
+        Self {
+            value,
+            at,
+            quality: Quality::Measured,
+            source: source.into(),
+        }
     }
 
     pub fn with_quality(mut self, quality: Quality) -> Self {
@@ -60,7 +65,12 @@ impl<T> Sample<T> {
     }
 
     pub fn map<U>(self, f: impl FnOnce(T) -> U) -> Sample<U> {
-        Sample { value: f(self.value), at: self.at, quality: self.quality, source: self.source }
+        Sample {
+            value: f(self.value),
+            at: self.at,
+            quality: self.quality,
+            source: self.source,
+        }
     }
 }
 
@@ -100,12 +110,21 @@ impl<T: Clone> Series<T> {
     }
 
     /// Regular series with constant step from `start`.
-    pub fn regular(start: Timestamp, step: Duration, values: impl IntoIterator<Item = T>, q: Quality) -> Self {
+    pub fn regular(
+        start: Timestamp,
+        step: Duration,
+        values: impl IntoIterator<Item = T>,
+        q: Quality,
+    ) -> Self {
         let mut t = start;
         let mut points = Vec::new();
         for v in values {
             let end = add(t, step);
-            points.push(Point { interval: Interval::new(t, end), value: v, quality: q });
+            points.push(Point {
+                interval: Interval::new(t, end),
+                value: v,
+                quality: q,
+            });
             t = end;
         }
         Self { points }
@@ -125,7 +144,10 @@ impl<T: Clone> Series<T> {
 
     /// Span from the first start to the last end.
     pub fn span(&self) -> Option<Interval> {
-        Some(Interval::new(self.points.first()?.interval.start, self.points.last()?.interval.end))
+        Some(Interval::new(
+            self.points.first()?.interval.start,
+            self.points.last()?.interval.end,
+        ))
     }
 
     /// Inserts a point, replacing overlapping points of the same or lower quality. A point of
@@ -144,7 +166,9 @@ impl<T: Clone> Series<T> {
         for i in overlapping.into_iter().rev() {
             self.points.remove(i);
         }
-        let pos = self.points.partition_point(|q| q.interval.start < p.interval.start);
+        let pos = self
+            .points
+            .partition_point(|q| q.interval.start < p.interval.start);
         self.points.insert(pos, p);
     }
 
@@ -180,7 +204,11 @@ impl<T: Clone> Series<T> {
             points: self
                 .points
                 .iter()
-                .map(|p| Point { interval: p.interval, value: f(&p.value), quality: p.quality })
+                .map(|p| Point {
+                    interval: p.interval,
+                    value: f(&p.value),
+                    quality: p.quality,
+                })
                 .collect(),
         }
     }
@@ -218,7 +246,11 @@ impl Series<Power> {
     /// Energy over a window, assuming constant power within each point.
     pub fn energy_in(&self, window: &Interval) -> Energy {
         self.window(window)
-            .filter_map(|p| p.interval.intersection(window).map(|i| p.value.over(i.duration())))
+            .filter_map(|p| {
+                p.interval
+                    .intersection(window)
+                    .map(|i| p.value.over(i.duration()))
+            })
             .sum()
     }
 }
@@ -232,8 +264,15 @@ impl Series<Energy> {
                 self.window(step)
                     .map(|p| {
                         let src = p.interval.duration().as_secs_f64();
-                        let overlap = p.interval.intersection(step).map_or(0.0, |i| i.duration().as_secs_f64());
-                        if src > 0.0 { p.value * (overlap / src) } else { Energy::ZERO }
+                        let overlap = p
+                            .interval
+                            .intersection(step)
+                            .map_or(0.0, |i| i.duration().as_secs_f64());
+                        if src > 0.0 {
+                            p.value * (overlap / src)
+                        } else {
+                            Energy::ZERO
+                        }
                     })
                     .sum()
             })
@@ -259,7 +298,12 @@ mod tests {
 
     #[test]
     fn regular_lookup() {
-        let s = Series::regular(ts("2026-01-01T00:00:00Z"), q(), [1.0, 2.0, 3.0], Quality::Forecast);
+        let s = Series::regular(
+            ts("2026-01-01T00:00:00Z"),
+            q(),
+            [1.0, 2.0, 3.0],
+            Quality::Forecast,
+        );
         assert_eq!(s.value_at(ts("2026-01-01T00:20:00Z")), Some(2.0));
         assert_eq!(s.value_at(ts("2026-01-01T00:45:00Z")), None);
         assert_eq!(s.span().unwrap().duration(), Duration::from_secs(2700));
@@ -276,7 +320,11 @@ mod tests {
         s.upsert(fin);
         assert_eq!(s.value_at(ts("2026-01-01T00:05:00Z")), Some(5.0));
         // a forecast does not overwrite the final value
-        s.upsert(Point { interval: Interval::starting(ts("2026-01-01T00:00:00Z"), q()), value: 9.0, quality: Quality::Forecast });
+        s.upsert(Point {
+            interval: Interval::starting(ts("2026-01-01T00:00:00Z"), q()),
+            value: 9.0,
+            quality: Quality::Forecast,
+        });
         assert_eq!(s.value_at(ts("2026-01-01T00:05:00Z")), Some(5.0));
         assert_eq!(s.len(), 2);
     }
@@ -286,7 +334,12 @@ mod tests {
         let s = Series::regular(
             ts("2026-01-01T00:00:00Z"),
             q(),
-            [Power::watts(1000.0), Power::watts(2000.0), Power::watts(3000.0), Power::watts(4000.0)],
+            [
+                Power::watts(1000.0),
+                Power::watts(2000.0),
+                Power::watts(3000.0),
+                Power::watts(4000.0),
+            ],
             Quality::Measured,
         );
         let hour = Interval::starting(ts("2026-01-01T00:00:00Z"), Duration::from_secs(3600));
@@ -296,7 +349,12 @@ mod tests {
 
     #[test]
     fn resample_energy_split() {
-        let hour = Series::regular(ts("2026-01-01T00:00:00Z"), Duration::from_secs(3600), [Energy::wh(400.0)], Quality::Final);
+        let hour = Series::regular(
+            ts("2026-01-01T00:00:00Z"),
+            Duration::from_secs(3600),
+            [Energy::wh(400.0)],
+            Quality::Final,
+        );
         let steps = Interval::starting(ts("2026-01-01T00:00:00Z"), Duration::from_secs(3600)).steps(q());
         let r = hour.resample_sum(&steps);
         assert_eq!(r, vec![Energy::wh(100.0); 4]);

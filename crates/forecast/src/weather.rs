@@ -52,6 +52,9 @@ impl WeatherForecast {
     }
 
     pub fn span(&self) -> Option<Interval> {
-        Some(Interval::new(self.points.first()?.interval.start, self.points.last()?.interval.end))
+        Some(Interval::new(
+            self.points.first()?.interval.start,
+            self.points.last()?.interval.end,
+        ))
     }
 }

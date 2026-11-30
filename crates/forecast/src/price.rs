@@ -12,7 +12,9 @@ use openhems_units::{Calendar, Interval, Price, Quality};
 
 /// Extends `history` (published prices, the newest last) up to `until`.
 pub fn extend(history: &PriceCurve, until: Timestamp, cal: &Calendar, step: Duration) -> PriceCurve {
-    let Some(known_until) = history.known_until() else { return PriceCurve::default() };
+    let Some(known_until) = history.known_until() else {
+        return PriceCurve::default();
+    };
     if known_until >= until {
         return PriceCurve::default();
     }
@@ -38,7 +40,9 @@ pub fn extend(history: &PriceCurve, until: Timestamp, cal: &Calendar, step: Dura
     let mut shape = vec![(0.0, 0.0); 2 * slots];
     let class = |t: Timestamp| usize::from(cal.weekday(t) >= 6);
     for p in hist.points() {
-        let Some(m) = mean_of(cal.date(p.interval.start)) else { continue };
+        let Some(m) = mean_of(cal.date(p.interval.start)) else {
+            continue;
+        };
         let h = (cal.minute_of_day(p.interval.start) / 60) as usize;
         let i = class(p.interval.start) * slots + h;
         // Recent days weigh more.
@@ -49,8 +53,17 @@ pub fn extend(history: &PriceCurve, until: Timestamp, cal: &Calendar, step: Dura
     }
 
     // Level: weighted mean of the last 7 days.
-    let recent: Vec<f64> = day_mean.iter().rev().take(7).filter_map(|(d, _)| mean_of(*d)).collect();
-    let level = if recent.is_empty() { 0.0 } else { recent.iter().sum::<f64>() / recent.len() as f64 };
+    let recent: Vec<f64> = day_mean
+        .iter()
+        .rev()
+        .take(7)
+        .filter_map(|(d, _)| mean_of(*d))
+        .collect();
+    let level = if recent.is_empty() {
+        0.0
+    } else {
+        recent.iter().sum::<f64>() / recent.len() as f64
+    };
 
     let points = Interval::new(known_until, until)
         .steps(step)
@@ -59,7 +72,10 @@ pub fn extend(history: &PriceCurve, until: Timestamp, cal: &Calendar, step: Dura
             let h = (cal.minute_of_day(s.start) / 60) as usize;
             let (sum, w) = shape[class(s.start) * slots + h];
             let delta = if w > 0.0 { sum / w } else { 0.0 };
-            PricePoint { quality: Quality::Forecast, ..PricePoint::new(s, Price::from_raw(level + delta)) }
+            PricePoint {
+                quality: Quality::Forecast,
+                ..PricePoint::new(s, Price::from_raw(level + delta))
+            }
         })
         .collect();
     PriceCurve::new(points)
@@ -84,10 +100,21 @@ mod tests {
             })
             .collect();
         let hist = PriceCurve::new(pts);
-        let f = extend(&hist, "2026-12-01T00:00:00Z".parse().unwrap(), &cal, Duration::from_secs(3600));
+        let f = extend(
+            &hist,
+            "2026-12-01T00:00:00Z".parse().unwrap(),
+            &cal,
+            Duration::from_secs(3600),
+        );
         assert_eq!(f.len(), 24);
-        let eve = f.price_at("2026-11-30T18:00:00Z".parse().unwrap()).unwrap().as_per_kwh();
-        let night = f.price_at("2026-11-30T03:00:00Z".parse().unwrap()).unwrap().as_per_kwh();
+        let eve = f
+            .price_at("2026-11-30T18:00:00Z".parse().unwrap())
+            .unwrap()
+            .as_per_kwh();
+        let night = f
+            .price_at("2026-11-30T03:00:00Z".parse().unwrap())
+            .unwrap()
+            .as_per_kwh();
         assert!((eve - 0.20).abs() < 1e-6, "{eve}");
         assert!((night - 0.08).abs() < 1e-6, "{night}");
         assert_eq!(f.points()[0].quality, Quality::Forecast);

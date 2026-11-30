@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use jiff::Timestamp;
 use openhems_grid::{Claim, allocate};
 use openhems_model::{
-    Asset, AssetId, AssetKind, Capability, Channel, Command, ConsumptionControl, Control, Direction, Origin, Phase,
-    Reason, SgReady, Site, SiteState, TempRole, Value,
+    Asset, AssetId, AssetKind, Capability, Channel, Command, ConsumptionControl, Control, Direction, Origin,
+    Phase, Reason, SgReady, Site, SiteState, TempRole, Value,
 };
 use openhems_planner::Plan;
 use openhems_units::{Current, Power, Soc, Temperature, interval};
@@ -102,7 +102,10 @@ fn power_of(state: &SiteState, id: &AssetId) -> Power {
 
 impl Controller {
     pub fn new(cfg: ControlConfig) -> Self {
-        Self { cfg, ..Default::default() }
+        Self {
+            cfg,
+            ..Default::default()
+        }
     }
 
     pub fn sg_state(&self, id: &AssetId) -> Option<&SgReadyState> {
@@ -124,9 +127,18 @@ impl Controller {
             .map(|a| -power_of(state, &a.id))
             .sum::<Power>()
             .max(Power::ZERO);
-        let battery: Power = site.assets_of(AssetKind::Battery).map(|a| power_of(state, &a.id)).sum();
+        let battery: Power = site
+            .assets_of(AssetKind::Battery)
+            .map(|a| power_of(state, &a.id))
+            .sum();
         let consumption = grid + pv - battery;
-        Balance { grid, pv, battery, consumption, surplus: Power::ZERO }
+        Balance {
+            grid,
+            pv,
+            battery,
+            consumption,
+            surplus: Power::ZERO,
+        }
     }
 
     pub fn cycle(&mut self, inp: &Input<'_>) -> Output {
@@ -134,14 +146,22 @@ impl Controller {
         let site = inp.site;
         let st = inp.state;
         let until = interval::add(now, self.cfg.ttl);
-        let mut out = Output { balance: self.balance(site, st), ..Default::default() };
+        let mut out = Output {
+            balance: self.balance(site, st),
+            ..Default::default()
+        };
         let mut cmds: Vec<Command> = Vec::new();
         let mut caps: Vec<Cap> = Vec::new();
         let step = inp.plan.and_then(|p| p.step_at(now));
         let step_end = step.map(|s| s.interval.end).unwrap_or(until);
 
-        let controllable =
-            |a: &Asset| !a.read_only && !inp.modes.is_manual(&a.id, now) && st.asset(&a.id).is_none_or(|s| s.health != openhems_model::Health::Offline);
+        let controllable = |a: &Asset| {
+            !a.read_only
+                && !inp.modes.is_manual(&a.id, now)
+                && st
+                    .asset(&a.id)
+                    .is_none_or(|s| s.health != openhems_model::Health::Offline)
+        };
 
         // ---- Caps: fuse protection (Safety) and grid operator limits (Grid). ----
         let mut ev_caps: BTreeMap<AssetId, Power> = BTreeMap::new();
@@ -150,28 +170,42 @@ impl Controller {
             let fuse = site.grid.max_phase_current().a();
             let overload = Phase::ALL
                 .iter()
-                .filter_map(|p| ms.and_then(|s| s.get(Channel::PhaseCurrent(*p))).and_then(|r| r.value.as_current()))
+                .filter_map(|p| {
+                    ms.and_then(|s| s.get(Channel::PhaseCurrent(*p)))
+                        .and_then(|r| r.value.as_current())
+                })
                 .map(|c| c.a() - fuse)
                 .fold(0.0, f64::max);
             let import_over = (out.balance.grid - site.grid.max_import()).max(Power::ZERO);
             if overload > 0.0 || import_over.w() > 0.0 {
                 let mut need_a = overload;
                 let mut need_w = import_over;
-                let mut evs: Vec<&Asset> = site.assets_of(AssetKind::Wallbox).filter(|a| controllable(a)).collect();
+                let mut evs: Vec<&Asset> = site
+                    .assets_of(AssetKind::Wallbox)
+                    .filter(|a| controllable(a))
+                    .collect();
                 evs.sort_by_key(|a| a.priority);
                 for a in evs {
                     if need_a <= 0.0 && need_w.w() <= 0.0 {
                         break;
                     }
                     let now_p = power_of(st, &a.id);
-                    let phases = st.asset(&a.id).and_then(|s| s.get(Channel::PhasesInUse)).and_then(|r| r.value.as_f64()).unwrap_or(3.0);
+                    let phases = st
+                        .asset(&a.id)
+                        .and_then(|s| s.get(Channel::PhasesInUse))
+                        .and_then(|r| r.value.as_f64())
+                        .unwrap_or(3.0);
                     let v = a.charger().map_or(230.0, |c| c.voltage.v());
                     let cut = Power::watts((need_a + 1.0) * v * phases).max(need_w + Power::watts(200.0));
                     let cap = (now_p - cut).max(Power::ZERO);
                     ev_caps.insert(a.id.clone(), cap);
                     need_a -= cut.w() / (v * phases);
                     need_w -= cut;
-                    out.notes.push(Reason::new("load_shed").with("asset", &a.id).with("cap_w", format!("{:.0}", cap.w())));
+                    out.notes.push(
+                        Reason::new("load_shed")
+                            .with("asset", &a.id)
+                            .with("cap_w", format!("{:.0}", cap.w())),
+                    );
                 }
             }
         }
@@ -195,27 +229,44 @@ impl Controller {
                 .collect();
             for (id, p) in allocate(allowed, &claims) {
                 let Some(a) = site.asset(&id) else { continue };
-                let reason = Reason::new("grid_operator_limit").with("limit_w", format!("{:.0}", limit.power.w()));
+                let reason =
+                    Reason::new("grid_operator_limit").with("limit_w", format!("{:.0}", limit.power.w()));
                 if a.kind == AssetKind::Wallbox {
                     let e = ev_caps.entry(id.clone()).or_insert(p);
                     *e = e.min(p);
                 } else if accepts(a, Control::PowerLimit(Direction::In)) {
-                    caps.push(Cap { asset: id, control: Control::PowerLimit(Direction::In), max: p.w(), origin: Origin::Grid, reason });
+                    caps.push(Cap {
+                        asset: id,
+                        control: Control::PowerLimit(Direction::In),
+                        max: p.w(),
+                        origin: Origin::Grid,
+                        reason,
+                    });
                 }
             }
-            out.notes.push(Reason::new("grid_limit_active").with("allowed_w", format!("{:.0}", allowed.w())));
+            out.notes
+                .push(Reason::new("grid_limit_active").with("allowed_w", format!("{:.0}", allowed.w())));
         }
 
         // ---- Surplus pool. ----
         let flexible_now: Power = site
             .assets
             .iter()
-            .filter(|a| matches!(a.kind, AssetKind::Wallbox | AssetKind::HeatingRod | AssetKind::Load) && controllable(a))
+            .filter(|a| {
+                matches!(
+                    a.kind,
+                    AssetKind::Wallbox | AssetKind::HeatingRod | AssetKind::Load
+                ) && controllable(a)
+            })
             .map(|a| power_of(st, &a.id).max(Power::ZERO))
             .sum();
         let yielding: Power = site
             .assets_of(AssetKind::Battery)
-            .filter(|a| st.asset(&a.id).and_then(|s| s.soc()).is_some_and(|s| s >= self.cfg.battery_priority_soc))
+            .filter(|a| {
+                st.asset(&a.id)
+                    .and_then(|s| s.soc())
+                    .is_some_and(|s| s >= self.cfg.battery_priority_soc)
+            })
             .map(|a| power_of(st, &a.id).max(Power::ZERO))
             .sum();
         let mut pool = (-out.balance.grid) + flexible_now + yielding;
@@ -224,26 +275,57 @@ impl Controller {
         // ---- Batteries. ----
         for a in site.assets_of(AssetKind::Battery).filter(|a| controllable(a)) {
             let mode = inp.modes.battery(&a.id, now);
-            let origin = if inp.modes.is_override(&a.id, now) { Origin::Owner } else { Origin::Plan };
+            let origin = if inp.modes.is_override(&a.id, now) {
+                Origin::Owner
+            } else {
+                Origin::Plan
+            };
             let soc = st.asset(&a.id).and_then(|s| s.soc());
             let bp = a.battery();
             let setpoint = |w: f64, why: Reason| {
-                Command::new(a.id.clone(), Control::PowerSetpoint, Value::Power(Power::watts(w)), origin, why)
+                Command::new(
+                    a.id.clone(),
+                    Control::PowerSetpoint,
+                    Value::Power(Power::watts(w)),
+                    origin,
+                    why,
+                )
             };
             let self_consumption = |why: Reason| {
-                Command::new(a.id.clone(), Control::Mode, Value::Text("self_consumption".into()), origin, why)
+                Command::new(
+                    a.id.clone(),
+                    Control::Mode,
+                    Value::Text("self_consumption".into()),
+                    origin,
+                    why,
+                )
             };
             let hold = |why: Reason| {
-                Command::new(a.id.clone(), Control::PowerLimit(Direction::Out), Value::Power(Power::ZERO), origin, why)
+                Command::new(
+                    a.id.clone(),
+                    Control::PowerLimit(Direction::Out),
+                    Value::Power(Power::ZERO),
+                    origin,
+                    why,
+                )
             };
             let c = match mode {
                 BatteryMode::Auto => match step.and_then(|s| s.devices.get(&a.id).map(|d| (s, d))) {
                     Some((s, d)) => {
                         let p = d.power_w;
                         if p > self.cfg.idle_w && s.import_w > s.base_load_w + self.cfg.idle_w {
-                            Some(setpoint(p, Reason::new("plan_grid_charge").with("w", format!("{p:.0}"))).until(step_end))
+                            Some(
+                                setpoint(p, Reason::new("plan_grid_charge").with("w", format!("{p:.0}")))
+                                    .until(step_end),
+                            )
                         } else if p < -self.cfg.idle_w && s.export_w > self.cfg.idle_w {
-                            Some(setpoint(p, Reason::new("plan_discharge_export").with("w", format!("{p:.0}"))).until(step_end))
+                            Some(
+                                setpoint(
+                                    p,
+                                    Reason::new("plan_discharge_export").with("w", format!("{p:.0}")),
+                                )
+                                .until(step_end),
+                            )
                         } else if p.abs() <= self.cfg.idle_w && s.import_w > self.cfg.idle_w {
                             Some(hold(Reason::new("plan_hold")).until(step_end))
                         } else {
@@ -258,7 +340,10 @@ impl Controller {
                 BatteryMode::ChargeTo { soc: target, power } => {
                     if soc.is_some_and(|s| s < target) {
                         let w = power.or(bp.map(|b| b.max_charge)).map_or(0.0, |p| p.w());
-                        Some(setpoint(w, Reason::new("mode_charge_to").with("soc", format!("{:.0}", target.as_percent()))))
+                        Some(setpoint(
+                            w,
+                            Reason::new("mode_charge_to").with("soc", format!("{:.0}", target.as_percent())),
+                        ))
                     } else {
                         Some(hold(Reason::new("target_reached")))
                     }
@@ -266,7 +351,11 @@ impl Controller {
                 BatteryMode::DischargeTo { soc: target, power } => {
                     if soc.is_some_and(|s| s > target) {
                         let w = power.or(bp.map(|b| b.max_discharge)).map_or(0.0, |p| p.w());
-                        Some(setpoint(-w, Reason::new("mode_discharge_to").with("soc", format!("{:.0}", target.as_percent()))))
+                        Some(setpoint(
+                            -w,
+                            Reason::new("mode_discharge_to")
+                                .with("soc", format!("{:.0}", target.as_percent())),
+                        ))
                     } else {
                         Some(hold(Reason::new("target_reached")))
                     }
@@ -275,10 +364,18 @@ impl Controller {
             if let Some(c) = c {
                 if accepts(a, c.control) {
                     cmds.push(c);
-                } else if c.control == Control::PowerLimit(Direction::Out) && accepts(a, Control::PowerSetpoint) {
+                } else if c.control == Control::PowerLimit(Direction::Out)
+                    && accepts(a, Control::PowerSetpoint)
+                {
                     // A setpoint of zero realises a hold on batteries without limits.
                     let until = c.valid_until;
-                    let mut z = Command::new(a.id.clone(), Control::PowerSetpoint, Value::Power(Power::ZERO), c.origin, c.reason);
+                    let mut z = Command::new(
+                        a.id.clone(),
+                        Control::PowerSetpoint,
+                        Value::Power(Power::ZERO),
+                        c.origin,
+                        c.reason,
+                    );
                     z.valid_until = until;
                     cmds.push(z);
                 }
@@ -291,7 +388,16 @@ impl Controller {
         let mut consumers: Vec<&Asset> = site
             .assets
             .iter()
-            .filter(|a| matches!(a.kind, AssetKind::Wallbox | AssetKind::HeatPump | AssetKind::HeatingRod | AssetKind::Load | AssetKind::Appliance))
+            .filter(|a| {
+                matches!(
+                    a.kind,
+                    AssetKind::Wallbox
+                        | AssetKind::HeatPump
+                        | AssetKind::HeatingRod
+                        | AssetKind::Load
+                        | AssetKind::Appliance
+                )
+            })
             .filter(|a| controllable(a))
             .collect();
         consumers.sort_by_key(|a| core::cmp::Reverse(a.priority));
@@ -311,14 +417,21 @@ impl Controller {
                             max_current: c.map_or(Current::amps(16.0), |c| c.max_current),
                             voltage: c.map_or(openhems_units::Voltage::NOMINAL_EU, |c| c.voltage),
                             max_phases: c.map_or(3, |c| c.phases),
-                            phase_switching: c.is_some_and(|c| c.phase_switching) && accepts(a, Control::Phases),
-                            phase_switch_interval: c.map_or(Duration::from_secs(600), |c| c.phase_switch_interval),
+                            phase_switching: c.is_some_and(|c| c.phase_switching)
+                                && accepts(a, Control::Phases),
+                            phase_switch_interval: c
+                                .map_or(Duration::from_secs(600), |c| c.phase_switch_interval),
                             ..EvConfig::default()
                         }
                     });
-                    let connected = st.asset(&a.id).and_then(|s| s.flag(Channel::VehicleConnected)).unwrap_or(false);
+                    let connected = st
+                        .asset(&a.id)
+                        .and_then(|s| s.flag(Channel::VehicleConnected))
+                        .unwrap_or(false);
                     let mode = inp.modes.charge(&a.id, now);
-                    let full = inp.goal_reached.contains(&a.id) && mode == ChargeMode::Plan && plan_w < self.cfg.idle_w;
+                    let full = inp.goal_reached.contains(&a.id)
+                        && mode == ChargeMode::Plan
+                        && plan_w < self.cfg.idle_w;
                     let es = self.ev.entry(a.id.clone()).or_default();
                     let t = es.step(
                         &cfg,
@@ -334,26 +447,58 @@ impl Controller {
                     );
                     pool -= t.power.max(draw);
                     pool += draw;
-                    let origin = if ev_caps.contains_key(&a.id) { Origin::Safety } else { origin };
+                    let origin = if ev_caps.contains_key(&a.id) {
+                        Origin::Safety
+                    } else {
+                        origin
+                    };
                     let reason = Reason::new(t.reason).with("w", format!("{:.0}", t.power.w()));
                     if accepts(a, Control::CurrentLimit) {
                         cmds.push(
-                            Command::new(a.id.clone(), Control::CurrentLimit, Value::Current(t.current), origin, reason.clone())
-                                .until(until),
+                            Command::new(
+                                a.id.clone(),
+                                Control::CurrentLimit,
+                                Value::Current(t.current),
+                                origin,
+                                reason.clone(),
+                            )
+                            .until(until),
                         );
                     } else if accepts(a, Control::PowerLimit(Direction::In)) {
                         cmds.push(
-                            Command::new(a.id.clone(), Control::PowerLimit(Direction::In), Value::Power(t.power), origin, reason.clone())
-                                .until(until),
+                            Command::new(
+                                a.id.clone(),
+                                Control::PowerLimit(Direction::In),
+                                Value::Power(t.power),
+                                origin,
+                                reason.clone(),
+                            )
+                            .until(until),
                         );
                     }
                     if accepts(a, Control::Phases) && t.enabled {
                         cmds.push(
-                            Command::new(a.id.clone(), Control::Phases, Value::Number(f64::from(t.phases)), origin, reason.clone()).until(until),
+                            Command::new(
+                                a.id.clone(),
+                                Control::Phases,
+                                Value::Number(f64::from(t.phases)),
+                                origin,
+                                reason.clone(),
+                            )
+                            .until(until),
                         );
                     }
                     if accepts(a, Control::Switch) {
-                        cmds.push(Command::new(a.id.clone(), Control::Switch, Value::Bool(t.enabled), origin, reason).until(until));
+                        cmds.push(
+                            Command::new(
+                                a.id.clone(),
+                                Control::Switch,
+                                Value::Bool(t.enabled),
+                                origin,
+                                reason,
+                            )
+                            .until(until),
+                        );
                     }
                 }
                 AssetKind::HeatPump => {
@@ -364,10 +509,12 @@ impl Controller {
                         step.and_then(|s| {
                             s.devices
                                 .get(&AssetId::new(format!("{}#{suffix}", a.id)))
-                                .or_else(|| s.devices.get(&a.id).filter(|_| match suffix {
-                                    "hot_water" => hp.heating.is_none(),
-                                    _ => hp.hot_water.is_none(),
-                                }))
+                                .or_else(|| {
+                                    s.devices.get(&a.id).filter(|_| match suffix {
+                                        "hot_water" => hp.heating.is_none(),
+                                        _ => hp.hot_water.is_none(),
+                                    })
+                                })
                                 .copied()
                         })
                     };
@@ -388,19 +535,39 @@ impl Controller {
                             HeatMode::Off => SgReady::Blocked,
                             HeatMode::BoostHotWater => SgReady::Forced,
                             HeatMode::SurplusOnly => {
-                                if pool.w() > 0.3 * hp.rated_power.w() { SgReady::Recommended } else { SgReady::Normal }
+                                if pool.w() > 0.3 * hp.rated_power.w() {
+                                    SgReady::Recommended
+                                } else {
+                                    SgReady::Normal
+                                }
                             }
                             HeatMode::Comfort { .. } => SgReady::Recommended,
-                            _ => sgready::state_for(Power::watts(total), hp.rated_power, pool.max(Power::ZERO), &s.response),
+                            _ => sgready::state_for(
+                                Power::watts(total),
+                                hp.rated_power,
+                                pool.max(Power::ZERO),
+                                &s.response,
+                            ),
                         };
                         let (state, changed) = s.step(&cfg, want, now);
                         if state != want {
-                            out.notes.push(Reason::new("sg_ready_held").with("asset", &a.id).with("want", want.number()).with("state", state.number()));
+                            out.notes.push(
+                                Reason::new("sg_ready_held")
+                                    .with("asset", &a.id)
+                                    .with("want", want.number())
+                                    .with("state", state.number()),
+                            );
                         }
                         let _ = changed;
                         cmds.push(
-                            Command::new(a.id.clone(), Control::SgReady, Value::SgReady(state), origin, Reason::new("sg_ready").with("state", state.number()))
-                                .until(until),
+                            Command::new(
+                                a.id.clone(),
+                                Control::SgReady,
+                                Value::SgReady(state),
+                                origin,
+                                Reason::new("sg_ready").with("state", state.number()),
+                            )
+                            .until(until),
                         );
                         if matches!(state, SgReady::Recommended | SgReady::Forced) {
                             // Reserve what the state is expected to draw beyond the current draw.
@@ -410,28 +577,48 @@ impl Controller {
                     }
                     if accepts(a, Control::PowerSetpoint) && mode == HeatMode::Auto {
                         cmds.push(
-                            Command::new(a.id.clone(), Control::PowerSetpoint, Value::Power(Power::watts(total)), origin, Reason::new("plan_heat"))
-                                .until(step_end),
+                            Command::new(
+                                a.id.clone(),
+                                Control::PowerSetpoint,
+                                Value::Power(Power::watts(total)),
+                                origin,
+                                Reason::new("plan_heat"),
+                            )
+                            .until(step_end),
                         );
                     }
                     let hw_role = Control::TemperatureSetpoint(TempRole::HotWater);
                     if let Some(tank) = &hp.hot_water
                         && accepts(a, hw_role)
                     {
-                        let normal = self.cfg.hot_water_normal.unwrap_or(Temperature::celsius((tank.min.c() + 5.0).min(tank.max.c())));
+                        let normal = self
+                            .cfg
+                            .hot_water_normal
+                            .unwrap_or(Temperature::celsius((tank.min.c() + 5.0).min(tank.max.c())));
                         let (target, why) = match mode {
                             HeatMode::BoostHotWater => (tank.max, "boost_hot_water"),
                             HeatMode::Off => (tank.min, "mode_off"),
                             _ => match hw {
                                 Some(d) if d.power_w > self.cfg.idle_w => (
-                                    Temperature::celsius(d.state.unwrap_or(tank.max.c()).clamp(normal.c(), tank.max.c())),
+                                    Temperature::celsius(
+                                        d.state.unwrap_or(tank.max.c()).clamp(normal.c(), tank.max.c()),
+                                    ),
                                     "plan_hot_water",
                                 ),
                                 _ => (normal, "hot_water_normal"),
                             },
                         };
                         let rounded = Temperature::celsius((target.c() * 2.0).round() / 2.0);
-                        cmds.push(Command::new(a.id.clone(), hw_role, Value::Temperature(rounded), origin, Reason::new(why)).until(step_end));
+                        cmds.push(
+                            Command::new(
+                                a.id.clone(),
+                                hw_role,
+                                Value::Temperature(rounded),
+                                origin,
+                                Reason::new(why),
+                            )
+                            .until(step_end),
+                        );
                     }
                     let room_role = Control::TemperatureSetpoint(TempRole::Room);
                     if let Some(circ) = &hp.heating
@@ -443,10 +630,17 @@ impl Controller {
                             HeatMode::Off => circ.room_min.c(),
                             _ => heating.and_then(|d| d.state).unwrap_or(mid),
                         };
-                        let target = ((target.clamp(circ.room_min.c(), circ.room_max.c())) * 2.0).round() / 2.0;
+                        let target =
+                            ((target.clamp(circ.room_min.c(), circ.room_max.c())) * 2.0).round() / 2.0;
                         cmds.push(
-                            Command::new(a.id.clone(), room_role, Value::Temperature(Temperature::celsius(target)), origin, Reason::new("plan_room"))
-                                .until(step_end),
+                            Command::new(
+                                a.id.clone(),
+                                room_role,
+                                Value::Temperature(Temperature::celsius(target)),
+                                origin,
+                                Reason::new("plan_room"),
+                            )
+                            .until(step_end),
                         );
                     }
                     if accepts(a, Control::Switch) && !accepts(a, Control::SgReady) {
@@ -455,7 +649,16 @@ impl Controller {
                             HeatMode::BoostHotWater => true,
                             _ => total > self.cfg.idle_w,
                         };
-                        cmds.push(Command::new(a.id.clone(), Control::Switch, Value::Bool(on), origin, Reason::new("plan_heat")).until(step_end));
+                        cmds.push(
+                            Command::new(
+                                a.id.clone(),
+                                Control::Switch,
+                                Value::Bool(on),
+                                origin,
+                                Reason::new("plan_heat"),
+                            )
+                            .until(step_end),
+                        );
                     }
                 }
                 AssetKind::HeatingRod => {
@@ -475,19 +678,45 @@ impl Controller {
                             let fit = if r.continuous {
                                 avail.min(r.steps.iter().copied().fold(Power::ZERO, Power::max))
                             } else {
-                                r.steps.iter().copied().filter(|p| *p <= avail).fold(Power::ZERO, Power::max)
+                                r.steps
+                                    .iter()
+                                    .copied()
+                                    .filter(|p| *p <= avail)
+                                    .fold(Power::ZERO, Power::max)
                             };
                             fit.max(Power::watts(plan_w))
                         }
                     };
                     pool -= want.max(draw);
                     pool += draw;
-                    let reason = Reason::new(if plan_w > self.cfg.idle_w { "plan_heat" } else { "surplus_heat" })
-                        .with("w", format!("{:.0}", want.w()));
+                    let reason = Reason::new(if plan_w > self.cfg.idle_w {
+                        "plan_heat"
+                    } else {
+                        "surplus_heat"
+                    })
+                    .with("w", format!("{:.0}", want.w()));
                     if accepts(a, Control::PowerSetpoint) {
-                        cmds.push(Command::new(a.id.clone(), Control::PowerSetpoint, Value::Power(want), origin, reason).until(until));
+                        cmds.push(
+                            Command::new(
+                                a.id.clone(),
+                                Control::PowerSetpoint,
+                                Value::Power(want),
+                                origin,
+                                reason,
+                            )
+                            .until(until),
+                        );
                     } else if accepts(a, Control::Switch) {
-                        cmds.push(Command::new(a.id.clone(), Control::Switch, Value::Bool(want.w() > 0.0), origin, reason).until(until));
+                        cmds.push(
+                            Command::new(
+                                a.id.clone(),
+                                Control::Switch,
+                                Value::Bool(want.w() > 0.0),
+                                origin,
+                                reason,
+                            )
+                            .until(until),
+                        );
                     }
                 }
                 AssetKind::Appliance => {
@@ -497,7 +726,14 @@ impl Controller {
                         && accepts(a, Control::Start)
                     {
                         cmds.push(
-                            Command::new(a.id.clone(), Control::Start, Value::Bool(true), origin, Reason::new("plan_start")).until(s.interval.end),
+                            Command::new(
+                                a.id.clone(),
+                                Control::Start,
+                                Value::Bool(true),
+                                origin,
+                                Reason::new("plan_start"),
+                            )
+                            .until(s.interval.end),
                         );
                     }
                 }
@@ -511,7 +747,9 @@ impl Controller {
                         LoadMode::On => true,
                         LoadMode::Off => false,
                         LoadMode::Surplus => surplus_ok || (on_now && pool.w() > -100.0),
-                        LoadMode::Auto => plan_w > self.cfg.idle_w || surplus_ok || (on_now && pool.w() > -100.0),
+                        LoadMode::Auto => {
+                            plan_w > self.cfg.idle_w || surplus_ok || (on_now && pool.w() > -100.0)
+                        }
                     };
                     // Minimum on and off times.
                     let want = if on_now && !want && held < l.min_on {
@@ -531,12 +769,33 @@ impl Controller {
                         pool += draw;
                     }
                     if l.modulated && accepts(a, Control::PowerSetpoint) {
-                        let w = if want { l.power.min(pool.max(Power::ZERO) + l.power).max(Power::watts(plan_w)) } else { Power::ZERO };
-                        cmds.push(Command::new(a.id.clone(), Control::PowerSetpoint, Value::Power(w), origin, Reason::new("load")).until(until));
+                        let w = if want {
+                            l.power
+                                .min(pool.max(Power::ZERO) + l.power)
+                                .max(Power::watts(plan_w))
+                        } else {
+                            Power::ZERO
+                        };
+                        cmds.push(
+                            Command::new(
+                                a.id.clone(),
+                                Control::PowerSetpoint,
+                                Value::Power(w),
+                                origin,
+                                Reason::new("load"),
+                            )
+                            .until(until),
+                        );
                     } else if accepts(a, Control::Switch) {
                         cmds.push(
-                            Command::new(a.id.clone(), Control::Switch, Value::Bool(want), origin, Reason::new(if plan_w > 0.0 { "plan_load" } else { "surplus_load" }))
-                                .until(until),
+                            Command::new(
+                                a.id.clone(),
+                                Control::Switch,
+                                Value::Bool(want),
+                                origin,
+                                Reason::new(if plan_w > 0.0 { "plan_load" } else { "surplus_load" }),
+                            )
+                            .until(until),
                         );
                     }
                 }
@@ -563,16 +822,37 @@ impl Controller {
             for a in pv_assets {
                 let prod = (-power_of(st, &a.id)).max(Power::ZERO);
                 let (value, reason, origin) = if cut.w() > 1.0 {
-                    let why = if over.w() > 0.0 { "export_limit" } else { "plan_curtail" };
-                    let o = if over.w() > 0.0 && export_limit_op.is_some() { Origin::Grid } else { Origin::Plan };
-                    ((prod - share).max(Power::ZERO), Reason::new(why).with("cut_w", format!("{:.0}", share.w())), o)
+                    let why = if over.w() > 0.0 {
+                        "export_limit"
+                    } else {
+                        "plan_curtail"
+                    };
+                    let o = if over.w() > 0.0 && export_limit_op.is_some() {
+                        Origin::Grid
+                    } else {
+                        Origin::Plan
+                    };
+                    (
+                        (prod - share).max(Power::ZERO),
+                        Reason::new(why).with("cut_w", format!("{:.0}", share.w())),
+                        o,
+                    )
                 } else {
                     // No limit wanted: allow the inverter's full power.
-                    let peak = a.pv().map_or(Power::kilowatts(1000.0), |p| p.inverter_limit.unwrap_or(p.peak_power()));
+                    let peak = a.pv().map_or(Power::kilowatts(1000.0), |p| {
+                        p.inverter_limit.unwrap_or(p.peak_power())
+                    });
                     (peak, Reason::new("no_curtailment"), Origin::Plan)
                 };
                 cmds.push(
-                    Command::new(a.id.clone(), Control::PowerLimit(Direction::Out), Value::Power(value), origin, reason).until(until),
+                    Command::new(
+                        a.id.clone(),
+                        Control::PowerLimit(Direction::Out),
+                        Value::Power(value),
+                        origin,
+                        reason,
+                    )
+                    .until(until),
                 );
             }
         }
@@ -602,7 +882,9 @@ impl Controller {
                     push(Control::SgReady, Value::SgReady(SgReady::Normal));
                 }
                 AssetKind::Pv | AssetKind::Inverter => {
-                    let peak = a.pv().map_or(Power::kilowatts(1000.0), |p| p.inverter_limit.unwrap_or(p.peak_power()));
+                    let peak = a.pv().map_or(Power::kilowatts(1000.0), |p| {
+                        p.inverter_limit.unwrap_or(p.peak_power())
+                    });
                     push(Control::PowerLimit(Direction::Out), Value::Power(peak));
                 }
                 AssetKind::Wallbox => {

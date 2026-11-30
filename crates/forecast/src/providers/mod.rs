@@ -89,18 +89,25 @@ impl PvConfig {
                 api_key: api_key.clone(),
                 inverter_limit: pv.inverter_limit,
             }),
-            Self::Solcast { api_key, sites } => {
-                Box::new(solcast::Solcast { api_key: api_key.clone(), sites: sites.clone() })
-            }
+            Self::Solcast { api_key, sites } => Box::new(solcast::Solcast {
+                api_key: api_key.clone(),
+                sites: sites.clone(),
+            }),
         }
     }
 }
 
 /// Intervals from start instants (see the tariff crate for the same rule).
 pub fn intervals_from_starts(starts: &[Timestamp], fallback: Duration) -> Vec<Interval> {
-    let mut steps: Vec<i64> = starts.windows(2).map(|w| w[1].as_second() - w[0].as_second()).filter(|d| *d > 0).collect();
+    let mut steps: Vec<i64> = starts
+        .windows(2)
+        .map(|w| w[1].as_second() - w[0].as_second())
+        .filter(|d| *d > 0)
+        .collect();
     steps.sort_unstable();
-    let typical = steps.get(steps.len() / 2).map_or(fallback, |s| Duration::from_secs(*s as u64));
+    let typical = steps
+        .get(steps.len() / 2)
+        .map_or(fallback, |s| Duration::from_secs(*s as u64));
     starts
         .iter()
         .enumerate()
@@ -108,15 +115,26 @@ pub fn intervals_from_starts(starts: &[Timestamp], fallback: Duration) -> Vec<In
             let end = starts.get(i + 1).copied().filter(|n| {
                 n > s && Duration::from_secs((n.as_second() - s.as_second()) as u64) <= typical * 2
             });
-            Interval::new(*s, end.unwrap_or_else(|| openhems_units::interval::add(*s, typical)))
+            Interval::new(
+                *s,
+                end.unwrap_or_else(|| openhems_units::interval::add(*s, typical)),
+            )
         })
         .collect()
 }
 
 /// Intervals that *end* at the given instants (values averaged over the preceding period).
 pub fn intervals_from_ends(ends: &[Timestamp], fallback: Duration) -> Vec<Interval> {
-    let mut steps: Vec<i64> = ends.windows(2).map(|w| w[1].as_second() - w[0].as_second()).filter(|d| *d > 0).collect();
+    let mut steps: Vec<i64> = ends
+        .windows(2)
+        .map(|w| w[1].as_second() - w[0].as_second())
+        .filter(|d| *d > 0)
+        .collect();
     steps.sort_unstable();
-    let typical = steps.get(steps.len() / 2).map_or(fallback, |s| Duration::from_secs(*s as u64));
-    ends.iter().map(|e| Interval::new(openhems_units::interval::sub(*e, typical), *e)).collect()
+    let typical = steps
+        .get(steps.len() / 2)
+        .map_or(fallback, |s| Duration::from_secs(*s as u64));
+    ends.iter()
+        .map(|e| Interval::new(openhems_units::interval::sub(*e, typical), *e))
+        .collect()
 }

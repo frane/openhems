@@ -43,15 +43,25 @@ fn ha() -> String {
 }
 
 fn slug(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect()
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '_'
+            }
+        })
+        .collect()
 }
 
 /// Home Assistant metadata for a channel: (device_class, unit, state_class).
 pub fn ha_meta(ch: Channel) -> (Option<&'static str>, Option<&'static str>, Option<&'static str>) {
     match ch {
-        Channel::Power | Channel::PhasePower(_) | Channel::PowerLimit | Channel::MaxChargePower | Channel::MaxDischargePower => {
-            (Some("power"), Some("W"), Some("measurement"))
-        }
+        Channel::Power
+        | Channel::PhasePower(_)
+        | Channel::PowerLimit
+        | Channel::MaxChargePower
+        | Channel::MaxDischargePower => (Some("power"), Some("W"), Some("measurement")),
         Channel::EnergyIn | Channel::EnergyOut => (Some("energy"), Some("Wh"), Some("total_increasing")),
         Channel::StoredEnergy => (Some("energy_storage"), Some("Wh"), Some("measurement")),
         Channel::PhaseCurrent(_) | Channel::CurrentLimit => (Some("current"), Some("A"), Some("measurement")),
@@ -69,15 +79,30 @@ fn publish_value(ch: Channel, v: &openhems_model::Value) -> Option<String> {
         openhems_model::Value::Soc(s) => Some(format!("{:.1}", s.as_percent())),
         openhems_model::Value::Text(t) => Some(t.clone()),
         openhems_model::Value::Bool(b) => Some(if *b { "ON" } else { "OFF" }.into()),
-        _ => v.as_f64().map(|x| if matches!(ch, Channel::EnergyIn | Channel::EnergyOut) { format!("{x:.0}") } else { format!("{x:.2}") }),
+        _ => v.as_f64().map(|x| {
+            if matches!(ch, Channel::EnergyIn | Channel::EnergyOut) {
+                format!("{x:.0}")
+            } else {
+                format!("{x:.2}")
+            }
+        }),
     }
 }
 
 /// Runs the bridge until the live channel closes.
-pub async fn run(cfg: MqttConfig, mut live: watch::Receiver<Arc<Live>>, actions: mpsc::Sender<(Action, Option<tokio::sync::oneshot::Sender<Result<(), String>>>)>) {
+pub async fn run(
+    cfg: MqttConfig,
+    mut live: watch::Receiver<Arc<Live>>,
+    actions: mpsc::Sender<(Action, Option<tokio::sync::oneshot::Sender<Result<(), String>>>)>,
+) {
     let mut opts = MqttOptions::new("openhems-bridge", cfg.host.clone(), cfg.port);
     opts.set_keep_alive(std::time::Duration::from_secs(30));
-    opts.set_last_will(rumqttc::LastWill::new(format!("{}/status", cfg.topic), "offline", QoS::AtLeastOnce, true));
+    opts.set_last_will(rumqttc::LastWill::new(
+        format!("{}/status", cfg.topic),
+        "offline",
+        QoS::AtLeastOnce,
+        true,
+    ));
     if let (Some(u), Some(p)) = (&cfg.username, &cfg.password) {
         opts.set_credentials(u, p);
     }
@@ -90,7 +115,9 @@ pub async fn run(cfg: MqttConfig, mut live: watch::Receiver<Arc<Live>>, actions:
             match el.poll().await {
                 Ok(Event::Incoming(Packet::ConnAck(_))) => {
                     let _ = client2.subscribe(set_topic.clone(), QoS::AtLeastOnce).await;
-                    let _ = client2.publish(format!("{base}/status"), QoS::AtLeastOnce, true, "online").await;
+                    let _ = client2
+                        .publish(format!("{base}/status"), QoS::AtLeastOnce, true, "online")
+                        .await;
                 }
                 Ok(Event::Incoming(Packet::Publish(p))) => {
                     let parts: Vec<&str> = p.topic.split('/').collect();
@@ -125,12 +152,18 @@ pub async fn run(cfg: MqttConfig, mut live: watch::Receiver<Arc<Live>>, actions:
         let device = serde_json::json!({ "identifiers": ["openhems"], "name": "OpenHEMS", "manufacturer": "OpenHEMS" });
         for (id, st) in &l.state.assets {
             for (ch, r) in &st.readings {
-                let Some(v) = publish_value(*ch, &r.value) else { continue };
+                let Some(v) = publish_value(*ch, &r.value) else {
+                    continue;
+                };
                 let key = format!("{}_{}", slug(id.as_str()), slug(&ch.to_string()));
                 let state_topic = format!("{}/{}/{}", cfg.topic, id, ch.to_string().replace(':', "/"));
                 if cfg.discovery && announced.insert(key.clone()) {
                     let (dc, unit, sc) = ha_meta(*ch);
-                    let comp = if matches!(r.value, openhems_model::Value::Bool(_)) { "binary_sensor" } else { "sensor" };
+                    let comp = if matches!(r.value, openhems_model::Value::Bool(_)) {
+                        "binary_sensor"
+                    } else {
+                        "sensor"
+                    };
                     let name = l
                         .site
                         .as_ref()
@@ -172,10 +205,20 @@ pub async fn run(cfg: MqttConfig, mut live: watch::Receiver<Arc<Live>>, actions:
                         "options": ["off", "now", "solar", "min_solar", "plan"],
                         "device": device,
                     });
-                    let _ = client.publish(format!("{}/select/openhems_{key}/config", cfg.discovery_prefix), QoS::AtLeastOnce, true, c.to_string()).await;
+                    let _ = client
+                        .publish(
+                            format!("{}/select/openhems_{key}/config", cfg.discovery_prefix),
+                            QoS::AtLeastOnce,
+                            true,
+                            c.to_string(),
+                        )
+                        .await;
                 }
                 let m = l.modes.charge(&a.id, jiff::Timestamp::now());
-                let s = serde_json::to_value(m).ok().and_then(|v| v.get("mode").and_then(|m| m.as_str()).map(str::to_owned)).unwrap_or_default();
+                let s = serde_json::to_value(m)
+                    .ok()
+                    .and_then(|v| v.get("mode").and_then(|m| m.as_str()).map(str::to_owned))
+                    .unwrap_or_default();
                 let _ = client.try_publish(state, QoS::AtMostOnce, true, s);
             }
         }
@@ -195,7 +238,14 @@ pub async fn run(cfg: MqttConfig, mut live: watch::Receiver<Arc<Live>>, actions:
                     "availability_topic": format!("{}/status", cfg.topic),
                     "device": device,
                 });
-                let _ = client.publish(format!("{}/sensor/openhems_balance_{name}/config", cfg.discovery_prefix), QoS::AtLeastOnce, true, c.to_string()).await;
+                let _ = client
+                    .publish(
+                        format!("{}/sensor/openhems_balance_{name}/config", cfg.discovery_prefix),
+                        QoS::AtLeastOnce,
+                        true,
+                        c.to_string(),
+                    )
+                    .await;
             }
             let _ = client.try_publish(t, QoS::AtMostOnce, false, format!("{w:.0}"));
         }
@@ -212,6 +262,13 @@ mod tests {
     fn metadata() {
         assert_eq!(ha_meta(Channel::EnergyIn).2, Some("total_increasing"));
         assert_eq!(slug("wb-1.Garage"), "wb_1_garage");
-        assert_eq!(publish_value(Channel::Soc, &openhems_model::Value::Soc(openhems_units::Soc::percent(55.0))).as_deref(), Some("55.0"));
+        assert_eq!(
+            publish_value(
+                Channel::Soc,
+                &openhems_model::Value::Soc(openhems_units::Soc::percent(55.0))
+            )
+            .as_deref(),
+            Some("55.0")
+        );
     }
 }

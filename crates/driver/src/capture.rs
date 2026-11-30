@@ -29,11 +29,15 @@ pub struct Capture {
 impl Capture {
     pub fn to_file(path: &Path) -> std::io::Result<Self> {
         let f = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
-        Ok(Self { out: Arc::new(Mutex::new(Box::new(std::io::BufWriter::new(f)))) })
+        Ok(Self {
+            out: Arc::new(Mutex::new(Box::new(std::io::BufWriter::new(f)))),
+        })
     }
 
     pub fn to_writer(w: Box<dyn Write + Send>) -> Self {
-        Self { out: Arc::new(Mutex::new(w)) }
+        Self {
+            out: Arc::new(Mutex::new(w)),
+        }
     }
 
     pub fn record(&self, f: &Frame) {
@@ -48,7 +52,10 @@ impl Capture {
 /// Reads a capture file.
 pub fn read(path: &Path) -> std::io::Result<Vec<Frame>> {
     let s = std::fs::read_to_string(path)?;
-    Ok(s.lines().filter(|l| !l.trim().is_empty()).filter_map(|l| serde_json::from_str(l).ok()).collect())
+    Ok(s.lines()
+        .filter(|l| !l.trim().is_empty())
+        .filter_map(|l| serde_json::from_str(l).ok())
+        .collect())
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -56,7 +63,11 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 
 pub fn words_hex(words: &[u16]) -> String {
-    words.iter().map(|w| format!("{w:04x}")).collect::<Vec<_>>().join(" ")
+    words
+        .iter()
+        .map(|w| format!("{w:04x}"))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[cfg(test)]

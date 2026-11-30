@@ -209,13 +209,21 @@ mod tests {
     #[test]
     fn display() {
         assert_eq!(Channel::Power.to_string(), "power");
-        assert_eq!(Channel::Temperature(TempRole::HotWater).to_string(), "temperature:hot_water");
+        assert_eq!(
+            Channel::Temperature(TempRole::HotWater).to_string(),
+            "temperature:hot_water"
+        );
         assert_eq!(Control::PowerLimit(Direction::Out).to_string(), "power_limit:out");
     }
 
     #[test]
     fn sg_ready_contacts_roundtrip() {
-        for s in [SgReady::Blocked, SgReady::Normal, SgReady::Recommended, SgReady::Forced] {
+        for s in [
+            SgReady::Blocked,
+            SgReady::Normal,
+            SgReady::Recommended,
+            SgReady::Forced,
+        ] {
             let (a, b) = s.contacts();
             assert_eq!(SgReady::from_contacts(a, b), s);
             assert_eq!(SgReady::from_number(s.number()), Some(s));

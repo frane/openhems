@@ -17,7 +17,10 @@ pub struct Cap {
 
 /// Whether larger values of this control mean more consumption, so caps apply.
 fn cappable(c: Control) -> bool {
-    matches!(c, Control::PowerSetpoint | Control::PowerLimit(_) | Control::CurrentLimit | Control::Curtailment)
+    matches!(
+        c,
+        Control::PowerSetpoint | Control::PowerLimit(_) | Control::CurrentLimit | Control::Curtailment
+    )
 }
 
 fn with_value(v: &Value, x: f64) -> Value {
@@ -60,10 +63,21 @@ pub fn resolve(commands: Vec<Command>, caps: &[Cap], now: jiff::Timestamp) -> Ve
             None => {
                 let value = match cap.control {
                     Control::CurrentLimit => Value::Current(openhems_units::Current::amps(cap.max)),
-                    Control::PowerLimit(_) | Control::PowerSetpoint => Value::Power(openhems_units::Power::watts(cap.max)),
+                    Control::PowerLimit(_) | Control::PowerSetpoint => {
+                        Value::Power(openhems_units::Power::watts(cap.max))
+                    }
                     _ => Value::Number(cap.max),
                 };
-                best.insert(key, Command::new(cap.asset.clone(), cap.control, value, cap.origin, cap.reason.clone()));
+                best.insert(
+                    key,
+                    Command::new(
+                        cap.asset.clone(),
+                        cap.control,
+                        value,
+                        cap.origin,
+                        cap.reason.clone(),
+                    ),
+                );
             }
         }
     }
@@ -80,19 +94,42 @@ mod tests {
     fn precedence_and_caps() {
         let id = AssetId::new("wb");
         let now: jiff::Timestamp = "2026-11-30T10:00:00Z".parse().unwrap();
-        let plan = Command::new(id.clone(), Control::CurrentLimit, Value::Current(Current::amps(16.0)), Origin::Plan, Reason::new("plan"));
-        let owner =
-            Command::new(id.clone(), Control::CurrentLimit, Value::Current(Current::amps(10.0)), Origin::Owner, Reason::new("owner"));
+        let plan = Command::new(
+            id.clone(),
+            Control::CurrentLimit,
+            Value::Current(Current::amps(16.0)),
+            Origin::Plan,
+            Reason::new("plan"),
+        );
+        let owner = Command::new(
+            id.clone(),
+            Control::CurrentLimit,
+            Value::Current(Current::amps(10.0)),
+            Origin::Owner,
+            Reason::new("owner"),
+        );
         let out = resolve(vec![owner.clone(), plan.clone()], &[], now);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].origin, Origin::Owner);
 
-        let cap = Cap { asset: id.clone(), control: Control::CurrentLimit, max: 8.0, origin: Origin::Safety, reason: Reason::new("fuse") };
+        let cap = Cap {
+            asset: id.clone(),
+            control: Control::CurrentLimit,
+            max: 8.0,
+            origin: Origin::Safety,
+            reason: Reason::new("fuse"),
+        };
         let out = resolve(vec![plan.clone()], std::slice::from_ref(&cap), now);
         assert_eq!(out[0].value, Value::Current(Current::amps(8.0)));
         assert_eq!(out[0].origin, Origin::Safety);
         // A cap never raises.
-        let low = Command::new(id.clone(), Control::CurrentLimit, Value::Current(Current::amps(6.0)), Origin::Plan, Reason::new("p"));
+        let low = Command::new(
+            id.clone(),
+            Control::CurrentLimit,
+            Value::Current(Current::amps(6.0)),
+            Origin::Plan,
+            Reason::new("p"),
+        );
         let out = resolve(vec![low], &[cap], now);
         assert_eq!(out[0].value, Value::Current(Current::amps(6.0)));
         // Expired commands drop out.

@@ -24,14 +24,21 @@ impl Interval {
 
     /// An interval of `len` starting at `start`.
     pub fn starting(start: Timestamp, len: Duration) -> Self {
-        Self { start, end: add(start, len) }
+        Self {
+            start,
+            end: add(start, len),
+        }
     }
 
     pub fn duration(&self) -> Duration {
         let secs = self.end.as_second() - self.start.as_second();
         let nanos = i64::from(self.end.subsec_nanosecond()) - i64::from(self.start.subsec_nanosecond());
         let total = secs as i128 * 1_000_000_000 + nanos as i128;
-        if total <= 0 { Duration::ZERO } else { Duration::from_nanos(total as u64) }
+        if total <= 0 {
+            Duration::ZERO
+        } else {
+            Duration::from_nanos(total as u64)
+        }
     }
 
     pub fn contains(&self, t: Timestamp) -> bool {
@@ -55,7 +62,8 @@ impl Interval {
         if total == 0.0 {
             return 0.0;
         }
-        self.intersection(other).map_or(0.0, |i| i.duration().as_secs_f64() / total)
+        self.intersection(other)
+            .map_or(0.0, |i| i.duration().as_secs_f64() / total)
     }
 
     /// Splits the interval into consecutive steps of `step` (the last one may be shorter).
@@ -84,13 +92,17 @@ impl fmt::Display for Interval {
 
 /// `t + d` for a std duration.
 pub fn add(t: Timestamp, d: Duration) -> Timestamp {
-    let span = Span::new().seconds(d.as_secs() as i64).nanoseconds(d.subsec_nanos() as i64);
+    let span = Span::new()
+        .seconds(d.as_secs() as i64)
+        .nanoseconds(d.subsec_nanos() as i64);
     t.checked_add(span).expect("timestamp overflow")
 }
 
 /// `t - d` for a std duration.
 pub fn sub(t: Timestamp, d: Duration) -> Timestamp {
-    let span = Span::new().seconds(d.as_secs() as i64).nanoseconds(d.subsec_nanos() as i64);
+    let span = Span::new()
+        .seconds(d.as_secs() as i64)
+        .nanoseconds(d.subsec_nanos() as i64);
     t.checked_sub(span).expect("timestamp underflow")
 }
 
@@ -124,7 +136,9 @@ impl Calendar {
 
     /// From an IANA name such as `Europe/Berlin`.
     pub fn named(name: &str) -> Result<Self, jiff::Error> {
-        Ok(Self { tz: TimeZone::get(name)? })
+        Ok(Self {
+            tz: TimeZone::get(name)?,
+        })
     }
 
     pub fn utc() -> Self {
@@ -145,7 +159,11 @@ impl Calendar {
 
     /// Start of the civil day `d` (local midnight, or the first instant of the day).
     pub fn day_start(&self, d: Date) -> Timestamp {
-        d.to_zoned_datetime(self.tz.clone()).expect("valid date").start_of_day().expect("valid day").timestamp()
+        d.to_zoned_datetime(self.tz.clone())
+            .expect("valid date")
+            .start_of_day()
+            .expect("valid day")
+            .timestamp()
     }
 
     /// The whole civil day containing `t`.
@@ -155,7 +173,10 @@ impl Calendar {
 
     pub fn day_of(&self, d: Date) -> Interval {
         let next = d.checked_add(1.day()).expect("valid date");
-        Interval { start: self.day_start(d), end: self.day_start(next) }
+        Interval {
+            start: self.day_start(d),
+            end: self.day_start(next),
+        }
     }
 
     /// The calendar month containing `t`.
@@ -163,7 +184,10 @@ impl Calendar {
         let d = self.date(t);
         let first = d.first_of_month();
         let next = first.checked_add(1.month()).expect("valid date");
-        Interval { start: self.day_start(first), end: self.day_start(next) }
+        Interval {
+            start: self.day_start(first),
+            end: self.day_start(next),
+        }
     }
 
     /// The previous calendar month relative to the one containing `t`.
@@ -177,7 +201,10 @@ impl Calendar {
         let d = self.date(t);
         let first = Date::new(d.year(), 1, 1).expect("valid date");
         let next = Date::new(d.year() + 1, 1, 1).expect("valid date");
-        Interval { start: self.day_start(first), end: self.day_start(next) }
+        Interval {
+            start: self.day_start(first),
+            end: self.day_start(next),
+        }
     }
 
     /// Local time of day as minutes since midnight (wall clock).
@@ -194,7 +221,10 @@ impl Calendar {
     /// The instant at a local wall-clock time on a given date (the earlier one if the time
     /// occurs twice, the later one if it does not exist).
     pub fn at(&self, d: Date, hour: i8, minute: i8) -> Timestamp {
-        d.at(hour, minute, 0, 0).to_zoned_datetime(self.tz.clone()).expect("valid time").timestamp()
+        d.at(hour, minute, 0, 0)
+            .to_zoned_datetime(self.tz.clone())
+            .expect("valid time")
+            .timestamp()
     }
 }
 

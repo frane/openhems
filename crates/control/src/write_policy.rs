@@ -39,12 +39,26 @@ impl PointPolicy {
     /// Sensible defaults per control kind.
     pub fn for_control(c: Control) -> Self {
         match c {
-            Control::PowerSetpoint | Control::PowerLimit(_) => {
-                Self { deadband: 100.0, min_interval: Duration::from_secs(10), tolerance: 100.0, ..Self::default() }
-            }
-            Control::CurrentLimit => Self { deadband: 0.5, min_interval: Duration::from_secs(10), tolerance: 0.5, ..Self::default() },
-            Control::Phases => Self { min_interval: Duration::from_secs(600), ..Self::default() },
-            Control::SgReady | Control::Switch => Self { min_interval: Duration::from_secs(60), ..Self::default() },
+            Control::PowerSetpoint | Control::PowerLimit(_) => Self {
+                deadband: 100.0,
+                min_interval: Duration::from_secs(10),
+                tolerance: 100.0,
+                ..Self::default()
+            },
+            Control::CurrentLimit => Self {
+                deadband: 0.5,
+                min_interval: Duration::from_secs(10),
+                tolerance: 0.5,
+                ..Self::default()
+            },
+            Control::Phases => Self {
+                min_interval: Duration::from_secs(600),
+                ..Self::default()
+            },
+            Control::SgReady | Control::Switch => Self {
+                min_interval: Duration::from_secs(60),
+                ..Self::default()
+            },
             Control::TemperatureSetpoint(_) => Self {
                 deadband: 0.5,
                 min_interval: Duration::from_secs(300),
@@ -53,10 +67,26 @@ impl PointPolicy {
                 daily_budget: Some(96),
                 ..Self::default()
             },
-            Control::Mode => Self { min_interval: Duration::from_secs(30), ..Self::default() },
-            Control::Start => Self { min_interval: Duration::from_secs(300), ..Self::default() },
-            Control::TargetSoc => Self { deadband: 0.01, min_interval: Duration::from_secs(600), daily_budget: Some(24), ..Self::default() },
-            Control::Curtailment => Self { deadband: 0.02, min_interval: Duration::from_secs(10), tolerance: 0.02, ..Self::default() },
+            Control::Mode => Self {
+                min_interval: Duration::from_secs(30),
+                ..Self::default()
+            },
+            Control::Start => Self {
+                min_interval: Duration::from_secs(300),
+                ..Self::default()
+            },
+            Control::TargetSoc => Self {
+                deadband: 0.01,
+                min_interval: Duration::from_secs(600),
+                daily_budget: Some(24),
+                ..Self::default()
+            },
+            Control::Curtailment => Self {
+                deadband: 0.02,
+                min_interval: Duration::from_secs(10),
+                tolerance: 0.02,
+                ..Self::default()
+            },
         }
     }
 }
@@ -78,7 +108,10 @@ pub enum Decision {
     Write(Value),
     Skip(&'static str),
     /// Another controller changed the value; writing is paused.
-    Conflict { device: Value, ours: Value },
+    Conflict {
+        device: Value,
+        ours: Value,
+    },
 }
 
 /// Policies and state of all control points.
@@ -92,16 +125,29 @@ pub struct WritePolicy {
 
 impl WritePolicy {
     pub fn new() -> Self {
-        Self { conflict_pause: Duration::from_secs(1800), ..Default::default() }
+        Self {
+            conflict_pause: Duration::from_secs(1800),
+            ..Default::default()
+        }
     }
 
     fn policy(&self, key: &(AssetId, Control)) -> PointPolicy {
-        self.policies.get(key).cloned().unwrap_or_else(|| PointPolicy::for_control(key.1))
+        self.policies
+            .get(key)
+            .cloned()
+            .unwrap_or_else(|| PointPolicy::for_control(key.1))
     }
 
     /// Decides whether to write `want`. `device` is the value the device currently reports
     /// for this point, if readable.
-    pub fn decide(&mut self, asset: &AssetId, control: Control, want: &Value, device: Option<&Value>, now: Timestamp) -> Decision {
+    pub fn decide(
+        &mut self,
+        asset: &AssetId,
+        control: Control,
+        want: &Value,
+        device: Option<&Value>,
+        now: Timestamp,
+    ) -> Decision {
         let key = (asset.clone(), control);
         let pol = self.policy(&key);
         let st = self.state.entry(key).or_default();
@@ -114,7 +160,9 @@ impl WritePolicy {
         // Foreign write: the device reports something other than what we wrote, and we did
         // not write recently (a fresh write may not be visible yet).
         if let (Some(ours), Some(dev)) = (&st.last_written, device) {
-            let settled = st.last_write_at.is_none_or(|t| now.as_second() - t.as_second() > 30);
+            let settled = st
+                .last_write_at
+                .is_none_or(|t| now.as_second() - t.as_second() > 30);
             if settled && !dev.close_to(ours, pol.tolerance) && st.conflict.is_none() {
                 st.conflict = Some(dev.clone());
                 st.conflict_since = Some(now);
@@ -122,7 +170,10 @@ impl WritePolicy {
         }
         if let (Some(c), Some(since)) = (&st.conflict, st.conflict_since) {
             if now.as_second() - since.as_second() < self.conflict_pause.as_secs() as i64 {
-                return Decision::Conflict { device: c.clone(), ours: st.last_written.clone().unwrap_or(want.clone()) };
+                return Decision::Conflict {
+                    device: c.clone(),
+                    ours: st.last_written.clone().unwrap_or(want.clone()),
+                };
             }
             // Pause over: take control again from the device's current value.
             st.conflict = None;
@@ -131,7 +182,10 @@ impl WritePolicy {
         }
 
         let since_last = st.last_write_at.map(|t| now.as_second() - t.as_second());
-        let unchanged = st.last_written.as_ref().is_some_and(|l| l.close_to(want, pol.deadband))
+        let unchanged = st
+            .last_written
+            .as_ref()
+            .is_some_and(|l| l.close_to(want, pol.deadband))
             && device.is_none_or(|d| d.close_to(want, pol.tolerance.max(pol.deadband)));
         if unchanged {
             if let (Some(r), Some(s)) = (pol.refresh, since_last)
@@ -181,7 +235,11 @@ impl WritePolicy {
 
     /// Control points we have written and not released (for release on shutdown).
     pub fn held(&self) -> Vec<(AssetId, Control)> {
-        self.state.iter().filter(|(_, s)| s.last_written.is_some()).map(|(k, _)| k.clone()).collect()
+        self.state
+            .iter()
+            .filter(|(_, s)| s.last_written.is_some())
+            .map(|(k, _)| k.clone())
+            .collect()
     }
 }
 
@@ -200,21 +258,39 @@ mod tests {
         let a = AssetId::new("bat");
         let c = Control::PowerSetpoint;
         let v = |x| Value::Power(Power::watts(x));
-        assert_eq!(w.decide(&a, c, &v(1000.0), None, t(0)), Decision::Write(v(1000.0)));
+        assert_eq!(
+            w.decide(&a, c, &v(1000.0), None, t(0)),
+            Decision::Write(v(1000.0))
+        );
         w.written(&a, c, &v(1000.0), true, t(0));
-        assert_eq!(w.decide(&a, c, &v(1050.0), Some(&v(1000.0)), t(20)), Decision::Skip("unchanged"));
-        assert_eq!(w.decide(&a, c, &v(2000.0), Some(&v(1000.0)), t(5)), Decision::Skip("min_interval"));
-        assert_eq!(w.decide(&a, c, &v(2000.0), Some(&v(1000.0)), t(20)), Decision::Write(v(2000.0)));
+        assert_eq!(
+            w.decide(&a, c, &v(1050.0), Some(&v(1000.0)), t(20)),
+            Decision::Skip("unchanged")
+        );
+        assert_eq!(
+            w.decide(&a, c, &v(2000.0), Some(&v(1000.0)), t(5)),
+            Decision::Skip("min_interval")
+        );
+        assert_eq!(
+            w.decide(&a, c, &v(2000.0), Some(&v(1000.0)), t(20)),
+            Decision::Write(v(2000.0))
+        );
 
         let s = Control::TemperatureSetpoint(openhems_model::TempRole::HotWater);
         let tv = |x| Value::Temperature(Temperature::celsius(x));
         for i in 0..96u64 {
             let x = 45.0 + (i % 2) as f64 * 5.0;
-            assert!(matches!(w.decide(&a, s, &tv(x), None, t(i * 400)), Decision::Write(_)), "{i}");
+            assert!(
+                matches!(w.decide(&a, s, &tv(x), None, t(i * 400)), Decision::Write(_)),
+                "{i}"
+            );
             w.written(&a, s, &tv(x), true, t(i * 400));
         }
         // 96 writes spent within the same UTC day.
-        assert_eq!(w.decide(&a, s, &tv(52.0), None, t(96 * 400)), Decision::Skip("daily_budget"));
+        assert_eq!(
+            w.decide(&a, s, &tv(52.0), None, t(96 * 400)),
+            Decision::Skip("daily_budget")
+        );
     }
 
     #[test]
@@ -227,8 +303,14 @@ mod tests {
         // Someone set 10 A.
         let d = w.decide(&a, c, &v(16.0), Some(&v(10.0)), t(60));
         assert!(matches!(d, Decision::Conflict { .. }));
-        assert!(matches!(w.decide(&a, c, &v(16.0), Some(&v(10.0)), t(600)), Decision::Conflict { .. }));
+        assert!(matches!(
+            w.decide(&a, c, &v(16.0), Some(&v(10.0)), t(600)),
+            Decision::Conflict { .. }
+        ));
         // After the pause we take over again.
-        assert_eq!(w.decide(&a, c, &v(16.0), Some(&v(10.0)), t(60 + 1800)), Decision::Write(v(16.0)));
+        assert_eq!(
+            w.decide(&a, c, &v(16.0), Some(&v(10.0)), t(60 + 1800)),
+            Decision::Write(v(16.0))
+        );
     }
 }

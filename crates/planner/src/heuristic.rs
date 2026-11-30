@@ -21,7 +21,13 @@ pub fn solve(p: &Problem, created: jiff::Timestamp) -> Result<Plan, String> {
     let mut devices: Vec<BTreeMap<openhems_model::AssetId, DeviceStep>> = vec![BTreeMap::new(); n];
     let mut shortfalls = Vec::new();
     // Effective price: surplus PV counts at the export price.
-    let eff = |t: usize, demand: &[f64]| if p.pv_w[t] > demand[t] { p.export_price[t] } else { p.import_price[t] };
+    let eff = |t: usize, demand: &[f64]| {
+        if p.pv_w[t] > demand[t] {
+            p.export_price[t]
+        } else {
+            p.import_price[t]
+        }
+    };
 
     // Vehicles.
     for v in &p.vehicles {
@@ -40,7 +46,14 @@ pub fn solve(p: &Problem, created: jiff::Timestamp) -> Result<Plan, String> {
             let w = (need / (v.eta * h[t])).min(v.max_w).max(v.min_w).min(v.max_w);
             demand[t] += w;
             need -= w * v.eta * h[t];
-            devices[t].insert(v.id.clone(), DeviceStep { power_w: w, state: None, on: true });
+            devices[t].insert(
+                v.id.clone(),
+                DeviceStep {
+                    power_w: w,
+                    state: None,
+                    on: true,
+                },
+            );
         }
         if need > 50.0 && v.strictness != openhems_model::Strictness::Opportunistic {
             shortfalls.push(Shortfall {
@@ -58,13 +71,24 @@ pub fn solve(p: &Problem, created: jiff::Timestamp) -> Result<Plan, String> {
         let last = a.latest_end.min(n - 1) + 1 - len;
         let best = (a.earliest..=last)
             .min_by(|x, y| {
-                let c = |k: usize| (0..len).map(|i| eff(k + i, &demand) * a.profile_w[i] * h[k + i]).sum::<f64>();
+                let c = |k: usize| {
+                    (0..len)
+                        .map(|i| eff(k + i, &demand) * a.profile_w[i] * h[k + i])
+                        .sum::<f64>()
+                };
                 c(*x).total_cmp(&c(*y))
             })
             .unwrap_or(a.earliest);
         for (i, w) in a.profile_w.iter().enumerate() {
             demand[best + i] += w;
-            devices[best + i].insert(a.id.clone(), DeviceStep { power_w: *w, state: None, on: i == 0 });
+            devices[best + i].insert(
+                a.id.clone(),
+                DeviceStep {
+                    power_w: *w,
+                    state: None,
+                    on: i == 0,
+                },
+            );
         }
     }
 
@@ -78,10 +102,21 @@ pub fn solve(p: &Problem, created: jiff::Timestamp) -> Result<Plan, String> {
             if need <= 0.0 {
                 break;
             }
-            let w = if l.modulated { (need / h[t]).min(l.power_w) } else { l.power_w };
+            let w = if l.modulated {
+                (need / h[t]).min(l.power_w)
+            } else {
+                l.power_w
+            };
             demand[t] += w;
             need -= w * h[t];
-            devices[t].insert(l.id.clone(), DeviceStep { power_w: w, state: None, on: true });
+            devices[t].insert(
+                l.id.clone(),
+                DeviceStep {
+                    power_w: w,
+                    state: None,
+                    on: true,
+                },
+            );
         }
     }
 
@@ -101,14 +136,25 @@ pub fn solve(p: &Problem, created: jiff::Timestamp) -> Result<Plan, String> {
                 || (running_for > 0 && running_for < th.min_run_steps);
             let w = if want {
                 let needed = ((th.max_temp[t] - passive) * c / (h[t] * th.cop[t])).clamp(0.0, th.rated_w);
-                if th.min_w > 0.0 { needed.max(th.min_w) } else { needed }
+                if th.min_w > 0.0 {
+                    needed.max(th.min_w)
+                } else {
+                    needed
+                }
             } else {
                 0.0
             };
             running_for = if w > 0.0 { running_for + 1 } else { 0 };
             temp = passive + h[t] * th.cop[t] * w / c;
             demand[t] += w;
-            devices[t].insert(th.id.clone(), DeviceStep { power_w: w, state: Some(temp), on: w > 0.0 });
+            devices[t].insert(
+                th.id.clone(),
+                DeviceStep {
+                    power_w: w,
+                    state: Some(temp),
+                    on: w > 0.0,
+                },
+            );
         }
     }
 
@@ -126,11 +172,26 @@ pub fn solve(p: &Problem, created: jiff::Timestamp) -> Result<Plan, String> {
                 let avail = (socs[bi] - b.min_soc).max(0.0) * cap * b.eta_discharge / h[t];
                 -(net.min(b.max_discharge_w).min(avail))
             };
-            socs[bi] += if w >= 0.0 { w * b.eta_charge * h[t] / cap } else { w / b.eta_discharge * h[t] / cap };
+            socs[bi] += if w >= 0.0 {
+                w * b.eta_charge * h[t] / cap
+            } else {
+                w / b.eta_discharge * h[t] / cap
+            };
             net += w;
-            devices[t].insert(b.id.clone(), DeviceStep { power_w: w, state: Some(socs[bi]), on: w.abs() > 1.0 });
+            devices[t].insert(
+                b.id.clone(),
+                DeviceStep {
+                    power_w: w,
+                    state: Some(socs[bi]),
+                    on: w.abs() > 1.0,
+                },
+            );
         }
-        let curtailed = if p.curtailable_pv && p.export_price[t] < 0.0 && net < 0.0 { -net } else { 0.0 };
+        let curtailed = if p.curtailable_pv && p.export_price[t] < 0.0 && net < 0.0 {
+            -net
+        } else {
+            0.0
+        };
         let net = net + curtailed;
         steps.push(Step {
             interval: p.steps[t],

@@ -119,7 +119,9 @@ mod tests {
         let g = RecurringGoal {
             id: "car-morning".into(),
             asset: AssetId::new("car"),
-            target: Target::Soc { soc: Soc::percent(80.0) },
+            target: Target::Soc {
+                soc: Soc::percent(80.0),
+            },
             weekdays: vec![1, 2, 3, 4, 5],
             at: "07:00".into(),
             strictness: Strictness::Required,

@@ -142,7 +142,12 @@ pub struct Objective {
 
 impl Default for Objective {
     fn default() -> Self {
-        Self { cost: 1.0, co2_per_kg: 0.0, self_consumption_bonus: 0.0, peak_per_kw: 0.0 }
+        Self {
+            cost: 1.0,
+            co2_per_kg: 0.0,
+            self_consumption_bonus: 0.0,
+            peak_per_kw: 0.0,
+        }
     }
 }
 
@@ -196,7 +201,13 @@ impl Problem {
         if n == 0 {
             return Err("empty horizon".into());
         }
-        let check = |name: &str, len: usize| if len == n { Ok(()) } else { Err(format!("{name}: {len} values for {n} steps")) };
+        let check = |name: &str, len: usize| {
+            if len == n {
+                Ok(())
+            } else {
+                Err(format!("{name}: {len} values for {n} steps"))
+            }
+        };
         check("import_price", self.import_price.len())?;
         check("export_price", self.export_price.len())?;
         check("base_load_w", self.base_load_w.len())?;

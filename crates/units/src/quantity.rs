@@ -387,7 +387,11 @@ impl Soc {
     }
     /// State of charge for the stored energy in a battery of the given capacity.
     pub fn from_energy(stored: Energy, capacity: Energy) -> Self {
-        if capacity.0 <= 0.0 { Self::EMPTY } else { Self::fraction(stored.0 / capacity.0) }
+        if capacity.0 <= 0.0 {
+            Self::EMPTY
+        } else {
+            Self::fraction(stored.0 / capacity.0)
+        }
     }
 }
 
@@ -505,7 +509,10 @@ mod tests {
     fn soc_clamps_and_converts() {
         assert_eq!(Soc::percent(150.0), Soc::FULL);
         assert_eq!(Soc::percent(50.0).of(Energy::kwh(10.0)), Energy::kwh(5.0));
-        assert_eq!(Soc::from_energy(Energy::kwh(2.5), Energy::kwh(10.0)), Soc::fraction(0.25));
+        assert_eq!(
+            Soc::from_energy(Energy::kwh(2.5), Energy::kwh(10.0)),
+            Soc::fraction(0.25)
+        );
     }
 
     #[test]
@@ -533,6 +540,9 @@ mod tests {
     fn heat() {
         let q = HeatCapacity::kwh_per_k(0.2) * TemperatureDelta::kelvin(5.0);
         assert_eq!(q, Energy::kwh(1.0));
-        assert_eq!(Temperature::celsius(45.0).delta(Temperature::celsius(40.0)), TemperatureDelta::kelvin(5.0));
+        assert_eq!(
+            Temperature::celsius(45.0).delta(Temperature::celsius(40.0)),
+            TemperatureDelta::kelvin(5.0)
+        );
     }
 }

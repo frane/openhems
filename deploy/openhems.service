@@ -1,0 +1,25 @@
+[Unit]
+Description=OpenHEMS home energy management
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=openhems
+Group=openhems
+# Serial adapters (Modbus RTU, meters).
+SupplementaryGroups=dialout
+WorkingDirectory=/var/lib/openhems
+ExecStart=/usr/local/bin/openhems run --config /etc/openhems/openhems.toml --secrets /etc/openhems/secrets.toml
+Restart=always
+RestartSec=5
+# OpenHEMS releases every device on SIGTERM; give it time.
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/openhems
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

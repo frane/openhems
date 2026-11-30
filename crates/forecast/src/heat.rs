@@ -44,7 +44,11 @@ impl HeatModel {
             } else {
                 (0.0, mean_y)
             };
-            let sse: f64 = xs.iter().zip(&ys).map(|(x, y)| (y - (base + slope * x)).powi(2)).sum();
+            let sse: f64 = xs
+                .iter()
+                .zip(&ys)
+                .map(|(x, y)| (y - (base + slope * x)).powi(2))
+                .sum();
             if best.as_ref().is_none_or(|(b, _)| sse < *b) {
                 let r2 = if sst > 0.0 { 1.0 - sse / sst } else { 1.0 };
                 best = Some((
@@ -80,7 +84,12 @@ impl HeatModel {
                 let p = base + heat;
                 // Residual spread of the fit translates to a band.
                 let band = (1.0 - self.r2).clamp(0.05, 0.5);
-                Some(ForecastPoint { interval: s, p50: p, p10: Some(p * (1.0 - band)), p90: Some(p * (1.0 + band)) })
+                Some(ForecastPoint {
+                    interval: s,
+                    p50: p,
+                    p10: Some(p * (1.0 - band)),
+                    p90: Some(p * (1.0 + band)),
+                })
             })
             .collect();
         Forecast::new("heat:degree_days", weather.issued, points)
@@ -88,7 +97,11 @@ impl HeatModel {
 }
 
 /// Aggregates (interval, energy) and hourly temperatures into daily pairs for fitting.
-pub fn daily_pairs(cal: &Calendar, energy: &[(Interval, Energy)], temperature: &[(Interval, Temperature)]) -> Vec<(Temperature, Energy)> {
+pub fn daily_pairs(
+    cal: &Calendar,
+    energy: &[(Interval, Energy)],
+    temperature: &[(Interval, Temperature)],
+) -> Vec<(Temperature, Energy)> {
     use std::collections::BTreeMap;
     let mut e: BTreeMap<jiff::civil::Date, (f64, f64)> = BTreeMap::new();
     for (i, v) in energy {
@@ -121,7 +134,10 @@ mod tests {
         let days: Vec<(Temperature, Energy)> = (-10..=25)
             .map(|t| {
                 let t = f64::from(t);
-                (Temperature::celsius(t), Energy::kwh(5.0 + 3.0 * (16.0 - t).max(0.0)))
+                (
+                    Temperature::celsius(t),
+                    Energy::kwh(5.0 + 3.0 * (16.0 - t).max(0.0)),
+                )
             })
             .collect();
         let m = HeatModel::fit(&days).unwrap();

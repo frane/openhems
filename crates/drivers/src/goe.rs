@@ -5,7 +5,9 @@
 //! - `frc`: 0 neutral, 1 off, 2 on. `psm`: 0 auto, 1 single phase, 2 three phases.
 
 use async_trait::async_trait;
-use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
+use openhems_driver::{
+    AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome,
+};
 use openhems_http::Request;
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Phase, Value};
 use openhems_units::{Current, Energy, Power};
@@ -17,17 +19,30 @@ pub struct GoE {
 
 impl GoE {
     pub fn new(host: &str) -> Self {
-        let base = if host.starts_with("http") { host.trim_end_matches('/').to_owned() } else { format!("http://{host}") };
+        let base = if host.starts_with("http") {
+            host.trim_end_matches('/').to_owned()
+        } else {
+            format!("http://{host}")
+        };
         Self { base }
     }
 
     async fn status(&self, cx: &DriverCx) -> Result<Json> {
-        let r = cx.http.send(Request::get(format!("{}/api/status?filter=car,amp,amx,nrg,psm,frc,eto,alw,sse,fwv", self.base))).await?;
+        let r = cx
+            .http
+            .send(Request::get(format!(
+                "{}/api/status?filter=car,amp,amx,nrg,psm,frc,eto,alw,sse,fwv",
+                self.base
+            )))
+            .await?;
         Ok(r.json()?)
     }
 
     async fn set(&self, cx: &DriverCx, key: &str, v: &str) -> Result<Json> {
-        let r = cx.http.send(Request::get(format!("{}/api/set?{key}={v}", self.base))).await?;
+        let r = cx
+            .http
+            .send(Request::get(format!("{}/api/set?{key}={v}", self.base)))
+            .await?;
         Ok(r.json()?)
     }
 }
@@ -61,7 +76,10 @@ pub fn updates(v: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
         push(Channel::CurrentLimit, Value::Current(Current::amps(a)));
     }
     if let Some(p) = v.get("psm").and_then(Json::as_i64) {
-        push(Channel::PhasesInUse, Value::Number(if p == 1 { 1.0 } else { 3.0 }));
+        push(
+            Channel::PhasesInUse,
+            Value::Number(if p == 1 { 1.0 } else { 3.0 }),
+        );
     }
     out
 }
@@ -100,10 +118,19 @@ impl Driver for GoE {
         Ok(updates(&self.status(cx).await?, cx.now()))
     }
 
-    async fn apply(&mut self, cx: &DriverCx, _asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        _asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         match control {
             Control::CurrentLimit => {
-                let a = value.as_current().ok_or_else(|| Error::Unsupported(format!("{value}")))?.a();
+                let a = value
+                    .as_current()
+                    .ok_or_else(|| Error::Unsupported(format!("{value}")))?
+                    .a();
                 if a < 6.0 {
                     self.set(cx, "frc", "1").await?;
                     return Ok(ApplyOutcome::Applied { read_back: None });
@@ -112,7 +139,10 @@ impl Driver for GoE {
                 self.set(cx, "amx", &format!("{a}")).await?;
                 self.set(cx, "frc", "0").await?;
                 let s = self.status(cx).await?;
-                let rb = s.get("amx").and_then(Json::as_f64).map(|x| Value::Current(Current::amps(x)));
+                let rb = s
+                    .get("amx")
+                    .and_then(Json::as_f64)
+                    .map(|x| Value::Current(Current::amps(x)));
                 Ok(outcome(&Value::Current(Current::amps(a)), rb, 0.5))
             }
             Control::Phases => {
@@ -121,7 +151,16 @@ impl Driver for GoE {
                 Ok(ApplyOutcome::Applied { read_back: None })
             }
             Control::Switch => {
-                self.set(cx, "frc", if value.as_bool().unwrap_or(false) { "0" } else { "1" }).await?;
+                self.set(
+                    cx,
+                    "frc",
+                    if value.as_bool().unwrap_or(false) {
+                        "0"
+                    } else {
+                        "1"
+                    },
+                )
+                .await?;
                 Ok(ApplyOutcome::Applied { read_back: None })
             }
             c => Err(Error::Unsupported(format!("{c}"))),
@@ -146,8 +185,17 @@ mod tests {
         )
         .unwrap();
         let u = updates(&v, "2026-11-30T10:00:00Z".parse().unwrap());
-        assert!(u.iter().any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(6860.0))));
-        assert!(u.iter().any(|x| x.channel == Channel::Active && x.value == Value::Bool(true)));
-        assert!(u.iter().any(|x| x.channel == Channel::PhasesInUse && x.value == Value::Number(3.0)));
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(6860.0)))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::Active && x.value == Value::Bool(true))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::PhasesInUse && x.value == Value::Number(3.0))
+        );
     }
 }

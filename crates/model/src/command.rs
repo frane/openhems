@@ -140,7 +140,10 @@ pub struct Reason {
 
 impl Reason {
     pub fn new(code: impl Into<String>) -> Self {
-        Self { code: code.into(), params: Vec::new() }
+        Self {
+            code: code.into(),
+            params: Vec::new(),
+        }
     }
 
     pub fn with(mut self, key: impl Into<String>, value: impl fmt::Display) -> Self {
@@ -149,7 +152,10 @@ impl Reason {
     }
 
     pub fn param(&self, key: &str) -> Option<&str> {
-        self.params.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
+        self.params
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
     }
 }
 
@@ -181,7 +187,14 @@ pub struct Command {
 
 impl Command {
     pub fn new(asset: AssetId, control: Control, value: Value, origin: Origin, reason: Reason) -> Self {
-        Self { asset, control, value, origin, reason, valid_until: None }
+        Self {
+            asset,
+            control,
+            value,
+            origin,
+            reason,
+            valid_until: None,
+        }
     }
 
     pub fn until(mut self, t: Timestamp) -> Self {
@@ -201,7 +214,10 @@ pub enum ApplyOutcome {
     /// Written and read back as requested (or within tolerance).
     Applied { read_back: Option<Value> },
     /// Written, but the device reports a different value.
-    Ignored { read_back: Option<Value>, detail: String },
+    Ignored {
+        read_back: Option<Value>,
+        detail: String,
+    },
     /// Not written: unchanged, within deadband, or rate-limited.
     Skipped { detail: String },
     /// The write failed.

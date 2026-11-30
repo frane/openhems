@@ -58,7 +58,9 @@ pub fn explain(p: &Problem, plan: &Plan) -> Vec<Reason> {
     let cents = |x: f64| format!("{:.1}", x * 100.0);
 
     for v in &p.vehicles {
-        for (a, b) in blocks(n, |t| plan.steps[t].devices.get(&v.id).is_some_and(|d| d.power_w > 1.0)) {
+        for (a, b) in blocks(n, |t| {
+            plan.steps[t].devices.get(&v.id).is_some_and(|d| d.power_w > 1.0)
+        }) {
             let (kwh, price) = weighted_price(plan, &v.id, a, b);
             let mut r = Reason::new("vehicle_charging")
                 .with("asset", &v.id)
@@ -96,7 +98,9 @@ pub fn explain(p: &Problem, plan: &Plan) -> Vec<Reason> {
             let s = &plan.steps[t];
             s.import_w > 100.0
                 && s.import_price < mean_price
-                && s.devices.get(&b.id).is_some_and(|d| d.power_w.abs() < 50.0 && d.state.unwrap_or(0.0) > b.min_soc + 0.05)
+                && s.devices
+                    .get(&b.id)
+                    .is_some_and(|d| d.power_w.abs() < 50.0 && d.state.unwrap_or(0.0) > b.min_soc + 0.05)
         };
         for (a, z) in blocks(n, hold) {
             out.push(
@@ -110,9 +114,18 @@ pub fn explain(p: &Problem, plan: &Plan) -> Vec<Reason> {
     }
 
     for th in &p.thermal {
-        for (a, z) in blocks(n, |t| plan.steps[t].devices.get(&th.id).is_some_and(|d| d.power_w > 50.0)) {
+        for (a, z) in blocks(n, |t| {
+            plan.steps[t]
+                .devices
+                .get(&th.id)
+                .is_some_and(|d| d.power_w > 50.0)
+        }) {
             let (kwh, price) = weighted_price(plan, &th.id, a, z);
-            let end_temp = plan.steps[z].devices.get(&th.id).and_then(|d| d.state).unwrap_or(f64::NAN);
+            let end_temp = plan.steps[z]
+                .devices
+                .get(&th.id)
+                .and_then(|d| d.state)
+                .unwrap_or(f64::NAN);
             let pv = pv_share(plan, &th.id, a, z);
             let code = if pv > 0.5 {
                 "heat_on_surplus"
@@ -157,7 +170,9 @@ pub fn explain(p: &Problem, plan: &Plan) -> Vec<Reason> {
         );
     }
 
-    for (a, z) in blocks(n, |t| plan.steps[t].import_w >= p.import_limit_w[t] - 1.0 && p.import_limit_w[t] > 0.0) {
+    for (a, z) in blocks(n, |t| {
+        plan.steps[t].import_w >= p.import_limit_w[t] - 1.0 && p.import_limit_w[t] > 0.0
+    }) {
         out.push(
             Reason::new("import_limit_binding")
                 .with("from", plan.steps[a].interval.start)

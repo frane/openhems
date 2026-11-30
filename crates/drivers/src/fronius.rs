@@ -13,7 +13,11 @@ pub struct Fronius {
 
 impl Fronius {
     pub fn new(host: &str) -> Self {
-        let base = if host.starts_with("http") { host.trim_end_matches('/').to_owned() } else { format!("http://{host}") };
+        let base = if host.starts_with("http") {
+            host.trim_end_matches('/').to_owned()
+        } else {
+            format!("http://{host}")
+        };
         Self { base }
     }
 }
@@ -24,21 +28,46 @@ pub fn updates(v: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let mut out = Vec::new();
     // P_Grid: + from grid. P_PV: + production. P_Akku: + discharging.
     if let Some(p) = g("P_Grid") {
-        out.push(ChannelUpdate::new("grid", Channel::Power, Value::Power(Power::watts(p)), now));
+        out.push(ChannelUpdate::new(
+            "grid",
+            Channel::Power,
+            Value::Power(Power::watts(p)),
+            now,
+        ));
     }
-    out.push(ChannelUpdate::new("pv", Channel::Power, Value::Power(Power::watts(-g("P_PV").unwrap_or(0.0))), now));
+    out.push(ChannelUpdate::new(
+        "pv",
+        Channel::Power,
+        Value::Power(Power::watts(-g("P_PV").unwrap_or(0.0))),
+        now,
+    ));
     if let Some(p) = g("P_Akku") {
-        out.push(ChannelUpdate::new("battery", Channel::Power, Value::Power(Power::watts(-p)), now));
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Power,
+            Value::Power(Power::watts(-p)),
+            now,
+        ));
     }
     if let Some(e) = g("E_Total") {
-        out.push(ChannelUpdate::new("pv", Channel::EnergyOut, Value::Energy(Energy::wh(e)), now));
+        out.push(ChannelUpdate::new(
+            "pv",
+            Channel::EnergyOut,
+            Value::Energy(Energy::wh(e)),
+            now,
+        ));
     }
     let soc = v
         .pointer("/Body/Data/Inverters")
         .and_then(Json::as_object)
         .and_then(|m| m.values().find_map(|i| i.get("SOC").and_then(Json::as_f64)));
     if let Some(s) = soc {
-        out.push(ChannelUpdate::new("battery", Channel::Soc, Value::Soc(Soc::percent(s)), now));
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Soc,
+            Value::Soc(Soc::percent(s)),
+            now,
+        ));
     }
     out
 }
@@ -53,9 +82,21 @@ impl Driver for Fronius {
             serial: None,
             firmware: None,
             assets: vec![
-                AssetDescription { key: "grid".into(), kind: AssetKind::Grid, capabilities: caps(&[Channel::Power]) },
-                AssetDescription { key: "pv".into(), kind: AssetKind::Pv, capabilities: caps(&[Channel::Power, Channel::EnergyOut]) },
-                AssetDescription { key: "battery".into(), kind: AssetKind::Battery, capabilities: caps(&[Channel::Power, Channel::Soc]) },
+                AssetDescription {
+                    key: "grid".into(),
+                    kind: AssetKind::Grid,
+                    capabilities: caps(&[Channel::Power]),
+                },
+                AssetDescription {
+                    key: "pv".into(),
+                    kind: AssetKind::Pv,
+                    capabilities: caps(&[Channel::Power, Channel::EnergyOut]),
+                },
+                AssetDescription {
+                    key: "battery".into(),
+                    kind: AssetKind::Battery,
+                    capabilities: caps(&[Channel::Power, Channel::Soc]),
+                },
             ],
         }
     }
@@ -65,7 +106,13 @@ impl Driver for Fronius {
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
-        let r = cx.http.send(Request::get(format!("{}/solar_api/v1/GetPowerFlowRealtimeData.fcgi", self.base))).await?;
+        let r = cx
+            .http
+            .send(Request::get(format!(
+                "{}/solar_api/v1/GetPowerFlowRealtimeData.fcgi",
+                self.base
+            )))
+            .await?;
         Ok(updates(&r.json()?, cx.now()))
     }
 
@@ -90,8 +137,17 @@ mod tests {
         )
         .unwrap();
         let u = updates(&v, "2026-11-30T10:00:00Z".parse().unwrap());
-        assert!(u.iter().any(|x| x.asset == "battery" && x.value == Value::Power(Power::watts(1500.0))));
-        assert!(u.iter().any(|x| x.asset == "battery" && x.value == Value::Soc(Soc::percent(64.5))));
-        assert!(u.iter().any(|x| x.asset == "pv" && x.value == Value::Power(Power::watts(-3000.0))));
+        assert!(
+            u.iter()
+                .any(|x| x.asset == "battery" && x.value == Value::Power(Power::watts(1500.0)))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.asset == "battery" && x.value == Value::Soc(Soc::percent(64.5)))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.asset == "pv" && x.value == Value::Power(Power::watts(-3000.0)))
+        );
     }
 }

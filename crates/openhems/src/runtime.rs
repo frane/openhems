@@ -33,7 +33,10 @@ pub struct TokioClock {
 
 impl TokioClock {
     pub fn new(base: Timestamp) -> Self {
-        Self { base, start: tokio::time::Instant::now() }
+        Self {
+            base,
+            start: tokio::time::Instant::now(),
+        }
     }
 }
 
@@ -45,14 +48,33 @@ impl Clock for TokioClock {
 }
 
 enum DeviceCmd {
-    Apply { key: String, control: Control, value: Value, reply: oneshot::Sender<std::result::Result<ApplyOutcome, String>> },
-    Release { reply: oneshot::Sender<()> },
+    Apply {
+        key: String,
+        control: Control,
+        value: Value,
+        reply: oneshot::Sender<std::result::Result<ApplyOutcome, String>>,
+    },
+    Release {
+        reply: oneshot::Sender<()>,
+    },
 }
 
 enum CoreMsg {
-    Updates { device: String, updates: Vec<ChannelUpdate> },
-    Status { device: String, online: bool, error: Option<String>, description: Option<DeviceDescription> },
-    Applied { at: Timestamp, command: Command, outcome: ApplyOutcome },
+    Updates {
+        device: String,
+        updates: Vec<ChannelUpdate>,
+    },
+    Status {
+        device: String,
+        online: bool,
+        error: Option<String>,
+        description: Option<DeviceDescription>,
+    },
+    Applied {
+        at: Timestamp,
+        command: Command,
+        outcome: ApplyOutcome,
+    },
     Prices,
     Weather(WeatherForecast),
     PvService(Forecast<Power>),
@@ -212,7 +234,9 @@ impl Core {
 
     fn on_updates(&mut self, device: &str, updates: Vec<ChannelUpdate>) {
         for u in updates {
-            let Some(id) = self.asset_for(device, &u.asset) else { continue };
+            let Some(id) = self.asset_for(device, &u.asset) else {
+                continue;
+            };
             if let Some(x) = u.value.as_f64() {
                 self.samples.push((id.clone(), u.channel, u.at, x, u.quality));
             }
@@ -222,9 +246,17 @@ impl Core {
         }
     }
 
-    fn on_status(&mut self, device: &str, online: bool, error: Option<String>, desc: Option<DeviceDescription>) {
+    fn on_status(
+        &mut self,
+        device: &str,
+        online: bool,
+        error: Option<String>,
+        desc: Option<DeviceDescription>,
+    ) {
         let now = self.clock.now();
-        let Some(h) = self.devices.get_mut(device) else { return };
+        let Some(h) = self.devices.get_mut(device) else {
+            return;
+        };
         let was = h.status.online;
         h.status.online = online;
         h.status.last_error = error.clone();
@@ -233,7 +265,12 @@ impl Core {
         }
         if let Some(d) = desc {
             // Fill capabilities of assets configured without them.
-            for (key, id) in self.map.iter().filter(|((dev, _), _)| dev == device).map(|((_, k), id)| (k.clone(), id.clone())) {
+            for (key, id) in self
+                .map
+                .iter()
+                .filter(|((dev, _), _)| dev == device)
+                .map(|((_, k), id)| (k.clone(), id.clone()))
+            {
                 if let (Some(ad), Some(a)) = (d.asset(&key), self.site.assets.iter_mut().find(|a| a.id == id))
                     && a.capabilities.is_empty()
                 {
@@ -245,7 +282,12 @@ impl Core {
             }
             h.status.description = d;
         }
-        let ids: Vec<AssetId> = self.map.iter().filter(|((d, _), _)| d == device).map(|(_, id)| id.clone()).collect();
+        let ids: Vec<AssetId> = self
+            .map
+            .iter()
+            .filter(|((d, _), _)| d == device)
+            .map(|(_, id)| id.clone())
+            .collect();
         for id in &ids {
             self.state.asset_mut(id).health = if online { Health::Online } else { Health::Offline };
         }
@@ -254,13 +296,21 @@ impl Core {
             if online {
                 self.event(EventKind::DeviceOnline { asset });
             } else {
-                self.event(EventKind::DeviceOffline { asset, detail: error.unwrap_or_default() });
+                self.event(EventKind::DeviceOffline {
+                    asset,
+                    detail: error.unwrap_or_default(),
+                });
             }
         }
     }
 
     fn goals(&self, now: Timestamp) -> Vec<Goal> {
-        let mut g: Vec<Goal> = self.cfg.goals.iter().filter_map(|r| r.next_after(now, &self.cal)).collect();
+        let mut g: Vec<Goal> = self
+            .cfg
+            .goals
+            .iter()
+            .filter_map(|r| r.next_after(now, &self.cal))
+            .collect();
         g.extend(self.user_goals.iter().filter(|x| x.by > now).cloned());
         g
     }
@@ -269,7 +319,11 @@ impl Core {
         let mut out = BTreeSet::new();
         for g in self.goals(now) {
             let reached = match &g.target {
-                Target::Soc { soc } => self.state.asset(&g.asset).and_then(|s| s.soc()).is_some_and(|s| s >= *soc),
+                Target::Soc { soc } => self
+                    .state
+                    .asset(&g.asset)
+                    .and_then(|s| s.soc())
+                    .is_some_and(|s| s >= *soc),
                 _ => false,
             };
             if reached {
@@ -285,12 +339,19 @@ impl Core {
 
     /// Recomputes the price curves when stale.
     fn refresh_curves(&mut self, now: Timestamp) {
-        if self.curves.as_ref().is_some_and(|(t, ..)| now.as_second() - t.as_second() < 900) {
+        if self
+            .curves
+            .as_ref()
+            .is_some_and(|(t, ..)| now.as_second() - t.as_second() < 900)
+        {
             return;
         }
         let month = self.cal.month(now);
         let start = interval::sub(month.start, Duration::from_secs(86_400));
-        let end = interval::add(now, Duration::from_secs((self.cfg.planner.horizon_hours + 12) * 3600));
+        let end = interval::add(
+            now,
+            Duration::from_secs((self.cfg.planner.horizon_hours + 12) * 3600),
+        );
         let (i, e) = self.compute_curves(Interval::new(start, end));
         self.curves = Some((now, i, e));
     }
@@ -303,7 +364,13 @@ impl Core {
         spot.merge(&ext);
         let supplier = self.store.prices("supplier", w).unwrap_or_default();
         let t = &self.cfg.tariff;
-        let import = t.import_curve(w, step, &self.cal, (!spot.is_empty()).then_some(&spot), (!supplier.is_empty()).then_some(&supplier));
+        let import = t.import_curve(
+            w,
+            step,
+            &self.cal,
+            (!spot.is_empty()).then_some(&spot),
+            (!supplier.is_empty()).then_some(&supplier),
+        );
         let export = t.export_curve(w, step, (!spot.is_empty()).then_some(&spot));
         (import, export)
     }
@@ -327,9 +394,17 @@ impl Core {
             0 => None,
             1 => Some(parts.remove(0).0),
             _ => {
-                let span = parts.iter().filter_map(|(f, _)| f.span()).reduce(|a, b| Interval::new(a.start.min(b.start), a.end.max(b.end)))?;
+                let span = parts
+                    .iter()
+                    .filter_map(|(f, _)| f.span())
+                    .reduce(|a, b| Interval::new(a.start.min(b.start), a.end.max(b.end)))?;
                 let refs: Vec<(&Forecast<Power>, f64)> = parts.iter().map(|(f, w)| (f, *w)).collect();
-                Some(Forecast::blend(&refs, span, openhems_units::QUARTER_HOUR, "pv:blend"))
+                Some(Forecast::blend(
+                    &refs,
+                    span,
+                    openhems_units::QUARTER_HOUR,
+                    "pv:blend",
+                ))
             }
         }
     }
@@ -338,7 +413,10 @@ impl Core {
         if self.planning {
             return;
         }
-        let horizon = Horizon { length: Duration::from_secs(self.cfg.planner.horizon_hours * 3600), ..Horizon::default() };
+        let horizon = Horizon {
+            length: Duration::from_secs(self.cfg.planner.horizon_hours * 3600),
+            ..Horizon::default()
+        };
         let w = Interval::starting(interval::floor(now, openhems_units::QUARTER_HOUR), horizon.length);
         let (import, export) = self.import_curve(w);
         if import.is_empty() {
@@ -354,9 +432,16 @@ impl Core {
             .series(&AssetId::new("_house"), Channel::Power, hist_w, points)
             .unwrap_or_default()
             .into_iter()
-            .map(|p| (Interval::starting(p.at, Duration::from_secs(900)), Power::watts(p.value)))
+            .map(|p| {
+                (
+                    Interval::starting(p.at, Duration::from_secs(900)),
+                    Power::watts(p.value),
+                )
+            })
             .collect();
-        let base = openhems_forecast::load::LoadModel::new(self.cal.clone()).forecast(&history, now, w).ok();
+        let base = openhems_forecast::load::LoadModel::new(self.cal.clone())
+            .forecast(&history, now, w)
+            .ok();
         let site = self.site.clone();
         let state = self.state.clone();
         let goals = self.goals(now);
@@ -364,11 +449,21 @@ impl Core {
         let co2 = self.co2.clone();
         let objective = self.cfg.planner.objective.clone();
         let export_cap = self.cfg.grid.export.effective_cap(
-            site.assets_of(AssetKind::Pv).filter_map(|a| a.pv()).map(|p| p.peak_power()).sum(),
+            site.assets_of(AssetKind::Pv)
+                .filter_map(|a| a.pv())
+                .map(|p| p.peak_power())
+                .sum(),
         );
-        let excluded: Vec<AssetId> =
-            site.assets.iter().filter(|a| self.modes.is_manual(&a.id, now) || a.read_only).map(|a| a.id.clone()).collect();
-        let settings = Settings { time_limit_s: self.cfg.planner.time_limit_s, ..Settings::default() };
+        let excluded: Vec<AssetId> = site
+            .assets
+            .iter()
+            .filter(|a| self.modes.is_manual(&a.id, now) || a.read_only)
+            .map(|a| a.id.clone())
+            .collect();
+        let settings = Settings {
+            time_limit_s: self.cfg.planner.time_limit_s,
+            ..Settings::default()
+        };
         let tx = self.core_tx.clone();
         self.planning = true;
         tokio::task::spawn_blocking(move || {
@@ -390,7 +485,8 @@ impl Core {
                 objective,
                 excluded: &excluded,
             };
-            let r = openhems_planner::build::build(&inputs).and_then(|p| openhems_planner::plan(&p, &settings, now));
+            let r = openhems_planner::build::build(&inputs)
+                .and_then(|p| openhems_planner::plan(&p, &settings, now));
             let _ = tx.blocking_send(CoreMsg::Plan(r));
         });
     }
@@ -410,12 +506,18 @@ impl Core {
             self.state.grid_limits.retain(|l| l.direction != Direction::In);
             self.state.grid_limits.extend(limits);
             self.state.control_state = iface.control_state(now);
-            let measured: Power =
-                self.site.assets.iter().filter(|a| a.grid_controllable).filter_map(|a| self.state.power_of(&a.id)).sum();
+            let measured: Power = self
+                .site
+                .assets
+                .iter()
+                .filter(|a| a.grid_controllable)
+                .filter_map(|a| self.state.power_of(&a.id))
+                .sum();
             let grid = self.site.grid_meter().and_then(|g| self.state.power_of(&g.id));
             for t in iface.drain_transitions() {
                 let before = self.compliance.records.len();
-                self.compliance.transition(Direction::In, &t, Some(measured), grid);
+                self.compliance
+                    .transition(Direction::In, &t, Some(measured), grid);
                 for r in &self.compliance.records[before..] {
                     let _ = self.store.log_compliance(r.at, r);
                 }
@@ -427,14 +529,21 @@ impl Core {
         {
             let lim = e.grid_limit();
             if lim != self.eebus_limit {
-                let measured: Power =
-                    self.site.assets.iter().filter(|a| a.grid_controllable).filter_map(|a| self.state.power_of(&a.id)).sum();
+                let measured: Power = self
+                    .site
+                    .assets
+                    .iter()
+                    .filter(|a| a.grid_controllable)
+                    .filter_map(|a| self.state.power_of(&a.id))
+                    .sum();
                 let rec = openhems_grid::Record {
                     at: now,
                     direction: Direction::In,
                     event: match (lim, self.eebus_limit) {
                         (Some((_, true)), _) => openhems_grid::RecordKind::FailsafeEntered,
-                        (Some(_), _) => openhems_grid::RecordKind::Received { source: openhems_model::LimitSource::Lpc },
+                        (Some(_), _) => openhems_grid::RecordKind::Received {
+                            source: openhems_model::LimitSource::Lpc,
+                        },
                         (None, Some((_, true))) => openhems_grid::RecordKind::FailsafeLeft,
                         (None, _) => openhems_grid::RecordKind::Released,
                     },
@@ -447,23 +556,38 @@ impl Core {
                 self.eebus_limit = lim;
                 self.replan = true;
             }
-            self.state.grid_limits.retain(|l| !matches!(l.source, openhems_model::LimitSource::Lpc | openhems_model::LimitSource::Failsafe));
+            self.state.grid_limits.retain(|l| {
+                !matches!(
+                    l.source,
+                    openhems_model::LimitSource::Lpc | openhems_model::LimitSource::Failsafe
+                )
+            });
             if let Some((w, failsafe)) = lim {
                 self.state.grid_limits.push(openhems_model::GridLimit {
                     direction: Direction::In,
                     power: Power::watts(w),
-                    source: if failsafe { openhems_model::LimitSource::Failsafe } else { openhems_model::LimitSource::Lpc },
+                    source: if failsafe {
+                        openhems_model::LimitSource::Failsafe
+                    } else {
+                        openhems_model::LimitSource::Lpc
+                    },
                     since: now,
                     until: None,
                 });
-                self.state.control_state = if failsafe { openhems_model::ControlState::Failsafe } else { openhems_model::ControlState::Limited };
+                self.state.control_state = if failsafe {
+                    openhems_model::ControlState::Failsafe
+                } else {
+                    openhems_model::ControlState::Limited
+                };
             }
         }
         self.state.grid_limits.retain(|l| l.is_active_at(now));
         self.state.at = Some(now);
 
         for o in self.modes.expire(now) {
-            self.event(EventKind::Message { reason: Reason::new("override_ended").with("asset", &o.asset) });
+            self.event(EventKind::Message {
+                reason: Reason::new("override_ended").with("asset", &o.asset),
+            });
             self.replan = true;
         }
 
@@ -482,29 +606,68 @@ impl Core {
             .site
             .assets
             .iter()
-            .filter(|a| matches!(a.kind, AssetKind::Wallbox | AssetKind::HeatPump | AssetKind::HeatingRod | AssetKind::Load | AssetKind::Appliance))
+            .filter(|a| {
+                matches!(
+                    a.kind,
+                    AssetKind::Wallbox
+                        | AssetKind::HeatPump
+                        | AssetKind::HeatingRod
+                        | AssetKind::Load
+                        | AssetKind::Appliance
+                )
+            })
             .filter_map(|a| self.state.power_of(&a.id))
             .map(|p| p.max(Power::ZERO))
             .sum();
         let house = (out.balance.consumption - flexible).max(Power::ZERO);
-        self.samples.push((AssetId::new("_house"), Channel::Power, now, house.w(), Quality::Estimated));
+        self.samples.push((
+            AssetId::new("_house"),
+            Channel::Power,
+            now,
+            house.w(),
+            Quality::Estimated,
+        ));
 
         for cmd in out.commands {
-            let Some((dev, key)) = self.asset_device.get(&cmd.asset).cloned() else { continue };
+            let Some((dev, key)) = self.asset_device.get(&cmd.asset).cloned() else {
+                continue;
+            };
             let Some(h) = self.devices.get(&dev) else { continue };
             if h.read_only || !h.status.online {
                 continue;
             }
-            let readback = readback_channel(cmd.control).and_then(|ch| self.state.asset(&cmd.asset).and_then(|s| s.get(ch)).map(|r| r.value.clone()));
-            match self.policy.decide(&cmd.asset, cmd.control, &cmd.value, readback.as_ref(), now) {
+            let readback = readback_channel(cmd.control).and_then(|ch| {
+                self.state
+                    .asset(&cmd.asset)
+                    .and_then(|s| s.get(ch))
+                    .map(|r| r.value.clone())
+            });
+            match self
+                .policy
+                .decide(&cmd.asset, cmd.control, &cmd.value, readback.as_ref(), now)
+            {
                 Decision::Write(v) => {
                     if self.dry_run {
-                        let _ = self.store.log_decision(now, &cmd, Some(&ApplyOutcome::Skipped { detail: "dry run".into() }));
+                        let _ = self.store.log_decision(
+                            now,
+                            &cmd,
+                            Some(&ApplyOutcome::Skipped {
+                                detail: "dry run".into(),
+                            }),
+                        );
                         self.policy.written(&cmd.asset, cmd.control, &v, true, now);
                         continue;
                     }
                     let (tx, rx) = oneshot::channel();
-                    if h.tx.try_send(DeviceCmd::Apply { key, control: cmd.control, value: v.clone(), reply: tx }).is_err() {
+                    if h.tx
+                        .try_send(DeviceCmd::Apply {
+                            key,
+                            control: cmd.control,
+                            value: v.clone(),
+                            reply: tx,
+                        })
+                        .is_err()
+                    {
                         continue;
                     }
                     let core = self.core_tx.clone();
@@ -514,9 +677,17 @@ impl Core {
                         let outcome = match tokio::time::timeout(Duration::from_secs(20), rx).await {
                             Ok(Ok(Ok(o))) => o,
                             Ok(Ok(Err(e))) => ApplyOutcome::Failed { detail: e },
-                            _ => ApplyOutcome::Failed { detail: "no answer".into() },
+                            _ => ApplyOutcome::Failed {
+                                detail: "no answer".into(),
+                            },
                         };
-                        let _ = core.send(CoreMsg::Applied { at: clock.now(), command: c, outcome }).await;
+                        let _ = core
+                            .send(CoreMsg::Applied {
+                                at: clock.now(),
+                                command: c,
+                                outcome,
+                            })
+                            .await;
                     });
                     self.policy.written(&cmd.asset, cmd.control, &v, true, now);
                 }
@@ -532,14 +703,21 @@ impl Core {
 
         // Re-planning.
         let interval = Duration::from_secs(self.cfg.planner.interval_minutes * 60);
-        if self.replan || self.last_plan.is_none_or(|t| now.as_second() - t.as_second() >= interval.as_secs() as i64) {
+        if self.replan
+            || self
+                .last_plan
+                .is_none_or(|t| now.as_second() - t.as_second() >= interval.as_secs() as i64)
+        {
             self.replan = false;
             self.last_plan = Some(now);
             self.start_planning(now);
         }
 
         // Storage housekeeping.
-        if self.last_flush.is_none_or(|t| now.as_second() - t.as_second() >= 10) {
+        if self
+            .last_flush
+            .is_none_or(|t| now.as_second() - t.as_second() >= 10)
+        {
             let rows = std::mem::take(&mut self.samples);
             let store = self.store.clone();
             tokio::task::spawn_blocking(move || {
@@ -549,7 +727,10 @@ impl Core {
             });
             self.last_flush = Some(now);
         }
-        if self.last_rollup.is_none_or(|t| now.as_second() - t.as_second() >= 60) {
+        if self
+            .last_rollup
+            .is_none_or(|t| now.as_second() - t.as_second() >= 60)
+        {
             let store = self.store.clone();
             let keep = Duration::from_secs(self.cfg.store.retention_days * 86_400);
             tokio::task::spawn_blocking(move || {
@@ -559,7 +740,10 @@ impl Core {
             self.last_rollup = Some(now);
             self.calibrate(now);
         }
-        if self.last_costs.is_none_or(|t| now.as_second() - t.as_second() >= 60) {
+        if self
+            .last_costs
+            .is_none_or(|t| now.as_second() - t.as_second() >= 60)
+        {
             self.update_costs(now);
             self.last_costs = Some(now);
         }
@@ -568,9 +752,19 @@ impl Core {
 
     /// Learns the PV correction from the last full quarter hour.
     fn calibrate(&mut self, now: Timestamp) {
-        let (Some(m), Some(w)) = (&self.pv_model, &self.weather) else { return };
-        let q = Interval::starting(interval::sub(interval::floor(now, openhems_units::QUARTER_HOUR), openhems_units::QUARTER_HOUR), openhems_units::QUARTER_HOUR);
-        let Some(wp) = w.points.iter().find(|p| p.interval.contains(q.midpoint())) else { return };
+        let (Some(m), Some(w)) = (&self.pv_model, &self.weather) else {
+            return;
+        };
+        let q = Interval::starting(
+            interval::sub(
+                interval::floor(now, openhems_units::QUARTER_HOUR),
+                openhems_units::QUARTER_HOUR,
+            ),
+            openhems_units::QUARTER_HOUR,
+        );
+        let Some(wp) = w.points.iter().find(|p| p.interval.contains(q.midpoint())) else {
+            return;
+        };
         let modelled = m.power(wp);
         let measured: f64 = self
             .site
@@ -582,15 +776,23 @@ impl Core {
             })
             .sum();
         // Skip curtailed periods.
-        if self.plan.as_ref().and_then(|p| p.step_at(q.midpoint())).is_some_and(|s| s.curtailed_w > 1.0) {
+        if self
+            .plan
+            .as_ref()
+            .and_then(|p| p.step_at(q.midpoint()))
+            .is_some_and(|s| s.curtailed_w > 1.0)
+        {
             return;
         }
-        self.calibration.observe(q, modelled, Power::watts(measured), m.peak(), m.longitude);
+        self.calibration
+            .observe(q, modelled, Power::watts(measured), m.peak(), m.longitude);
         let _ = self.store.put("pv_calibration", &self.calibration, now);
     }
 
     fn flows(&self, w: Interval) -> Vec<Flow> {
-        let Some(g) = self.site.grid_meter() else { return Vec::new() };
+        let Some(g) = self.site.grid_meter() else {
+            return Vec::new();
+        };
         let points = (w.duration().as_secs() / 900).max(1) as usize;
         self.store
             .series(&g.id, Channel::Power, w, points)
@@ -606,16 +808,39 @@ impl Core {
     fn update_costs(&mut self, now: Timestamp) {
         let day = self.cal.day(now);
         let month = self.cal.month(now);
-        let (import, export) = self.import_curve(Interval::new(month.start, interval::add(now, Duration::from_secs(86_400))));
+        let (import, export) = self.import_curve(Interval::new(
+            month.start,
+            interval::add(now, Duration::from_secs(86_400)),
+        ));
         let today = Interval::new(day.start, now);
-        self.costs_today = Some(openhems_tariff::summarize(&self.flows(today), today, &import, Some(&export), &self.cfg.tariff, &self.cal, true));
+        self.costs_today = Some(openhems_tariff::summarize(
+            &self.flows(today),
+            today,
+            &import,
+            Some(&export),
+            &self.cfg.tariff,
+            &self.cal,
+            true,
+        ));
         let past = self.flows(Interval::new(month.start, now));
-        self.month = Some(openhems_tariff::project(month, now, &past, &[], &import, Some(&export), &self.cfg.tariff, &self.cal));
+        self.month = Some(openhems_tariff::project(
+            month,
+            now,
+            &past,
+            &[],
+            &import,
+            Some(&export),
+            &self.cfg.tariff,
+            &self.cal,
+        ));
     }
 
     fn live(&self) -> Live {
         let now = self.clock.now();
-        let w = Interval::new(interval::sub(now, Duration::from_secs(12 * 3600)), interval::add(now, Duration::from_secs(36 * 3600)));
+        let w = Interval::new(
+            interval::sub(now, Duration::from_secs(12 * 3600)),
+            interval::add(now, Duration::from_secs(36 * 3600)),
+        );
         let (import, export) = self.import_curve(w);
         Live {
             at: Some(now),
@@ -633,7 +858,11 @@ impl Core {
             sg_ready: self
                 .site
                 .assets_of(AssetKind::HeatPump)
-                .filter_map(|a| self.controller.sg_state(&a.id).map(|s| (a.id.clone(), s.state.number())))
+                .filter_map(|a| {
+                    self.controller
+                        .sg_state(&a.id)
+                        .map(|s| (a.id.clone(), s.state.number()))
+                })
                 .collect(),
             grid_phase: self.interface.as_ref().map(|i| format!("{:?}", i.phase())),
             eebus: self.eebus.as_ref().map(|e| {
@@ -644,20 +873,31 @@ impl Core {
                     lpc_state: s.lpc_state,
                     lpc_limit_w: s.lpc_limit_w,
                     pending: s.pending,
-                    peers: s.peers.into_iter().map(|(k, p)| (k, p.connected, p.power_w)).collect(),
+                    peers: s
+                        .peers
+                        .into_iter()
+                        .map(|(k, p)| (k, p.connected, p.power_w))
+                        .collect(),
                 }
             }),
         }
     }
 
-    async fn action(&mut self, a: Action, config_text: &Arc<tokio::sync::RwLock<String>>) -> std::result::Result<(), String> {
+    async fn action(
+        &mut self,
+        a: Action,
+        config_text: &Arc<tokio::sync::RwLock<String>>,
+    ) -> std::result::Result<(), String> {
         let now = self.clock.now();
         match a {
             Action::SetOverride(o) => {
                 if self.site.asset(&o.asset).is_none() {
                     return Err(format!("unknown asset `{}`", o.asset));
                 }
-                self.event(EventKind::OwnerOverride { asset: o.asset.clone(), detail: format!("{:?} until {:?}", o.mode, o.until) });
+                self.event(EventKind::OwnerOverride {
+                    asset: o.asset.clone(),
+                    detail: format!("{:?} until {:?}", o.mode, o.until),
+                });
                 self.modes.set_override(o);
                 self.replan = true;
             }
@@ -693,13 +933,16 @@ impl Core {
             }
             Action::Replan => self.replan = true,
             Action::ApplyConfig { toml } => {
-                let secrets = crate::config::load_secrets(std::path::Path::new("secrets.toml")).map_err(|e| e.to_string())?;
+                let secrets = crate::config::load_secrets(std::path::Path::new("secrets.toml"))
+                    .map_err(|e| e.to_string())?;
                 let c = crate::config::parse(&toml, &secrets).map_err(|e| format!("{e:#}"))?;
                 let errs = c.validate();
                 if !errs.is_empty() {
                     return Err(errs.join("; "));
                 }
-                let _ = self.store.save_config(now, &toml, Some("saved from the web interface"));
+                let _ = self
+                    .store
+                    .save_config(now, &toml, Some("saved from the web interface"));
                 *config_text.write().await = toml;
                 // Settings that take effect without a restart.
                 self.cfg.tariff = c.tariff.clone();
@@ -714,14 +957,27 @@ impl Core {
                 None => return Err("EEBUS is not configured".into()),
             },
             Action::TestGridLimit { watts, minutes } => {
-                let Some(iface) = self.interface.as_mut() else { return Err("operator control is not enabled ([grid] consumption_control)".into()) };
+                let Some(iface) = self.interface.as_mut() else {
+                    return Err("operator control is not enabled ([grid] consumption_control)".into());
+                };
                 iface.input(GridInput::Heartbeat, now);
                 match watts {
                     Some(w) => iface.input(
-                        GridInput::Limit { power: Power::watts(w), active: true, duration: Some(Duration::from_secs(u64::from(minutes) * 60)) },
+                        GridInput::Limit {
+                            power: Power::watts(w),
+                            active: true,
+                            duration: Some(Duration::from_secs(u64::from(minutes) * 60)),
+                        },
                         now,
                     ),
-                    None => iface.input(GridInput::Limit { power: Power::ZERO, active: false, duration: None }, now),
+                    None => iface.input(
+                        GridInput::Limit {
+                            power: Power::ZERO,
+                            active: false,
+                            duration: None,
+                        },
+                        now,
+                    ),
                 }
             }
         }
@@ -733,13 +989,24 @@ impl Core {
         self.event(EventKind::Stopping);
         if !self.dry_run {
             for cmd in self.controller.release(&self.site, now) {
-                let Some((dev, key)) = self.asset_device.get(&cmd.asset).cloned() else { continue };
+                let Some((dev, key)) = self.asset_device.get(&cmd.asset).cloned() else {
+                    continue;
+                };
                 let Some(h) = self.devices.get(&dev) else { continue };
                 if h.read_only {
                     continue;
                 }
                 let (tx, rx) = oneshot::channel();
-                if h.tx.send(DeviceCmd::Apply { key, control: cmd.control, value: cmd.value.clone(), reply: tx }).await.is_ok() {
+                if h.tx
+                    .send(DeviceCmd::Apply {
+                        key,
+                        control: cmd.control,
+                        value: cmd.value.clone(),
+                        reply: tx,
+                    })
+                    .await
+                    .is_ok()
+                {
                     let _ = tokio::time::timeout(Duration::from_secs(5), rx).await;
                 }
             }
@@ -755,8 +1022,23 @@ impl Core {
     }
 }
 
-async fn price_task(cfg: Config, store: Arc<Store>, clock: Arc<dyn Clock>, http: Arc<dyn openhems_http::Http>, core: mpsc::Sender<CoreMsg>) {
-    let providers: Vec<_> = cfg.prices.iter().filter_map(|p| p.provider.build().map_err(|e| tracing::error!("prices: {e}")).ok()).collect();
+async fn price_task(
+    cfg: Config,
+    store: Arc<Store>,
+    clock: Arc<dyn Clock>,
+    http: Arc<dyn openhems_http::Http>,
+    core: mpsc::Sender<CoreMsg>,
+) {
+    let providers: Vec<_> = cfg
+        .prices
+        .iter()
+        .filter_map(|p| {
+            p.provider
+                .build()
+                .map_err(|e| tracing::error!("prices: {e}"))
+                .ok()
+        })
+        .collect();
     if providers.is_empty() {
         return;
     }
@@ -768,7 +1050,10 @@ async fn price_task(cfg: Config, store: Arc<Store>, clock: Arc<dyn Clock>, http:
             if tokio::time::Instant::now() < next[i] {
                 continue;
             }
-            let w = Interval::new(interval::sub(now, Duration::from_secs(86_400)), interval::add(now, Duration::from_secs(2 * 86_400)));
+            let w = Interval::new(
+                interval::sub(now, Duration::from_secs(86_400)),
+                interval::add(now, Duration::from_secs(2 * 86_400)),
+            );
             match p.fetch(http.as_ref(), w).await {
                 Ok(c) => {
                     let kind = match p.kind() {
@@ -802,12 +1087,27 @@ async fn price_task(cfg: Config, store: Arc<Store>, clock: Arc<dyn Clock>, http:
     }
 }
 
-async fn forecast_task(cfg: Config, clock: Arc<dyn Clock>, http: Arc<dyn openhems_http::Http>, core: mpsc::Sender<CoreMsg>) {
+async fn forecast_task(
+    cfg: Config,
+    clock: Arc<dyn Clock>,
+    http: Arc<dyn openhems_http::Http>,
+    core: mpsc::Sender<CoreMsg>,
+) {
     let loc = &cfg.site.location;
-    let weather: Vec<_> = cfg.forecast.weather.iter().map(|w| w.build(loc.latitude, loc.longitude)).collect();
+    let weather: Vec<_> = cfg
+        .forecast
+        .weather
+        .iter()
+        .map(|w| w.build(loc.latitude, loc.longitude))
+        .collect();
     let pv_params = cfg.assets.iter().find_map(|a| a.asset.pv().cloned());
     let pv: Vec<_> = match &pv_params {
-        Some(p) => cfg.forecast.pv.iter().map(|c| c.build(loc.latitude, loc.longitude, p)).collect(),
+        Some(p) => cfg
+            .forecast
+            .pv
+            .iter()
+            .map(|c| c.build(loc.latitude, loc.longitude, p))
+            .collect(),
         None => Vec::new(),
     };
     loop {
@@ -835,9 +1135,15 @@ async fn forecast_task(cfg: Config, clock: Arc<dyn Clock>, http: Arc<dyn openhem
             if let Ok(f) = src.forecast(http.as_ref(), now).await {
                 let _ = core.send(CoreMsg::Co2(f)).await;
             }
-        } else if let (Some(t), Some(z)) = (&cfg.forecast.electricity_maps_token, &cfg.forecast.electricity_maps_zone) {
+        } else if let (Some(t), Some(z)) = (
+            &cfg.forecast.electricity_maps_token,
+            &cfg.forecast.electricity_maps_zone,
+        ) {
             use openhems_forecast::carbon::CarbonSource;
-            let src = openhems_forecast::carbon::ElectricityMaps { token: t.clone(), zone: z.clone() };
+            let src = openhems_forecast::carbon::ElectricityMaps {
+                token: t.clone(),
+                zone: z.clone(),
+            };
             if let Ok(f) = src.forecast(http.as_ref(), now).await {
                 let _ = core.send(CoreMsg::Co2(f)).await;
             }
@@ -847,7 +1153,12 @@ async fn forecast_task(cfg: Config, clock: Arc<dyn Clock>, http: Arc<dyn openhem
 }
 
 /// Runs OpenHEMS until Ctrl-C (or `stop` resolves).
-pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::future::Future<Output = ()> + Send + 'static) -> Result<()> {
+pub async fn run(
+    cfg: Config,
+    text: String,
+    opts: RunOptions,
+    stop: impl std::future::Future<Output = ()> + Send + 'static,
+) -> Result<()> {
     let errs = cfg.validate();
     if !errs.is_empty() {
         anyhow::bail!("configuration invalid:\n  {}", errs.join("\n  "));
@@ -857,7 +1168,9 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
         None => Arc::new(openhems_driver::SystemClock),
     };
     let http: Arc<dyn openhems_http::Http> = Arc::new(openhems_http::Client::new());
-    let store = Arc::new(Store::open(&cfg.store.path).with_context(|| format!("opening {}", cfg.store.path.display()))?);
+    let store = Arc::new(
+        Store::open(&cfg.store.path).with_context(|| format!("opening {}", cfg.store.path.display()))?,
+    );
     let now = clock.now();
     store.save_config(now, &text, Some("started")).ok();
     let site = cfg.site();
@@ -877,10 +1190,20 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
             Err(e) => anyhow::bail!("EEBUS: {e}"),
         }
     }
-    let uses_ocpp = cfg.devices.iter().any(|d| matches!(&d.driver, DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { .. })));
+    let uses_ocpp = cfg.devices.iter().any(|d| {
+        matches!(
+            &d.driver,
+            DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { .. })
+        )
+    });
     if uses_ocpp || cfg.ocpp.is_some() {
-        let listen = cfg.ocpp.as_ref().map_or("0.0.0.0:8887".to_string(), |o| o.listen.clone());
-        let addr: std::net::SocketAddr = listen.parse().with_context(|| format!("OCPP listen address {listen}"))?;
+        let listen = cfg
+            .ocpp
+            .as_ref()
+            .map_or("0.0.0.0:8887".to_string(), |o| o.listen.clone());
+        let addr: std::net::SocketAddr = listen
+            .parse()
+            .with_context(|| format!("OCPP listen address {listen}"))?;
         let srv = shared.ocpp.clone();
         tokio::spawn(async move {
             if let Err(e) = srv.listen(addr).await {
@@ -892,10 +1215,12 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
     for d in cfg.devices.iter().filter(|d| d.enabled != Some(false)) {
         let drv: Box<dyn Driver> = match &d.driver {
             DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &world),
-            DeviceDriver::Real(c) => match openhems_drivers::build_with(c, cfg.profiles.as_deref(), &shared) {
-                Ok(d) => d,
-                Err(e) => anyhow::bail!("device `{}`: {e}", d.id),
-            },
+            DeviceDriver::Real(c) => {
+                match openhems_drivers::build_with(c, cfg.profiles.as_deref(), &shared) {
+                    Ok(d) => d,
+                    Err(e) => anyhow::bail!("device `{}`: {e}", d.id),
+                }
+            }
         };
         let every = poll_interval(d, drv.as_ref());
         let desc = drv.describe();
@@ -904,7 +1229,10 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
         tokio::spawn(device_task(d.id.clone(), drv, cx, every, rx, core_tx.clone()));
         let driver_name = match &d.driver {
             DeviceDriver::Sim { .. } => "sim".to_string(),
-            DeviceDriver::Real(c) => serde_json::to_value(c).ok().and_then(|v| v.get("driver").and_then(|x| x.as_str()).map(str::to_owned)).unwrap_or_default(),
+            DeviceDriver::Real(c) => serde_json::to_value(c)
+                .ok()
+                .and_then(|v| v.get("driver").and_then(|x| x.as_str()).map(str::to_owned))
+                .unwrap_or_default(),
         };
         devices.insert(
             d.id.clone(),
@@ -942,7 +1270,11 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
     if let Ok(Some(saved)) = store.get::<BTreeMap<AssetId, openhems_control::Mode>>("modes") {
         modes.defaults.extend(saved);
     }
-    let consumption = cfg.grid.consumption.clone().or_else(|| cfg.grid.consumption_control.then(openhems_model::ConsumptionControl::germany));
+    let consumption = cfg.grid.consumption.clone().or_else(|| {
+        cfg.grid
+            .consumption_control
+            .then(openhems_model::ConsumptionControl::germany)
+    });
     let interface = consumption.as_ref().map(|c| {
         let mut ic = InterfaceConfig::consumption(c);
         ic.contact_limit = cfg.grid.contact_limit_w.map(Power::watts);
@@ -953,7 +1285,11 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
         consumption_control: consumption,
         ..ControlConfig::default()
     };
-    let pv_model = cfg.assets.iter().find_map(|a| a.asset.pv().cloned()).map(|p| PvModel::new(site.location.latitude, site.location.longitude, p));
+    let pv_model = cfg
+        .assets
+        .iter()
+        .find_map(|a| a.asset.pv().cloned())
+        .map(|p| PvModel::new(site.location.latitude, site.location.longitude, p));
 
     let mut core = Core {
         site: site.clone(),
@@ -993,16 +1329,31 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
         core_tx: core_tx.clone(),
         cfg: cfg.clone(),
     };
-    core.event(EventKind::Started { version: env!("CARGO_PKG_VERSION").into() });
+    core.event(EventKind::Started {
+        version: env!("CARGO_PKG_VERSION").into(),
+    });
 
-    tokio::spawn(price_task(cfg.clone(), store.clone(), clock.clone(), http.clone(), core_tx.clone()));
-    tokio::spawn(forecast_task(cfg.clone(), clock.clone(), http.clone(), core_tx.clone()));
+    tokio::spawn(price_task(
+        cfg.clone(),
+        store.clone(),
+        clock.clone(),
+        http.clone(),
+        core_tx.clone(),
+    ));
+    tokio::spawn(forecast_task(
+        cfg.clone(),
+        clock.clone(),
+        http.clone(),
+        core_tx.clone(),
+    ));
 
     // API.
     let config_text = Arc::new(tokio::sync::RwLock::new(text.clone()));
     let auth = openhems_api::auth::Auth::new(cfg.api.users.clone(), cfg.api.tokens.clone());
     if auth.is_open() {
-        tracing::warn!("no users configured: the web interface is open to everyone on the network (add one with `openhems user`)");
+        tracing::warn!(
+            "no users configured: the web interface is open to everyone on the network (add one with `openhems user`)"
+        );
     }
     let app = AppState {
         live: live_rx.clone(),
@@ -1015,7 +1366,9 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
         ui: None,
     };
     let listen = opts.listen.clone().unwrap_or(cfg.api.listen.clone());
-    let addr: std::net::SocketAddr = listen.parse().with_context(|| format!("listen address {listen}"))?;
+    let addr: std::net::SocketAddr = listen
+        .parse()
+        .with_context(|| format!("listen address {listen}"))?;
     let (stop_api_tx, stop_api_rx) = oneshot::channel::<()>();
     let ui = openhems_ui::router(app.clone());
     tokio::spawn(async move {
@@ -1098,10 +1451,19 @@ mod tests {
             r#"energy = { type = "time_of_use", schedule = { default = 0.15, windows = [{ price = 0.05, from = "00:00", to = "06:00" }, { price = 0.25, from = "17:00", to = "21:00" }] } }"#,
         );
         s = s.replace("[[prices]]\nprovider = \"energy_charts\"\nzone = \"DE-LU\"\n", "");
-        s = s.replace("export = { type = \"fixed\", price = 0.0794, zero_when_spot_negative = true }", "export = { type = \"fixed\", price = 0.0794 }");
-        s = s.replace("weather = [{ provider = \"open_meteo\" }]\nco2_country = \"de\"", "");
+        s = s.replace(
+            "export = { type = \"fixed\", price = 0.0794, zero_when_spot_negative = true }",
+            "export = { type = \"fixed\", price = 0.0794 }",
+        );
+        s = s.replace(
+            "weather = [{ provider = \"open_meteo\" }]\nco2_country = \"de\"",
+            "",
+        );
         s = s.replace("listen = \"0.0.0.0:8080\"", "listen = \"127.0.0.1:0\"");
-        s = s.replace("path = \"openhems-simulation.sqlite\"", &format!("path = {:?}", db.display().to_string()));
+        s = s.replace(
+            "path = \"openhems-simulation.sqlite\"",
+            &format!("path = {:?}", db.display().to_string()),
+        );
         s.push_str("\n[control]\ncycle_seconds = 2\n");
         let c = crate::config::parse(&s, &Default::default()).unwrap();
         assert!(c.validate().is_empty(), "{:?}", c.validate());
@@ -1117,21 +1479,50 @@ mod tests {
         let (cfg, text) = config(&db);
         let start: Timestamp = "2026-11-30T15:00:00Z".parse().unwrap();
         let stop = tokio::time::sleep(Duration::from_secs(16 * 3600 + 1800));
-        run(cfg, text, RunOptions { start: Some(start), ..Default::default() }, stop).await.unwrap();
+        run(
+            cfg,
+            text,
+            RunOptions {
+                start: Some(start),
+                ..Default::default()
+            },
+            stop,
+        )
+        .await
+        .unwrap();
 
         let store = Store::open(&db).unwrap();
-        let car_soc = store.latest(&AssetId::new("car"), Channel::Soc).unwrap().unwrap().1;
+        let car_soc = store
+            .latest(&AssetId::new("car"), Channel::Soc)
+            .unwrap()
+            .unwrap()
+            .1;
         assert!(car_soc >= 0.78, "car SoC at 07:30: {car_soc}");
         let w = Interval::new(start, interval::add(start, Duration::from_secs(20 * 3600)));
-        let decisions = store.decisions(w, Some(&AssetId::new("wallbox")), 10_000).unwrap();
+        let decisions = store
+            .decisions(w, Some(&AssetId::new("wallbox")), 10_000)
+            .unwrap();
         assert!(!decisions.is_empty());
         // Charging current above zero only in the cheap night window (23:00–05:00 UTC).
-        for d in decisions.iter().filter(|d| d.command.value.as_current().is_some_and(|c| c.a() >= 6.0)) {
-            let local = d.at.to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Berlin").unwrap());
-            assert!(local.hour() < 7 || d.command.origin != openhems_model::Origin::Plan, "charging at {local}");
+        for d in decisions
+            .iter()
+            .filter(|d| d.command.value.as_current().is_some_and(|c| c.a() >= 6.0))
+        {
+            let local =
+                d.at.to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Berlin").unwrap());
+            assert!(
+                local.hour() < 7 || d.command.origin != openhems_model::Origin::Plan,
+                "charging at {local}"
+            );
         }
-        let plan: Option<Plan> = store.plan_at(interval::add(start, Duration::from_secs(600))).unwrap();
+        let plan: Option<Plan> = store
+            .plan_at(interval::add(start, Duration::from_secs(600)))
+            .unwrap();
         let plan = plan.expect("a plan was made");
-        assert!(plan.explanation.iter().any(|r| r.code == "vehicle_charging"), "{:?}", plan.explanation);
+        assert!(
+            plan.explanation.iter().any(|r| r.code == "vehicle_charging"),
+            "{:?}",
+            plan.explanation
+        );
     }
 }

@@ -9,7 +9,9 @@
 use async_trait::async_trait;
 use openhems_driver::codec::{RegType, WordOrder, decode, encode};
 use openhems_driver::modbus::{Bus, Table};
-use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
+use openhems_driver::{
+    AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome,
+};
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Direction, Value};
 use openhems_units::{Energy, Power, Soc};
 
@@ -54,7 +56,12 @@ pub struct Sigenergy {
 
 impl Sigenergy {
     pub fn new(bus: Box<dyn Bus>, unit: Option<u8>) -> Self {
-        Self { bus, unit: unit.unwrap_or(PLANT), capacity: None, max_power: 100_000.0 }
+        Self {
+            bus,
+            unit: unit.unwrap_or(PLANT),
+            capacity: None,
+            max_power: 100_000.0,
+        }
     }
 
     async fn read(&mut self, table: Table, addr: u16, ty: RegType) -> Result<Option<f64>> {
@@ -63,12 +70,15 @@ impl Sigenergy {
     }
 
     async fn write(&mut self, addr: u16, v: f64, ty: RegType) -> Result<()> {
-        self.bus.write_registers(self.unit, addr, &encode(v, ty, WordOrder::Big)).await
+        self.bus
+            .write_registers(self.unit, addr, &encode(v, ty, WordOrder::Big))
+            .await
     }
 
     async fn mode(&mut self, m: Mode) -> Result<()> {
         self.write(reg::REMOTE_EMS, 1.0, RegType::U16).await?;
-        self.write(reg::CONTROL_MODE, f64::from(m as u16), RegType::U16).await
+        self.write(reg::CONTROL_MODE, f64::from(m as u16), RegType::U16)
+            .await
     }
 }
 
@@ -89,7 +99,10 @@ impl Driver for Sigenergy {
                 AssetDescription {
                     key: "pv".into(),
                     kind: AssetKind::Pv,
-                    capabilities: vec![Capability::Reads(Channel::Power), Capability::Accepts(Control::PowerLimit(Direction::Out))],
+                    capabilities: vec![
+                        Capability::Reads(Channel::Power),
+                        Capability::Accepts(Control::PowerLimit(Direction::Out)),
+                    ],
                 },
                 AssetDescription {
                     key: "battery".into(),
@@ -113,7 +126,10 @@ impl Driver for Sigenergy {
 
     async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
         // Capacity in 0.01 kWh.
-        self.capacity = self.read(Table::Input, reg::CAPACITY, RegType::U32).await?.map(|x| x * 10.0);
+        self.capacity = self
+            .read(Table::Input, reg::CAPACITY, RegType::U32)
+            .await?
+            .map(|x| x * 10.0);
         Ok(())
     }
 
@@ -129,19 +145,39 @@ impl Driver for Sigenergy {
         let mode = self.read(Table::Input, reg::EMS_MODE, RegType::U16).await?;
         let _plant = self.read(Table::Input, reg::PLANT_POWER, RegType::I32).await?;
         if let Some(g) = grid {
-            out.push(ChannelUpdate::new("grid", Channel::Power, Value::Power(Power::watts(g)), now));
+            out.push(ChannelUpdate::new(
+                "grid",
+                Channel::Power,
+                Value::Power(Power::watts(g)),
+                now,
+            ));
         }
         if let Some(p) = pv {
-            out.push(ChannelUpdate::new("pv", Channel::Power, Value::Power(Power::watts(-p)), now));
+            out.push(ChannelUpdate::new(
+                "pv",
+                Channel::Power,
+                Value::Power(Power::watts(-p)),
+                now,
+            ));
         }
         if let Some(e) = ess {
-            out.push(ChannelUpdate::new("battery", Channel::Power, Value::Power(Power::watts(e)), now));
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::Power,
+                Value::Power(Power::watts(e)),
+                now,
+            ));
         }
         if let Some(s) = soc {
             let soc = Soc::percent(s / 10.0);
             out.push(ChannelUpdate::new("battery", Channel::Soc, Value::Soc(soc), now));
             if let Some(c) = self.capacity {
-                out.push(ChannelUpdate::new("battery", Channel::StoredEnergy, Value::Energy(Energy::wh(c * soc.as_fraction())), now));
+                out.push(ChannelUpdate::new(
+                    "battery",
+                    Channel::StoredEnergy,
+                    Value::Energy(Energy::wh(c * soc.as_fraction())),
+                    now,
+                ));
             }
         }
         if let Some(m) = maxc {
@@ -149,18 +185,39 @@ impl Driver for Sigenergy {
             if m > 0.0 {
                 self.max_power = m;
             }
-            out.push(ChannelUpdate::new("battery", Channel::MaxChargePower, Value::Power(Power::watts(m)), now));
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::MaxChargePower,
+                Value::Power(Power::watts(m)),
+                now,
+            ));
         }
         if let Some(m) = maxd {
-            out.push(ChannelUpdate::new("battery", Channel::MaxDischargePower, Value::Power(Power::watts(m)), now));
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::MaxDischargePower,
+                Value::Power(Power::watts(m)),
+                now,
+            ));
         }
         if let Some(m) = mode {
-            out.push(ChannelUpdate::new("battery", Channel::ControlMode, Value::Number(m), now));
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::ControlMode,
+                Value::Number(m),
+                now,
+            ));
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         match (asset, control) {
             ("battery", Control::Mode) => {
                 let m = match value {
@@ -176,10 +233,17 @@ impl Driver for Sigenergy {
                     self.write(reg::ESS_DISCHARGE_LIMIT, max, RegType::U32).await?;
                 }
                 let rb = self.read(Table::Holding, reg::CONTROL_MODE, RegType::U16).await?;
-                Ok(outcome(&Value::Number(f64::from(m as u16)), rb.map(Value::Number), 0.0))
+                Ok(outcome(
+                    &Value::Number(f64::from(m as u16)),
+                    rb.map(Value::Number),
+                    0.0,
+                ))
             }
             ("battery", Control::PowerSetpoint) => {
-                let w = value.as_power().ok_or_else(|| Error::Unsupported(format!("{value}")))?.w();
+                let w = value
+                    .as_power()
+                    .ok_or_else(|| Error::Unsupported(format!("{value}")))?
+                    .w();
                 let (mode, limit_reg) = if w > 0.5 {
                     (Mode::ChargeGridFirst, Some(reg::ESS_CHARGE_LIMIT))
                 } else if w < -0.5 {
@@ -192,13 +256,20 @@ impl Driver for Sigenergy {
                 }
                 self.mode(mode).await?;
                 let rb = match limit_reg {
-                    Some(r) => self.read(Table::Holding, r, RegType::U32).await?.map(|x| Value::Power(Power::watts(x.copysign(w)))),
+                    Some(r) => self
+                        .read(Table::Holding, r, RegType::U32)
+                        .await?
+                        .map(|x| Value::Power(Power::watts(x.copysign(w)))),
                     None => Some(Value::Power(Power::ZERO)),
                 };
                 Ok(outcome(value, rb, 50.0))
             }
             ("battery", Control::PowerLimit(dir)) => {
-                let w = value.as_power().ok_or_else(|| Error::Unsupported(format!("{value}")))?.w().max(0.0);
+                let w = value
+                    .as_power()
+                    .ok_or_else(|| Error::Unsupported(format!("{value}")))?
+                    .w()
+                    .max(0.0);
                 let r = match dir {
                     Direction::In => reg::ESS_CHARGE_LIMIT,
                     Direction::Out => reg::ESS_DISCHARGE_LIMIT,
@@ -206,14 +277,24 @@ impl Driver for Sigenergy {
                 // Limits apply in self-consumption mode under remote control.
                 self.mode(Mode::MaxSelfConsumption).await?;
                 self.write(r, w, RegType::U32).await?;
-                let rb = self.read(Table::Holding, r, RegType::U32).await?.map(|x| Value::Power(Power::watts(x)));
+                let rb = self
+                    .read(Table::Holding, r, RegType::U32)
+                    .await?
+                    .map(|x| Value::Power(Power::watts(x)));
                 Ok(outcome(value, rb, 50.0))
             }
             ("pv", Control::PowerLimit(Direction::Out)) => {
-                let w = value.as_power().ok_or_else(|| Error::Unsupported(format!("{value}")))?.w().max(0.0);
+                let w = value
+                    .as_power()
+                    .ok_or_else(|| Error::Unsupported(format!("{value}")))?
+                    .w()
+                    .max(0.0);
                 self.write(reg::REMOTE_EMS, 1.0, RegType::U16).await?;
                 self.write(reg::PV_LIMIT, w, RegType::U32).await?;
-                let rb = self.read(Table::Holding, reg::PV_LIMIT, RegType::U32).await?.map(|x| Value::Power(Power::watts(x)));
+                let rb = self
+                    .read(Table::Holding, reg::PV_LIMIT, RegType::U32)
+                    .await?
+                    .map(|x| Value::Power(Power::watts(x)));
                 Ok(outcome(value, rb, 50.0))
             }
             _ => Err(Error::Unsupported(format!("{asset}: {control}"))),
@@ -251,22 +332,69 @@ mod tests {
         let mut d = Sigenergy::new(Box::new(bank.client()), None);
         d.connect(&cx).await.unwrap();
         let u = d.poll(&cx).await.unwrap();
-        let get = |a: &str, c: Channel| u.iter().find(|x| x.asset == a && x.channel == c).map(|x| x.value.clone());
-        assert_eq!(get("pv", Channel::Power), Some(Value::Power(Power::watts(-3000.0))));
+        let get = |a: &str, c: Channel| {
+            u.iter()
+                .find(|x| x.asset == a && x.channel == c)
+                .map(|x| x.value.clone())
+        };
+        assert_eq!(
+            get("pv", Channel::Power),
+            Some(Value::Power(Power::watts(-3000.0)))
+        );
         assert_eq!(get("battery", Channel::Soc), Some(Value::Soc(Soc::percent(55.3))));
-        let stored = get("battery", Channel::StoredEnergy).and_then(|v| v.as_energy()).unwrap();
+        let stored = get("battery", Channel::StoredEnergy)
+            .and_then(|v| v.as_energy())
+            .unwrap();
         assert!((stored.as_wh() - 4424.0).abs() < 1e-6);
 
-        let r = d.apply(&cx, "battery", Control::PowerSetpoint, &Value::Power(Power::watts(3000.0))).await.unwrap();
+        let r = d
+            .apply(
+                &cx,
+                "battery",
+                Control::PowerSetpoint,
+                &Value::Power(Power::watts(3000.0)),
+            )
+            .await
+            .unwrap();
         assert!(r.is_applied(), "{r:?}");
-        assert_eq!(bank.value(PLANT, Table::Holding, reg::CONTROL_MODE, RegType::U16, o), Some(3.0));
-        assert_eq!(bank.value(PLANT, Table::Holding, reg::ESS_CHARGE_LIMIT, RegType::U32, o), Some(3000.0));
-        let r = d.apply(&cx, "battery", Control::PowerSetpoint, &Value::Power(Power::watts(-2500.0))).await.unwrap();
+        assert_eq!(
+            bank.value(PLANT, Table::Holding, reg::CONTROL_MODE, RegType::U16, o),
+            Some(3.0)
+        );
+        assert_eq!(
+            bank.value(PLANT, Table::Holding, reg::ESS_CHARGE_LIMIT, RegType::U32, o),
+            Some(3000.0)
+        );
+        let r = d
+            .apply(
+                &cx,
+                "battery",
+                Control::PowerSetpoint,
+                &Value::Power(Power::watts(-2500.0)),
+            )
+            .await
+            .unwrap();
         assert!(r.is_applied(), "{r:?}");
-        assert_eq!(bank.value(PLANT, Table::Holding, reg::CONTROL_MODE, RegType::U16, o), Some(6.0));
-        d.apply(&cx, "battery", Control::PowerLimit(Direction::Out), &Value::Power(Power::ZERO)).await.unwrap();
-        assert_eq!(bank.value(PLANT, Table::Holding, reg::ESS_DISCHARGE_LIMIT, RegType::U32, o), Some(0.0));
+        assert_eq!(
+            bank.value(PLANT, Table::Holding, reg::CONTROL_MODE, RegType::U16, o),
+            Some(6.0)
+        );
+        d.apply(
+            &cx,
+            "battery",
+            Control::PowerLimit(Direction::Out),
+            &Value::Power(Power::ZERO),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            bank.value(PLANT, Table::Holding, reg::ESS_DISCHARGE_LIMIT, RegType::U32, o),
+            Some(0.0)
+        );
         d.release(&cx).await.unwrap();
-        assert_eq!(bank.value(PLANT, Table::Holding, reg::REMOTE_EMS, RegType::U16, o), Some(0.0));
+        assert_eq!(
+            bank.value(PLANT, Table::Holding, reg::REMOTE_EMS, RegType::U16, o),
+            Some(0.0)
+        );
     }
 }

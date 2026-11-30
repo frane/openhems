@@ -36,11 +36,21 @@ pub struct PricePoint {
 
 impl PricePoint {
     pub fn new(interval: Interval, price: Price) -> Self {
-        Self { interval, price, components: Components::default(), quality: Quality::Final }
+        Self {
+            interval,
+            price,
+            components: Components::default(),
+            quality: Quality::Final,
+        }
     }
 
     pub fn forecast(interval: Interval, price: Price) -> Self {
-        Self { interval, price, components: Components::default(), quality: Quality::Forecast }
+        Self {
+            interval,
+            price,
+            components: Components::default(),
+            quality: Quality::Forecast,
+        }
     }
 }
 
@@ -53,7 +63,9 @@ pub struct PriceCurve {
 impl PriceCurve {
     pub fn new(mut points: Vec<PricePoint>) -> Self {
         points.sort_by_key(|p| p.interval.start);
-        let mut c = Self { points: Vec::with_capacity(points.len()) };
+        let mut c = Self {
+            points: Vec::with_capacity(points.len()),
+        };
         for p in points {
             c.insert(p);
         }
@@ -74,18 +86,29 @@ impl PriceCurve {
 
     /// The covered span (first start to last end).
     pub fn span(&self) -> Option<Interval> {
-        Some(Interval::new(self.points.first()?.interval.start, self.points.last()?.interval.end))
+        Some(Interval::new(
+            self.points.first()?.interval.start,
+            self.points.last()?.interval.end,
+        ))
     }
 
     /// Last instant with a known (non-forecast) price.
     pub fn known_until(&self) -> Option<Timestamp> {
-        self.points.iter().rev().find(|p| p.quality != Quality::Forecast).map(|p| p.interval.end)
+        self.points
+            .iter()
+            .rev()
+            .find(|p| p.quality != Quality::Forecast)
+            .map(|p| p.interval.end)
     }
 
     /// Inserts a point; overlapping points of equal or lower quality are replaced, points of
     /// higher quality keep their part of the time line.
     pub fn insert(&mut self, p: PricePoint) {
-        if self.points.iter().any(|q| q.interval.overlaps(&p.interval) && q.quality > p.quality) {
+        if self
+            .points
+            .iter()
+            .any(|q| q.interval.overlaps(&p.interval) && q.quality > p.quality)
+        {
             // Keep the better data; fill only gaps.
             for gap in self.gaps_within(p.interval) {
                 self.points.push(PricePoint { interval: gap, ..p });
@@ -98,10 +121,16 @@ impl PriceCurve {
                     continue;
                 }
                 if q.interval.start < p.interval.start {
-                    kept.push(PricePoint { interval: Interval::new(q.interval.start, p.interval.start), ..q });
+                    kept.push(PricePoint {
+                        interval: Interval::new(q.interval.start, p.interval.start),
+                        ..q
+                    });
                 }
                 if q.interval.end > p.interval.end {
-                    kept.push(PricePoint { interval: Interval::new(p.interval.end, q.interval.end), ..q });
+                    kept.push(PricePoint {
+                        interval: Interval::new(p.interval.end, q.interval.end),
+                        ..q
+                    });
                 }
             }
             kept.push(p);
@@ -150,7 +179,10 @@ impl PriceCurve {
         let mut covered = 0.0;
         let mut sum = 0.0;
         for p in self.points.iter().filter(|p| p.interval.overlaps(&w)) {
-            let d = p.interval.intersection(&w).map_or(0.0, |i| i.duration().as_secs_f64());
+            let d = p
+                .interval
+                .intersection(&w)
+                .map_or(0.0, |i| i.duration().as_secs_f64());
             covered += d;
             sum += p.price.raw() * d;
         }
@@ -159,7 +191,11 @@ impl PriceCurve {
 
     /// Lowest quality of the points overlapping `w`.
     pub fn quality_over(&self, w: Interval) -> Option<Quality> {
-        self.points.iter().filter(|p| p.interval.overlaps(&w)).map(|p| p.quality).min()
+        self.points
+            .iter()
+            .filter(|p| p.interval.overlaps(&w))
+            .map(|p| p.quality)
+            .min()
     }
 
     /// The curve on a regular grid of `step` over `w` (mean per step); steps without full
@@ -172,7 +208,12 @@ impl PriceCurve {
                 let price = self.mean_over(s)?;
                 let quality = self.quality_over(s)?;
                 let components = self.at(s.start).map(|p| p.components).unwrap_or_default();
-                Some(PricePoint { interval: s, price, components, quality })
+                Some(PricePoint {
+                    interval: s,
+                    price,
+                    components,
+                    quality,
+                })
             })
             .collect();
         PriceCurve { points }
@@ -183,7 +224,11 @@ impl PriceCurve {
             points: self
                 .points
                 .iter()
-                .filter_map(|p| p.interval.intersection(&w).map(|i| PricePoint { interval: i, ..*p }))
+                .filter_map(|p| {
+                    p.interval
+                        .intersection(&w)
+                        .map(|i| PricePoint { interval: i, ..*p })
+                })
                 .collect(),
         }
     }
@@ -193,11 +238,15 @@ impl PriceCurve {
     }
 
     pub fn min(&self) -> Option<&PricePoint> {
-        self.points.iter().min_by(|a, b| a.price.raw().total_cmp(&b.price.raw()))
+        self.points
+            .iter()
+            .min_by(|a, b| a.price.raw().total_cmp(&b.price.raw()))
     }
 
     pub fn max(&self) -> Option<&PricePoint> {
-        self.points.iter().max_by(|a, b| a.price.raw().total_cmp(&b.price.raw()))
+        self.points
+            .iter()
+            .max_by(|a, b| a.price.raw().total_cmp(&b.price.raw()))
     }
 
     /// Unweighted mean over all points.
@@ -250,7 +299,10 @@ mod tests {
                 .enumerate()
                 .map(|(i, p)| {
                     let s = openhems_units::interval::add(t0, Duration::from_secs(3600 * i as u64));
-                    PricePoint::new(Interval::starting(s, Duration::from_secs(3600)), Price::per_kwh(*p))
+                    PricePoint::new(
+                        Interval::starting(s, Duration::from_secs(3600)),
+                        Price::per_kwh(*p),
+                    )
                 })
                 .collect(),
         )
@@ -261,21 +313,32 @@ mod tests {
         let c = hourly(&[0.30, 0.10, 0.20]);
         assert_eq!(c.price_at(ts("2026-01-01T01:30:00Z")), Some(Price::per_kwh(0.10)));
         assert_eq!(c.price_at(ts("2026-01-01T03:00:00Z")), None);
-        let m = c.mean_over(iv("2026-01-01T00:30:00Z", "2026-01-01T01:30:00Z")).unwrap();
+        let m = c
+            .mean_over(iv("2026-01-01T00:30:00Z", "2026-01-01T01:30:00Z"))
+            .unwrap();
         assert!((m.as_per_kwh() - 0.20).abs() < 1e-9);
-        assert!(c.mean_over(iv("2026-01-01T02:30:00Z", "2026-01-01T03:30:00Z")).is_none());
+        assert!(
+            c.mean_over(iv("2026-01-01T02:30:00Z", "2026-01-01T03:30:00Z"))
+                .is_none()
+        );
     }
 
     #[test]
     fn better_quality_wins() {
         let mut c = hourly(&[0.30, 0.10]);
-        let f = PricePoint::forecast(iv("2026-01-01T01:00:00Z", "2026-01-01T03:00:00Z"), Price::per_kwh(0.5));
+        let f = PricePoint::forecast(
+            iv("2026-01-01T01:00:00Z", "2026-01-01T03:00:00Z"),
+            Price::per_kwh(0.5),
+        );
         c.insert(f);
         assert_eq!(c.price_at(ts("2026-01-01T01:30:00Z")), Some(Price::per_kwh(0.10)));
         assert_eq!(c.price_at(ts("2026-01-01T02:30:00Z")), Some(Price::per_kwh(0.5)));
         assert_eq!(c.known_until(), Some(ts("2026-01-01T02:00:00Z")));
         // Published price replaces the forecast.
-        c.insert(PricePoint::new(iv("2026-01-01T02:00:00Z", "2026-01-01T03:00:00Z"), Price::per_kwh(0.05)));
+        c.insert(PricePoint::new(
+            iv("2026-01-01T02:00:00Z", "2026-01-01T03:00:00Z"),
+            Price::per_kwh(0.05),
+        ));
         assert_eq!(c.price_at(ts("2026-01-01T02:30:00Z")), Some(Price::per_kwh(0.05)));
         assert_eq!(c.len(), 3);
     }
@@ -286,7 +349,11 @@ mod tests {
         let q = c.resample(c.span().unwrap(), Duration::from_secs(900));
         assert_eq!(q.len(), 20);
         let (w, p) = c
-            .cheapest_window(c.span().unwrap(), Duration::from_secs(7200), Duration::from_secs(900))
+            .cheapest_window(
+                c.span().unwrap(),
+                Duration::from_secs(7200),
+                Duration::from_secs(900),
+            )
             .unwrap();
         assert_eq!(w.start, ts("2026-01-01T02:00:00Z"));
         assert!((p.as_per_kwh() - 0.125).abs() < 1e-9);

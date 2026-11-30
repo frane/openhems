@@ -26,7 +26,14 @@ pub struct PvModel {
 
 impl PvModel {
     pub fn new(latitude: f64, longitude: f64, params: PvParams) -> Self {
-        Self { latitude, longitude, params, albedo: 0.2, temp_coefficient: -0.004, noct: 45.0 }
+        Self {
+            latitude,
+            longitude,
+            params,
+            albedo: 0.2,
+            temp_coefficient: -0.004,
+            noct: 45.0,
+        }
     }
 
     /// Expected AC power for one weather interval.
@@ -67,7 +74,12 @@ impl PvModel {
                 let lo = 1.0 - (0.15 + 0.45 * cc);
                 let hi = 1.0 + (0.10 + 0.40 * cc);
                 let cap = self.params.inverter_limit.unwrap_or(Power::watts(f64::INFINITY));
-                ForecastPoint { interval: w.interval, p50: p, p10: Some(p * lo), p90: Some((p * hi).min(cap)) }
+                ForecastPoint {
+                    interval: w.interval,
+                    p50: p,
+                    p10: Some(p * lo),
+                    p90: Some((p * hi).min(cap)),
+                }
             })
             .collect();
         Forecast::new(format!("pv:{}", weather.source), weather.issued, points)
@@ -92,7 +104,11 @@ pub struct Calibration {
 
 impl Default for Calibration {
     fn default() -> Self {
-        Self { factors: [1.0; 24], samples: [0; 24], alpha: 0.05 }
+        Self {
+            factors: [1.0; 24],
+            samples: [0; 24],
+            alpha: 0.05,
+        }
     }
 }
 
@@ -105,7 +121,14 @@ fn solar_hour(i: Interval, longitude: f64) -> usize {
 impl Calibration {
     /// Adds an observation of measured vs. modelled production. Intervals with little
     /// modelled power, curtailment or missing data should not be fed in.
-    pub fn observe(&mut self, interval: Interval, modelled: Power, measured: Power, peak: Power, longitude: f64) {
+    pub fn observe(
+        &mut self,
+        interval: Interval,
+        modelled: Power,
+        measured: Power,
+        peak: Power,
+        longitude: f64,
+    ) {
         // Ignore low-light periods where ratios are noise.
         if modelled.w() < 0.05 * peak.w() {
             return;
@@ -189,7 +212,13 @@ mod tests {
         let mut c = Calibration::default();
         let i = Interval::starting("2026-06-21T07:00:00Z".parse().unwrap(), Duration::from_secs(3600));
         for _ in 0..200 {
-            c.observe(i, Power::watts(4000.0), Power::watts(2000.0), m.peak(), m.longitude);
+            c.observe(
+                i,
+                Power::watts(4000.0),
+                Power::watts(2000.0),
+                m.peak(),
+                m.longitude,
+            );
         }
         assert!((c.factor(i, m.longitude) - 0.5).abs() < 0.01);
         let other = Interval::starting("2026-06-21T11:00:00Z".parse().unwrap(), Duration::from_secs(3600));

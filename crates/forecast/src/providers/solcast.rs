@@ -60,9 +60,11 @@ impl PvSource for Solcast {
         for site in &self.sites {
             let r = http
                 .send(
-                    Request::get(format!("https://api.solcast.com.au/rooftop_sites/{site}/forecasts"))
-                        .query(&[("format", "json")])
-                        .bearer(&self.api_key),
+                    Request::get(format!(
+                        "https://api.solcast.com.au/rooftop_sites/{site}/forecasts"
+                    ))
+                    .query(&[("format", "json")])
+                    .bearer(&self.api_key),
                 )
                 .await?;
             r.check()?;
@@ -95,7 +97,10 @@ mod tests {
         let body = br#"{"forecasts":[{"pv_estimate":1.5,"pv_estimate10":1.0,"pv_estimate90":1.8,
             "period_end":"2026-11-30T11:00:00.0000000Z","period":"PT30M"}]}"#;
         let p = parse(body).unwrap();
-        assert_eq!(p[0].interval.start, "2026-11-30T10:30:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2026-11-30T10:30:00Z".parse::<Timestamp>().unwrap()
+        );
         assert_eq!(p[0].p90, Some(Power::kilowatts(1.8)));
     }
 }

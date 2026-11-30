@@ -74,17 +74,31 @@ pub struct EebusStatus {
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Action {
     SetOverride(Override),
-    ClearOverride { asset: AssetId },
-    SetMode { asset: AssetId, mode: Mode },
+    ClearOverride {
+        asset: AssetId,
+    },
+    SetMode {
+        asset: AssetId,
+        mode: Mode,
+    },
     SetGoal(Goal),
-    DeleteGoal { id: String },
+    DeleteGoal {
+        id: String,
+    },
     Replan,
     /// A new configuration (TOML); validated by the runtime before it is applied.
-    ApplyConfig { toml: String },
+    ApplyConfig {
+        toml: String,
+    },
     /// Trust an EEBUS peer that asked to pair.
-    EebusApprove { ski: String },
+    EebusApprove {
+        ski: String,
+    },
     /// Test a grid limit locally (installer check); `None` releases it.
-    TestGridLimit { watts: Option<f64>, minutes: u32 },
+    TestGridLimit {
+        watts: Option<f64>,
+        minutes: u32,
+    },
 }
 
 #[derive(Clone)]
@@ -121,18 +135,30 @@ fn bad(msg: impl Into<String>) -> ApiError {
 pub const COOKIE: &str = "openhems_session";
 
 fn cookie(headers: &HeaderMap) -> Option<String> {
-    headers.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|c| {
-        let (k, v) = c.trim().split_once('=')?;
-        (k == COOKIE).then(|| v.to_owned())
-    })
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .find_map(|c| {
+            let (k, v) = c.trim().split_once('=')?;
+            (k == COOKIE).then(|| v.to_owned())
+        })
 }
 
 /// Who is asking (session cookie or bearer token); everyone is admin without users.
 pub fn principal(state: &AppState, headers: &HeaderMap) -> Option<Principal> {
     if state.auth.is_open() {
-        return Some(Principal { name: "local".into(), role: Role::Admin });
+        return Some(Principal {
+            name: "local".into(),
+            role: Role::Admin,
+        });
     }
-    if let Some(b) = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")) {
+    if let Some(b) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+    {
         return state.auth.token(b.trim());
     }
     cookie(headers).and_then(|sid| state.auth.session(&sid))
@@ -210,8 +236,14 @@ struct LoginBody {
 }
 
 async fn login(State(s): State<AppState>, Json(b): Json<LoginBody>) -> Result<Response, ApiError> {
-    let sid = s.auth.login(&b.name, &b.password).ok_or(ApiError(StatusCode::UNAUTHORIZED, "invalid login".into()))?;
-    let c = format!("{COOKIE}={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}", 30 * 86_400);
+    let sid = s
+        .auth
+        .login(&b.name, &b.password)
+        .ok_or(ApiError(StatusCode::UNAUTHORIZED, "invalid login".into()))?;
+    let c = format!(
+        "{COOKIE}={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
+        30 * 86_400
+    );
     Ok(([(header::SET_COOKIE, c)], Json(serde_json::json!({ "ok": true }))).into_response())
 }
 
@@ -219,7 +251,11 @@ async fn logout(State(s): State<AppState>, headers: HeaderMap) -> Response {
     if let Some(sid) = cookie(&headers) {
         s.auth.logout(&sid);
     }
-    ([(header::SET_COOKIE, format!("{COOKIE}=; Path=/; Max-Age=0"))], Json(serde_json::json!({ "ok": true }))).into_response()
+    (
+        [(header::SET_COOKIE, format!("{COOKIE}=; Path=/; Max-Age=0"))],
+        Json(serde_json::json!({ "ok": true })),
+    )
+        .into_response()
 }
 
 async fn me(req: Request) -> Json<serde_json::Value> {
@@ -264,8 +300,12 @@ struct Range {
 impl Range {
     fn interval(&self, default_back: i64, default_ahead: i64) -> Interval {
         let now = Timestamp::now();
-        let from = self.from.unwrap_or_else(|| Timestamp::from_second(now.as_second() - default_back).unwrap_or(now));
-        let to = self.to.unwrap_or_else(|| Timestamp::from_second(now.as_second() + default_ahead).unwrap_or(now));
+        let from = self
+            .from
+            .unwrap_or_else(|| Timestamp::from_second(now.as_second() - default_back).unwrap_or(now));
+        let to = self
+            .to
+            .unwrap_or_else(|| Timestamp::from_second(now.as_second() + default_ahead).unwrap_or(now));
         Interval::new(from.min(to), to.max(from))
     }
 }
@@ -282,8 +322,16 @@ fn import() -> String {
     "import".into()
 }
 
-async fn prices(State(s): State<AppState>, Query(q): Query<PriceQuery>) -> Result<Json<PriceCurve>, ApiError> {
-    let r = Range { from: q.from, to: q.to, limit: None }.interval(86_400, 2 * 86_400);
+async fn prices(
+    State(s): State<AppState>,
+    Query(q): Query<PriceQuery>,
+) -> Result<Json<PriceCurve>, ApiError> {
+    let r = Range {
+        from: q.from,
+        to: q.to,
+        limit: None,
+    }
+    .interval(86_400, 2 * 86_400);
     Ok(Json(s.store.prices(&q.kind, r)?))
 }
 
@@ -309,10 +357,23 @@ fn parse_channel(s: &str) -> Result<Channel, ApiError> {
     serde_json::from_value(v).map_err(|e| bad(format!("channel `{s}`: {e}")))
 }
 
-async fn series(State(s): State<AppState>, Query(q): Query<SeriesQuery>) -> Result<Json<Vec<openhems_store::Point>>, ApiError> {
+async fn series(
+    State(s): State<AppState>,
+    Query(q): Query<SeriesQuery>,
+) -> Result<Json<Vec<openhems_store::Point>>, ApiError> {
     let ch = parse_channel(&q.channel)?;
-    let w = Range { from: q.from, to: q.to, limit: None }.interval(86_400, 0);
-    Ok(Json(s.store.series(&AssetId::new(q.asset), ch, w, q.points.clamp(10, 5000))?))
+    let w = Range {
+        from: q.from,
+        to: q.to,
+        limit: None,
+    }
+    .interval(86_400, 0);
+    Ok(Json(s.store.series(
+        &AssetId::new(q.asset),
+        ch,
+        w,
+        q.points.clamp(10, 5000),
+    )?))
 }
 
 #[derive(Deserialize)]
@@ -335,12 +396,20 @@ fn day() -> i64 {
 }
 
 /// Energy per bucket from counter rollups (last − first, plus the step into the next bucket).
-async fn energy(State(s): State<AppState>, Query(q): Query<EnergyQuery>) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+async fn energy(
+    State(s): State<AppState>,
+    Query(q): Query<EnergyQuery>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
     let ch = parse_channel(&q.channel)?;
     if !openhems_store::RESOLUTIONS.contains(&q.res) {
         return Err(bad("res must be 60, 900, 3600 or 86400"));
     }
-    let w = Range { from: q.from, to: q.to, limit: None }.interval(30 * 86_400, 0);
+    let w = Range {
+        from: q.from,
+        to: q.to,
+        limit: None,
+    }
+    .interval(30 * 86_400, 0);
     let r = s.store.rollups(&AssetId::new(q.asset), ch, q.res, w)?;
     let out = r
         .iter()
@@ -353,12 +422,22 @@ async fn energy(State(s): State<AppState>, Query(q): Query<EnergyQuery>) -> Resu
     Ok(Json(out))
 }
 
-async fn decisions(State(s): State<AppState>, Query(q): Query<Range>) -> Result<Json<Vec<openhems_store::Decision>>, ApiError> {
-    Ok(Json(s.store.decisions(q.interval(86_400, 60), None, q.limit.unwrap_or(200).min(5000))?))
+async fn decisions(
+    State(s): State<AppState>,
+    Query(q): Query<Range>,
+) -> Result<Json<Vec<openhems_store::Decision>>, ApiError> {
+    Ok(Json(s.store.decisions(
+        q.interval(86_400, 60),
+        None,
+        q.limit.unwrap_or(200).min(5000),
+    )?))
 }
 
 async fn events(State(s): State<AppState>, Query(q): Query<Range>) -> Result<Json<Vec<Event>>, ApiError> {
-    Ok(Json(s.store.events(q.interval(7 * 86_400, 60), q.limit.unwrap_or(200).min(5000))?))
+    Ok(Json(s.store.events(
+        q.interval(7 * 86_400, 60),
+        q.limit.unwrap_or(200).min(5000),
+    )?))
 }
 
 async fn costs(State(s): State<AppState>) -> Json<serde_json::Value> {
@@ -370,7 +449,10 @@ async fn invoices(State(s): State<AppState>) -> Result<Json<Vec<openhems_tariff:
     Ok(Json(s.store.invoices()?))
 }
 
-async fn compliance(State(s): State<AppState>, Query(q): Query<Range>) -> Result<Json<Vec<openhems_grid::Record>>, ApiError> {
+async fn compliance(
+    State(s): State<AppState>,
+    Query(q): Query<Range>,
+) -> Result<Json<Vec<openhems_grid::Record>>, ApiError> {
     Ok(Json(s.store.compliance(q.interval(365 * 86_400, 60))?))
 }
 
@@ -378,7 +460,13 @@ async fn compliance_csv(State(s): State<AppState>, Query(q): Query<Range>) -> Re
     let records: Vec<openhems_grid::Record> = s.store.compliance(q.interval(365 * 86_400, 60))?;
     let log = openhems_grid::ComplianceLog { records };
     Ok((
-        [(header::CONTENT_TYPE, "text/csv; charset=utf-8"), (header::CONTENT_DISPOSITION, "attachment; filename=\"compliance.csv\"")],
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"compliance.csv\"",
+            ),
+        ],
         log.to_csv(),
     )
         .into_response())
@@ -390,35 +478,70 @@ async fn devices(State(s): State<AppState>) -> Json<Vec<DeviceStatus>> {
 
 async fn send(s: &AppState, a: Action) -> Result<Json<serde_json::Value>, ApiError> {
     let (tx, rx) = tokio::sync::oneshot::channel();
-    s.actions.send((a, Some(tx))).await.map_err(|_| ApiError(StatusCode::SERVICE_UNAVAILABLE, "runtime not running".into()))?;
+    s.actions
+        .send((a, Some(tx)))
+        .await
+        .map_err(|_| ApiError(StatusCode::SERVICE_UNAVAILABLE, "runtime not running".into()))?;
     match tokio::time::timeout(std::time::Duration::from_secs(30), rx).await {
         Ok(Ok(Ok(()))) => Ok(Json(serde_json::json!({ "ok": true }))),
         Ok(Ok(Err(e))) => Err(bad(e)),
-        _ => Err(ApiError(StatusCode::GATEWAY_TIMEOUT, "no answer from runtime".into())),
+        _ => Err(ApiError(
+            StatusCode::GATEWAY_TIMEOUT,
+            "no answer from runtime".into(),
+        )),
     }
 }
 
-async fn set_override(State(s): State<AppState>, Json(o): Json<Override>) -> Result<Json<serde_json::Value>, ApiError> {
+async fn set_override(
+    State(s): State<AppState>,
+    Json(o): Json<Override>,
+) -> Result<Json<serde_json::Value>, ApiError> {
     send(&s, Action::SetOverride(o)).await
 }
 
-async fn clear_override(State(s): State<AppState>, Path(asset): Path<String>) -> Result<Json<serde_json::Value>, ApiError> {
-    send(&s, Action::ClearOverride { asset: AssetId::new(asset) }).await
+async fn clear_override(
+    State(s): State<AppState>,
+    Path(asset): Path<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    send(
+        &s,
+        Action::ClearOverride {
+            asset: AssetId::new(asset),
+        },
+    )
+    .await
 }
 
-async fn set_mode(State(s): State<AppState>, Path(asset): Path<String>, Json(mode): Json<Mode>) -> Result<Json<serde_json::Value>, ApiError> {
-    send(&s, Action::SetMode { asset: AssetId::new(asset), mode }).await
+async fn set_mode(
+    State(s): State<AppState>,
+    Path(asset): Path<String>,
+    Json(mode): Json<Mode>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    send(
+        &s,
+        Action::SetMode {
+            asset: AssetId::new(asset),
+            mode,
+        },
+    )
+    .await
 }
 
 async fn goals(State(s): State<AppState>) -> Json<Vec<Goal>> {
     Json(s.live.borrow().goals.clone())
 }
 
-async fn set_goal(State(s): State<AppState>, Json(g): Json<Goal>) -> Result<Json<serde_json::Value>, ApiError> {
+async fn set_goal(
+    State(s): State<AppState>,
+    Json(g): Json<Goal>,
+) -> Result<Json<serde_json::Value>, ApiError> {
     send(&s, Action::SetGoal(g)).await
 }
 
-async fn delete_goal(State(s): State<AppState>, Path(id): Path<String>) -> Result<Json<serde_json::Value>, ApiError> {
+async fn delete_goal(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
     send(&s, Action::DeleteGoal { id }).await
 }
 
@@ -427,14 +550,20 @@ async fn replan(State(s): State<AppState>) -> Result<Json<serde_json::Value>, Ap
 }
 
 async fn get_config(State(s): State<AppState>) -> Response {
-    ([(header::CONTENT_TYPE, "application/toml; charset=utf-8")], s.config.read().await.clone()).into_response()
+    (
+        [(header::CONTENT_TYPE, "application/toml; charset=utf-8")],
+        s.config.read().await.clone(),
+    )
+        .into_response()
 }
 
 async fn put_config(State(s): State<AppState>, body: String) -> Result<Json<serde_json::Value>, ApiError> {
     send(&s, Action::ApplyConfig { toml: body }).await
 }
 
-async fn config_history(State(s): State<AppState>) -> Result<Json<Vec<(Timestamp, Option<String>)>>, ApiError> {
+async fn config_history(
+    State(s): State<AppState>,
+) -> Result<Json<Vec<(Timestamp, Option<String>)>>, ApiError> {
     Ok(Json(s.store.config_versions(100)?))
 }
 
@@ -449,8 +578,18 @@ fn fifteen() -> u32 {
     15
 }
 
-async fn grid_test(State(s): State<AppState>, Json(t): Json<GridTest>) -> Result<Json<serde_json::Value>, ApiError> {
-    send(&s, Action::TestGridLimit { watts: t.watts, minutes: t.minutes.min(120) }).await
+async fn grid_test(
+    State(s): State<AppState>,
+    Json(t): Json<GridTest>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    send(
+        &s,
+        Action::TestGridLimit {
+            watts: t.watts,
+            minutes: t.minutes.min(120),
+        },
+    )
+    .await
 }
 
 async fn ws(State(s): State<AppState>, up: WebSocketUpgrade) -> Response {
@@ -462,7 +601,11 @@ async fn stream(mut socket: WebSocket, s: AppState) {
     let mut live = s.live.clone();
     let mut events = s.events.subscribe();
     let first = serde_json::json!({ "type": "live", "data": &*live.borrow().clone() });
-    if socket.send(Message::Text(first.to_string().into())).await.is_err() {
+    if socket
+        .send(Message::Text(first.to_string().into()))
+        .await
+        .is_err()
+    {
         return;
     }
     loop {
@@ -509,32 +652,76 @@ pub fn prometheus(l: &Live) -> String {
             s.push_str(&format!("{name}{labels} {v}\n"));
         }
     };
-    g("openhems_grid_power_watts", "Grid power, positive = import", "", l.balance.grid.w());
+    g(
+        "openhems_grid_power_watts",
+        "Grid power, positive = import",
+        "",
+        l.balance.grid.w(),
+    );
     g("openhems_pv_power_watts", "PV production", "", l.balance.pv.w());
-    g("openhems_battery_power_watts", "Battery power, positive = charging", "", l.balance.battery.w());
-    g("openhems_consumption_watts", "House consumption", "", l.balance.consumption.w());
-    g("openhems_surplus_watts", "Surplus available to flexible consumers", "", l.balance.surplus.w());
+    g(
+        "openhems_battery_power_watts",
+        "Battery power, positive = charging",
+        "",
+        l.balance.battery.w(),
+    );
+    g(
+        "openhems_consumption_watts",
+        "House consumption",
+        "",
+        l.balance.consumption.w(),
+    );
+    g(
+        "openhems_surplus_watts",
+        "Surplus available to flexible consumers",
+        "",
+        l.balance.surplus.w(),
+    );
     for (id, st) in &l.state.assets {
         for (ch, r) in &st.readings {
             if let Some(v) = r.value.as_f64() {
                 let labels = format!("{{asset=\"{}\",channel=\"{}\"}}", id, ch);
-                g("openhems_channel", "Latest channel value in base units", &labels, v);
+                g(
+                    "openhems_channel",
+                    "Latest channel value in base units",
+                    &labels,
+                    v,
+                );
             }
         }
-        g("openhems_asset_online", "1 if the asset's driver is online", &format!("{{asset=\"{id}\"}}"), f64::from(u8::from(st.health == openhems_model::Health::Online)));
+        g(
+            "openhems_asset_online",
+            "1 if the asset's driver is online",
+            &format!("{{asset=\"{id}\"}}"),
+            f64::from(u8::from(st.health == openhems_model::Health::Online)),
+        );
     }
     if let Some(p) = l.import_prices.price_at(Timestamp::now()) {
-        g("openhems_import_price", "Current import price per kWh", "", p.as_per_kwh());
+        g(
+            "openhems_import_price",
+            "Current import price per kWh",
+            "",
+            p.as_per_kwh(),
+        );
     }
     if let Some(c) = &l.costs_today {
-        g("openhems_cost_today", "Energy cost today (currency)", "", c.total.amount());
+        g(
+            "openhems_cost_today",
+            "Energy cost today (currency)",
+            "",
+            c.total.amount(),
+        );
     }
     s
 }
 
 async fn metrics(State(s): State<AppState>) -> Response {
     let l = s.live.borrow().clone();
-    ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], prometheus(&l)).into_response()
+    (
+        [(header::CONTENT_TYPE, "text/plain; version=0.0.4")],
+        prometheus(&l),
+    )
+        .into_response()
 }
 
 async fn static_files(State(s): State<AppState>, req: Request) -> Response {
@@ -543,7 +730,13 @@ async fn static_files(State(s): State<AppState>, req: Request) -> Response {
     let Some(ui) = &s.ui else {
         return (StatusCode::NOT_FOUND, "no web interface built in").into_response();
     };
-    match ui(path).or_else(|| if path.contains('.') { None } else { ui("index.html") }) {
+    match ui(path).or_else(|| {
+        if path.contains('.') {
+            None
+        } else {
+            ui("index.html")
+        }
+    }) {
         Some((mime, body)) => ([(header::CONTENT_TYPE, mime)], body).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -558,13 +751,18 @@ pub async fn serve(
 ) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!("web interface on http://{}", listener.local_addr()?);
-    axum::serve(listener, extra.merge(router(state))).with_graceful_shutdown(shutdown).await
+    axum::serve(listener, extra.merge(router(state)))
+        .with_graceful_shutdown(shutdown)
+        .await
 }
 
 /// Sends an action to the runtime and waits for its answer.
 pub async fn dispatch(s: &AppState, a: Action) -> Result<(), String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
-    s.actions.send((a, Some(tx))).await.map_err(|_| "runtime not running".to_string())?;
+    s.actions
+        .send((a, Some(tx)))
+        .await
+        .map_err(|_| "runtime not running".to_string())?;
     match tokio::time::timeout(std::time::Duration::from_secs(30), rx).await {
         Ok(Ok(r)) => r,
         _ => Err("no answer from runtime".into()),
@@ -578,7 +776,12 @@ mod tests {
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
-    fn state(auth: Auth) -> (AppState, mpsc::Receiver<(Action, Option<tokio::sync::oneshot::Sender<Result<(), String>>>)>) {
+    fn state(
+        auth: Auth,
+    ) -> (
+        AppState,
+        mpsc::Receiver<(Action, Option<tokio::sync::oneshot::Sender<Result<(), String>>>)>,
+    ) {
         let (_ltx, lrx) = watch::channel(Arc::new(Live::default()));
         let (etx, _) = broadcast::channel(16);
         let (atx, arx) = mpsc::channel(16);
@@ -592,7 +795,9 @@ mod tests {
                 auth: Arc::new(auth),
                 config: Arc::new(tokio::sync::RwLock::new("[site]\n".into())),
                 version: "test",
-                ui: Some(Arc::new(|p: &str| (p == "index.html").then(|| ("text/html", b"<html></html>".to_vec())))),
+                ui: Some(Arc::new(|p: &str| {
+                    (p == "index.html").then(|| ("text/html", b"<html></html>".to_vec()))
+                })),
             },
             arx,
         )
@@ -613,9 +818,17 @@ mod tests {
             }
         });
         let app = router(s);
-        let r = app.clone().oneshot(Request::get("/api/health").body(Body::empty()).unwrap()).await.unwrap();
+        let r = app
+            .clone()
+            .oneshot(Request::get("/api/health").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         assert_eq!(r.status(), StatusCode::OK);
-        let r = app.clone().oneshot(Request::post("/api/replan").body(Body::empty()).unwrap()).await.unwrap();
+        let r = app
+            .clone()
+            .oneshot(Request::post("/api/replan").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         assert_eq!(r.status(), StatusCode::OK);
         let r = app
             .clone()
@@ -623,9 +836,16 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(r.status(), StatusCode::BAD_REQUEST);
-        let r = app.clone().oneshot(Request::get("/plan/view").body(Body::empty()).unwrap()).await.unwrap();
+        let r = app
+            .clone()
+            .oneshot(Request::get("/plan/view").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         assert_eq!(r.status(), StatusCode::OK, "SPA fallback");
-        let r = app.oneshot(Request::get("/metrics").body(Body::empty()).unwrap()).await.unwrap();
+        let r = app
+            .oneshot(Request::get("/metrics").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         let body = r.into_body().collect().await.unwrap().to_bytes();
         assert!(String::from_utf8_lossy(&body).contains("openhems_grid_power_watts"));
     }
@@ -634,14 +854,26 @@ mod tests {
     async fn login_required_and_roles() {
         let auth = Auth::new(
             vec![
-                auth::User { name: "admin".into(), password_hash: auth::hash("pw"), role: Role::Admin },
-                auth::User { name: "guest".into(), password_hash: auth::hash("pw"), role: Role::Viewer },
+                auth::User {
+                    name: "admin".into(),
+                    password_hash: auth::hash("pw"),
+                    role: Role::Admin,
+                },
+                auth::User {
+                    name: "guest".into(),
+                    password_hash: auth::hash("pw"),
+                    role: Role::Viewer,
+                },
             ],
             vec![],
         );
         let (s, _rx) = state(auth);
         let app = router(s);
-        let r = app.clone().oneshot(Request::get("/api/live").body(Body::empty()).unwrap()).await.unwrap();
+        let r = app
+            .clone()
+            .oneshot(Request::get("/api/live").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
         let login = |name: &str| {
             Request::post("/api/login")
@@ -651,12 +883,35 @@ mod tests {
         };
         let r = app.clone().oneshot(login("guest")).await.unwrap();
         assert_eq!(r.status(), StatusCode::OK);
-        let c = r.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_owned();
-        let r = app.clone().oneshot(Request::get("/api/live").header(header::COOKIE, &c).body(Body::empty()).unwrap()).await.unwrap();
+        let c = r
+            .headers()
+            .get(header::SET_COOKIE)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned();
+        let r = app
+            .clone()
+            .oneshot(
+                Request::get("/api/live")
+                    .header(header::COOKIE, &c)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(r.status(), StatusCode::OK);
         let r = app
             .clone()
-            .oneshot(Request::put("/api/config").header(header::COOKIE, &c).body(Body::from("x")).unwrap())
+            .oneshot(
+                Request::put("/api/config")
+                    .header(header::COOKIE, &c)
+                    .body(Body::from("x"))
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(r.status(), StatusCode::FORBIDDEN);

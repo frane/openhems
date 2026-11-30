@@ -58,7 +58,10 @@ pub struct CpState {
 
 impl CpState {
     pub fn connected(&self) -> bool {
-        matches!(self.status.as_deref(), Some("Preparing" | "Charging" | "SuspendedEV" | "SuspendedEVSE" | "Finishing" | "Occupied"))
+        matches!(
+            self.status.as_deref(),
+            Some("Preparing" | "Charging" | "SuspendedEV" | "SuspendedEVSE" | "Finishing" | "Occupied")
+        )
     }
 
     pub fn charging(&self) -> bool {
@@ -69,12 +72,24 @@ impl CpState {
 /// Parses `sampledValue` entries of OCPP 1.6 and 2.0.1 meter values.
 pub fn apply_meter_values(st: &mut CpState, values: &[Json]) {
     for mv in values {
-        let Some(samples) = mv.get("sampledValue").and_then(Json::as_array) else { continue };
+        let Some(samples) = mv.get("sampledValue").and_then(Json::as_array) else {
+            continue;
+        };
         for s in samples {
-            let measurand = s.get("measurand").and_then(Json::as_str).unwrap_or("Energy.Active.Import.Register");
+            let measurand = s
+                .get("measurand")
+                .and_then(Json::as_str)
+                .unwrap_or("Energy.Active.Import.Register");
             let phase = s.get("phase").and_then(Json::as_str);
-            let unit = s.get("unit").or_else(|| s.pointer("/unitOfMeasure/unit")).and_then(Json::as_str).unwrap_or("");
-            let mult = s.pointer("/unitOfMeasure/multiplier").and_then(Json::as_i64).unwrap_or(0);
+            let unit = s
+                .get("unit")
+                .or_else(|| s.pointer("/unitOfMeasure/unit"))
+                .and_then(Json::as_str)
+                .unwrap_or("");
+            let mult = s
+                .pointer("/unitOfMeasure/multiplier")
+                .and_then(Json::as_i64)
+                .unwrap_or(0);
             let v = s
                 .get("value")
                 .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|x| x.parse().ok())))
@@ -113,13 +128,21 @@ pub enum Incoming {
     /// A reply to send.
     Reply(String),
     /// A result for one of our calls.
-    Result { id: String, ok: std::result::Result<Json, String> },
+    Result {
+        id: String,
+        ok: std::result::Result<Json, String>,
+    },
     Nothing,
 }
 
 impl Session {
     pub fn new(version: Version) -> Self {
-        Self { version, state: CpState::default(), next_id: 1, tx_counter: 1 }
+        Self {
+            version,
+            state: CpState::default(),
+            next_id: 1,
+            tx_counter: 1,
+        }
     }
 
     pub fn call(&mut self, action: &str, payload: Json) -> (String, String) {
@@ -129,7 +152,9 @@ impl Session {
     }
 
     pub fn handle(&mut self, text: &str, now: Timestamp) -> Incoming {
-        let Ok(Json::Array(a)) = serde_json::from_str::<Json>(text) else { return Incoming::Nothing };
+        let Ok(Json::Array(a)) = serde_json::from_str::<Json>(text) else {
+            return Incoming::Nothing;
+        };
         self.state.last_seen = Some(now);
         let kind = a.first().and_then(Json::as_u64);
         let id = a.get(1).and_then(Json::as_str).unwrap_or("").to_owned();
@@ -139,13 +164,22 @@ impl Session {
                 let payload = a.get(3).cloned().unwrap_or(Json::Null);
                 match self.on_call(action, &payload, now) {
                     Some(r) => Incoming::Reply(json!([3, id, r]).to_string()),
-                    None => Incoming::Reply(json!([4, id, "NotImplemented", format!("{action} not supported"), {}]).to_string()),
+                    None => Incoming::Reply(
+                        json!([4, id, "NotImplemented", format!("{action} not supported"), {}]).to_string(),
+                    ),
                 }
             }
-            Some(3) => Incoming::Result { id, ok: Ok(a.get(2).cloned().unwrap_or(Json::Null)) },
+            Some(3) => Incoming::Result {
+                id,
+                ok: Ok(a.get(2).cloned().unwrap_or(Json::Null)),
+            },
             Some(4) => Incoming::Result {
                 id,
-                ok: Err(format!("{} {}", a.get(2).and_then(Json::as_str).unwrap_or(""), a.get(3).and_then(Json::as_str).unwrap_or(""))),
+                ok: Err(format!(
+                    "{} {}",
+                    a.get(2).and_then(Json::as_str).unwrap_or(""),
+                    a.get(3).and_then(Json::as_str).unwrap_or("")
+                )),
             },
             _ => Incoming::Nothing,
         }
@@ -201,17 +235,24 @@ impl Session {
             (Version::V201, "TransactionEvent") => {
                 match s(p, "eventType").as_deref() {
                     Some("Ended") => self.state.transaction = None,
-                    _ => self.state.transaction = p.pointer("/transactionInfo/transactionId").and_then(Json::as_str).map(str::to_owned),
+                    _ => {
+                        self.state.transaction = p
+                            .pointer("/transactionInfo/transactionId")
+                            .and_then(Json::as_str)
+                            .map(str::to_owned)
+                    }
                 }
                 if let Some(cs) = p.pointer("/transactionInfo/chargingState").and_then(Json::as_str) {
-                    self.state.status = Some(match cs {
-                        "Charging" => "Charging",
-                        "SuspendedEV" => "SuspendedEV",
-                        "SuspendedEVSE" => "SuspendedEVSE",
-                        "EVConnected" => "Preparing",
-                        _ => "Available",
-                    }
-                    .into());
+                    self.state.status = Some(
+                        match cs {
+                            "Charging" => "Charging",
+                            "SuspendedEV" => "SuspendedEV",
+                            "SuspendedEVSE" => "SuspendedEVSE",
+                            "EVConnected" => "Preparing",
+                            _ => "Available",
+                        }
+                        .into(),
+                    );
                 }
                 if let Some(v) = p.get("meterValue").and_then(Json::as_array) {
                     apply_meter_values(&mut self.state, v);
@@ -219,7 +260,15 @@ impl Session {
                 json!({ "idTokenInfo": { "status": "Accepted" } })
             }
             (_, "DataTransfer") => json!({ "status": "UnknownVendorId" }),
-            (_, "FirmwareStatusNotification" | "DiagnosticsStatusNotification" | "LogStatusNotification" | "SecurityEventNotification" | "NotifyEvent" | "NotifyReport") => json!({}),
+            (
+                _,
+                "FirmwareStatusNotification"
+                | "DiagnosticsStatusNotification"
+                | "LogStatusNotification"
+                | "SecurityEventNotification"
+                | "NotifyEvent"
+                | "NotifyReport",
+            ) => json!({}),
             _ => return None,
         })
     }
@@ -309,16 +358,28 @@ impl Server {
         let chosen: Arc<Mutex<Option<(String, Version)>>> = Arc::new(Mutex::new(None));
         let c2 = chosen.clone();
         let ws = tokio_tungstenite::accept_hdr_async(stream, move |req: &HsRequest, mut resp: HsResponse| {
-            let id = req.uri().path().trim_end_matches('/').rsplit('/').next().unwrap_or("").to_owned();
+            let id = req
+                .uri()
+                .path()
+                .trim_end_matches('/')
+                .rsplit('/')
+                .next()
+                .unwrap_or("")
+                .to_owned();
             let offered: Vec<String> = req
                 .headers()
                 .get("Sec-WebSocket-Protocol")
                 .and_then(|v| v.to_str().ok())
                 .map(|v| v.split(',').map(|s| s.trim().to_owned()).collect())
                 .unwrap_or_default();
-            let v = if offered.iter().any(|p| p == "ocpp2.0.1") { Version::V201 } else { Version::V16 };
+            let v = if offered.iter().any(|p| p == "ocpp2.0.1") {
+                Version::V201
+            } else {
+                Version::V16
+            };
             if offered.iter().any(|p| p == v.subprotocol()) {
-                resp.headers_mut().insert("Sec-WebSocket-Protocol", v.subprotocol().parse().expect("header"));
+                resp.headers_mut()
+                    .insert("Sec-WebSocket-Protocol", v.subprotocol().parse().expect("header"));
             }
             *c2.lock().unwrap() = Some((id, v));
             Ok(resp)
@@ -337,7 +398,13 @@ impl Server {
         let next_id = Arc::new(std::sync::atomic::AtomicU64::new(1000));
         self.conns.lock().unwrap().insert(
             id.clone(),
-            Conn { version, state: state.clone(), out: out_tx.clone(), pending: pending.clone(), next_id: next_id.clone() },
+            Conn {
+                version,
+                state: state.clone(),
+                out: out_tx.clone(),
+                pending: pending.clone(),
+                next_id: next_id.clone(),
+            },
         );
         let writer = tokio::spawn(async move {
             while let Some(m) = out_rx.recv().await {
@@ -379,7 +446,11 @@ impl Server {
     }
 
     pub fn state(&self, id: &str) -> Option<CpState> {
-        self.conns.lock().unwrap().get(id).map(|c| c.state.lock().unwrap().clone())
+        self.conns
+            .lock()
+            .unwrap()
+            .get(id)
+            .map(|c| c.state.lock().unwrap().clone())
     }
 
     pub fn version(&self, id: &str) -> Option<Version> {
@@ -390,13 +461,21 @@ impl Server {
     pub async fn call(&self, id: &str, action: &str, payload: Json) -> std::result::Result<Json, String> {
         let (out, pending, n) = {
             let c = self.conns.lock().unwrap();
-            let c = c.get(id).ok_or_else(|| format!("charge point `{id}` not connected"))?;
-            (c.out.clone(), c.pending.clone(), c.next_id.fetch_add(1, std::sync::atomic::Ordering::SeqCst))
+            let c = c
+                .get(id)
+                .ok_or_else(|| format!("charge point `{id}` not connected"))?;
+            (
+                c.out.clone(),
+                c.pending.clone(),
+                c.next_id.fetch_add(1, std::sync::atomic::Ordering::SeqCst),
+            )
         };
         let mid = format!("oh{n}");
         let (tx, rx) = oneshot::channel();
         pending.lock().unwrap().insert(mid.clone(), tx);
-        out.send(json!([2, mid, action, payload]).to_string()).await.map_err(|_| "connection closed".to_string())?;
+        out.send(json!([2, mid, action, payload]).to_string())
+            .await
+            .map_err(|_| "connection closed".to_string())?;
         match tokio::time::timeout(Duration::from_secs(15), rx).await {
             Ok(Ok(r)) => r,
             _ => {
@@ -417,7 +496,12 @@ pub struct OcppCharger {
 
 impl OcppCharger {
     pub fn new(server: Server, id: &str, max_current: f64) -> Self {
-        Self { server, id: id.into(), max_current, profile_id: 1 }
+        Self {
+            server,
+            id: id.into(),
+            max_current,
+            profile_id: 1,
+        }
     }
 }
 
@@ -443,64 +527,145 @@ impl Driver for OcppCharger {
             serial: st.serial,
             firmware: st.firmware,
             assets: vec![
-                AssetDescription { key: "charger".into(), kind: AssetKind::Wallbox, capabilities: caps },
-                AssetDescription { key: "vehicle".into(), kind: AssetKind::Vehicle, capabilities: vec![Capability::Reads(Channel::Soc)] },
+                AssetDescription {
+                    key: "charger".into(),
+                    kind: AssetKind::Wallbox,
+                    capabilities: caps,
+                },
+                AssetDescription {
+                    key: "vehicle".into(),
+                    kind: AssetKind::Vehicle,
+                    capabilities: vec![Capability::Reads(Channel::Soc)],
+                },
             ],
         }
     }
 
     async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
-        if self.server.state(&self.id).is_some() { Ok(()) } else { Err(Error::Connect(format!("charge point `{}` has not connected", self.id))) }
+        if self.server.state(&self.id).is_some() {
+            Ok(())
+        } else {
+            Err(Error::Connect(format!(
+                "charge point `{}` has not connected",
+                self.id
+            )))
+        }
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
-        let st = self.server.state(&self.id).ok_or_else(|| Error::Connect("disconnected".into()))?;
+        let st = self
+            .server
+            .state(&self.id)
+            .ok_or_else(|| Error::Connect("disconnected".into()))?;
         let now = cx.now();
         let mut out = vec![
-            ChannelUpdate::new("charger", Channel::VehicleConnected, Value::Bool(st.connected()), now),
+            ChannelUpdate::new(
+                "charger",
+                Channel::VehicleConnected,
+                Value::Bool(st.connected()),
+                now,
+            ),
             ChannelUpdate::new("charger", Channel::Active, Value::Bool(st.charging()), now),
         ];
         if let Some(s) = &st.status {
-            out.push(ChannelUpdate::new("charger", Channel::Status, Value::Text(s.clone()), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::Status,
+                Value::Text(s.clone()),
+                now,
+            ));
         }
         if let Some(p) = st.power_w {
-            out.push(ChannelUpdate::new("charger", Channel::Power, Value::Power(Power::watts(p)), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::Power,
+                Value::Power(Power::watts(p)),
+                now,
+            ));
         }
         if let Some(e) = st.energy_wh {
-            out.push(ChannelUpdate::new("charger", Channel::EnergyIn, Value::Energy(Energy::wh(e)), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::EnergyIn,
+                Value::Energy(Energy::wh(e)),
+                now,
+            ));
         }
         for (i, p) in Phase::ALL.iter().enumerate() {
             if let Some(a) = st.currents[i] {
-                out.push(ChannelUpdate::new("charger", Channel::PhaseCurrent(*p), Value::Current(Current::amps(a)), now));
+                out.push(ChannelUpdate::new(
+                    "charger",
+                    Channel::PhaseCurrent(*p),
+                    Value::Current(Current::amps(a)),
+                    now,
+                ));
             }
         }
         if let Some(s) = st.soc {
-            out.push(ChannelUpdate::new("vehicle", Channel::Soc, Value::Soc(Soc::percent(s)), now));
+            out.push(ChannelUpdate::new(
+                "vehicle",
+                Channel::Soc,
+                Value::Soc(Soc::percent(s)),
+                now,
+            ));
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, _asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
-        let version = self.server.version(&self.id).ok_or_else(|| Error::Connect("disconnected".into()))?;
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        _asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
+        let version = self
+            .server
+            .version(&self.id)
+            .ok_or_else(|| Error::Connect("disconnected".into()))?;
         let session = Session::new(version);
         let (amps, phases) = match control {
-            Control::CurrentLimit => (value.as_current().map_or(0.0, |c| c.a()).min(self.max_current), None),
-            Control::Phases => (self.max_current, Some(if value.as_f64().unwrap_or(3.0) <= 1.0 { 1 } else { 3 })),
+            Control::CurrentLimit => (
+                value.as_current().map_or(0.0, |c| c.a()).min(self.max_current),
+                None,
+            ),
+            Control::Phases => (
+                self.max_current,
+                Some(if value.as_f64().unwrap_or(3.0) <= 1.0 {
+                    1
+                } else {
+                    3
+                }),
+            ),
             c => return Err(Error::Unsupported(format!("{c}"))),
         };
         let (action, payload) = session.current_profile(amps, phases, self.profile_id);
-        let r = self.server.call(&self.id, action, payload).await.map_err(Error::Device)?;
+        let r = self
+            .server
+            .call(&self.id, action, payload)
+            .await
+            .map_err(Error::Device)?;
         let status = r.get("status").and_then(Json::as_str).unwrap_or("");
         Ok(if status == "Accepted" {
             ApplyOutcome::Applied { read_back: None }
         } else {
-            ApplyOutcome::Ignored { read_back: None, detail: format!("SetChargingProfile: {status}") }
+            ApplyOutcome::Ignored {
+                read_back: None,
+                detail: format!("SetChargingProfile: {status}"),
+            }
         })
     }
 
     async fn release(&mut self, cx: &DriverCx) -> Result<()> {
         let m = self.max_current;
-        self.apply(cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(m))).await.map(|_| ())
+        self.apply(
+            cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::amps(m)),
+        )
+        .await
+        .map(|_| ())
     }
 }
 
@@ -512,11 +677,17 @@ mod tests {
     fn session_16() {
         let now: Timestamp = "2026-11-30T10:00:00Z".parse().unwrap();
         let mut s = Session::new(Version::V16);
-        let r = s.handle(r#"[2,"1","BootNotification",{"chargePointVendor":"ACME","chargePointModel":"X1"}]"#, now);
+        let r = s.handle(
+            r#"[2,"1","BootNotification",{"chargePointVendor":"ACME","chargePointModel":"X1"}]"#,
+            now,
+        );
         let Incoming::Reply(r) = r else { panic!() };
         assert!(r.contains("Accepted"));
         assert_eq!(s.state.vendor.as_deref(), Some("ACME"));
-        s.handle(r#"[2,"2","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Charging"}]"#, now);
+        s.handle(
+            r#"[2,"2","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Charging"}]"#,
+            now,
+        );
         assert!(s.state.charging() && s.state.connected());
         s.handle(
             r#"[2,"3","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2026-11-30T10:00:00Z","sampledValue":[
@@ -529,10 +700,15 @@ mod tests {
         assert_eq!(s.state.power_w, Some(7200.0));
         assert_eq!(s.state.currents[1], Some(10.4));
         assert_eq!(s.state.soc, Some(63.0));
-        let Incoming::Reply(r) = s.handle(r#"[2,"4","Foo",{}]"#, now) else { panic!() };
+        let Incoming::Reply(r) = s.handle(r#"[2,"4","Foo",{}]"#, now) else {
+            panic!()
+        };
         assert!(r.starts_with("[4,"));
         let (_, p) = s.current_profile(10.0, Some(1), 1);
-        assert_eq!(p["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]["limit"], json!(10.0));
+        assert_eq!(
+            p["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]["limit"],
+            json!(10.0)
+        );
     }
 
     #[test]
@@ -564,10 +740,15 @@ mod tests {
         });
         use tokio_tungstenite::tungstenite::client::IntoClientRequest;
         let mut req = format!("ws://{addr}/ocpp/CP1").into_client_request().unwrap();
-        req.headers_mut().insert("Sec-WebSocket-Protocol", "ocpp1.6".parse().unwrap());
+        req.headers_mut()
+            .insert("Sec-WebSocket-Protocol", "ocpp1.6".parse().unwrap());
         let (mut ws, resp) = tokio_tungstenite::connect_async(req).await.unwrap();
         assert_eq!(resp.headers().get("Sec-WebSocket-Protocol").unwrap(), "ocpp1.6");
-        ws.send(Message::Text(r#"[2,"b1","BootNotification",{"chargePointVendor":"ACME","chargePointModel":"X1"}]"#.into())).await.unwrap();
+        ws.send(Message::Text(
+            r#"[2,"b1","BootNotification",{"chargePointVendor":"ACME","chargePointModel":"X1"}]"#.into(),
+        ))
+        .await
+        .unwrap();
         // Boot reply, then two configuration calls from the central system.
         let mut got = Vec::new();
         for _ in 0..3 {
@@ -577,7 +758,12 @@ mod tests {
         }
         assert!(got[0].starts_with(r#"[3,"b1""#));
         assert!(got.iter().any(|m| m.contains("MeterValueSampleInterval")));
-        ws.send(Message::Text(r#"[2,"s1","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Preparing"}]"#.into())).await.unwrap();
+        ws.send(Message::Text(
+            r#"[2,"s1","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Preparing"}]"#
+                .into(),
+        ))
+        .await
+        .unwrap();
         let _ = ws.next().await;
 
         let mut drv = OcppCharger::new(server.clone(), "CP1", 16.0);
@@ -596,15 +782,34 @@ mod tests {
             while let Some(Ok(Message::Text(t))) = ws.next().await {
                 let v: Json = serde_json::from_str(&t).unwrap();
                 if v[2] == "SetChargingProfile" {
-                    assert_eq!(v[3]["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]["limit"], json!(8.0));
-                    ws.send(Message::Text(json!([3, v[1], { "status": "Accepted" }]).to_string().into())).await.unwrap();
+                    assert_eq!(
+                        v[3]["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]["limit"],
+                        json!(8.0)
+                    );
+                    ws.send(Message::Text(
+                        json!([3, v[1], { "status": "Accepted" }]).to_string().into(),
+                    ))
+                    .await
+                    .unwrap();
                     break;
                 }
                 // Acknowledge configuration calls.
-                ws.send(Message::Text(json!([3, v[1], { "status": "Accepted" }]).to_string().into())).await.unwrap();
+                ws.send(Message::Text(
+                    json!([3, v[1], { "status": "Accepted" }]).to_string().into(),
+                ))
+                .await
+                .unwrap();
             }
         });
-        let o = drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(8.0))).await.unwrap();
+        let o = drv
+            .apply(
+                &cx,
+                "charger",
+                Control::CurrentLimit,
+                &Value::Current(Current::amps(8.0)),
+            )
+            .await
+            .unwrap();
         assert!(o.is_applied(), "{o:?}");
         answer.await.unwrap();
     }

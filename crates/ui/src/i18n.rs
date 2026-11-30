@@ -68,7 +68,10 @@ pub fn t(l: Lang, key: &str) -> &'static str {
         "clear" => ("Aufheben", "Clear"),
         "replan" => ("Neu planen", "Re-plan"),
         "why" => ("Warum", "Why"),
-        "no_plan" => ("Noch kein Plan (es fehlen Preise oder Messwerte).", "No plan yet (prices or measurements missing)."),
+        "no_plan" => (
+            "Noch kein Plan (es fehlen Preise oder Messwerte).",
+            "No plan yet (prices or measurements missing).",
+        ),
         "decisions" => ("Entscheidungen", "Decisions"),
         "events" => ("Ereignisse", "Events"),
         "time" => ("Zeit", "Time"),
@@ -156,16 +159,38 @@ pub fn reason(l: Lang, r: &Reason, time: &dyn Fn(&str) -> String) -> String {
         }
         "battery_grid_charging" => {
             if de {
-                format!("Batterie lädt aus dem Netz {}–{}: {} kWh zu Ø {} ct/kWh", time(p(r, "from")), time(p(r, "to")), p(r, "kwh"), p(r, "avg_ct"))
+                format!(
+                    "Batterie lädt aus dem Netz {}–{}: {} kWh zu Ø {} ct/kWh",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "kwh"),
+                    p(r, "avg_ct")
+                )
             } else {
-                format!("Battery charges from the grid {}–{}: {} kWh at avg {} ct/kWh", time(p(r, "from")), time(p(r, "to")), p(r, "kwh"), p(r, "avg_ct"))
+                format!(
+                    "Battery charges from the grid {}–{}: {} kWh at avg {} ct/kWh",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "kwh"),
+                    p(r, "avg_ct")
+                )
             }
         }
         "battery_holding" => {
             if de {
-                format!("Batterie hält {}–{} ihre Ladung für teurere Zeiten ({} ct/kWh jetzt)", time(p(r, "from")), time(p(r, "to")), p(r, "price_ct"))
+                format!(
+                    "Batterie hält {}–{} ihre Ladung für teurere Zeiten ({} ct/kWh jetzt)",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "price_ct")
+                )
             } else {
-                format!("Battery holds its charge {}–{} for more expensive hours ({} ct/kWh now)", time(p(r, "from")), time(p(r, "to")), p(r, "price_ct"))
+                format!(
+                    "Battery holds its charge {}–{} for more expensive hours ({} ct/kWh now)",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "price_ct")
+                )
             }
         }
         "heat_on_surplus" | "heat_on_cheap_power" | "heat_to_keep_comfort" => {
@@ -178,37 +203,89 @@ pub fn reason(l: Lang, r: &Reason, time: &dyn Fn(&str) -> String) -> String {
                 (_, false) => "to stay within comfort limits",
             };
             if de {
-                format!("Heizen {}–{} {why}: {} kWh, danach {} °C", time(p(r, "from")), time(p(r, "to")), p(r, "kwh"), p(r, "temp"))
+                format!(
+                    "Heizen {}–{} {why}: {} kWh, danach {} °C",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "kwh"),
+                    p(r, "temp")
+                )
             } else {
-                format!("Heating {}–{} {why}: {} kWh, then {} °C", time(p(r, "from")), time(p(r, "to")), p(r, "kwh"), p(r, "temp"))
+                format!(
+                    "Heating {}–{} {why}: {} kWh, then {} °C",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "kwh"),
+                    p(r, "temp")
+                )
             }
         }
         "appliance_start" => {
             if de {
-                format!("Gerät startet {} ({} kWh, Ø {} ct/kWh), fertig vor {}", time(p(r, "at")), p(r, "kwh"), p(r, "avg_ct"), time(p(r, "latest_end")))
+                format!(
+                    "Gerät startet {} ({} kWh, Ø {} ct/kWh), fertig vor {}",
+                    time(p(r, "at")),
+                    p(r, "kwh"),
+                    p(r, "avg_ct"),
+                    time(p(r, "latest_end"))
+                )
             } else {
-                format!("Appliance starts {} ({} kWh, avg {} ct/kWh), done before {}", time(p(r, "at")), p(r, "kwh"), p(r, "avg_ct"), time(p(r, "latest_end")))
+                format!(
+                    "Appliance starts {} ({} kWh, avg {} ct/kWh), done before {}",
+                    time(p(r, "at")),
+                    p(r, "kwh"),
+                    p(r, "avg_ct"),
+                    time(p(r, "latest_end"))
+                )
             }
         }
         "pv_curtailed" => {
             if de {
-                format!("PV wird {}–{} begrenzt: Einspeisung brächte {} ct/kWh", time(p(r, "from")), time(p(r, "to")), p(r, "export_ct"))
+                format!(
+                    "PV wird {}–{} begrenzt: Einspeisung brächte {} ct/kWh",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "export_ct")
+                )
             } else {
-                format!("PV curtailed {}–{}: export would earn {} ct/kWh", time(p(r, "from")), time(p(r, "to")), p(r, "export_ct"))
+                format!(
+                    "PV curtailed {}–{}: export would earn {} ct/kWh",
+                    time(p(r, "from")),
+                    time(p(r, "to")),
+                    p(r, "export_ct")
+                )
             }
         }
         "import_limit_binding" => {
             if de {
-                format!("Bezugsgrenze {} W bestimmt {}–{}", p(r, "limit_w"), time(p(r, "from")), time(p(r, "to")))
+                format!(
+                    "Bezugsgrenze {} W bestimmt {}–{}",
+                    p(r, "limit_w"),
+                    time(p(r, "from")),
+                    time(p(r, "to"))
+                )
             } else {
-                format!("Import limit {} W binds {}–{}", p(r, "limit_w"), time(p(r, "from")), time(p(r, "to")))
+                format!(
+                    "Import limit {} W binds {}–{}",
+                    p(r, "limit_w"),
+                    time(p(r, "from")),
+                    time(p(r, "to"))
+                )
             }
         }
         "goal_unreachable" => {
             if de {
-                format!("{}: Ziel bis zur Frist nicht erreichbar, es fehlen {} kWh", p(r, "asset"), p(r, "missing_kwh"))
+                format!(
+                    "{}: Ziel bis zur Frist nicht erreichbar, es fehlen {} kWh",
+                    p(r, "asset"),
+                    p(r, "missing_kwh")
+                )
             } else {
-                format!("{}: goal cannot be met by the deadline, {} kWh missing", p(r, "asset"), p(r, "missing_kwh"))
+                format!(
+                    "{}: goal cannot be met by the deadline, {} kWh missing",
+                    p(r, "asset"),
+                    p(r, "missing_kwh")
+                )
             }
         }
         _ => r.to_string(),
@@ -224,7 +301,10 @@ mod tests {
         assert_eq!(Lang::from_header(Some("de-DE,de;q=0.9")), Lang::De);
         assert_eq!(Lang::from_header(None), Lang::En);
         assert_eq!(t(Lang::De, "battery"), "Batterie");
-        let r = Reason::new("pv_curtailed").with("from", "a").with("to", "b").with("export_ct", "-1.0");
+        let r = Reason::new("pv_curtailed")
+            .with("from", "a")
+            .with("to", "b")
+            .with("export_ct", "-1.0");
         assert!(reason(Lang::En, &r, &|s| s.to_string()).contains("-1.0"));
     }
 }

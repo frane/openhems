@@ -47,7 +47,11 @@ impl Nomos {
             let token = self
                 .token
                 .get(http, || {
-                    TokenCache::client_credentials(&format!("{}/oauth/token", self.base), &self.client_id, &self.client_secret)
+                    TokenCache::client_credentials(
+                        &format!("{}/oauth/token", self.base),
+                        &self.client_id,
+                        &self.client_secret,
+                    )
                 })
                 .await?;
             let req = Request::get(format!("{}{path}", self.base))
@@ -65,7 +69,12 @@ impl Nomos {
         unreachable!()
     }
 
-    async fn list(&self, http: &dyn Http, path: &str, filter: &[(&str, &str)]) -> Result<Vec<serde_json::Value>, Error> {
+    async fn list(
+        &self,
+        http: &dyn Http,
+        path: &str,
+        filter: &[(&str, &str)],
+    ) -> Result<Vec<serde_json::Value>, Error> {
         let mut items = Vec::new();
         let mut cursor: Option<String> = None;
         for _ in 0..50 {
@@ -74,7 +83,8 @@ impl Nomos {
             if let Some(c) = cursor.as_deref() {
                 q.push(("cursor", c));
             }
-            let page: Page = serde_json::from_slice(&self.get(http, path, &q).await?).map_err(Error::parse)?;
+            let page: Page =
+                serde_json::from_slice(&self.get(http, path, &q).await?).map_err(Error::parse)?;
             items.extend(page.items);
             match (page.has_more, page.next_page) {
                 (true, Some(n)) => cursor = Some(n),
@@ -128,11 +138,22 @@ pub fn parse_prices(body: &[u8], quality: Quality) -> Result<Vec<PricePoint>, Er
         .into_iter()
         .map(|i| {
             let start: Timestamp = i.timestamp.parse().map_err(Error::parse)?;
-            let part = |k: &str| i.components.iter().find(|c| c.kind == k).and_then(|c| c.amount).map(Price::cents_per_kwh);
+            let part = |k: &str| {
+                i.components
+                    .iter()
+                    .find(|c| c.kind == k)
+                    .and_then(|c| c.amount)
+                    .map(Price::cents_per_kwh)
+            };
             Ok(PricePoint {
                 interval: Interval::starting(start, step),
                 price: Price::cents_per_kwh(i.amount),
-                components: Components { energy: part("electricity"), grid: part("grid"), levies: part("levies"), vat: None },
+                components: Components {
+                    energy: part("electricity"),
+                    grid: part("grid"),
+                    levies: part("levies"),
+                    vat: None,
+                },
                 quality,
             })
         })
@@ -179,13 +200,26 @@ impl PriceProvider for Nomos {
     async fn fetch(&self, http: &dyn Http, w: Interval) -> Result<PriceCurve, Error> {
         // The API takes local delivery dates, both inclusive.
         let start = self.cal.date(w.start).to_string();
-        let end = self.cal.date(openhems_units::interval::sub(w.end, core::time::Duration::from_secs(1))).to_string();
+        let end = self
+            .cal
+            .date(openhems_units::interval::sub(
+                w.end,
+                core::time::Duration::from_secs(1),
+            ))
+            .to_string();
         let path = format!("/subscriptions/{}/prices", self.subscription);
         let body = self.get(http, &path, &[("start", &start), ("end", &end)]).await?;
         let mut curve = PriceCurve::new(parse_prices(&body, Quality::Final)?);
         if self.forecast {
             // Optional; the supplier may not have enabled it.
-            match self.get(http, &path, &[("start", &start), ("end", &end), ("type", "day_ahead_forecast")]).await {
+            match self
+                .get(
+                    http,
+                    &path,
+                    &[("start", &start), ("end", &end), ("type", "day_ahead_forecast")],
+                )
+                .await
+            {
                 Ok(b) => curve.merge(&PriceCurve::new(parse_prices(&b, Quality::Forecast)?)),
                 Err(e) => tracing::debug!("price forecast unavailable: {e}"),
             }
@@ -194,7 +228,13 @@ impl PriceProvider for Nomos {
     }
 
     async fn invoices(&self, http: &dyn Http) -> Result<Vec<Invoice>, Error> {
-        let items = self.list(http, "/invoices", &[("filter[subscription][eq]", &self.subscription)]).await?;
+        let items = self
+            .list(
+                http,
+                "/invoices",
+                &[("filter[subscription][eq]", &self.subscription)],
+            )
+            .await?;
         Ok(items.iter().filter_map(parse_invoice).collect())
     }
 
@@ -215,16 +255,31 @@ mod tests {
     #[tokio::test]
     async fn fetch_with_token() {
         let http = ScriptedHttp::new();
-        http.on("/oauth/token", Response::ok(r#"{"access_token":"t","expires_in":3600}"#));
+        http.on(
+            "/oauth/token",
+            Response::ok(r#"{"access_token":"t","expires_in":3600}"#),
+        );
         http.on("/prices", Response::ok(PRICES));
         let n = Nomos::new("id", "secret", "sub_1", false);
-        let w = Interval::new("2026-11-29T23:00:00Z".parse().unwrap(), "2026-11-30T23:00:00Z".parse().unwrap());
+        let w = Interval::new(
+            "2026-11-29T23:00:00Z".parse().unwrap(),
+            "2026-11-30T23:00:00Z".parse().unwrap(),
+        );
         let c = n.fetch(&http, w).await.unwrap();
         assert_eq!(c.len(), 2);
         assert_eq!(c.points()[0].components.grid, Some(Price::cents_per_kwh(12.0)));
         let sent = http.sent();
-        assert!(sent[1].url.contains("start=2026-11-30&end=2026-11-30"), "{}", sent[1].url);
-        assert!(sent[1].headers.iter().any(|(k, v)| k == "X-API-Version" && v == API_VERSION));
+        assert!(
+            sent[1].url.contains("start=2026-11-30&end=2026-11-30"),
+            "{}",
+            sent[1].url
+        );
+        assert!(
+            sent[1]
+                .headers
+                .iter()
+                .any(|(k, v)| k == "X-API-Version" && v == API_VERSION)
+        );
     }
 
     #[test]

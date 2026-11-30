@@ -35,7 +35,12 @@ struct EmItem {
 
 pub fn parse_electricity_maps(body: &[u8], issued: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
     let b: EmBody = serde_json::from_slice(body).map_err(Error::parse)?;
-    let starts: Vec<Timestamp> = b.forecast.iter().map(|i| i.datetime.parse()).collect::<Result<_, _>>().map_err(Error::parse)?;
+    let starts: Vec<Timestamp> = b
+        .forecast
+        .iter()
+        .map(|i| i.datetime.parse())
+        .collect::<Result<_, _>>()
+        .map_err(Error::parse)?;
     let ivs = intervals_from_starts(&starts, core::time::Duration::from_secs(3600));
     let pts = b
         .forecast
@@ -80,14 +85,23 @@ struct EcBody {
 
 pub fn parse_energy_charts(body: &[u8], issued: Timestamp) -> Result<Forecast<Co2Intensity>, Error> {
     let b: EcBody = serde_json::from_slice(body).map_err(Error::parse)?;
-    let starts: Vec<Timestamp> =
-        b.unix_seconds.iter().map(|s| Timestamp::from_second(*s)).collect::<Result<_, _>>().map_err(Error::parse)?;
+    let starts: Vec<Timestamp> = b
+        .unix_seconds
+        .iter()
+        .map(|s| Timestamp::from_second(*s))
+        .collect::<Result<_, _>>()
+        .map_err(Error::parse)?;
     let ivs = intervals_from_starts(&starts, core::time::Duration::from_secs(900));
     let pts = ivs
         .into_iter()
         .enumerate()
         .filter_map(|(i, iv)| {
-            let v = b.co2eq.get(i).copied().flatten().or_else(|| b.co2eq_forecast.get(i).copied().flatten())?;
+            let v = b
+                .co2eq
+                .get(i)
+                .copied()
+                .flatten()
+                .or_else(|| b.co2eq_forecast.get(i).copied().flatten())?;
             Some(ForecastPoint::new(iv, Co2Intensity::grams_per_kwh(v)))
         })
         .collect();
@@ -105,7 +119,10 @@ impl CarbonSource for EnergyChartsCo2 {
             .await?;
         r.check()?;
         let f = parse_energy_charts(&r.body, now)?;
-        Ok(Forecast { points: f.points.into_iter().filter(|p| p.interval.end > now).collect(), ..f })
+        Ok(Forecast {
+            points: f.points.into_iter().filter(|p| p.interval.end > now).collect(),
+            ..f
+        })
     }
 }
 
@@ -126,7 +143,8 @@ mod tests {
         let f = parse_electricity_maps(em, now).unwrap();
         assert_eq!(f.points.len(), 2);
         assert_eq!(f.points[1].p50, Co2Intensity::grams_per_kwh(300.0));
-        let ec = br#"{"unix_seconds":[1796032800,1796033700],"co2eq":[350.0,null],"co2eq_forecast":[null,340.0]}"#;
+        let ec =
+            br#"{"unix_seconds":[1796032800,1796033700],"co2eq":[350.0,null],"co2eq_forecast":[null,340.0]}"#;
         let f = parse_energy_charts(ec, now).unwrap();
         assert_eq!(f.points[1].p50, Co2Intensity::grams_per_kwh(340.0));
     }

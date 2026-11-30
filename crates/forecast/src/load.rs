@@ -64,9 +64,15 @@ impl LoadModel {
 
     /// Forecast over `horizon` from `history` (mean power per interval of the base load
     /// without controllable devices).
-    pub fn forecast(&self, history: &[(Interval, Power)], now: Timestamp, horizon: Interval) -> Result<Forecast<Power>, Error> {
+    pub fn forecast(
+        &self,
+        history: &[(Interval, Power)],
+        now: Timestamp,
+        horizon: Interval,
+    ) -> Result<Forecast<Power>, Error> {
         let n = self.slots();
-        let since = openhems_units::interval::sub(now, Duration::from_secs(u64::from(self.weeks) * 7 * 86_400));
+        let since =
+            openhems_units::interval::sub(now, Duration::from_secs(u64::from(self.weeks) * 7 * 86_400));
         let mut buckets: Vec<Vec<f64>> = vec![Vec::new(); 3 * n];
         let idx = |dt: DayType| match dt {
             DayType::Workday => 0,
@@ -110,13 +116,21 @@ impl LoadModel {
 
         // Correction from the last two hours: ratio of measured to profile.
         let recent_start = openhems_units::interval::sub(now, Duration::from_secs(7200));
-        let recent: Vec<&(Interval, Power)> = history.iter().filter(|(i, _)| i.start >= recent_start && i.end <= now).collect();
+        let recent: Vec<&(Interval, Power)> = history
+            .iter()
+            .filter(|(i, _)| i.start >= recent_start && i.end <= now)
+            .collect();
         let ratio = if recent.is_empty() {
             1.0
         } else {
             let measured: f64 = recent.iter().map(|(_, p)| p.w()).sum::<f64>() / recent.len() as f64;
-            let expected: f64 = recent.iter().map(|(i, _)| profile(i.midpoint()).0).sum::<f64>() / recent.len() as f64;
-            if expected > 1.0 { (measured / expected).clamp(0.5, 2.0) } else { 1.0 }
+            let expected: f64 =
+                recent.iter().map(|(i, _)| profile(i.midpoint()).0).sum::<f64>() / recent.len() as f64;
+            if expected > 1.0 {
+                (measured / expected).clamp(0.5, 2.0)
+            } else {
+                1.0
+            }
         };
 
         let points = horizon
@@ -155,14 +169,32 @@ mod tests {
             .map(|i| {
                 let wd = cal_weekday(i.start);
                 let hour = (i.start.as_second() / 3600) % 24;
-                let w = if wd >= 6 { 600.0 } else if (7..9).contains(&hour) { 1500.0 } else { 300.0 };
+                let w = if wd >= 6 {
+                    600.0
+                } else if (7..9).contains(&hour) {
+                    1500.0
+                } else {
+                    300.0
+                };
                 (i, Power::watts(w))
             })
             .collect();
-        let f = m.forecast(&history, now, Interval::starting(now, Duration::from_secs(2 * 86_400))).unwrap();
+        let f = m
+            .forecast(
+                &history,
+                now,
+                Interval::starting(now, Duration::from_secs(2 * 86_400)),
+            )
+            .unwrap();
         // Monday 07:30
-        assert_eq!(f.at("2026-11-30T07:30:00Z".parse().unwrap()).unwrap().p50, Power::watts(1500.0));
-        assert_eq!(f.at("2026-11-30T12:00:00Z".parse().unwrap()).unwrap().p50, Power::watts(300.0));
+        assert_eq!(
+            f.at("2026-11-30T07:30:00Z".parse().unwrap()).unwrap().p50,
+            Power::watts(1500.0)
+        );
+        assert_eq!(
+            f.at("2026-11-30T12:00:00Z".parse().unwrap()).unwrap().p50,
+            Power::watts(300.0)
+        );
 
         // Recent level twice the profile: the near term follows, later fades out.
         let mut h2 = history.clone();
@@ -171,7 +203,9 @@ mod tests {
                 *p = Power::watts(1200.0);
             }
         }
-        let f = m.forecast(&h2, now, Interval::starting(now, Duration::from_secs(86_400))).unwrap();
+        let f = m
+            .forecast(&h2, now, Interval::starting(now, Duration::from_secs(86_400)))
+            .unwrap();
         let first = f.points[0].p50.w();
         let late = f.at("2026-11-30T20:00:00Z".parse().unwrap()).unwrap().p50.w();
         assert!(first > 550.0, "{first}");

@@ -15,8 +15,14 @@ pub enum BatteryMode {
     SelfConsumption,
     /// No discharging.
     Hold,
-    ChargeTo { soc: Soc, power: Option<Power> },
-    DischargeTo { soc: Soc, power: Option<Power> },
+    ChargeTo {
+        soc: Soc,
+        power: Option<Power>,
+    },
+    DischargeTo {
+        soc: Soc,
+        power: Option<Power>,
+    },
     /// Neither charge nor discharge.
     Off,
 }
@@ -103,7 +109,12 @@ pub struct Modes {
 
 impl Modes {
     pub fn of(&self, id: &AssetId, now: Timestamp) -> Option<(Mode, bool)> {
-        if let Some(o) = self.overrides.iter().rev().find(|o| &o.asset == id && o.is_active(now)) {
+        if let Some(o) = self
+            .overrides
+            .iter()
+            .rev()
+            .find(|o| &o.asset == id && o.is_active(now))
+        {
             return Some((o.mode, true));
         }
         self.defaults.get(id).map(|m| (*m, false))

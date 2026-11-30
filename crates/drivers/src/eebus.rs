@@ -23,8 +23,8 @@ use eebus::ship::{ShipId, Ski};
 use eebus::spine::{Engine, LocalDevice, LocalEntity};
 use eebus::tls::ShipTls;
 use eebus::usecases::limitation::{
-    self, ControllableSystem, ControllableSystemActor, CsConfig, CsFeatures, EffectiveLimit, EnergyGuardActor, GuardEvent,
-    LimitWrite, LimitationState,
+    self, ControllableSystem, ControllableSystemActor, CsConfig, CsFeatures, EffectiveLimit,
+    EnergyGuardActor, GuardEvent, LimitWrite, LimitationState,
 };
 use eebus::usecases::monitoring::{self, MonitoringApplianceActor};
 use eebus::usecases::{lpc, mpc};
@@ -125,7 +125,10 @@ pub struct Eebus {
 }
 
 pub fn normalize_ski(s: &str) -> String {
-    s.chars().filter(|c| c.is_ascii_hexdigit()).collect::<String>().to_ascii_lowercase()
+    s.chars()
+        .filter(|c| c.is_ascii_hexdigit())
+        .collect::<String>()
+        .to_ascii_lowercase()
 }
 
 impl Eebus {
@@ -140,15 +143,31 @@ impl Eebus {
     }
 
     pub async fn limit(&self, ski: &str, watts: Option<f64>) -> std::result::Result<(), String> {
-        self.tx.send(Cmd::Limit { ski: normalize_ski(ski), watts }).await.map_err(|_| "EEBUS service stopped".to_string())
+        self.tx
+            .send(Cmd::Limit {
+                ski: normalize_ski(ski),
+                watts,
+            })
+            .await
+            .map_err(|_| "EEBUS service stopped".to_string())
     }
 
     pub async fn approve(&self, ski: &str) {
-        let _ = self.tx.send(Cmd::Approve { ski: normalize_ski(ski) }).await;
+        let _ = self
+            .tx
+            .send(Cmd::Approve {
+                ski: normalize_ski(ski),
+            })
+            .await;
     }
 
     pub fn peer(&self, ski: &str) -> Option<PeerInfo> {
-        self.status.lock().unwrap().peers.get(&normalize_ski(ski)).cloned()
+        self.status
+            .lock()
+            .unwrap()
+            .peers
+            .get(&normalize_ski(ski))
+            .cloned()
     }
 }
 
@@ -158,7 +177,8 @@ fn identity(dir: &Path, ship_id: &str) -> std::result::Result<eebus::cert::Ident
     match (std::fs::read_to_string(&kp), std::fs::read_to_string(&cp)) {
         (Ok(k), Ok(c)) => eebus::cert::Identity::from_pem(&c, &k).map_err(|e| e.to_string()),
         _ => {
-            let id = eebus::cert::self_signed(eebus::cert::CertParams::new(ship_id)).map_err(|e| e.to_string())?;
+            let id =
+                eebus::cert::self_signed(eebus::cert::CertParams::new(ship_id)).map_err(|e| e.to_string())?;
             std::fs::write(&kp, id.key_pem()).map_err(|e| e.to_string())?;
             #[cfg(unix)]
             {
@@ -172,7 +192,10 @@ fn identity(dir: &Path, ship_id: &str) -> std::result::Result<eebus::cert::Ident
 }
 
 fn trust_store(dir: &Path) -> TrustStore {
-    std::fs::read_to_string(dir.join("trust.json")).ok().and_then(|j| TrustStore::from_json(&j).ok()).unwrap_or_default()
+    std::fs::read_to_string(dir.join("trust.json"))
+        .ok()
+        .and_then(|j| TrustStore::from_json(&j).ok())
+        .unwrap_or_default()
 }
 
 fn save_trust(dir: &Path, t: &TrustStore) {
@@ -181,8 +204,20 @@ fn save_trust(dir: &Path, t: &TrustStore) {
     }
 }
 
-fn build(cfg: &EebusConfig) -> (Engine, Option<limitation::ControllableSystemBuilder>, eebus::model::FeatureAddress, eebus::model::FeatureAddress) {
-    let mut device = LocalDevice::new(&format!("i:{IANA_PEN}"), &cfg.name, DeviceType::EnergyManagementSystem).expect("device address");
+fn build(
+    cfg: &EebusConfig,
+) -> (
+    Engine,
+    Option<limitation::ControllableSystemBuilder>,
+    eebus::model::FeatureAddress,
+    eebus::model::FeatureAddress,
+) {
+    let mut device = LocalDevice::new(
+        &format!("i:{IANA_PEN}"),
+        &cfg.name,
+        DeviceType::EnergyManagementSystem,
+    )
+    .expect("device address");
     let mut entity = LocalEntity::new([1], EntityType::CEM)
         .with_feature(limitation::client_feature(10))
         .with_feature(limitation::device_diagnosis_feature(3));
@@ -208,8 +243,12 @@ fn build(cfg: &EebusConfig) -> (Engine, Option<limitation::ControllableSystemBui
         if let Some(n) = cfg.nominal_max_w {
             c = c.with_nominal_max(n);
         }
-        ControllableSystemActor::builder(ControllableSystem::new(c, Duration::ZERO), lpc::DIRECTION, features)
-            .with_electrical_connection(electrical)
+        ControllableSystemActor::builder(
+            ControllableSystem::new(c, Duration::ZERO),
+            lpc::DIRECTION,
+            features,
+        )
+        .with_electrical_connection(electrical)
     });
     let mut engine = Engine::new(device);
     if cfg.controllable_system {
@@ -227,13 +266,18 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
     let ski = id.ski;
     let trust = trust_store(&cfg.state_dir);
     for p in &cfg.peers {
-        let s: Ski = normalize_ski(&p.ski).parse().map_err(|e| format!("SKI {}: {e:?}", p.ski))?;
+        let s: Ski = normalize_ski(&p.ski)
+            .parse()
+            .map_err(|e| format!("SKI {}: {e:?}", p.ski))?;
         trust.remember(TrustedPeer::new(s));
     }
     let node = Node::new(ship_id.as_str(), ShipTls::new(id), trust.clone());
     let (engine, cs, client, diagnosis) = build(&cfg);
     let mut hub = Hub::new(node, engine);
-    let bound = hub.listen(("0.0.0.0", cfg.port)).await.map_err(|e| e.to_string())?;
+    let bound = hub
+        .listen(("0.0.0.0", cfg.port))
+        .await
+        .map_err(|e| e.to_string())?;
     for p in &cfg.peers {
         if let Some(a) = &p.address {
             let addr: SocketAddr = a.parse().map_err(|e| format!("{a}: {e}"))?;
@@ -242,10 +286,18 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
         }
     }
     let mdns = if cfg.mdns {
-        let record = eebus::ship::ShipTxtRecord::new(ship_id.clone(), ski).with_brand("OpenHEMS").with_model("OpenHEMS").with_device_type("EnergyManagementSystem");
+        let record = eebus::ship::ShipTxtRecord::new(ship_id.clone(), ski)
+            .with_brand("OpenHEMS")
+            .with_model("OpenHEMS")
+            .with_device_type("EnergyManagementSystem");
         match eebus::mdns::Mdns::new() {
             Ok(mut m) => {
-                let _ = m.announce(ship_id.as_str(), &record, bound.port(), eebus::mdns::Addresses::auto());
+                let _ = m.announce(
+                    ship_id.as_str(),
+                    &record,
+                    bound.port(),
+                    eebus::mdns::Addresses::auto(),
+                );
                 let _ = hub.browse(&m);
                 Some(m)
             }
@@ -257,8 +309,17 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
     } else {
         None
     };
-    let status = Arc::new(Mutex::new(Status { ski: ski.to_display_string(), port: Some(bound.port()), ..Default::default() }));
-    tracing::info!("EEBUS node {} on port {} (SKI {})", ship_id.as_str(), bound.port(), ski.to_display_string());
+    let status = Arc::new(Mutex::new(Status {
+        ski: ski.to_display_string(),
+        port: Some(bound.port()),
+        ..Default::default()
+    }));
+    tracing::info!(
+        "EEBUS node {} on port {} (SKI {})",
+        ship_id.as_str(),
+        bound.port(),
+        ski.to_display_string()
+    );
     let (tx, rx) = mpsc::channel(32);
     let st = status.clone();
     let dir = cfg.state_dir.clone();
@@ -351,7 +412,9 @@ async fn run(
         match ev {
             HubEvent::TrustRequested { peer, .. } => {
                 let k = normalize_ski(&peer.ski.to_display_string());
-                tracing::info!("EEBUS: {k} asks to be trusted; approve it in the configuration or the web interface");
+                tracing::info!(
+                    "EEBUS: {k} asks to be trusted; approve it in the configuration or the web interface"
+                );
                 let mut s = status.lock().unwrap();
                 if !s.pending.contains(&k) {
                     s.pending.push(k);
@@ -379,7 +442,9 @@ async fn run(
                         guard.attach(hub.engine_mut(), peer, now);
                         controllable = true;
                     }
-                    if let Some(unit) = monitoring::locate(&remote, mpc::MONITORED_UNIT.name, mpc::MONITORED_UNIT.actor) {
+                    if let Some(unit) =
+                        monitoring::locate(&remote, mpc::MONITORED_UNIT.name, mpc::MONITORED_UNIT.actor)
+                    {
                         monitor.attach(hub.engine_mut(), unit, now);
                     }
                 }
@@ -396,7 +461,10 @@ async fn run(
                 if monitor.handle_event(&event).is_some() {
                     let mut s = status.lock().unwrap();
                     for (k, dev) in &devices {
-                        let power = monitor.units().filter(|u| &u.id().device == dev).find_map(|u| monitor.readings(&u.id()).and_then(|r| r.total_power()));
+                        let power = monitor
+                            .units()
+                            .filter(|u| &u.id().device == dev)
+                            .find_map(|u| monitor.readings(&u.id()).and_then(|r| r.total_power()));
                         if let (Some(p), Some(info)) = (power, s.peers.get_mut(k)) {
                             info.power_w = Some(p);
                         }
@@ -421,18 +489,27 @@ async fn run(
                         s.peers.entry(k).or_default().ready = true;
                     }
                 }
-                GuardEvent::ConstraintsLearned { device, nominal_max, .. } => {
+                GuardEvent::ConstraintsLearned {
+                    device, nominal_max, ..
+                } => {
                     if let Some(k) = find(&device) {
                         s.peers.entry(k).or_default().nominal_max_w = Some(nominal_max.watts());
                     }
                 }
                 GuardEvent::LimitAccepted { device, limit, .. } => {
                     if let Some(k) = find(&device) {
-                        s.peers.entry(k).or_default().applied_limit_w = Some(limit.is_active.then(|| limit.watts()));
+                        s.peers.entry(k).or_default().applied_limit_w =
+                            Some(limit.is_active.then(|| limit.watts()));
                     }
                 }
-                GuardEvent::LimitRefused { device, limit, error, .. } => {
-                    tracing::warn!("EEBUS: {} refused {:.0} W: {error}", device.as_str(), limit.watts());
+                GuardEvent::LimitRefused {
+                    device, limit, error, ..
+                } => {
+                    tracing::warn!(
+                        "EEBUS: {} refused {:.0} W: {error}",
+                        device.as_str(),
+                        limit.watts()
+                    );
                 }
                 _ => {}
             }
@@ -452,7 +529,10 @@ pub struct EebusDevice {
 impl Driver for EebusDevice {
     fn describe(&self) -> DeviceDescription {
         let p = self.service.peer(&self.ski).unwrap_or_default();
-        let mut caps = vec![Capability::Reads(Channel::Power), Capability::Reads(Channel::PowerLimit)];
+        let mut caps = vec![
+            Capability::Reads(Channel::Power),
+            Capability::Reads(Channel::PowerLimit),
+        ];
         if p.controllable || !p.connected {
             caps.push(Capability::Accepts(Control::PowerLimit(Direction::In)));
         }
@@ -461,7 +541,11 @@ impl Driver for EebusDevice {
             model: p.device.unwrap_or_default(),
             serial: Some(self.ski.clone()),
             firmware: None,
-            assets: vec![AssetDescription { key: "device".into(), kind: self.kind, capabilities: caps }],
+            assets: vec![AssetDescription {
+                key: "device".into(),
+                kind: self.kind,
+                capabilities: caps,
+            }],
         }
     }
 
@@ -473,19 +557,39 @@ impl Driver for EebusDevice {
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
-        let p = self.service.peer(&self.ski).filter(|p| p.connected).ok_or_else(|| Error::Connect("EEBUS peer gone".into()))?;
+        let p = self
+            .service
+            .peer(&self.ski)
+            .filter(|p| p.connected)
+            .ok_or_else(|| Error::Connect("EEBUS peer gone".into()))?;
         let now = cx.now();
         let mut out = Vec::new();
         if let Some(w) = p.power_w {
-            out.push(ChannelUpdate::new("device", Channel::Power, Value::Power(Power::watts(w)), now));
+            out.push(ChannelUpdate::new(
+                "device",
+                Channel::Power,
+                Value::Power(Power::watts(w)),
+                now,
+            ));
         }
         if let Some(Some(l)) = p.applied_limit_w {
-            out.push(ChannelUpdate::new("device", Channel::PowerLimit, Value::Power(Power::watts(l)), now));
+            out.push(ChannelUpdate::new(
+                "device",
+                Channel::PowerLimit,
+                Value::Power(Power::watts(l)),
+                now,
+            ));
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, _asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        _asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         if control != Control::PowerLimit(Direction::In) {
             return Err(Error::Unsupported(format!("{control}")));
         }

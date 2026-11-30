@@ -31,15 +31,27 @@ pub struct Request {
 
 impl Request {
     pub fn get(url: impl Into<String>) -> Self {
-        Self { method: Method::Get, url: url.into(), headers: Vec::new(), body: None, timeout: Duration::from_secs(30) }
+        Self {
+            method: Method::Get,
+            url: url.into(),
+            headers: Vec::new(),
+            body: None,
+            timeout: Duration::from_secs(30),
+        }
     }
 
     pub fn post(url: impl Into<String>) -> Self {
-        Self { method: Method::Post, ..Self::get(url) }
+        Self {
+            method: Method::Post,
+            ..Self::get(url)
+        }
     }
 
     pub fn put(url: impl Into<String>) -> Self {
-        Self { method: Method::Put, ..Self::get(url) }
+        Self {
+            method: Method::Put,
+            ..Self::get(url)
+        }
     }
 
     pub fn header(mut self, k: impl Into<String>, v: impl Into<String>) -> Self {
@@ -62,7 +74,9 @@ impl Request {
     }
 
     pub fn form(mut self, pairs: &[(&str, &str)]) -> Self {
-        let body = url::form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs).finish();
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(pairs)
+            .finish();
         self.body = Some(body.into_bytes());
         self.header("Content-Type", "application/x-www-form-urlencoded")
     }
@@ -89,11 +103,19 @@ pub struct Response {
 
 impl Response {
     pub fn ok(body: impl Into<Vec<u8>>) -> Self {
-        Self { status: 200, headers: Vec::new(), body: body.into() }
+        Self {
+            status: 200,
+            headers: Vec::new(),
+            body: body.into(),
+        }
     }
 
     pub fn status(status: u16, body: impl Into<Vec<u8>>) -> Self {
-        Self { status, headers: Vec::new(), body: body.into() }
+        Self {
+            status,
+            headers: Vec::new(),
+            body: body.into(),
+        }
     }
 
     pub fn is_success(&self) -> bool {
@@ -105,7 +127,10 @@ impl Response {
     }
 
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
     }
 
     /// Fails on non-2xx and parses JSON.
@@ -118,7 +143,9 @@ impl Response {
         match self.status {
             200..=299 => Ok(self),
             401 | 403 => Err(Error::Auth(self.status, truncate(&self.text()))),
-            429 => Err(Error::RateLimited(self.header("retry-after").and_then(|s| s.parse().ok()))),
+            429 => Err(Error::RateLimited(
+                self.header("retry-after").and_then(|s| s.parse().ok()),
+            )),
             s => Err(Error::Status(s, truncate(&self.text()))),
         }
     }
@@ -211,15 +238,29 @@ impl Http for Client {
         if let Some(body) = req.body {
             b = b.body(body);
         }
-        let resp = b.send().await.map_err(|e| if e.is_timeout() { Error::Timeout } else { Error::Connect(e.to_string()) })?;
+        let resp = b.send().await.map_err(|e| {
+            if e.is_timeout() {
+                Error::Timeout
+            } else {
+                Error::Connect(e.to_string())
+            }
+        })?;
         let status = resp.status().as_u16();
         let headers = resp
             .headers()
             .iter()
             .map(|(k, v)| (k.as_str().to_owned(), v.to_str().unwrap_or_default().to_owned()))
             .collect();
-        let body = resp.bytes().await.map_err(|e| Error::Connect(e.to_string()))?.to_vec();
-        Ok(Response { status, headers, body })
+        let body = resp
+            .bytes()
+            .await
+            .map_err(|e| Error::Connect(e.to_string()))?
+            .to_vec();
+        Ok(Response {
+            status,
+            headers,
+            body,
+        })
     }
 }
 
@@ -245,7 +286,10 @@ impl ScriptedHttp {
 
     /// Answers the next request whose URL contains `fragment`.
     pub fn on(&self, fragment: &str, resp: Response) -> &Self {
-        self.responses.lock().unwrap().push_back((Some(fragment.to_owned()), Ok(resp)));
+        self.responses
+            .lock()
+            .unwrap()
+            .push_back((Some(fragment.to_owned()), Ok(resp)));
         self
     }
 
@@ -264,7 +308,9 @@ impl Http for ScriptedHttp {
     async fn send(&self, req: Request) -> Result<Response, Error> {
         self.requests.lock().unwrap().push(req.clone());
         let mut q = self.responses.lock().unwrap();
-        let pos = q.iter().position(|(f, _)| f.as_ref().is_none_or(|f| req.url.contains(f.as_str())));
+        let pos = q
+            .iter()
+            .position(|(f, _)| f.as_ref().is_none_or(|f| req.url.contains(f.as_str())));
         match pos.and_then(|p| q.remove(p)) {
             Some((_, r)) => r,
             None => Err(Error::Connect(format!("no scripted response for {}", req.url))),
@@ -292,7 +338,9 @@ struct TokenResponse {
 
 impl TokenCache {
     pub fn new() -> Self {
-        Self { token: tokio::sync::Mutex::new(None) }
+        Self {
+            token: tokio::sync::Mutex::new(None),
+        }
     }
 
     /// Returns a valid token, fetching one with `req` when needed. `req` must return a JSON
@@ -306,7 +354,10 @@ impl TokenCache {
         }
         let resp: TokenResponse = http.send(req()).await?.json()?;
         let life = resp.expires_in.unwrap_or(3600).saturating_sub(60).max(30);
-        *t = Some((resp.access_token.clone(), Instant::now() + Duration::from_secs(life)));
+        *t = Some((
+            resp.access_token.clone(),
+            Instant::now() + Duration::from_secs(life),
+        ));
         Ok(resp.access_token)
     }
 
@@ -316,12 +367,19 @@ impl TokenCache {
 
     /// Client-credentials request with HTTP basic auth.
     pub fn client_credentials(url: &str, id: &str, secret: &str) -> Request {
-        Request::post(url).basic(id, secret).form(&[("grant_type", "client_credentials")])
+        Request::post(url)
+            .basic(id, secret)
+            .form(&[("grant_type", "client_credentials")])
     }
 }
 
 /// Sends with retries for transient errors (exponential backoff starting at `base`).
-pub async fn send_with_retry(http: &dyn Http, req: Request, attempts: u32, base: Duration) -> Result<Response, Error> {
+pub async fn send_with_retry(
+    http: &dyn Http,
+    req: Request,
+    attempts: u32,
+    base: Duration,
+) -> Result<Response, Error> {
     let mut delay = base;
     let mut last = Error::Timeout;
     for i in 0..attempts.max(1) {
@@ -349,28 +407,49 @@ mod tests {
     #[tokio::test]
     async fn scripted_and_token_cache() {
         let http = ScriptedHttp::new();
-        http.on("/token", Response::ok(r#"{"access_token":"abc","expires_in":3600}"#));
+        http.on(
+            "/token",
+            Response::ok(r#"{"access_token":"abc","expires_in":3600}"#),
+        );
         let cache = TokenCache::new();
-        let t = cache.get(&http, || TokenCache::client_credentials("https://x/token", "id", "s")).await.unwrap();
+        let t = cache
+            .get(&http, || {
+                TokenCache::client_credentials("https://x/token", "id", "s")
+            })
+            .await
+            .unwrap();
         assert_eq!(t, "abc");
         // cached: no second request
         let t = cache.get(&http, || panic!("must not fetch")).await.unwrap();
         assert_eq!(t, "abc");
         let sent = http.sent();
         assert_eq!(sent.len(), 1);
-        assert!(sent[0].headers.iter().any(|(k, v)| k == "Authorization" && v == "Basic aWQ6cw=="));
-        assert_eq!(sent[0].body.as_deref(), Some(&b"grant_type=client_credentials"[..]));
+        assert!(
+            sent[0]
+                .headers
+                .iter()
+                .any(|(k, v)| k == "Authorization" && v == "Basic aWQ6cw==")
+        );
+        assert_eq!(
+            sent[0].body.as_deref(),
+            Some(&b"grant_type=client_credentials"[..])
+        );
     }
 
     #[tokio::test(start_paused = true)]
     async fn retries_transient() {
         let http = ScriptedHttp::new();
-        http.push(Response::status(503, "busy")).push(Response::ok("fine"));
-        let r = send_with_retry(&http, Request::get("https://x/y"), 3, Duration::from_millis(10)).await.unwrap();
+        http.push(Response::status(503, "busy"))
+            .push(Response::ok("fine"));
+        let r = send_with_retry(&http, Request::get("https://x/y"), 3, Duration::from_millis(10))
+            .await
+            .unwrap();
         assert_eq!(r.text(), "fine");
         let http = ScriptedHttp::new();
         http.push(Response::status(401, "no"));
-        let r = send_with_retry(&http, Request::get("https://x/y"), 3, Duration::from_millis(10)).await.unwrap();
+        let r = send_with_retry(&http, Request::get("https://x/y"), 3, Duration::from_millis(10))
+            .await
+            .unwrap();
         assert!(matches!(r.check(), Err(Error::Auth(401, _))));
     }
 

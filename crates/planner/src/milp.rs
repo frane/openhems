@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use good_lp::{
-    Expression, ProblemVariables, ResolutionError, Solution, SolverModel, Variable, WithTimeLimit, constraint,
-    microlp, variable,
+    Expression, ProblemVariables, ResolutionError, Solution, SolverModel, Variable, WithTimeLimit,
+    constraint, microlp, variable,
 };
 use openhems_model::{Reason, Strictness};
 
@@ -29,7 +29,13 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { time_limit_s: 10.0, integer_steps: 16, limit_penalty: 100.0, shortfall_penalty: 20.0, relaxed: false }
+        Self {
+            time_limit_s: 10.0,
+            integer_steps: 16,
+            limit_penalty: 100.0,
+            shortfall_penalty: 20.0,
+            relaxed: false,
+        }
     }
 }
 
@@ -87,14 +93,19 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
     let over_i: Vec<Variable> = (0..n).map(|_| vars.add(variable().min(0.0))).collect();
     let over_e: Vec<Variable> = (0..n).map(|_| vars.add(variable().min(0.0))).collect();
     let cur: Vec<Option<Variable>> = (0..n)
-        .map(|t| (p.curtailable_pv && p.pv_w[t] > 0.0).then(|| vars.add(variable().min(0.0).max(kw(p.pv_w[t])))))
+        .map(|t| {
+            (p.curtailable_pv && p.pv_w[t] > 0.0).then(|| vars.add(variable().min(0.0).max(kw(p.pv_w[t]))))
+        })
         .collect();
     let peak = (p.objective.peak_per_kw > 0.0).then(|| vars.add(variable().min(0.0)));
 
     for t in 0..n {
         cons.push(constraint!(gi[t] - over_i[t] <= kw(p.import_limit_w[t].max(0.0))));
         cons.push(constraint!(ge[t] - over_e[t] <= kw(p.export_limit_w[t].max(0.0))));
-        let co2 = p.co2_g_per_kwh.as_ref().map_or(0.0, |c| c[t] / 1000.0 * p.objective.co2_per_kg);
+        let co2 = p
+            .co2_g_per_kwh
+            .as_ref()
+            .map_or(0.0, |c| c[t] / 1000.0 * p.objective.co2_per_kg);
         obj += (p.objective.cost * p.import_price[t] + co2) * h[t] * gi[t];
         obj -= p.objective.cost * p.export_price[t] * h[t] * ge[t];
         obj += settings.limit_penalty * h[t] * (over_i[t] + over_e[t]);
@@ -121,12 +132,22 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         let cap = b.capacity_wh / 1000.0;
         let lo = b.min_soc.min(b.soc) * cap;
         let hi = b.max_soc.max(b.soc) * cap;
-        let ch: Vec<Variable> = (0..n).map(|_| vars.add(variable().min(0.0).max(kw(b.max_charge_w)))).collect();
-        let dis: Vec<Variable> = (0..n).map(|_| vars.add(variable().min(0.0).max(kw(b.max_discharge_w)))).collect();
+        let ch: Vec<Variable> = (0..n)
+            .map(|_| vars.add(variable().min(0.0).max(kw(b.max_charge_w))))
+            .collect();
+        let dis: Vec<Variable> = (0..n)
+            .map(|_| vars.add(variable().min(0.0).max(kw(b.max_discharge_w))))
+            .collect();
         let e: Vec<Variable> = (0..n).map(|_| vars.add(variable().min(lo).max(hi))).collect();
         for t in 0..n {
-            let prev: Expression = if t == 0 { Expression::from(b.soc * cap) } else { e[t - 1].into() };
-            cons.push(constraint!(e[t] == prev + h[t] * b.eta_charge * ch[t] - h[t] / b.eta_discharge * dis[t]));
+            let prev: Expression = if t == 0 {
+                Expression::from(b.soc * cap)
+            } else {
+                e[t - 1].into()
+            };
+            cons.push(constraint!(
+                e[t] == prev + h[t] * b.eta_charge * ch[t] - h[t] / b.eta_discharge * dis[t]
+            ));
             obj += b.wear_per_kwh * h[t] * dis[t];
             if any_neg && int_ok(t) {
                 let m = vars.add(variable().binary());
@@ -139,7 +160,9 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
                 cons.push(constraint!(e[*t] >= s.min(b.max_soc) * cap));
             }
         }
-        let tv = b.terminal_value.unwrap_or_else(|| quantile(&p.import_price, 0.25).max(0.0) * b.eta_charge * b.eta_discharge);
+        let tv = b
+            .terminal_value
+            .unwrap_or_else(|| quantile(&p.import_price, 0.25).max(0.0) * b.eta_charge * b.eta_discharge);
         obj -= tv * e[n - 1];
         batteries.push(Battery { ch, dis, e });
     }
@@ -152,7 +175,9 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         let mut delivered = Expression::default();
         let mut within = Expression::default();
         for t in 0..n {
-            let price_ok = v.max_price.is_none_or(|m| p.import_price[t] <= m || p.pv_w[t] > p.base_load_w[t]);
+            let price_ok = v
+                .max_price
+                .is_none_or(|m| p.import_price[t] <= m || p.pv_w[t] > p.base_load_w[t]);
             if !v.available[t] || !price_ok {
                 pv.push(None);
                 dv.push(None);
@@ -198,7 +223,11 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
             }
         }
         obj += pen * short;
-        vehicles.push(Vehicle { p: pv, dis: dv, short });
+        vehicles.push(Vehicle {
+            p: pv,
+            dis: dv,
+            short,
+        });
     }
 
     // Thermal stores.
@@ -213,8 +242,12 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
             let x = vars.add(variable().min(0.0).max(kw(th.rated_w)));
             let mut u = None;
             if int_ok(t) && discrete {
-                let zs: Vec<(f64, Variable)> =
-                    th.power_levels.iter().filter(|l| **l > 0.0).map(|l| (kw(*l), vars.add(variable().binary()))).collect();
+                let zs: Vec<(f64, Variable)> = th
+                    .power_levels
+                    .iter()
+                    .filter(|l| **l > 0.0)
+                    .map(|l| (kw(*l), vars.add(variable().binary())))
+                    .collect();
                 let sum: Expression = zs.iter().map(|(_, z)| Expression::from(*z)).sum();
                 let level: Expression = zs.iter().map(|(l, z)| *l * *z).sum();
                 cons.push(constraint!(sum.clone() <= 1.0));
@@ -234,13 +267,19 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
             cons.push(constraint!(temp + lo >= th.min_temp[t]));
             cons.push(constraint!(temp - hi <= th.max_temp[t]));
             obj += th.discomfort_per_kh * h[t] * (lo + hi);
-            let prev: Expression = if t == 0 { Expression::from(th.temp) } else { Expression::from(temps[t - 1]) };
+            let prev: Expression = if t == 0 {
+                Expression::from(th.temp)
+            } else {
+                Expression::from(temps[t - 1])
+            };
             // C·ΔT = h·(COP·P − UA·(T_prev − T_amb) − demand), with P in kW → W.
             let c = th.capacity_wh_per_k;
             let gain = h[t] * th.cop[t] * 1000.0 / c;
             let loss = h[t] * th.loss_w_per_k / c;
             let draw = h[t] * th.demand_w[t] / c;
-            cons.push(constraint!(temp == prev.clone() * (1.0 - loss) + loss * th.ambient[t] - draw + gain * x));
+            cons.push(constraint!(
+                temp == prev.clone() * (1.0 - loss) + loss * th.ambient[t] - draw + gain * x
+            ));
             ps.push(x);
             us.push(u);
             temps.push(temp);
@@ -249,7 +288,9 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         let k = settings.integer_steps.min(n);
         if !settings.relaxed && (th.min_run_steps > 1 || th.min_pause_steps > 1) {
             for t in 1..k {
-                let (Some(ut), Some(up)) = (us[t], us[t - 1]) else { continue };
+                let (Some(ut), Some(up)) = (us[t], us[t - 1]) else {
+                    continue;
+                };
                 if th.min_run_steps > 1 {
                     let s = vars.add(variable().min(0.0).max(1.0));
                     cons.push(constraint!(s >= ut - up));
@@ -266,7 +307,11 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
                 }
             }
         }
-        thermals.push(Thermal { p: ps, u: us, temp: temps });
+        thermals.push(Thermal {
+            p: ps,
+            u: us,
+            temp: temps,
+        });
     }
 
     // Stores sharing one generator.
@@ -290,7 +335,16 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         let len = a.profile_w.len();
         let last = a.latest_end.min(n - 1) + 1 - len;
         let starts: Vec<(usize, Variable)> = (a.earliest..=last)
-            .map(|k| (k, vars.add(if settings.relaxed { variable().min(0.0).max(1.0) } else { variable().binary() })))
+            .map(|k| {
+                (
+                    k,
+                    vars.add(if settings.relaxed {
+                        variable().min(0.0).max(1.0)
+                    } else {
+                        variable().binary()
+                    }),
+                )
+            })
             .collect();
         let sum: Expression = starts.iter().map(|(_, x)| Expression::from(*x)).sum();
         cons.push(constraint!(sum == 1.0));
@@ -373,7 +427,9 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         demand += flexible.clone();
         cons.push(constraint!(supply == demand));
         if no_grid_charge {
-            cons.push(constraint!(gi[t] - over_i[t] <= kw(p.base_load_w[t]) + flexible + grid_chargeable));
+            cons.push(constraint!(
+                gi[t] - over_i[t] <= kw(p.base_load_w[t]) + flexible + grid_chargeable
+            ));
         }
         if no_batt_export {
             cons.push(constraint!(ge[t] - over_e[t] <= exportable));
@@ -381,7 +437,10 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
     }
 
     // Solve.
-    let mut model = vars.minimise(obj.clone()).using(microlp).with_time_limit(settings.time_limit_s);
+    let mut model = vars
+        .minimise(obj.clone())
+        .using(microlp)
+        .with_time_limit(settings.time_limit_s);
     for c in cons {
         model = model.with(c);
     }
@@ -418,12 +477,26 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         }
         for (vi, v) in vehicles.iter().enumerate() {
             let x = v.p[t].map_or(0.0, val) - v.dis[t].map_or(0.0, val);
-            devices.insert(p.vehicles[vi].id.clone(), DeviceStep { power_w: x * 1000.0, state: None, on: x.abs() > 1e-3 });
+            devices.insert(
+                p.vehicles[vi].id.clone(),
+                DeviceStep {
+                    power_w: x * 1000.0,
+                    state: None,
+                    on: x.abs() > 1e-3,
+                },
+            );
         }
         for (hi, th) in thermals.iter().enumerate() {
             let x = val(th.p[t]);
             let on = th.u[t].map_or(x > 1e-3, |u| val(u) > 0.5);
-            devices.insert(p.thermal[hi].id.clone(), DeviceStep { power_w: x * 1000.0, state: Some(val(th.temp[t])), on });
+            devices.insert(
+                p.thermal[hi].id.clone(),
+                DeviceStep {
+                    power_w: x * 1000.0,
+                    state: Some(val(th.temp[t])),
+                    on,
+                },
+            );
         }
         for (ai, a) in appliances.iter().enumerate() {
             let pw: f64 = a
@@ -433,11 +506,25 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
                 .map(|(k, x)| p.appliances[ai].profile_w[t - k] * val(*x))
                 .sum();
             let starts_now = a.starts.iter().any(|(k, x)| *k == t && val(*x) > 0.5);
-            devices.insert(p.appliances[ai].id.clone(), DeviceStep { power_w: pw, state: None, on: starts_now });
+            devices.insert(
+                p.appliances[ai].id.clone(),
+                DeviceStep {
+                    power_w: pw,
+                    state: None,
+                    on: starts_now,
+                },
+            );
         }
         for (li, l) in loads.iter().enumerate() {
             let x = val(l.p[t]);
-            devices.insert(p.loads[li].id.clone(), DeviceStep { power_w: x * 1000.0, state: None, on: x > 1e-3 });
+            devices.insert(
+                p.loads[li].id.clone(),
+                DeviceStep {
+                    power_w: x * 1000.0,
+                    state: None,
+                    on: x > 1e-3,
+                },
+            );
         }
         steps.push(Step {
             interval: p.steps[t],

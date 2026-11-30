@@ -18,7 +18,12 @@ pub struct Flow {
 
 impl Flow {
     pub fn new(interval: Interval, import: Energy, export: Energy) -> Self {
-        Self { interval, import, export, quality: Quality::Measured }
+        Self {
+            interval,
+            import,
+            export,
+            quality: Quality::Measured,
+        }
     }
 
     /// From a net energy value (positive = import).
@@ -55,7 +60,8 @@ impl CostSummary {
     /// Average price per imported kWh including fees.
     pub fn all_in_price(&self) -> Option<Price> {
         let priced = self.import - self.unpriced_import;
-        (priced.as_kwh() > 1e-9).then(|| Price::per_kwh((self.import_cost + self.fees).amount() / priced.as_kwh()))
+        (priced.as_kwh() > 1e-9)
+            .then(|| Price::per_kwh((self.import_cost + self.fees).amount() / priced.as_kwh()))
     }
 
     pub fn add(&mut self, o: &CostSummary) {
@@ -94,9 +100,14 @@ pub fn summarize(
     cal: &Calendar,
     with_fees: bool,
 ) -> CostSummary {
-    let mut s = CostSummary { period: Some(period), ..Default::default() };
+    let mut s = CostSummary {
+        period: Some(period),
+        ..Default::default()
+    };
     for f in flows {
-        let Some(part) = f.interval.intersection(&period) else { continue };
+        let Some(part) = f.interval.intersection(&period) else {
+            continue;
+        };
         let share = part.duration().as_secs_f64() / f.interval.duration().as_secs_f64().max(1e-9);
         let (imp, exp) = (f.import * share, f.export * share);
         s.import += imp;
@@ -161,7 +172,11 @@ pub fn project(
     } else {
         // Extrapolate from the actual rate.
         let elapsed = past.duration().as_secs_f64();
-        let ratio = if elapsed > 0.0 { future.duration().as_secs_f64() / elapsed } else { 0.0 };
+        let ratio = if elapsed > 0.0 {
+            future.duration().as_secs_f64() / elapsed
+        } else {
+            0.0
+        };
         CostSummary {
             period: Some(future),
             import: a.import * ratio,
@@ -177,7 +192,12 @@ pub fn project(
     r.fees = tariff.fees_for(future, cal);
     r.total = r.import_cost + r.fees - r.export_revenue;
     r.quality = Some(Quality::Forecast);
-    Projection { total: a.total + r.total, import: a.import + r.import, actual: a, remainder: r }
+    Projection {
+        total: a.total + r.total,
+        import: a.import + r.import,
+        actual: a,
+        remainder: r,
+    }
 }
 
 /// What the household saved compared to a baseline (e.g. the same consumption without
@@ -190,7 +210,11 @@ pub struct Savings {
 }
 
 pub fn savings(baseline: CostSummary, actual: CostSummary) -> Savings {
-    Savings { saved: baseline.total - actual.total, baseline, actual }
+    Savings {
+        saved: baseline.total - actual.total,
+        baseline,
+        actual,
+    }
 }
 
 #[cfg(test)]
@@ -209,7 +233,11 @@ mod tests {
     fn summary_and_projection() {
         let cal = Calendar::named("Europe/Berlin").unwrap();
         let mut tariff = Tariff::fixed(Price::per_kwh(0.30));
-        tariff.fees.push(Fee { name: "Base".into(), amount: Money::units(30.0), per: Period::Month });
+        tariff.fees.push(Fee {
+            name: "Base".into(),
+            amount: Money::units(30.0),
+            per: Period::Month,
+        });
         let month = cal.month(ts("2026-11-15T12:00:00Z"));
         let prices = tariff.import_curve(month, Duration::from_secs(3600), &cal, None, None);
         let hour = Duration::from_secs(3600);
@@ -222,14 +250,29 @@ mod tests {
             })
             .collect();
         let now = openhems_units::interval::add(start, hour * (15 * 24));
-        let s = summarize(&flows, Interval::new(start, now), &prices, None, &tariff, &cal, true);
+        let s = summarize(
+            &flows,
+            Interval::new(start, now),
+            &prices,
+            None,
+            &tariff,
+            &cal,
+            true,
+        );
         assert!((s.import.as_kwh() - 360.0).abs() < 1e-9);
         assert!((s.import_cost.amount() - 108.0).abs() < 1e-9);
         assert!((s.fees.amount() - 15.0).abs() < 1e-9);
-        assert_eq!(s.mean_import_price().map(|p| (p.as_per_kwh() * 100.0).round()), Some(30.0));
+        assert_eq!(
+            s.mean_import_price().map(|p| (p.as_per_kwh() * 100.0).round()),
+            Some(30.0)
+        );
 
         let p = project(month, now, &flows, &[], &prices, None, &tariff, &cal);
-        assert!((p.total.amount() - (216.0 + 30.0)).abs() < 1e-6, "{}", p.total.amount());
+        assert!(
+            (p.total.amount() - (216.0 + 30.0)).abs() < 1e-6,
+            "{}",
+            p.total.amount()
+        );
         assert!((p.import.as_kwh() - 720.0).abs() < 1e-6);
     }
 
@@ -238,7 +281,9 @@ mod tests {
         let cal = Calendar::utc();
         let mut tariff = Tariff::fixed(Price::per_kwh(0.30));
         tariff.export = Some(crate::tariff::ExportTariff {
-            price: crate::tariff::ExportPrice::Fixed { price: Price::per_kwh(0.08) },
+            price: crate::tariff::ExportPrice::Fixed {
+                price: Price::per_kwh(0.08),
+            },
             zero_when_spot_negative: false,
         });
         let w = Interval::new(ts("2026-01-01T00:00:00Z"), ts("2026-01-01T02:00:00Z"));

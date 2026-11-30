@@ -56,7 +56,10 @@ pub fn parse(body: &[u8]) -> Result<Vec<(Interval, Power)>, Error> {
         .watts
         .iter()
         .map(|(k, v)| {
-            let t = k.parse::<jiff::ZonedDateTime>().map(|z| z.timestamp()).or_else(|_| k.parse::<Timestamp>());
+            let t = k
+                .parse::<jiff::ZonedDateTime>()
+                .map(|z| z.timestamp())
+                .or_else(|_| k.parse::<Timestamp>());
             t.map(|t| (t, *v)).map_err(Error::parse)
         })
         .collect::<Result<_, _>>()?;
@@ -115,7 +118,17 @@ mod tests {
             api_key: None,
             inverter_limit: None,
         };
-        let a = PvArray { name: "e".into(), peak_power: Power::kilowatts(5.0), tilt: 30.0, azimuth: 90.0, losses: 0.1 };
-        assert!(f.request(&a).url.contains("/estimate/52.5000/13.4000/30/-90/5.000?"));
+        let a = PvArray {
+            name: "e".into(),
+            peak_power: Power::kilowatts(5.0),
+            tilt: 30.0,
+            azimuth: 90.0,
+            losses: 0.1,
+        };
+        assert!(
+            f.request(&a)
+                .url
+                .contains("/estimate/52.5000/13.4000/30/-90/5.000?")
+        );
     }
 }

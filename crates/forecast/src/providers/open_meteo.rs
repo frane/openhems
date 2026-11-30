@@ -23,7 +23,11 @@ const VARS: &str = "shortwave_radiation,direct_normal_irradiance,diffuse_radiati
 
 impl OpenMeteo {
     pub fn request(&self) -> Request {
-        let host = if self.api_key.is_some() { "customer-api.open-meteo.com" } else { "api.open-meteo.com" };
+        let host = if self.api_key.is_some() {
+            "customer-api.open-meteo.com"
+        } else {
+            "api.open-meteo.com"
+        };
         let mut q: Vec<(&str, String)> = vec![
             ("latitude", format!("{:.4}", self.latitude)),
             ("longitude", format!("{:.4}", self.longitude)),
@@ -67,7 +71,12 @@ struct Block {
 pub fn parse(body: &[u8], issued: Timestamp) -> Result<WeatherForecast, Error> {
     let b: Body = serde_json::from_slice(body).map_err(Error::parse)?;
     let m = b.minutely_15;
-    let ends: Vec<Timestamp> = m.time.iter().map(|s| Timestamp::from_second(*s)).collect::<Result<_, _>>().map_err(Error::parse)?;
+    let ends: Vec<Timestamp> = m
+        .time
+        .iter()
+        .map(|s| Timestamp::from_second(*s))
+        .collect::<Result<_, _>>()
+        .map_err(Error::parse)?;
     // Radiation is the mean over the preceding 15 minutes.
     let ivs = intervals_from_ends(&ends, Duration::from_secs(900));
     let g = |v: &Vec<Option<f64>>, i: usize| v.get(i).copied().flatten();
@@ -86,7 +95,11 @@ pub fn parse(body: &[u8], issued: Timestamp) -> Result<WeatherForecast, Error> {
             })
         })
         .collect();
-    Ok(WeatherForecast { source: "open_meteo".into(), issued, points })
+    Ok(WeatherForecast {
+        source: "open_meteo".into(),
+        issued,
+        points,
+    })
 }
 
 #[async_trait]
@@ -113,10 +126,22 @@ mod tests {
             "temperature_2m":[3.1,null],"cloud_cover":[80,90],"wind_speed_10m":[2.0,3.0]}}"#;
         let f = parse(body, "2026-11-30T09:00:00Z".parse().unwrap()).unwrap();
         assert_eq!(f.points.len(), 1);
-        assert_eq!(f.points[0].interval.end, Timestamp::from_second(1796032800).unwrap());
+        assert_eq!(
+            f.points[0].interval.end,
+            Timestamp::from_second(1796032800).unwrap()
+        );
         assert_eq!(f.points[0].cloud_cover, Some(0.8));
-        let r = OpenMeteo { latitude: 52.5, longitude: 13.4, models: Some("icon_d2".into()), api_key: None }.request();
-        assert!(r.url.starts_with("https://api.open-meteo.com/v1/forecast?latitude=52.5000"));
+        let r = OpenMeteo {
+            latitude: 52.5,
+            longitude: 13.4,
+            models: Some("icon_d2".into()),
+            api_key: None,
+        }
+        .request();
+        assert!(
+            r.url
+                .starts_with("https://api.open-meteo.com/v1/forecast?latitude=52.5000")
+        );
         assert!(r.url.contains("models=icon_d2"));
     }
 }

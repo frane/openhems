@@ -43,7 +43,10 @@ pub struct Retained {
 
 impl Retained {
     pub fn put(&self, topic: &str, payload: &[u8], at: Timestamp) {
-        self.inner.lock().unwrap().insert(topic.to_owned(), (payload.to_vec(), at));
+        self.inner
+            .lock()
+            .unwrap()
+            .insert(topic.to_owned(), (payload.to_vec(), at));
     }
 
     pub fn get(&self, topic: &str) -> Option<(Vec<u8>, Timestamp)> {
@@ -68,7 +71,11 @@ impl Connection {
         let (client, eventloop) = AsyncClient::new(opts, 64);
         let retained = Retained::default();
         let task = tokio::spawn(run(eventloop, client.clone(), subscriptions, retained.clone()));
-        Self { client, retained, task }
+        Self {
+            client,
+            retained,
+            task,
+        }
     }
 }
 
@@ -175,7 +182,12 @@ pub struct MqttDriver {
 
 impl MqttDriver {
     pub fn new(profile: MqttProfile, broker: Broker, prefix: &str) -> Self {
-        Self { profile, conn: None, broker, prefix: prefix.to_owned() }
+        Self {
+            profile,
+            conn: None,
+            broker,
+            prefix: prefix.to_owned(),
+        }
     }
 
     fn topic(&self, t: &str) -> String {
@@ -211,7 +223,13 @@ impl Driver for MqttDriver {
                         .iter()
                         .filter(|r| self.asset_of(&r.asset) == a.key)
                         .map(|r| Capability::Reads(r.channel))
-                        .chain(self.profile.control.iter().filter(|c| self.asset_of(&c.asset) == a.key).map(|c| Capability::Accepts(c.control)))
+                        .chain(
+                            self.profile
+                                .control
+                                .iter()
+                                .filter(|c| self.asset_of(&c.asset) == a.key)
+                                .map(|c| Capability::Accepts(c.control)),
+                        )
                         .collect(),
                 })
                 .collect(),
@@ -225,34 +243,62 @@ impl Driver for MqttDriver {
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
-        let conn = self.conn.as_ref().ok_or_else(|| Error::Connect("not connected".into()))?;
+        let conn = self
+            .conn
+            .as_ref()
+            .ok_or_else(|| Error::Connect("not connected".into()))?;
         let mut out = Vec::new();
         for r in &self.profile.read {
-            let Some((p, at)) = conn.retained.get(&self.topic(&r.topic)) else { continue };
-            let Some(mut x) = parse_payload(&p, r.pointer.as_deref()) else { continue };
+            let Some((p, at)) = conn.retained.get(&self.topic(&r.topic)) else {
+                continue;
+            };
+            let Some(mut x) = parse_payload(&p, r.pointer.as_deref()) else {
+                continue;
+            };
             x *= r.scale;
             if r.negate {
                 x = -x;
             }
-            let mut u = ChannelUpdate::new(self.asset_of(&r.asset), r.channel, channel_value(r.channel, x, None), at.min(cx.now()));
+            let mut u = ChannelUpdate::new(
+                self.asset_of(&r.asset),
+                r.channel,
+                channel_value(r.channel, x, None),
+                at.min(cx.now()),
+            );
             u.at = at;
             out.push(u);
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
-        let conn = self.conn.as_ref().ok_or_else(|| Error::Connect("not connected".into()))?;
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
+        let conn = self
+            .conn
+            .as_ref()
+            .ok_or_else(|| Error::Connect("not connected".into()))?;
         let def = self
             .profile
             .control
             .iter()
             .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
-        let x = value.as_f64().ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+        let x = value
+            .as_f64()
+            .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
         let payload = crate::http_json::fill(&def.payload, x / def.scale);
         conn.client
-            .publish(self.topic(&def.topic), QoS::AtLeastOnce, def.retain, payload.into_bytes())
+            .publish(
+                self.topic(&def.topic),
+                QoS::AtLeastOnce,
+                def.retain,
+                payload.into_bytes(),
+            )
             .await
             .map_err(|e| Error::Connect(e.to_string()))?;
         // MQTT gives no synchronous read-back; the next poll shows the state.
@@ -260,11 +306,21 @@ impl Driver for MqttDriver {
     }
 
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
-        let Some(conn) = self.conn.as_ref() else { return Ok(()) };
+        let Some(conn) = self.conn.as_ref() else {
+            return Ok(());
+        };
         for def in &self.profile.control {
             if let Some(v) = def.release {
                 let payload = crate::http_json::fill(&def.payload, v / def.scale);
-                let _ = conn.client.publish(self.topic(&def.topic), QoS::AtLeastOnce, def.retain, payload.into_bytes()).await;
+                let _ = conn
+                    .client
+                    .publish(
+                        self.topic(&def.topic),
+                        QoS::AtLeastOnce,
+                        def.retain,
+                        payload.into_bytes(),
+                    )
+                    .await;
             }
         }
         Ok(())
@@ -279,7 +335,10 @@ mod tests {
     fn payloads() {
         assert_eq!(parse_payload(b"ON", None), Some(1.0));
         assert_eq!(parse_payload(b" 12.5 ", None), Some(12.5));
-        assert_eq!(parse_payload(br#"{"ENERGY":{"Power":230}}"#, Some("/ENERGY/Power")), Some(230.0));
+        assert_eq!(
+            parse_payload(br#"{"ENERGY":{"Power":230}}"#, Some("/ENERGY/Power")),
+            Some(230.0)
+        );
         let p: MqttProfile = toml::from_str(
             r#"
             id = "t"
@@ -300,7 +359,17 @@ mod tests {
             "#,
         )
         .unwrap();
-        let d = MqttDriver::new(p, Broker { host: "localhost".into(), port: 1883, username: None, password: None, client_id: "t".into() }, "plug1");
+        let d = MqttDriver::new(
+            p,
+            Broker {
+                host: "localhost".into(),
+                port: 1883,
+                username: None,
+                password: None,
+                client_id: "t".into(),
+            },
+            "plug1",
+        );
         assert_eq!(d.topic("cmnd/%prefix%/POWER"), "cmnd/plug1/POWER");
     }
 }

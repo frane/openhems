@@ -72,7 +72,14 @@ pub fn decode(words: &[u16], ty: RegType, order: WordOrder) -> Option<f64> {
     if words.len() < n {
         return None;
     }
-    let w = ordered(&words[..n], if matches!(ty, RegType::Str(_)) { WordOrder::Big } else { order });
+    let w = ordered(
+        &words[..n],
+        if matches!(ty, RegType::Str(_)) {
+            WordOrder::Big
+        } else {
+            order
+        },
+    );
     let u64v = w.iter().fold(0u64, |acc, x| (acc << 16) | u64::from(*x));
     Some(match ty {
         RegType::U16 => f64::from(w[0]),
@@ -90,7 +97,10 @@ pub fn decode(words: &[u16], ty: RegType, order: WordOrder) -> Option<f64> {
 
 pub fn decode_string(words: &[u16]) -> String {
     let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_be_bytes()).collect();
-    String::from_utf8_lossy(&bytes).trim_end_matches(['\0', ' ']).trim().to_owned()
+    String::from_utf8_lossy(&bytes)
+        .trim_end_matches(['\0', ' '])
+        .trim()
+        .to_owned()
 }
 
 /// Encodes a number (rounded for integer types, saturating at the type's range).
@@ -107,7 +117,11 @@ pub fn encode(value: f64, ty: RegType, order: WordOrder) -> Vec<u16> {
             vec![(v >> 16) as u16, v as u16]
         }
         RegType::U64 | RegType::I64 => {
-            let v = if ty == RegType::U64 { value.round().max(0.0) as u64 } else { value.round() as i64 as u64 };
+            let v = if ty == RegType::U64 {
+                value.round().max(0.0) as u64
+            } else {
+                value.round() as i64 as u64
+            };
             vec![(v >> 48) as u16, (v >> 32) as u16, (v >> 16) as u16, v as u16]
         }
         RegType::F32 => {
@@ -144,8 +158,14 @@ mod tests {
                 assert_eq!(decode(&w, ty, order), Some(v), "{ty:?} {order:?}");
             }
         }
-        assert_eq!(encode(70000.0, RegType::I32, WordOrder::Big), vec![0x0001, 0x1170]);
-        assert_eq!(encode(70000.0, RegType::I32, WordOrder::Little), vec![0x1170, 0x0001]);
+        assert_eq!(
+            encode(70000.0, RegType::I32, WordOrder::Big),
+            vec![0x0001, 0x1170]
+        );
+        assert_eq!(
+            encode(70000.0, RegType::I32, WordOrder::Little),
+            vec![0x1170, 0x0001]
+        );
         assert_eq!(decode(&[0b100], RegType::Bit(2), WordOrder::Big), Some(1.0));
         assert_eq!(decode_string(&[0x5349, 0x4720, 0x0000]), "SIG");
         assert!(RegType::I16.is_unimplemented(&[0x8000]));

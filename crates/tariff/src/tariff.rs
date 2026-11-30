@@ -56,7 +56,9 @@ impl Window {
         if !self.months.is_empty() && !self.months.contains(&(z.month() as u8)) {
             return false;
         }
-        let (Some(from), Some(to)) = (hhmm(&self.from), hhmm(&self.to)) else { return false };
+        let (Some(from), Some(to)) = (hhmm(&self.from), hhmm(&self.to)) else {
+            return false;
+        };
         let minute = z.hour() as u16 * 60 + z.minute() as u16;
         let wd = z.weekday().to_monday_one_offset() as u8;
         let day_ok = |d: u8| self.weekdays.is_empty() || self.weekdays.contains(&d);
@@ -87,11 +89,17 @@ pub struct Schedule {
 
 impl Schedule {
     pub fn flat(p: Price) -> Self {
-        Self { default: p, windows: Vec::new() }
+        Self {
+            default: p,
+            windows: Vec::new(),
+        }
     }
 
     pub fn price_at(&self, t: Timestamp, cal: &Calendar) -> Price {
-        self.windows.iter().find(|w| w.applies(t, cal)).map_or(self.default, |w| w.price)
+        self.windows
+            .iter()
+            .find(|w| w.applies(t, cal))
+            .map_or(self.default, |w| w.price)
     }
 }
 
@@ -146,7 +154,9 @@ pub struct Fee {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ExportPrice {
-    Fixed { price: Price },
+    Fixed {
+        price: Price,
+    },
     Spot {
         #[serde(default = "one")]
         factor: f64,
@@ -234,7 +244,10 @@ impl Tariff {
 
     pub fn needs_spot(&self) -> bool {
         matches!(self.energy, EnergyPrice::Spot { .. })
-            || matches!(self.export.as_ref().map(|e| &e.price), Some(ExportPrice::Spot { .. }))
+            || matches!(
+                self.export.as_ref().map(|e| &e.price),
+                Some(ExportPrice::Spot { .. })
+            )
             || self.export.as_ref().is_some_and(|e| e.zero_when_spot_negative)
     }
 
@@ -244,12 +257,20 @@ impl Tariff {
 
     /// Converts a configured price to net.
     fn net(&self, p: Price) -> Price {
-        if self.prices_include_vat { p * (1.0 / (1.0 + self.vat)) } else { p }
+        if self.prices_include_vat {
+            p * (1.0 / (1.0 + self.vat))
+        } else {
+            p
+        }
     }
 
     /// Converts a configured fee to gross.
     fn gross_money(&self, m: Money) -> Money {
-        if self.prices_include_vat { m } else { m * (1.0 + self.vat) }
+        if self.prices_include_vat {
+            m
+        } else {
+            m * (1.0 + self.vat)
+        }
     }
 
     /// The import price at `t` with its components. `spot` is the net market price,
@@ -283,7 +304,15 @@ impl Tariff {
         };
         let net = energy + grid.unwrap_or_default() + levies.unwrap_or_default();
         let vat = net * self.vat;
-        Some((net + vat, Components { energy: Some(energy), grid, levies, vat: Some(vat) }))
+        Some((
+            net + vat,
+            Components {
+                energy: Some(energy),
+                grid,
+                levies,
+                vat: Some(vat),
+            },
+        ))
     }
 
     /// The export remuneration at `t`.
@@ -315,14 +344,21 @@ impl Tariff {
                 let ai = all_in.and_then(|c| c.mean_over(s));
                 let (price, components) = self.import_price(s.start, cal, sp, ai)?;
                 let quality = match &self.energy {
-                    EnergyPrice::Spot { .. } => spot.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final),
+                    EnergyPrice::Spot { .. } => {
+                        spot.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final)
+                    }
                     EnergyPrice::AllIn { .. } => match ai {
                         Some(_) => all_in.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final),
                         None => Quality::Estimated,
                     },
                     _ => Quality::Final,
                 };
-                Some(PricePoint { interval: s, price, components, quality })
+                Some(PricePoint {
+                    interval: s,
+                    price,
+                    components,
+                    quality,
+                })
             })
             .collect();
         PriceCurve::new(points)
@@ -337,7 +373,12 @@ impl Tariff {
                 let sp = spot.and_then(|c| c.mean_over(s));
                 let price = self.export_price(sp)?;
                 let quality = spot.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final);
-                Some(PricePoint { interval: s, price, components: Components::default(), quality })
+                Some(PricePoint {
+                    interval: s,
+                    price,
+                    components: Components::default(),
+                    quality,
+                })
             })
             .collect();
         PriceCurve::new(points)
@@ -408,13 +449,25 @@ mod tests {
         let s = module3();
         let c = cal();
         // 23:30 local (22:30Z in winter)
-        assert_eq!(s.price_at(ts("2026-11-30T22:30:00Z"), &c), Price::cents_per_kwh(2.0));
+        assert_eq!(
+            s.price_at(ts("2026-11-30T22:30:00Z"), &c),
+            Price::cents_per_kwh(2.0)
+        );
         // 05:59 local
-        assert_eq!(s.price_at(ts("2026-11-30T04:59:00Z"), &c), Price::cents_per_kwh(2.0));
+        assert_eq!(
+            s.price_at(ts("2026-11-30T04:59:00Z"), &c),
+            Price::cents_per_kwh(2.0)
+        );
         // 18:00 local in November
-        assert_eq!(s.price_at(ts("2026-11-30T17:00:00Z"), &c), Price::cents_per_kwh(18.0));
+        assert_eq!(
+            s.price_at(ts("2026-11-30T17:00:00Z"), &c),
+            Price::cents_per_kwh(18.0)
+        );
         // 18:00 local in July: no high window
-        assert_eq!(s.price_at(ts("2026-07-01T16:00:00Z"), &c), Price::cents_per_kwh(10.0));
+        assert_eq!(
+            s.price_at(ts("2026-07-01T16:00:00Z"), &c),
+            Price::cents_per_kwh(10.0)
+        );
     }
 
     #[test]
@@ -424,22 +477,51 @@ mod tests {
             currency: "EUR".into(),
             vat: 0.19,
             prices_include_vat: true,
-            energy: EnergyPrice::Spot { factor: 1.0, markup: Price::cents_per_kwh(2.38) },
+            energy: EnergyPrice::Spot {
+                factor: 1.0,
+                markup: Price::cents_per_kwh(2.38),
+            },
             grid_fee: Some(Schedule::flat(Price::cents_per_kwh(11.9))),
             levies: Some(Price::cents_per_kwh(5.95)),
-            fees: vec![Fee { name: "Base".into(), amount: Money::units(12.0), per: Period::Month }],
+            fees: vec![Fee {
+                name: "Base".into(),
+                amount: Money::units(12.0),
+                per: Period::Month,
+            }],
             export: Some(ExportTariff {
-                price: ExportPrice::Fixed { price: Price::cents_per_kwh(7.94) },
+                price: ExportPrice::Fixed {
+                    price: Price::cents_per_kwh(7.94),
+                },
                 zero_when_spot_negative: true,
             }),
         };
-        let (p, c) = t.import_price(ts("2026-11-30T12:00:00Z"), &cal(), Some(Price::cents_per_kwh(10.0)), None).unwrap();
+        let (p, c) = t
+            .import_price(
+                ts("2026-11-30T12:00:00Z"),
+                &cal(),
+                Some(Price::cents_per_kwh(10.0)),
+                None,
+            )
+            .unwrap();
         // net: 10 + 2 + 10 + 5 = 27 ct; gross 32.13 ct
-        assert!((p.as_cents_per_kwh() - 32.13).abs() < 1e-9, "{}", p.as_cents_per_kwh());
+        assert!(
+            (p.as_cents_per_kwh() - 32.13).abs() < 1e-9,
+            "{}",
+            p.as_cents_per_kwh()
+        );
         assert!((c.grid.unwrap().as_cents_per_kwh() - 10.0).abs() < 1e-9);
-        assert!(t.import_price(ts("2026-11-30T12:00:00Z"), &cal(), None, None).is_none());
-        assert_eq!(t.export_price(Some(Price::cents_per_kwh(-1.0))), Some(Price::ZERO));
-        assert_eq!(t.export_price(Some(Price::cents_per_kwh(5.0))), Some(Price::cents_per_kwh(7.94)));
+        assert!(
+            t.import_price(ts("2026-11-30T12:00:00Z"), &cal(), None, None)
+                .is_none()
+        );
+        assert_eq!(
+            t.export_price(Some(Price::cents_per_kwh(-1.0))),
+            Some(Price::ZERO)
+        );
+        assert_eq!(
+            t.export_price(Some(Price::cents_per_kwh(5.0))),
+            Some(Price::cents_per_kwh(7.94))
+        );
         // November has 30 days: 10 days are a third of the fee
         let w = Interval::new(ts("2026-11-09T23:00:00Z"), ts("2026-11-19T23:00:00Z"));
         assert!((t.fees_for(w, &cal()).amount() - 4.0).abs() < 1e-9);
@@ -452,7 +534,14 @@ mod tests {
         t.vat = 0.19;
         t.energy = EnergyPrice::AllIn { fallback: None };
         t.grid_fee = Some(Schedule::flat(Price::cents_per_kwh(11.9)));
-        let (p, c) = t.import_price(ts("2026-11-30T12:00:00Z"), &cal(), None, Some(Price::cents_per_kwh(35.7))).unwrap();
+        let (p, c) = t
+            .import_price(
+                ts("2026-11-30T12:00:00Z"),
+                &cal(),
+                None,
+                Some(Price::cents_per_kwh(35.7)),
+            )
+            .unwrap();
         assert_eq!(p, Price::cents_per_kwh(35.7));
         assert!((c.energy.unwrap().as_cents_per_kwh() - 20.0).abs() < 1e-9);
         assert!((c.vat.unwrap().as_cents_per_kwh() - 5.7).abs() < 1e-9);

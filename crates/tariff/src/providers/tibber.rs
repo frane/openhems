@@ -22,11 +22,16 @@ pub struct Tibber {
 
 impl Tibber {
     pub fn new(token: &str, home: Option<String>) -> Self {
-        Self { token: token.into(), home }
+        Self {
+            token: token.into(),
+            home,
+        }
     }
 
     pub fn request(&self) -> Request {
-        Request::post(URL).bearer(&self.token).json(&serde_json::json!({ "query": QUERY }))
+        Request::post(URL)
+            .bearer(&self.token)
+            .json(&serde_json::json!({ "query": QUERY }))
     }
 }
 
@@ -90,7 +95,12 @@ pub fn parse(body: &[u8], home: Option<&str>) -> Result<Vec<PricePoint>, Error> 
     let items: Vec<Item> = info.today.into_iter().chain(info.tomorrow).collect();
     let starts: Vec<Timestamp> = items
         .iter()
-        .map(|i| i.starts_at.parse::<jiff::ZonedDateTime>().map(|z| z.timestamp()).or_else(|_| i.starts_at.parse()))
+        .map(|i| {
+            i.starts_at
+                .parse::<jiff::ZonedDateTime>()
+                .map(|z| z.timestamp())
+                .or_else(|_| i.starts_at.parse())
+        })
         .collect::<Result<_, _>>()
         .map_err(Error::parse)?;
     let intervals = intervals_from_starts(&starts, Duration::from_secs(900));
@@ -139,7 +149,10 @@ mod tests {
               "tomorrow":[]}}}]}}}"#;
         let p = parse(body, None).unwrap();
         assert_eq!(p.len(), 2);
-        assert_eq!(p[0].interval.start, "2025-12-31T23:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2025-12-31T23:00:00Z".parse::<Timestamp>().unwrap()
+        );
         assert_eq!(p[1].interval.duration(), Duration::from_secs(900));
         assert_eq!(p[0].price, Price::per_kwh(0.3012));
         assert!(parse(br#"{"errors":[{"message":"unauthorized"}]}"#, None).is_err());

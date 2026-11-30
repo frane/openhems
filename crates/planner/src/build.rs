@@ -7,8 +7,8 @@ use jiff::Timestamp;
 use openhems_forecast::Forecast;
 use openhems_forecast::weather::WeatherForecast;
 use openhems_model::{
-    Asset, AssetId, AssetKind, Channel, CopPoint, Direction, Goal, HeatPumpParams, HotWaterTank, Site, SiteState,
-    Strictness, Target, TempRole,
+    Asset, AssetId, AssetKind, Channel, CopPoint, Direction, Goal, HeatPumpParams, HotWaterTank, Site,
+    SiteState, Strictness, Target, TempRole,
 };
 use openhems_tariff::PriceCurve;
 use openhems_units::{Co2Intensity, Interval, Power, Temperature, interval};
@@ -82,7 +82,10 @@ pub struct Inputs<'a> {
 }
 
 fn price_on(curve: &PriceCurve, s: Interval) -> Option<f64> {
-    curve.mean_over(s).or_else(|| curve.price_at(s.start)).map(|p| p.as_per_kwh())
+    curve
+        .mean_over(s)
+        .or_else(|| curve.price_at(s.start))
+        .map(|p| p.as_per_kwh())
 }
 
 fn forecast_on(f: Option<&Forecast<Power>>, s: Interval) -> Option<f64> {
@@ -120,7 +123,7 @@ fn tank_capacity(t: &HotWaterTank) -> f64 {
 fn hot_water_draw(s: Interval, cal: &openhems_units::Calendar, daily_wh: f64) -> f64 {
     let m = cal.minute_of_day(s.midpoint());
     let share = match m {
-        360..=480 => 0.40 / 2.0,  // 06:00–08:00
+        360..=480 => 0.40 / 2.0,   // 06:00–08:00
         1080..=1320 => 0.45 / 4.0, // 18:00–22:00
         _ => 0.15 / 18.0,
     };
@@ -143,18 +146,33 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
         import_price.push(v);
         last = v.or(last);
     }
-    let first_known = import_price.iter().flatten().next().copied().ok_or("no import prices")?;
-    let import_price: Vec<f64> = import_price.into_iter().map(|v| v.unwrap_or(first_known)).collect();
-    let export_price: Vec<f64> =
-        steps.iter().map(|s| inp.export_prices.and_then(|c| price_on(c, *s)).unwrap_or(0.0)).collect();
+    let first_known = import_price
+        .iter()
+        .flatten()
+        .next()
+        .copied()
+        .ok_or("no import prices")?;
+    let import_price: Vec<f64> = import_price
+        .into_iter()
+        .map(|v| v.unwrap_or(first_known))
+        .collect();
+    let export_price: Vec<f64> = steps
+        .iter()
+        .map(|s| inp.export_prices.and_then(|c| price_on(c, *s)).unwrap_or(0.0))
+        .collect();
 
-    let pv_w: Vec<f64> = steps.iter().map(|s| forecast_on(inp.pv, *s).unwrap_or(0.0).max(0.0)).collect();
+    let pv_w: Vec<f64> = steps
+        .iter()
+        .map(|s| forecast_on(inp.pv, *s).unwrap_or(0.0).max(0.0))
+        .collect();
     let fallback_base = inp
         .base_load
         .and_then(|f| f.points.first().map(|p| p.p50.w()))
         .unwrap_or(400.0);
-    let base_load_w: Vec<f64> =
-        steps.iter().map(|s| forecast_on(inp.base_load, *s).unwrap_or(fallback_base).max(0.0)).collect();
+    let base_load_w: Vec<f64> = steps
+        .iter()
+        .map(|s| forecast_on(inp.base_load, *s).unwrap_or(fallback_base).max(0.0))
+        .collect();
 
     // Grid limits: connection, operator limits in force (until they end), export cap.
     let max_import = site.grid.max_import().w();
@@ -169,7 +187,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                 .state
                 .grid_limits
                 .iter()
-                .filter(|l| l.direction == Direction::In && l.since <= s.start && l.until.is_none_or(|u| u > s.start))
+                .filter(|l| {
+                    l.direction == Direction::In && l.since <= s.start && l.until.is_none_or(|u| u > s.start)
+                })
                 .map(|l| l.power.w())
                 .fold(f64::INFINITY, f64::min);
             max_import.min(op)
@@ -182,7 +202,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                 .state
                 .grid_limits
                 .iter()
-                .filter(|l| l.direction == Direction::Out && l.since <= s.start && l.until.is_none_or(|u| u > s.start))
+                .filter(|l| {
+                    l.direction == Direction::Out && l.since <= s.start && l.until.is_none_or(|u| u > s.start)
+                })
                 .map(|l| l.power.w())
                 .fold(f64::INFINITY, f64::min);
             max_export.min(op)
@@ -200,7 +222,10 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
         .collect();
 
     let goal_for = |id: &AssetId| -> Option<&Goal> {
-        inp.goals.iter().filter(|g| &g.asset == id && g.is_active_at(inp.now)).min_by_key(|g| g.by)
+        inp.goals
+            .iter()
+            .filter(|g| &g.asset == id && g.is_active_at(inp.now))
+            .min_by_key(|g| g.by)
     };
 
     let mut batteries = Vec::new();
@@ -241,7 +266,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
             AssetKind::Wallbox => {
                 let Some(c) = a.charger() else { continue };
                 let car = site.children_of(&a.id).find(|x| x.kind == AssetKind::Vehicle);
-                let connected = st.and_then(|s| s.flag(Channel::VehicleConnected)).unwrap_or(false);
+                let connected = st
+                    .and_then(|s| s.flag(Channel::VehicleConnected))
+                    .unwrap_or(false);
                 if !connected {
                     continue;
                 }
@@ -251,7 +278,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                 let capacity = vp.map(|v| v.capacity.as_wh());
                 let phases = vp.map_or(c.phases, |v| v.phases.min(c.phases));
                 let min_phases = if c.phase_switching { 1 } else { phases };
-                let max_current = vp.and_then(|v| v.max_current).map_or(c.max_current, |m| m.min(c.max_current));
+                let max_current = vp
+                    .and_then(|v| v.max_current)
+                    .map_or(c.max_current, |m| m.min(c.max_current));
                 let min_w = Power::from_current(c.min_current, c.voltage, min_phases).w();
                 let max_w = Power::from_current(max_current, c.voltage, phases).w();
                 let eta = vp.map_or(0.9, |v| v.charge_efficiency);
@@ -264,7 +293,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                     Some(g) => {
                         let need = match &g.target {
                             Target::Soc { soc } => match (capacity, car_soc) {
-                                (Some(cap), Some(now)) => ((soc.as_fraction() - now.as_fraction()) * cap).max(0.0),
+                                (Some(cap), Some(now)) => {
+                                    ((soc.as_fraction() - now.as_fraction()) * cap).max(0.0)
+                                }
                                 // SoC unknown: plan the full amount to the target from empty is
                                 // too much; assume half.
                                 (Some(cap), None) => (soc.as_fraction() - 0.5).max(0.0) * cap,
@@ -273,14 +304,20 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                             Target::Energy { energy } => energy.as_wh(),
                             _ => 0.0,
                         };
-                        let dl = steps.iter().rposition(|s| s.end <= g.by).or(if g.by > inp.now { Some(0) } else { None });
+                        let dl = steps.iter().rposition(|s| s.end <= g.by).or(if g.by > inp.now {
+                            Some(0)
+                        } else {
+                            None
+                        });
                         (need, dl, g.strictness, g.max_price.map(|p| p.as_per_kwh()))
                     }
                     None => (0.0, None, Strictness::Opportunistic, None),
                 };
                 let not_before = goal.and_then(|g| g.not_before);
-                let available =
-                    steps.iter().map(|s| not_before.is_none_or(|nb| s.end > nb) && deadline.is_none_or(|_| true)).collect();
+                let available = steps
+                    .iter()
+                    .map(|s| not_before.is_none_or(|nb| s.end > nb) && deadline.is_none_or(|_| true))
+                    .collect();
                 let mean_export = export_price.iter().sum::<f64>() / n as f64;
                 vehicles.push(VehicleModel {
                     id: a.id.clone(),
@@ -295,7 +332,11 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                     // Surplus is worth using when it beats exporting.
                     extra_value: mean_export + 0.01,
                     room_wh,
-                    v2h_w: if vp.is_some_and(|v| v.bidirectional) { max_w } else { 0.0 },
+                    v2h_w: if vp.is_some_and(|v| v.bidirectional) {
+                        max_w
+                    } else {
+                        0.0
+                    },
                 });
             }
             AssetKind::HeatPump => {
@@ -304,7 +345,12 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
             }
             AssetKind::HeatingRod => {
                 let Some(r) = a.heating_rod() else { continue };
-                let parent_tank = a.parent.as_ref().and_then(|p| site.asset(p)).and_then(|p| p.heat_pump()).and_then(|h| h.hot_water.clone());
+                let parent_tank = a
+                    .parent
+                    .as_ref()
+                    .and_then(|p| site.asset(p))
+                    .and_then(|p| p.heat_pump())
+                    .and_then(|h| h.hot_water.clone());
                 let tank = parent_tank.unwrap_or(HotWaterTank {
                     volume_litres: 300.0,
                     min: Temperature::celsius(45.0),
@@ -313,7 +359,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                     hygiene_every_days: None,
                 });
                 let max_t = r.max_temperature.unwrap_or(tank.max).c();
-                let temp = st.and_then(|s| s.temperature(TempRole::HotWater)).map_or(tank.min.c() + 3.0, |t| t.c());
+                let temp = st
+                    .and_then(|s| s.temperature(TempRole::HotWater))
+                    .map_or(tank.min.c() + 3.0, |t| t.c());
                 let rated = r.steps.iter().map(|p| p.w()).fold(0.0, f64::max);
                 thermal.push(ThermalModel {
                     id: a.id.clone(),
@@ -332,7 +380,11 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                     min_run_steps: 0,
                     min_pause_steps: 0,
                     discomfort_per_kh: 0.05,
-                    power_levels: if r.continuous { Vec::new() } else { r.steps.iter().map(|p| p.w()).collect() },
+                    power_levels: if r.continuous {
+                        Vec::new()
+                    } else {
+                        r.steps.iter().map(|p| p.w()).collect()
+                    },
                     group: None,
                 });
             }
@@ -366,7 +418,9 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
         let Some(a) = site.asset(&req.asset) else { continue };
         let Some(ap) = a.appliance() else { continue };
         let earliest = step_of(req.not_before.max(inp.now)).unwrap_or(0);
-        let Some(latest_end) = steps.iter().rposition(|s| s.end <= req.done_by) else { continue };
+        let Some(latest_end) = steps.iter().rposition(|s| s.end <= req.done_by) else {
+            continue;
+        };
         // Profile in planner steps: average the device profile over each step.
         let mut profile = Vec::new();
         let mut t = steps[earliest].start;
@@ -390,21 +444,37 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
         if profile.is_empty() || earliest + profile.len() > latest_end + 1 {
             continue;
         }
-        appliances.push(ApplianceModel { id: a.id.clone(), profile_w: profile, earliest, latest_end });
+        appliances.push(ApplianceModel {
+            id: a.id.clone(),
+            profile_w: profile,
+            earliest,
+            latest_end,
+        });
     }
 
     let co2_g_per_kwh = inp
         .co2
-        .map(|f| steps.iter().map(|s| f.mean_over(*s).map_or(f64::NAN, |c| c.raw())).collect::<Vec<f64>>())
+        .map(|f| {
+            steps
+                .iter()
+                .map(|s| f.mean_over(*s).map_or(f64::NAN, |c| c.raw()))
+                .collect::<Vec<f64>>()
+        })
         .map(|v| {
-            let mean = v.iter().filter(|x| x.is_finite()).sum::<f64>() / v.iter().filter(|x| x.is_finite()).count().max(1) as f64;
-            v.into_iter().map(|x| if x.is_finite() { x } else { mean }).collect()
+            let mean = v.iter().filter(|x| x.is_finite()).sum::<f64>()
+                / v.iter().filter(|x| x.is_finite()).count().max(1) as f64;
+            v.into_iter()
+                .map(|x| if x.is_finite() { x } else { mean })
+                .collect()
         });
 
-    let curtailable_pv = site
-        .assets
-        .iter()
-        .any(|a| a.has(openhems_model::Capability::Accepts(openhems_model::Control::Curtailment)) || a.has(openhems_model::Capability::Accepts(openhems_model::Control::PowerLimit(Direction::Out))));
+    let curtailable_pv = site.assets.iter().any(|a| {
+        a.has(openhems_model::Capability::Accepts(
+            openhems_model::Control::Curtailment,
+        )) || a.has(openhems_model::Capability::Accepts(
+            openhems_model::Control::PowerLimit(Direction::Out),
+        ))
+    });
 
     let p = Problem {
         steps,
@@ -442,10 +512,18 @@ fn heat_pump_models(
     let mut out = Vec::new();
     let group = (hp.heating.is_some() && hp.hot_water.is_some()).then(|| a.id.to_string());
     if let Some(tank) = &hp.hot_water {
-        let temp = st.and_then(|s| s.temperature(TempRole::HotWater)).map_or(tank.min.c() + 3.0, |t| t.c());
-        let cop = (0..n).map(|t| cop_at(&hp.cop_points, outdoor[t], tank.max.c() + 5.0)).collect();
+        let temp = st
+            .and_then(|s| s.temperature(TempRole::HotWater))
+            .map_or(tank.min.c() + 3.0, |t| t.c());
+        let cop = (0..n)
+            .map(|t| cop_at(&hp.cop_points, outdoor[t], tank.max.c() + 5.0))
+            .collect();
         out.push(ThermalModel {
-            id: if hp.heating.is_some() { AssetId::new(format!("{}#hot_water", a.id)) } else { a.id.clone() },
+            id: if hp.heating.is_some() {
+                AssetId::new(format!("{}#hot_water", a.id))
+            } else {
+                a.id.clone()
+            },
             kind: ThermalKind::HotWater,
             capacity_wh_per_k: tank_capacity(tank),
             temp,
@@ -465,7 +543,9 @@ fn heat_pump_models(
         });
     }
     if let Some(circ) = &hp.heating {
-        let room = st.and_then(|s| s.temperature(TempRole::Room)).map_or((circ.room_min.c() + circ.room_max.c()) / 2.0, |t| t.c());
+        let room = st
+            .and_then(|s| s.temperature(TempRole::Room))
+            .map_or((circ.room_min.c() + circ.room_max.c()) / 2.0, |t| t.c());
         let demand = inp.heat_demand.get(&a.id).copied();
         let demand_w: Vec<f64> = steps
             .iter()
@@ -479,12 +559,22 @@ fn heat_pump_models(
             })
             .collect();
         let cop = (0..n)
-            .map(|t| cop_at(&hp.cop_points, outdoor[t], circ.flow_for(Temperature::celsius(outdoor[t])).c()))
+            .map(|t| {
+                cop_at(
+                    &hp.cop_points,
+                    outdoor[t],
+                    circ.flow_for(Temperature::celsius(outdoor[t])).c(),
+                )
+            })
             .collect();
         // Building mass: about 15 kWh/K for underfloor heating, 6 kWh/K for radiators.
         let capacity = if circ.underfloor { 15_000.0 } else { 6_000.0 };
         out.push(ThermalModel {
-            id: if hp.hot_water.is_some() { AssetId::new(format!("{}#heating", a.id)) } else { a.id.clone() },
+            id: if hp.hot_water.is_some() {
+                AssetId::new(format!("{}#heating", a.id))
+            } else {
+                a.id.clone()
+            },
             kind: ThermalKind::Space,
             capacity_wh_per_k: capacity,
             temp: room,

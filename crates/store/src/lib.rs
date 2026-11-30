@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS invoices (id TEXT PRIMARY KEY, body TEXT NOT NULL);
 "#;
 
 /// Aggregates samples in [?3, ?4) into buckets of ?2 ms at resolution ?1.
-const ROLLUP_SQL: &str = "INSERT OR REPLACE INTO rollups (asset, channel, res, ts, avg, min, max, first, last, n)
+const ROLLUP_SQL: &str =
+    "INSERT OR REPLACE INTO rollups (asset, channel, res, ts, avg, min, max, first, last, n)
  SELECT asset, channel, ?1, (ts / ?2) * ?2 AS bucket, AVG(value), MIN(value), MAX(value),
         (SELECT s2.value FROM samples s2 WHERE s2.asset = s.asset AND s2.channel = s.channel
            AND s2.ts >= (s.ts / ?2) * ?2 AND s2.ts < (s.ts / ?2) * ?2 + ?2 ORDER BY s2.ts ASC LIMIT 1),
@@ -120,13 +121,17 @@ impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let conn = Connection::open(path)?;
         conn.execute_batch(SCHEMA)?;
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 
     pub fn memory() -> Result<Self> {
         let conn = Connection::open_in_memory()?;
         conn.execute_batch(SCHEMA)?;
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 
     fn c(&self) -> std::sync::MutexGuard<'_, Connection> {
@@ -139,7 +144,9 @@ impl Store {
         let mut c = self.c();
         let tx = c.transaction()?;
         {
-            let mut st = tx.prepare_cached("INSERT INTO samples (asset, channel, ts, value, quality) VALUES (?1, ?2, ?3, ?4, ?5)")?;
+            let mut st = tx.prepare_cached(
+                "INSERT INTO samples (asset, channel, ts, value, quality) VALUES (?1, ?2, ?3, ?4, ?5)",
+            )?;
             for (a, ch, t, v, qu) in rows {
                 if v.is_finite() {
                     st.execute(params![a.as_str(), ch.to_string(), ms(*t), v, q(*qu)])?;
@@ -164,41 +171,82 @@ impl Store {
 
     /// Values over `w`: raw samples for short ranges, else the coarsest rollup giving at
     /// least `points` points.
-    pub fn series(&self, asset: &AssetId, channel: Channel, w: Interval, points: usize) -> Result<Vec<Point>> {
+    pub fn series(
+        &self,
+        asset: &AssetId,
+        channel: Channel,
+        w: Interval,
+        points: usize,
+    ) -> Result<Vec<Point>> {
         let span = (ms(w.end) - ms(w.start)) / 1000;
-        let res = RESOLUTIONS.iter().rev().copied().find(|r| span / r >= points as i64);
+        let res = RESOLUTIONS
+            .iter()
+            .rev()
+            .copied()
+            .find(|r| span / r >= points as i64);
         let c = self.c();
         match res {
             None => {
                 let mut st = c.prepare_cached(
                     "SELECT ts, value FROM samples WHERE asset = ?1 AND channel = ?2 AND ts >= ?3 AND ts < ?4 ORDER BY ts",
                 )?;
-                let rows = st.query_map(params![asset.as_str(), channel.to_string(), ms(w.start), ms(w.end)], |r| {
-                    Ok(Point { at: ts(r.get(0)?), value: r.get(1)?, min: None, max: None })
-                })?;
+                let rows = st.query_map(
+                    params![asset.as_str(), channel.to_string(), ms(w.start), ms(w.end)],
+                    |r| {
+                        Ok(Point {
+                            at: ts(r.get(0)?),
+                            value: r.get(1)?,
+                            min: None,
+                            max: None,
+                        })
+                    },
+                )?;
                 Ok(rows.collect::<core::result::Result<_, _>>()?)
             }
             Some(res) => {
                 let mut st = c.prepare_cached(
                     "SELECT ts, avg, min, max FROM rollups WHERE asset = ?1 AND channel = ?2 AND res = ?3 AND ts >= ?4 AND ts < ?5 ORDER BY ts",
                 )?;
-                let rows = st.query_map(params![asset.as_str(), channel.to_string(), res, ms(w.start), ms(w.end)], |r| {
-                    Ok(Point { at: ts(r.get(0)?), value: r.get(1)?, min: Some(r.get(2)?), max: Some(r.get(3)?) })
-                })?;
+                let rows = st.query_map(
+                    params![asset.as_str(), channel.to_string(), res, ms(w.start), ms(w.end)],
+                    |r| {
+                        Ok(Point {
+                            at: ts(r.get(0)?),
+                            value: r.get(1)?,
+                            min: Some(r.get(2)?),
+                            max: Some(r.get(3)?),
+                        })
+                    },
+                )?;
                 Ok(rows.collect::<core::result::Result<_, _>>()?)
             }
         }
     }
 
     /// Rollups of one resolution (e.g. daily energy counters: `last − first`).
-    pub fn rollups(&self, asset: &AssetId, channel: Channel, res: i64, w: Interval) -> Result<Vec<(Timestamp, f64, f64, f64, f64)>> {
+    pub fn rollups(
+        &self,
+        asset: &AssetId,
+        channel: Channel,
+        res: i64,
+        w: Interval,
+    ) -> Result<Vec<(Timestamp, f64, f64, f64, f64)>> {
         let c = self.c();
         let mut st = c.prepare_cached(
             "SELECT ts, avg, first, last, n FROM rollups WHERE asset = ?1 AND channel = ?2 AND res = ?3 AND ts >= ?4 AND ts < ?5 ORDER BY ts",
         )?;
-        let rows = st.query_map(params![asset.as_str(), channel.to_string(), res, ms(w.start), ms(w.end)], |r| {
-            Ok((ts(r.get(0)?), r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, i64>(4)? as f64))
-        })?;
+        let rows = st.query_map(
+            params![asset.as_str(), channel.to_string(), res, ms(w.start), ms(w.end)],
+            |r| {
+                Ok((
+                    ts(r.get(0)?),
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get::<_, i64>(4)? as f64,
+                ))
+            },
+        )?;
         Ok(rows.collect::<core::result::Result<_, _>>()?)
     }
 
@@ -212,7 +260,11 @@ impl Store {
             let r_ms = res * 1000;
             let until = ms(now) - ms(now).rem_euclid(r_ms);
             let from: i64 = tx
-                .query_row("SELECT done_until FROM rollup_state WHERE res = ?1", params![res], |r| r.get(0))
+                .query_row(
+                    "SELECT done_until FROM rollup_state WHERE res = ?1",
+                    params![res],
+                    |r| r.get(0),
+                )
                 .optional()?
                 .unwrap_or_else(|| {
                     tx.query_row("SELECT MIN(ts) FROM samples", [], |r| r.get::<_, Option<i64>>(0))
@@ -224,7 +276,10 @@ impl Store {
                 continue;
             }
             total += tx.execute(ROLLUP_SQL, params![res, r_ms, from, until])?;
-            tx.execute("INSERT OR REPLACE INTO rollup_state (res, done_until) VALUES (?1, ?2)", params![res, until])?;
+            tx.execute(
+                "INSERT OR REPLACE INTO rollup_state (res, done_until) VALUES (?1, ?2)",
+                params![res, until],
+            )?;
         }
         tx.commit()?;
         Ok(total)
@@ -237,7 +292,10 @@ impl Store {
             let r_ms = res * 1000;
             let from = ms(w.start) - ms(w.start).rem_euclid(r_ms);
             let to = ms(w.end) - ms(w.end).rem_euclid(r_ms) + r_ms;
-            c.execute("DELETE FROM rollups WHERE res = ?1 AND ts >= ?2 AND ts < ?3", params![res, from, to])?;
+            c.execute(
+                "DELETE FROM rollups WHERE res = ?1 AND ts >= ?2 AND ts < ?3",
+                params![res, from, to],
+            )?;
             c.execute(ROLLUP_SQL, params![res, r_ms, from, to])?;
         }
         Ok(())
@@ -248,7 +306,9 @@ impl Store {
         let cut = ms(now) - retention.as_millis() as i64;
         let c = self.c();
         // Never prune what has not been rolled up yet.
-        let done: i64 = c.query_row("SELECT COALESCE(MIN(done_until), 0) FROM rollup_state", [], |r| r.get(0))?;
+        let done: i64 = c.query_row("SELECT COALESCE(MIN(done_until), 0) FROM rollup_state", [], |r| {
+            r.get(0)
+        })?;
         Ok(c.execute("DELETE FROM samples WHERE ts < ?1", params![cut.min(done)])?)
     }
 
@@ -289,7 +349,9 @@ impl Store {
                 interval: Interval::new(ts(r.get(0)?), ts(r.get(1)?)),
                 price: openhems_units::Price::from_raw(r.get(2)?),
                 quality: quality(r.get(3)?),
-                components: comp.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
+                components: comp
+                    .and_then(|s| serde_json::from_str(&s).ok())
+                    .unwrap_or_default(),
             })
         })?;
         Ok(PriceCurve::new(rows.collect::<core::result::Result<_, _>>()?))
@@ -308,12 +370,21 @@ impl Store {
     pub fn plan_at<T: for<'de> Deserialize<'de>>(&self, at: Timestamp) -> Result<Option<T>> {
         let body: Option<String> = self
             .c()
-            .query_row("SELECT body FROM plans WHERE created <= ?1 ORDER BY created DESC LIMIT 1", params![ms(at)], |r| r.get(0))
+            .query_row(
+                "SELECT body FROM plans WHERE created <= ?1 ORDER BY created DESC LIMIT 1",
+                params![ms(at)],
+                |r| r.get(0),
+            )
             .optional()?;
         Ok(body.map(|b| serde_json::from_str(&b)).transpose()?)
     }
 
-    pub fn log_decision(&self, at: Timestamp, cmd: &Command, outcome: Option<&openhems_model::ApplyOutcome>) -> Result<i64> {
+    pub fn log_decision(
+        &self,
+        at: Timestamp,
+        cmd: &Command,
+        outcome: Option<&openhems_model::ApplyOutcome>,
+    ) -> Result<i64> {
         let c = self.c();
         c.execute(
             "INSERT INTO decisions (ts, asset, control, origin, command, outcome) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -335,9 +406,22 @@ impl Store {
             "SELECT id, ts, command, outcome FROM decisions WHERE ts >= ?1 AND ts < ?2 AND (?3 IS NULL OR asset = ?3)
              ORDER BY ts DESC LIMIT ?4",
         )?;
-        let rows = st.query_map(params![ms(w.start), ms(w.end), asset.map(|a| a.as_str().to_owned()), limit as i64], |r| {
-            Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?, r.get::<_, Option<String>>(3)?))
-        })?;
+        let rows = st.query_map(
+            params![
+                ms(w.start),
+                ms(w.end),
+                asset.map(|a| a.as_str().to_owned()),
+                limit as i64
+            ],
+            |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                ))
+            },
+        )?;
         let mut out = Vec::new();
         for row in rows {
             let (id, t, cmd, o) = row?;
@@ -354,15 +438,22 @@ impl Store {
     pub fn log_event(&self, e: &Event) -> Result<()> {
         self.c().execute(
             "INSERT INTO events (ts, severity, body) VALUES (?1, ?2, ?3)",
-            params![ms(e.at), serde_json::to_string(&e.severity)?, serde_json::to_string(e)?],
+            params![
+                ms(e.at),
+                serde_json::to_string(&e.severity)?,
+                serde_json::to_string(e)?
+            ],
         )?;
         Ok(())
     }
 
     pub fn events(&self, w: Interval, limit: usize) -> Result<Vec<Event>> {
         let c = self.c();
-        let mut st = c.prepare_cached("SELECT body FROM events WHERE ts >= ?1 AND ts < ?2 ORDER BY ts DESC LIMIT ?3")?;
-        let rows = st.query_map(params![ms(w.start), ms(w.end), limit as i64], |r| r.get::<_, String>(0))?;
+        let mut st =
+            c.prepare_cached("SELECT body FROM events WHERE ts >= ?1 AND ts < ?2 ORDER BY ts DESC LIMIT ?3")?;
+        let rows = st.query_map(params![ms(w.start), ms(w.end), limit as i64], |r| {
+            r.get::<_, String>(0)
+        })?;
         let mut out = Vec::new();
         for r in rows {
             out.push(serde_json::from_str(&r?)?);
@@ -371,13 +462,17 @@ impl Store {
     }
 
     pub fn log_compliance<T: Serialize>(&self, at: Timestamp, record: &T) -> Result<()> {
-        self.c().execute("INSERT INTO compliance (ts, body) VALUES (?1, ?2)", params![ms(at), serde_json::to_string(record)?])?;
+        self.c().execute(
+            "INSERT INTO compliance (ts, body) VALUES (?1, ?2)",
+            params![ms(at), serde_json::to_string(record)?],
+        )?;
         Ok(())
     }
 
     pub fn compliance<T: for<'de> Deserialize<'de>>(&self, w: Interval) -> Result<Vec<T>> {
         let c = self.c();
-        let mut st = c.prepare_cached("SELECT body FROM compliance WHERE ts >= ?1 AND ts < ?2 ORDER BY ts")?;
+        let mut st =
+            c.prepare_cached("SELECT body FROM compliance WHERE ts >= ?1 AND ts < ?2 ORDER BY ts")?;
         let rows = st.query_map(params![ms(w.start), ms(w.end)], |r| r.get::<_, String>(0))?;
         let mut out = Vec::new();
         for r in rows {
@@ -399,7 +494,8 @@ impl Store {
     /// Journal entries in order: (time, kind, JSON body).
     pub fn journal_range(&self, w: Interval) -> Result<Vec<(Timestamp, String, serde_json::Value)>> {
         let c = self.c();
-        let mut st = c.prepare_cached("SELECT ts, kind, body FROM journal WHERE ts >= ?1 AND ts < ?2 ORDER BY id")?;
+        let mut st =
+            c.prepare_cached("SELECT ts, kind, body FROM journal WHERE ts >= ?1 AND ts < ?2 ORDER BY id")?;
         let rows = st.query_map(params![ms(w.start), ms(w.end)], |r| {
             Ok((ts(r.get(0)?), r.get::<_, String>(1)?, r.get::<_, String>(2)?))
         })?;
@@ -431,7 +527,11 @@ impl Store {
     pub fn config_at(&self, at: Timestamp) -> Result<Option<String>> {
         Ok(self
             .c()
-            .query_row("SELECT body FROM config_history WHERE ts <= ?1 ORDER BY ts DESC LIMIT 1", params![ms(at)], |r| r.get(0))
+            .query_row(
+                "SELECT body FROM config_history WHERE ts <= ?1 ORDER BY ts DESC LIMIT 1",
+                params![ms(at)],
+                |r| r.get(0),
+            )
             .optional()?)
     }
 
@@ -444,13 +544,18 @@ impl Store {
     }
 
     pub fn get<T: for<'de> Deserialize<'de>>(&self, key: &str) -> Result<Option<T>> {
-        let v: Option<String> =
-            self.c().query_row("SELECT value FROM kv WHERE key = ?1", params![key], |r| r.get(0)).optional()?;
+        let v: Option<String> = self
+            .c()
+            .query_row("SELECT value FROM kv WHERE key = ?1", params![key], |r| r.get(0))
+            .optional()?;
         Ok(v.map(|s| serde_json::from_str(&s)).transpose()?)
     }
 
     pub fn save_invoice(&self, inv: &openhems_tariff::Invoice) -> Result<()> {
-        self.c().execute("INSERT OR REPLACE INTO invoices (id, body) VALUES (?1, ?2)", params![inv.id, serde_json::to_string(inv)?])?;
+        self.c().execute(
+            "INSERT OR REPLACE INTO invoices (id, body) VALUES (?1, ?2)",
+            params![inv.id, serde_json::to_string(inv)?],
+        )?;
         Ok(())
     }
 
@@ -489,7 +594,10 @@ mod tests {
     fn samples_rollups_and_queries() {
         let s = Store::memory().unwrap();
         let a = AssetId::new("grid");
-        let rows: Vec<_> = (0..3600).step_by(10).map(|i| (a.clone(), Channel::Power, t(i), i as f64, Quality::Measured)).collect();
+        let rows: Vec<_> = (0..3600)
+            .step_by(10)
+            .map(|i| (a.clone(), Channel::Power, t(i), i as f64, Quality::Measured))
+            .collect();
         s.insert_samples(&rows).unwrap();
         assert_eq!(s.latest(&a, Channel::Power).unwrap().unwrap().1, 3590.0);
         let n = s.rollup(t(3600)).unwrap();
@@ -505,7 +613,9 @@ mod tests {
         assert_eq!(quarter[0].2, 0.0); // first
         assert_eq!(quarter[0].3, 890.0); // last
         // Pruning keeps what is not rolled up.
-        let pruned = s.prune(t(3600 + 86_400 * 15), Duration::from_secs(14 * 86_400)).unwrap();
+        let pruned = s
+            .prune(t(3600 + 86_400 * 15), Duration::from_secs(14 * 86_400))
+            .unwrap();
         assert!(pruned <= 360);
     }
 
@@ -514,22 +624,51 @@ mod tests {
         let s = Store::memory().unwrap();
         let w = Interval::new(t(0), t(7200));
         let c = PriceCurve::new(
-            w.steps(Duration::from_secs(3600)).into_iter().map(|i| PricePoint::forecast(i, Price::per_kwh(0.3))).collect(),
+            w.steps(Duration::from_secs(3600))
+                .into_iter()
+                .map(|i| PricePoint::forecast(i, Price::per_kwh(0.3)))
+                .collect(),
         );
         s.save_prices("import", &c).unwrap();
         // Final price replaces forecast; forecast does not replace final.
-        s.save_prices("import", &PriceCurve::new(vec![PricePoint::new(Interval::new(t(0), t(3600)), Price::per_kwh(0.2))])).unwrap();
-        s.save_prices("import", &PriceCurve::new(vec![PricePoint::forecast(Interval::new(t(0), t(3600)), Price::per_kwh(0.9))])).unwrap();
+        s.save_prices(
+            "import",
+            &PriceCurve::new(vec![PricePoint::new(
+                Interval::new(t(0), t(3600)),
+                Price::per_kwh(0.2),
+            )]),
+        )
+        .unwrap();
+        s.save_prices(
+            "import",
+            &PriceCurve::new(vec![PricePoint::forecast(
+                Interval::new(t(0), t(3600)),
+                Price::per_kwh(0.9),
+            )]),
+        )
+        .unwrap();
         let back = s.prices("import", w).unwrap();
         assert_eq!(back.price_at(t(10)), Some(Price::per_kwh(0.2)));
         assert_eq!(back.len(), 2);
 
-        let cmd = Command::new(AssetId::new("bat"), Control::PowerSetpoint, Value::Power(Power::watts(1000.0)), Origin::Plan, Reason::new("x"));
-        s.log_decision(t(5), &cmd, Some(&openhems_model::ApplyOutcome::Applied { read_back: None })).unwrap();
+        let cmd = Command::new(
+            AssetId::new("bat"),
+            Control::PowerSetpoint,
+            Value::Power(Power::watts(1000.0)),
+            Origin::Plan,
+            Reason::new("x"),
+        );
+        s.log_decision(
+            t(5),
+            &cmd,
+            Some(&openhems_model::ApplyOutcome::Applied { read_back: None }),
+        )
+        .unwrap();
         let d = s.decisions(w, None, 10).unwrap();
         assert_eq!(d[0].command, cmd);
 
-        s.log_event(&Event::new(t(6), openhems_model::EventKind::ConfigReloaded)).unwrap();
+        s.log_event(&Event::new(t(6), openhems_model::EventKind::ConfigReloaded))
+            .unwrap();
         assert_eq!(s.events(w, 10).unwrap().len(), 1);
 
         s.put("calibration", &vec![1.0, 0.9], t(7)).unwrap();

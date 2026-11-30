@@ -67,7 +67,13 @@ impl AssetKind {
     pub fn is_consumer(self) -> bool {
         matches!(
             self,
-            Self::Wallbox | Self::Vehicle | Self::HeatPump | Self::HeatingRod | Self::Appliance | Self::Load | Self::HouseRest
+            Self::Wallbox
+                | Self::Vehicle
+                | Self::HeatPump
+                | Self::HeatingRod
+                | Self::Appliance
+                | Self::Load
+                | Self::HouseRest
         )
     }
 
@@ -96,7 +102,6 @@ pub enum AssetParams {
     Appliance(ApplianceParams),
     Load(LoadParams),
 }
-
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BatteryParams {

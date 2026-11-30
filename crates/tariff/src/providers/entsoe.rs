@@ -58,7 +58,10 @@ impl Entsoe {
             .map(|(_, e)| (*e).to_owned())
             .or_else(|| (zone.len() == 16 && zone.starts_with("10Y")).then(|| zone.to_owned()))
             .ok_or_else(|| Error::Config(format!("unknown bidding zone `{zone}`")))?;
-        Ok(Self { token: token.into(), eic })
+        Ok(Self {
+            token: token.into(),
+            eic,
+        })
     }
 
     pub fn request(&self, w: Interval) -> Request {
@@ -77,7 +80,11 @@ impl Entsoe {
 fn parse_time(s: &str) -> Result<Timestamp, Error> {
     let s = s.trim();
     // ENTSO-E writes minutes without seconds: 2026-01-01T23:00Z
-    let fixed = if s.len() == 17 && s.ends_with('Z') { format!("{}:00Z", &s[..16]) } else { s.to_owned() };
+    let fixed = if s.len() == 17 && s.ends_with('Z') {
+        format!("{}:00Z", &s[..16])
+    } else {
+        s.to_owned()
+    };
     fixed.parse().map_err(Error::parse)
 }
 
@@ -164,7 +171,12 @@ pub fn parse(body: &[u8]) -> Result<Vec<PricePoint>, Error> {
             Event::Text(t) => {
                 let text = t.unescape().map_err(Error::parse)?.into_owned();
                 let last = path.last().map(String::as_str).unwrap_or("");
-                let parent = path.len().checked_sub(2).and_then(|i| path.get(i)).map(String::as_str).unwrap_or("");
+                let parent = path
+                    .len()
+                    .checked_sub(2)
+                    .and_then(|i| path.get(i))
+                    .map(String::as_str)
+                    .unwrap_or("");
                 match (parent, last) {
                     ("timeInterval", "start") => {
                         if let Some(p) = period.as_mut() {
@@ -244,7 +256,10 @@ mod tests {
     fn parses_a03_curve() {
         let p = parse(DOC.as_bytes()).unwrap();
         assert_eq!(p.len(), 4);
-        assert_eq!(p[0].interval.start, "2026-01-01T23:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2026-01-01T23:00:00Z".parse::<Timestamp>().unwrap()
+        );
         // Position 3 repeats position 2.
         assert_eq!(p[2].price, Price::per_mwh(-5.0));
         assert_eq!(p[3].price, Price::per_mwh(60.0));
@@ -262,7 +277,10 @@ mod tests {
     #[test]
     fn request_format() {
         let e = Entsoe::new("tok", "de-lu").unwrap();
-        let w = Interval::new("2026-01-01T23:00:00Z".parse().unwrap(), "2026-01-02T23:00:00Z".parse().unwrap());
+        let w = Interval::new(
+            "2026-01-01T23:00:00Z".parse().unwrap(),
+            "2026-01-02T23:00:00Z".parse().unwrap(),
+        );
         let r = e.request(w);
         assert!(r.url.contains("periodStart=202601012300"));
         assert!(r.url.contains("in_Domain=10Y1001A1001A82H"));

@@ -9,7 +9,9 @@
 use core::time::Duration;
 
 use async_trait::async_trait;
-use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
+use openhems_driver::{
+    AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome,
+};
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Phase, Value};
 use openhems_units::{Current, Energy, Power};
 use serde_json::Value as Json;
@@ -68,13 +70,22 @@ pub struct Keba {
 
 impl Keba {
     pub fn new(host: &str, failsafe: Option<(u32, u32)>) -> Self {
-        Self { host: host.into(), sock: None, report: Report::default(), failsafe }
+        Self {
+            host: host.into(),
+            sock: None,
+            report: Report::default(),
+            failsafe,
+        }
     }
 
     async fn sock(&mut self) -> Result<&UdpSocket> {
         if self.sock.is_none() {
-            let s = UdpSocket::bind(("0.0.0.0", PORT)).await.map_err(|e| Error::Connect(format!("bind {PORT}: {e}")))?;
-            s.connect((self.host.as_str(), PORT)).await.map_err(|e| Error::Connect(e.to_string()))?;
+            let s = UdpSocket::bind(("0.0.0.0", PORT))
+                .await
+                .map_err(|e| Error::Connect(format!("bind {PORT}: {e}")))?;
+            s.connect((self.host.as_str(), PORT))
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
             self.sock = Some(s);
         }
         Ok(self.sock.as_ref().expect("set"))
@@ -82,7 +93,9 @@ impl Keba {
 
     async fn call(&mut self, cmd: &str) -> Result<String> {
         let s = self.sock().await?;
-        s.send(cmd.as_bytes()).await.map_err(|e| Error::Connect(e.to_string()))?;
+        s.send(cmd.as_bytes())
+            .await
+            .map_err(|e| Error::Connect(e.to_string()))?;
         let mut buf = [0u8; 2048];
         let n = tokio::time::timeout(Duration::from_secs(2), s.recv(&mut buf))
             .await
@@ -113,7 +126,11 @@ impl Driver for Keba {
             model: "KeContact P30".into(),
             serial: self.report.serial.clone(),
             firmware: self.report.firmware.clone(),
-            assets: vec![AssetDescription { key: "charger".into(), kind: AssetKind::Wallbox, capabilities: caps }],
+            assets: vec![AssetDescription {
+                key: "charger".into(),
+                kind: AssetKind::Wallbox,
+                capabilities: caps,
+            }],
         }
     }
 
@@ -135,35 +152,74 @@ impl Driver for Keba {
         let r = &self.report;
         let mut out = Vec::new();
         if let Some(p) = r.power_mw {
-            out.push(ChannelUpdate::new("charger", Channel::Power, Value::Power(Power::watts(p / 1000.0)), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::Power,
+                Value::Power(Power::watts(p / 1000.0)),
+                now,
+            ));
         }
         if let Some(e) = r.energy_total {
-            out.push(ChannelUpdate::new("charger", Channel::EnergyIn, Value::Energy(Energy::wh(e / 10.0)), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::EnergyIn,
+                Value::Energy(Energy::wh(e / 10.0)),
+                now,
+            ));
         }
         if let Some(p) = r.plug {
-            out.push(ChannelUpdate::new("charger", Channel::VehicleConnected, Value::Bool(p >= 5), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::VehicleConnected,
+                Value::Bool(p >= 5),
+                now,
+            ));
         }
         if let Some(s) = r.state {
-            out.push(ChannelUpdate::new("charger", Channel::Active, Value::Bool(s == 3), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::Active,
+                Value::Bool(s == 3),
+                now,
+            ));
         }
         if let Some(m) = r.max_current_ma {
-            out.push(ChannelUpdate::new("charger", Channel::CurrentLimit, Value::Current(Current::amps(m / 1000.0)), now));
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::CurrentLimit,
+                Value::Current(Current::amps(m / 1000.0)),
+                now,
+            ));
         }
         for (i, p) in Phase::ALL.iter().enumerate() {
             if let Some(a) = r.currents_ma[i] {
-                out.push(ChannelUpdate::new("charger", Channel::PhaseCurrent(*p), Value::Current(Current::amps(a / 1000.0)), now));
+                out.push(ChannelUpdate::new(
+                    "charger",
+                    Channel::PhaseCurrent(*p),
+                    Value::Current(Current::amps(a / 1000.0)),
+                    now,
+                ));
             }
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         if asset != "charger" {
             return Err(Error::Unsupported(asset.into()));
         }
         match control {
             Control::CurrentLimit => {
-                let a = value.as_current().ok_or_else(|| Error::Unsupported(format!("{value}")))?.a();
+                let a = value
+                    .as_current()
+                    .ok_or_else(|| Error::Unsupported(format!("{value}")))?
+                    .a();
                 if a < 6.0 {
                     let resp = self.call("ena 0").await?;
                     if !resp.contains("TCH-OK") {
@@ -181,13 +237,24 @@ impl Driver for Keba {
                 }
                 let r = self.call("report 2").await?;
                 parse(&r, &mut self.report)?;
-                let rb = self.report.max_current_ma.map(|m| Value::Current(Current::amps(m / 1000.0)));
-                Ok(outcome(&Value::Current(Current::amps(f64::from(ma) / 1000.0)), rb, 0.1))
+                let rb = self
+                    .report
+                    .max_current_ma
+                    .map(|m| Value::Current(Current::amps(m / 1000.0)));
+                Ok(outcome(
+                    &Value::Current(Current::amps(f64::from(ma) / 1000.0)),
+                    rb,
+                    0.1,
+                ))
             }
             Control::Switch => {
                 let on = value.as_bool().unwrap_or(false);
                 let resp = self.call(if on { "ena 1" } else { "ena 0" }).await?;
-                Ok(if resp.contains("TCH-OK") { ApplyOutcome::Applied { read_back: None } } else { ApplyOutcome::Failed { detail: resp } })
+                Ok(if resp.contains("TCH-OK") {
+                    ApplyOutcome::Applied { read_back: None }
+                } else {
+                    ApplyOutcome::Failed { detail: resp }
+                })
             }
             c => Err(Error::Unsupported(format!("{c}"))),
         }
@@ -207,7 +274,11 @@ mod tests {
     #[test]
     fn parses_reports() {
         let mut r = Report::default();
-        parse(r#"{"ID": "2","State": 3,"Error1": 0,"Plug": 7,"Enable sys": 1,"Max curr": 16000,"Serial": "1"}"#, &mut r).unwrap();
+        parse(
+            r#"{"ID": "2","State": 3,"Error1": 0,"Plug": 7,"Enable sys": 1,"Max curr": 16000,"Serial": "1"}"#,
+            &mut r,
+        )
+        .unwrap();
         parse(r#"{"ID": "3","U1": 230,"U2": 231,"U3": 229,"I1": 15900,"I2": 15800,"I3": 16000,"P": 10950000,"PF": 998,"E pres": 41300,"E total": 123456789}"#, &mut r).unwrap();
         assert_eq!(r.state, Some(3));
         assert_eq!(r.plug, Some(7));

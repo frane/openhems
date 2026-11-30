@@ -50,7 +50,12 @@ pub fn parse(body: &[u8], issued: Timestamp) -> Result<WeatherForecast, Error> {
     let ends: Vec<Timestamp> = b
         .weather
         .iter()
-        .map(|i| i.timestamp.parse::<jiff::ZonedDateTime>().map(|z| z.timestamp()).or_else(|_| i.timestamp.parse()))
+        .map(|i| {
+            i.timestamp
+                .parse::<jiff::ZonedDateTime>()
+                .map(|z| z.timestamp())
+                .or_else(|_| i.timestamp.parse())
+        })
         .collect::<Result<_, _>>()
         .map_err(Error::parse)?;
     let ivs = intervals_from_ends(&ends, Duration::from_secs(3600));
@@ -72,7 +77,11 @@ pub fn parse(body: &[u8], issued: Timestamp) -> Result<WeatherForecast, Error> {
             })
         })
         .collect();
-    Ok(WeatherForecast { source: "dwd".into(), issued, points })
+    Ok(WeatherForecast {
+        source: "dwd".into(),
+        issued,
+        points,
+    })
 }
 
 #[async_trait]
@@ -99,7 +108,10 @@ mod tests {
         let f = parse(body, "2026-11-30T09:00:00Z".parse().unwrap()).unwrap();
         assert_eq!(f.points.len(), 2);
         assert!((f.points[0].ghi - 120.0).abs() < 1e-9);
-        assert_eq!(f.points[1].interval.start, "2026-11-30T10:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            f.points[1].interval.start,
+            "2026-11-30T10:00:00Z".parse::<Timestamp>().unwrap()
+        );
         assert!((f.points[1].wind.unwrap() - 2.0).abs() < 1e-9);
     }
 }

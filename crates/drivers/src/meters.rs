@@ -87,7 +87,11 @@ pub fn sml_parse(buf: &[u8], pos: &mut usize) -> Option<Sml> {
                 0 => Sml::Bytes(data),
                 4 => Sml::Bool(data.first().is_some_and(|b| *b != 0)),
                 5 => {
-                    let mut v: i64 = if data.first().is_some_and(|b| b & 0x80 != 0) { -1 } else { 0 };
+                    let mut v: i64 = if data.first().is_some_and(|b| b & 0x80 != 0) {
+                        -1
+                    } else {
+                        0
+                    };
                     for b in &data {
                         v = (v << 8) | i64::from(*b);
                     }
@@ -109,7 +113,10 @@ pub fn sml_frames(buf: &[u8]) -> (Vec<Vec<u8>>, usize) {
     let mut i = 0;
     while let Some(s) = buf[i..].windows(8).position(|w| w == START).map(|p| p + i) {
         let body = s + 8;
-        let end = buf[body..].windows(5).position(|w| w[..4] == [0x1b; 4] && w[4] == 0x1a).map(|p| p + body);
+        let end = buf[body..]
+            .windows(5)
+            .position(|w| w[..4] == [0x1b; 4] && w[4] == 0x1a)
+            .map(|p| p + body);
         match end {
             Some(e) if e + 8 <= buf.len() => {
                 frames.push(buf[body..e].to_vec());
@@ -200,7 +207,11 @@ pub fn crc16(data: &[u8]) -> u16 {
     for b in data {
         crc ^= u16::from(*b);
         for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xA001 } else { crc >> 1 };
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xA001
+            } else {
+                crc >> 1
+            };
         }
     }
     crc
@@ -319,7 +330,12 @@ pub struct MeterDriver {
 
 impl MeterDriver {
     pub fn new(protocol: Protocol, link: Link) -> Self {
-        Self { protocol, link, latest: Arc::new(Mutex::new(None)), task: None }
+        Self {
+            protocol,
+            link,
+            latest: Arc::new(Mutex::new(None)),
+            task: None,
+        }
     }
 }
 
@@ -346,11 +362,14 @@ async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Readin
                 };
                 let b = tokio_serial::new(device, baud.unwrap_or(default));
                 let b = if protocol == Protocol::D0 {
-                    b.data_bits(tokio_serial::DataBits::Seven).parity(tokio_serial::Parity::Even)
+                    b.data_bits(tokio_serial::DataBits::Seven)
+                        .parity(tokio_serial::Parity::Even)
                 } else {
                     b
                 };
-                tokio_serial::SerialStream::open(&b).map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>).map_err(|e| e.to_string())
+                tokio_serial::SerialStream::open(&b)
+                    .map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)
+                    .map_err(|e| e.to_string())
             }
         };
         let mut s = match stream {
@@ -411,13 +430,22 @@ impl Driver for MeterDriver {
             caps.push(Capability::Reads(Channel::PhaseCurrent(p)));
             caps.push(Capability::Reads(Channel::PhaseVoltage(p)));
         }
-        let id = self.latest.lock().unwrap().as_ref().and_then(|(r, _)| r.meter_id.clone());
+        let id = self
+            .latest
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|(r, _)| r.meter_id.clone());
         DeviceDescription {
             vendor: "Meter".into(),
             model: format!("{:?}", self.protocol),
             serial: id,
             firmware: None,
-            assets: vec![AssetDescription { key: "meter".into(), kind: AssetKind::Meter, capabilities: caps }],
+            assets: vec![AssetDescription {
+                key: "meter".into(),
+                kind: AssetKind::Meter,
+                capabilities: caps,
+            }],
         }
     }
 
@@ -427,13 +455,19 @@ impl Driver for MeterDriver {
 
     async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
         if self.task.is_none() {
-            self.task = Some(tokio::spawn(reader(self.protocol, self.link.clone(), self.latest.clone())));
+            self.task = Some(tokio::spawn(reader(
+                self.protocol,
+                self.link.clone(),
+                self.latest.clone(),
+            )));
         }
         Ok(())
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
-        let Some((r, at)) = self.latest.lock().unwrap().clone() else { return Ok(Vec::new()) };
+        let Some((r, at)) = self.latest.lock().unwrap().clone() else {
+            return Ok(Vec::new());
+        };
         // Values older than a minute are stale.
         if cx.now().as_second() - at.as_second() > 60 {
             return Err(Error::Timeout);
@@ -530,7 +564,9 @@ mod tests {
 
     #[test]
     fn d0_lines() {
-        let r = ascii_reading("/EBZ5DD3BZ06ETA_107\r\n\r\n1-0:0.0.0*255(1EBZ0100507409)\r\n1-0:1.8.0*255(00012345.6789*kWh)\r\n1-0:16.7.0*255(000123.45*W)\r\n!\r\n");
+        let r = ascii_reading(
+            "/EBZ5DD3BZ06ETA_107\r\n\r\n1-0:0.0.0*255(1EBZ0100507409)\r\n1-0:1.8.0*255(00012345.6789*kWh)\r\n1-0:16.7.0*255(000123.45*W)\r\n!\r\n",
+        );
         assert_eq!(r.import_wh, Some(12_345_678.9));
         assert!(r.power_w.is_some());
     }

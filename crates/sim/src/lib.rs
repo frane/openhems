@@ -9,8 +9,12 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use jiff::Timestamp;
-use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
-use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Direction, Phase, SgReady, TempRole, Value};
+use openhems_driver::{
+    AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome,
+};
+use openhems_model::{
+    ApplyOutcome, AssetKind, Capability, Channel, Control, Direction, Phase, SgReady, TempRole, Value,
+};
 use openhems_units::{Current, Energy, Power, Soc, Temperature};
 use serde::{Deserialize, Serialize};
 
@@ -125,7 +129,9 @@ impl World {
             now: None,
             cfg,
         };
-        Self { inner: Arc::new(Mutex::new(s)) }
+        Self {
+            inner: Arc::new(Mutex::new(s)),
+        }
     }
 
     pub fn with<R>(&self, f: impl FnOnce(&mut WorldState) -> R) -> R {
@@ -147,7 +153,11 @@ impl World {
 
     fn base_load(s: &WorldState, t: Timestamp) -> f64 {
         let h = (t.as_second().rem_euclid(86_400) as f64 / 3600.0 + s.cfg.longitude / 15.0).rem_euclid(24.0);
-        let peak = if (6.5..8.5).contains(&h) || (18.0..21.0).contains(&h) { 2.5 } else { 1.0 };
+        let peak = if (6.5..8.5).contains(&h) || (18.0..21.0).contains(&h) {
+            2.5
+        } else {
+            1.0
+        };
         s.cfg.base_load_w * peak
     }
 
@@ -166,7 +176,11 @@ impl World {
             let h = dt / 3600.0;
             // Battery
             let cap = s.cfg.battery_wh.max(1.0);
-            let e = if s.battery_w >= 0.0 { s.battery_w * 0.95 } else { s.battery_w / 0.95 };
+            let e = if s.battery_w >= 0.0 {
+                s.battery_w * 0.95
+            } else {
+                s.battery_w / 0.95
+            };
             s.battery_soc = (s.battery_soc + e * h / cap).clamp(0.0, 1.0);
             // Vehicle
             if s.ev_connected && s.ev_w > 0.0 {
@@ -203,8 +217,18 @@ impl World {
             SgReady::Forced => (60.0, true),
         };
         let hyst = if s.hp_w > 0.0 { 0.0 } else { 3.0 };
-        s.hp_w = if run && s.tank_temp < target - hyst { s.cfg.heat_pump_w } else { 0.0 };
-        let relays: f64 = s.relays.iter().zip(s.relay_w).filter(|(on, _)| **on).map(|(_, w)| w).sum();
+        s.hp_w = if run && s.tank_temp < target - hyst {
+            s.cfg.heat_pump_w
+        } else {
+            0.0
+        };
+        let relays: f64 = s
+            .relays
+            .iter()
+            .zip(s.relay_w)
+            .filter(|(on, _)| **on)
+            .map(|(_, w)| w)
+            .sum();
         let load = Self::base_load(s, t) + s.ev_w + s.hp_w + relays;
         let net = load - s.pv_w;
         let soc = s.battery_soc;
@@ -212,9 +236,17 @@ impl World {
         s.battery_w = match s.battery_mode {
             BatteryMode::SelfConsumption => {
                 if net < 0.0 {
-                    (-net).min(maxw).min(s.battery_charge_limit).min(if soc >= 1.0 { 0.0 } else { f64::INFINITY })
+                    (-net).min(maxw).min(s.battery_charge_limit).min(if soc >= 1.0 {
+                        0.0
+                    } else {
+                        f64::INFINITY
+                    })
                 } else {
-                    -(net.min(maxw).min(s.battery_discharge_limit).min(if soc <= 0.05 { 0.0 } else { f64::INFINITY }))
+                    -(net.min(maxw).min(s.battery_discharge_limit).min(if soc <= 0.05 {
+                        0.0
+                    } else {
+                        f64::INFINITY
+                    }))
                 }
             }
             BatteryMode::Setpoint(w) => {
@@ -260,7 +292,10 @@ impl Driver for SimInverter {
                 AssetDescription {
                     key: "pv".into(),
                     kind: AssetKind::Pv,
-                    capabilities: vec![Capability::Reads(Channel::Power), Capability::Accepts(Control::PowerLimit(Direction::Out))],
+                    capabilities: vec![
+                        Capability::Reads(Channel::Power),
+                        Capability::Accepts(Control::PowerLimit(Direction::Out)),
+                    ],
                 },
                 AssetDescription {
                     key: "battery".into(),
@@ -287,17 +322,48 @@ impl Driver for SimInverter {
         Ok(self.0.with(|s| {
             vec![
                 ChannelUpdate::new("grid", Channel::Power, Value::Power(Power::watts(s.grid_w)), now),
-                ChannelUpdate::new("grid", Channel::EnergyIn, Value::Energy(Energy::wh(s.import_wh)), now),
-                ChannelUpdate::new("grid", Channel::EnergyOut, Value::Energy(Energy::wh(s.export_wh)), now),
-                ChannelUpdate::new("grid", Channel::PhaseCurrent(Phase::L1), Value::Current(Current::amps(s.grid_w.max(0.0) / 690.0)), now),
+                ChannelUpdate::new(
+                    "grid",
+                    Channel::EnergyIn,
+                    Value::Energy(Energy::wh(s.import_wh)),
+                    now,
+                ),
+                ChannelUpdate::new(
+                    "grid",
+                    Channel::EnergyOut,
+                    Value::Energy(Energy::wh(s.export_wh)),
+                    now,
+                ),
+                ChannelUpdate::new(
+                    "grid",
+                    Channel::PhaseCurrent(Phase::L1),
+                    Value::Current(Current::amps(s.grid_w.max(0.0) / 690.0)),
+                    now,
+                ),
                 ChannelUpdate::new("pv", Channel::Power, Value::Power(Power::watts(-s.pv_w)), now),
-                ChannelUpdate::new("battery", Channel::Power, Value::Power(Power::watts(s.battery_w)), now),
-                ChannelUpdate::new("battery", Channel::Soc, Value::Soc(Soc::fraction(s.battery_soc)), now),
+                ChannelUpdate::new(
+                    "battery",
+                    Channel::Power,
+                    Value::Power(Power::watts(s.battery_w)),
+                    now,
+                ),
+                ChannelUpdate::new(
+                    "battery",
+                    Channel::Soc,
+                    Value::Soc(Soc::fraction(s.battery_soc)),
+                    now,
+                ),
             ]
         }))
     }
 
-    async fn apply(&mut self, cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         cx_now(cx, &self.0);
         self.0.with(|s| {
             s.writes.push(format!("{asset} {control} {value}"));
@@ -307,13 +373,19 @@ impl Driver for SimInverter {
                     s.battery_discharge_limit = s.cfg.battery_max_w;
                     s.battery_charge_limit = s.cfg.battery_max_w;
                 }
-                ("battery", Control::PowerSetpoint) => s.battery_mode = BatteryMode::Setpoint(value.as_power().map_or(0.0, |p| p.w())),
+                ("battery", Control::PowerSetpoint) => {
+                    s.battery_mode = BatteryMode::Setpoint(value.as_power().map_or(0.0, |p| p.w()))
+                }
                 ("battery", Control::PowerLimit(Direction::Out)) => {
                     s.battery_mode = BatteryMode::SelfConsumption;
                     s.battery_discharge_limit = value.as_power().map_or(0.0, |p| p.w());
                 }
-                ("battery", Control::PowerLimit(Direction::In)) => s.battery_charge_limit = value.as_power().map_or(0.0, |p| p.w()),
-                ("pv", Control::PowerLimit(Direction::Out)) => s.pv_limit = value.as_power().map_or(f64::INFINITY, |p| p.w()),
+                ("battery", Control::PowerLimit(Direction::In)) => {
+                    s.battery_charge_limit = value.as_power().map_or(0.0, |p| p.w())
+                }
+                ("pv", Control::PowerLimit(Direction::Out)) => {
+                    s.pv_limit = value.as_power().map_or(f64::INFINITY, |p| p.w())
+                }
                 _ => return Err(Error::Unsupported(format!("{asset}: {control}"))),
             }
             Ok(outcome(value, None, 0.0))
@@ -353,7 +425,11 @@ impl Driver for SimCharger {
                         Capability::Accepts(Control::Phases),
                     ],
                 },
-                AssetDescription { key: "vehicle".into(), kind: AssetKind::Vehicle, capabilities: vec![Capability::Reads(Channel::Soc)] },
+                AssetDescription {
+                    key: "vehicle".into(),
+                    kind: AssetKind::Vehicle,
+                    capabilities: vec![Capability::Reads(Channel::Soc)],
+                },
             ],
         }
     }
@@ -367,15 +443,36 @@ impl Driver for SimCharger {
         Ok(self.0.with(|s| {
             vec![
                 ChannelUpdate::new("charger", Channel::Power, Value::Power(Power::watts(s.ev_w)), now),
-                ChannelUpdate::new("charger", Channel::EnergyIn, Value::Energy(Energy::wh(s.ev_energy_wh)), now),
-                ChannelUpdate::new("charger", Channel::VehicleConnected, Value::Bool(s.ev_connected), now),
-                ChannelUpdate::new("charger", Channel::PhasesInUse, Value::Number(f64::from(s.ev_phases)), now),
+                ChannelUpdate::new(
+                    "charger",
+                    Channel::EnergyIn,
+                    Value::Energy(Energy::wh(s.ev_energy_wh)),
+                    now,
+                ),
+                ChannelUpdate::new(
+                    "charger",
+                    Channel::VehicleConnected,
+                    Value::Bool(s.ev_connected),
+                    now,
+                ),
+                ChannelUpdate::new(
+                    "charger",
+                    Channel::PhasesInUse,
+                    Value::Number(f64::from(s.ev_phases)),
+                    now,
+                ),
                 ChannelUpdate::new("vehicle", Channel::Soc, Value::Soc(Soc::fraction(s.ev_soc)), now),
             ]
         }))
     }
 
-    async fn apply(&mut self, cx: &DriverCx, _asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        _asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         cx_now(cx, &self.0);
         self.0.with(|s| {
             s.writes.push(format!("charger {control} {value}"));
@@ -383,10 +480,18 @@ impl Driver for SimCharger {
                 Control::CurrentLimit => {
                     let a = value.as_current().map_or(0.0, |c| c.a());
                     s.ev_current = if a < 6.0 { 0.0 } else { a.min(16.0) };
-                    Ok(outcome(value, Some(Value::Current(Current::amps(s.ev_current))), 0.5))
+                    Ok(outcome(
+                        value,
+                        Some(Value::Current(Current::amps(s.ev_current))),
+                        0.5,
+                    ))
                 }
                 Control::Phases => {
-                    s.ev_phases = if value.as_f64().unwrap_or(3.0) <= 1.0 { 1 } else { 3 };
+                    s.ev_phases = if value.as_f64().unwrap_or(3.0) <= 1.0 {
+                        1
+                    } else {
+                        3
+                    };
                     Ok(ApplyOutcome::Applied { read_back: None })
                 }
                 c => Err(Error::Unsupported(format!("{c}"))),
@@ -433,20 +538,38 @@ impl Driver for SimHeatPump {
         let now = cx_now(cx, &self.0);
         Ok(self.0.with(|s| {
             vec![
-                ChannelUpdate::new("heat_pump", Channel::Power, Value::Power(Power::watts(s.hp_w)), now),
-                ChannelUpdate::new("heat_pump", Channel::Temperature(TempRole::HotWater), Value::Temperature(Temperature::celsius(s.tank_temp)), now),
+                ChannelUpdate::new(
+                    "heat_pump",
+                    Channel::Power,
+                    Value::Power(Power::watts(s.hp_w)),
+                    now,
+                ),
+                ChannelUpdate::new(
+                    "heat_pump",
+                    Channel::Temperature(TempRole::HotWater),
+                    Value::Temperature(Temperature::celsius(s.tank_temp)),
+                    now,
+                ),
                 ChannelUpdate::new("heat_pump", Channel::SgReadyState, Value::SgReady(s.sg), now),
             ]
         }))
     }
 
-    async fn apply(&mut self, cx: &DriverCx, _asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        _asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         cx_now(cx, &self.0);
         self.0.with(|s| {
             s.writes.push(format!("heat_pump {control} {value}"));
             match control {
                 Control::SgReady => {
-                    s.sg = value.as_sg_ready().ok_or_else(|| Error::Unsupported(format!("{value}")))?;
+                    s.sg = value
+                        .as_sg_ready()
+                        .ok_or_else(|| Error::Unsupported(format!("{value}")))?;
                     Ok(outcome(value, Some(Value::SgReady(s.sg)), 0.0))
                 }
                 Control::TemperatureSetpoint(TempRole::HotWater) => {
@@ -479,7 +602,11 @@ impl Driver for SimRelays {
                 .map(|i| AssetDescription {
                     key: format!("relay{i}"),
                     kind: AssetKind::Load,
-                    capabilities: vec![Capability::Reads(Channel::Power), Capability::Reads(Channel::SwitchState), Capability::Accepts(Control::Switch)],
+                    capabilities: vec![
+                        Capability::Reads(Channel::Power),
+                        Capability::Reads(Channel::SwitchState),
+                        Capability::Accepts(Control::Switch),
+                    ],
                 })
                 .collect(),
         }
@@ -497,16 +624,30 @@ impl Driver for SimRelays {
                     let k = format!("relay{i}");
                     [
                         ChannelUpdate::new(&k, Channel::SwitchState, Value::Bool(s.relays[i]), now),
-                        ChannelUpdate::new(&k, Channel::Power, Value::Power(Power::watts(if s.relays[i] { s.relay_w[i] } else { 0.0 })), now),
+                        ChannelUpdate::new(
+                            &k,
+                            Channel::Power,
+                            Value::Power(Power::watts(if s.relays[i] { s.relay_w[i] } else { 0.0 })),
+                            now,
+                        ),
                     ]
                 })
                 .collect()
         }))
     }
 
-    async fn apply(&mut self, cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         cx_now(cx, &self.0);
-        let i: usize = asset.trim_start_matches("relay").parse().map_err(|_| Error::Unsupported(asset.into()))?;
+        let i: usize = asset
+            .trim_start_matches("relay")
+            .parse()
+            .map_err(|_| Error::Unsupported(asset.into()))?;
         if control != Control::Switch || i >= 4 {
             return Err(Error::Unsupported(format!("{asset}: {control}")));
         }
@@ -555,8 +696,13 @@ mod tests {
 
     #[tokio::test]
     async fn battery_balances_and_follows_setpoints() {
-        let w = World::new(WorldConfig { ev_connected: false, ..WorldConfig::default() });
-        let clock = Arc::new(Clock(AtomicI64::new("2026-06-21T11:00:00Z".parse::<Timestamp>().unwrap().as_second())));
+        let w = World::new(WorldConfig {
+            ev_connected: false,
+            ..WorldConfig::default()
+        });
+        let clock = Arc::new(Clock(AtomicI64::new(
+            "2026-06-21T11:00:00Z".parse::<Timestamp>().unwrap().as_second(),
+        )));
         let cx = DriverCx::new(clock.clone(), Arc::new(openhems_http::ScriptedHttp::new()));
         let mut inv = SimInverter(w.clone());
         let u = inv.poll(&cx).await.unwrap();
@@ -565,14 +711,28 @@ mod tests {
         // Summer noon: the battery charges at its maximum and the rest is exported.
         assert_eq!(bat, 5000.0);
         assert!(grid < 0.0, "{grid}");
-        inv.apply(&cx, "battery", Control::PowerSetpoint, &Value::Power(Power::watts(-3000.0))).await.unwrap();
+        inv.apply(
+            &cx,
+            "battery",
+            Control::PowerSetpoint,
+            &Value::Power(Power::watts(-3000.0)),
+        )
+        .await
+        .unwrap();
         clock.0.fetch_add(3600, Ordering::SeqCst);
         inv.poll(&cx).await.unwrap();
         let soc = w.with(|s| s.battery_soc);
         assert!(soc < 0.5, "{soc}");
 
         let mut hp = SimHeatPump(w.clone());
-        hp.apply(&cx, "heat_pump", Control::SgReady, &Value::SgReady(SgReady::Forced)).await.unwrap();
+        hp.apply(
+            &cx,
+            "heat_pump",
+            Control::SgReady,
+            &Value::SgReady(SgReady::Forced),
+        )
+        .await
+        .unwrap();
         let t0 = w.with(|s| s.tank_temp);
         clock.0.fetch_add(1800, Ordering::SeqCst);
         hp.poll(&cx).await.unwrap();

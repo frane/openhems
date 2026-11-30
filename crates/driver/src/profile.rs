@@ -204,15 +204,24 @@ impl Profile {
         let key_ok = |k: &Option<String>| k.as_ref().is_none_or(|k| self.assets.iter().any(|a| &a.key == k));
         for r in &self.read {
             if !key_ok(&r.asset) {
-                return Err(Error::Config(format!("profile {}: unknown asset in read {:?}", self.id, r.asset)));
+                return Err(Error::Config(format!(
+                    "profile {}: unknown asset in read {:?}",
+                    self.id, r.asset
+                )));
             }
         }
         for c in &self.control {
             if !key_ok(&c.asset) {
-                return Err(Error::Config(format!("profile {}: unknown asset in control {:?}", self.id, c.asset)));
+                return Err(Error::Config(format!(
+                    "profile {}: unknown asset in control {:?}",
+                    self.id, c.asset
+                )));
             }
             if c.register.is_none() && c.contacts.is_none() {
-                return Err(Error::Config(format!("profile {}: control {} has no register", self.id, c.control)));
+                return Err(Error::Config(format!(
+                    "profile {}: control {} has no register",
+                    self.id, c.control
+                )));
             }
         }
         Ok(())
@@ -239,10 +248,17 @@ impl Profile {
                         .map(|r| Capability::Reads(r.channel))
                         .collect();
                     caps.extend(
-                        self.control.iter().filter(|c| self.asset_of(&c.asset) == a.key).map(|c| Capability::Accepts(c.control)),
+                        self.control
+                            .iter()
+                            .filter(|c| self.asset_of(&c.asset) == a.key)
+                            .map(|c| Capability::Accepts(c.control)),
                     );
                     caps.dedup();
-                    AssetDescription { key: a.key.clone(), kind: a.kind, capabilities: caps }
+                    AssetDescription {
+                        key: a.key.clone(),
+                        kind: a.kind,
+                        capabilities: caps,
+                    }
                 })
                 .collect(),
         }
@@ -252,21 +268,28 @@ impl Profile {
 /// Converts a scaled raw number into the value type of a channel.
 pub fn channel_value(ch: Channel, x: f64, read: Option<&Read>) -> Value {
     match ch {
-        Channel::Power | Channel::PhasePower(_) | Channel::PowerLimit | Channel::MaxChargePower | Channel::MaxDischargePower => {
-            Value::Power(Power::watts(x))
-        }
+        Channel::Power
+        | Channel::PhasePower(_)
+        | Channel::PowerLimit
+        | Channel::MaxChargePower
+        | Channel::MaxDischargePower => Value::Power(Power::watts(x)),
         Channel::EnergyIn | Channel::EnergyOut | Channel::StoredEnergy => Value::Energy(Energy::wh(x)),
         Channel::PhaseCurrent(_) | Channel::CurrentLimit => Value::Current(Current::amps(x)),
         Channel::Soc => Value::Soc(Soc::percent(x)),
         Channel::Temperature(_) => Value::Temperature(Temperature::celsius(x)),
-        Channel::VehicleConnected | Channel::Active | Channel::SwitchState | Channel::Contact | Channel::AtHome => {
+        Channel::VehicleConnected
+        | Channel::Active
+        | Channel::SwitchState
+        | Channel::Contact
+        | Channel::AtHome => {
             let t = read.map(|r| &r.true_when).filter(|v| !v.is_empty());
             Value::Bool(t.map_or(x != 0.0, |v| v.iter().any(|y| (y - x).abs() < 1e-9)))
         }
         Channel::SgReadyState => SgReady::from_number(x as u8).map_or(Value::Number(x), Value::SgReady),
         Channel::Status => {
             let key = format!("{}", x as i64);
-            read.and_then(|r| r.labels.get(&key)).map_or(Value::Number(x), |l| Value::Text(l.clone()))
+            read.and_then(|r| r.labels.get(&key))
+                .map_or(Value::Number(x), |l| Value::Text(l.clone()))
         }
         _ => Value::Number(x),
     }
@@ -324,7 +347,11 @@ fn from_raw(def: &ControlDef, raw: f64) -> f64 {
 fn control_value(c: Control, x: f64, def: &ControlDef) -> Value {
     if let Some((k, _)) = def.values.iter().find(|(_, v)| (**v - x).abs() < 1e-9) {
         return match c {
-            Control::SgReady => k.parse::<u8>().ok().and_then(SgReady::from_number).map_or(Value::Text(k.clone()), Value::SgReady),
+            Control::SgReady => k
+                .parse::<u8>()
+                .ok()
+                .and_then(SgReady::from_number)
+                .map_or(Value::Text(k.clone()), Value::SgReady),
             Control::Switch | Control::Start => Value::Bool(k == "true"),
             _ => Value::Text(k.clone()),
         };
@@ -398,7 +425,11 @@ impl ProfileDriver {
     }
 
     fn def(&self, asset: &str, control: Control) -> Option<ControlDef> {
-        self.profile.control.iter().find(|c| c.control == control && self.profile.asset_of(&c.asset) == asset).cloned()
+        self.profile
+            .control
+            .iter()
+            .find(|c| c.control == control && self.profile.asset_of(&c.asset) == asset)
+            .cloned()
     }
 }
 
@@ -421,7 +452,11 @@ impl Driver for ProfileDriver {
                 let Some(r) = reg else { continue };
                 let s = match r.ty {
                     RegType::Str(n) => decode_string(&self.bus.read(self.unit, r.table, r.address, n).await?),
-                    _ => self.read_reg(&r).await?.map(|x| format!("{x}")).unwrap_or_default(),
+                    _ => self
+                        .read_reg(&r)
+                        .await?
+                        .map(|x| format!("{x}"))
+                        .unwrap_or_default(),
                 };
                 if slot == 0 {
                     self.serial = Some(s);
@@ -440,32 +475,59 @@ impl Driver for ProfileDriver {
         let reads = self.profile.read.clone();
         let mut out = Vec::with_capacity(reads.len());
         for r in &reads {
-            if r.every.is_some_and(|n| n > 1 && !(self.polls - 1).is_multiple_of(u64::from(n))) {
+            if r.every
+                .is_some_and(|n| n > 1 && !(self.polls - 1).is_multiple_of(u64::from(n)))
+            {
                 continue;
             }
-            let Some(raw) = self.read_reg(&r.reg).await? else { continue };
+            let Some(raw) = self.read_reg(&r.reg).await? else {
+                continue;
+            };
             let mut x = raw * r.scale + r.offset;
             if r.negate {
                 x = -x;
             }
-            out.push(ChannelUpdate::new(self.profile.asset_of(&r.asset), r.channel, channel_value(r.channel, x, Some(r)), now));
+            out.push(ChannelUpdate::new(
+                self.profile.asset_of(&r.asset),
+                r.channel,
+                channel_value(r.channel, x, Some(r)),
+                now,
+            ));
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
-        let def = self.def(asset, control).ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
+        let def = self
+            .def(asset, control)
+            .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
         if !def.before.is_empty() && self.prepared.insert((asset.to_owned(), control)) {
             self.write_all(&def.before).await?;
         }
         if let Some(contacts) = &def.contacts {
-            let s = value.as_sg_ready().ok_or_else(|| Error::Unsupported(format!("{value} for SG-Ready")))?;
+            let s = value
+                .as_sg_ready()
+                .ok_or_else(|| Error::Unsupported(format!("{value} for SG-Ready")))?;
             let (c1, c2) = s.contacts();
             for (c, on) in contacts.iter().zip([c1, c2]) {
                 match (c.table, c.values) {
                     (Table::Coil, _) => self.bus.write_coil(self.unit, c.address, on).await?,
-                    (_, Some((off, onv))) => self.bus.write_registers(self.unit, c.address, &[if on { onv } else { off }]).await?,
-                    (_, None) => self.bus.write_registers(self.unit, c.address, &[u16::from(on)]).await?,
+                    (_, Some((off, onv))) => {
+                        self.bus
+                            .write_registers(self.unit, c.address, &[if on { onv } else { off }])
+                            .await?
+                    }
+                    (_, None) => {
+                        self.bus
+                            .write_registers(self.unit, c.address, &[u16::from(on)])
+                            .await?
+                    }
                 }
             }
             // Read back both contacts.
@@ -485,7 +547,10 @@ impl Driver for ProfileDriver {
         let raw = to_raw(&def, x);
         self.write_reg(&reg, raw).await?;
         let rb_reg = def.read_back.clone().unwrap_or(reg);
-        let rb = self.read_reg(&rb_reg).await?.map(|r| control_value(control, from_raw(&def, r), &def));
+        let rb = self
+            .read_reg(&rb_reg)
+            .await?
+            .map(|r| control_value(control, from_raw(&def, r), &def));
         // The value actually requested after clamping.
         let effective = control_value(control, from_raw(&def, raw), &def);
         Ok(outcome(&effective, rb, def.tolerance.max(def.scale.abs() / 2.0)))
@@ -495,7 +560,10 @@ impl Driver for ProfileDriver {
         for def in self.profile.control.clone() {
             let Some(rel) = &def.release else { continue };
             let x = match rel {
-                toml::Value::String(k) => *def.values.get(k).ok_or_else(|| Error::Config(format!("release value {k}")))?,
+                toml::Value::String(k) => *def
+                    .values
+                    .get(k)
+                    .ok_or_else(|| Error::Config(format!("release value {k}")))?,
                 toml::Value::Integer(i) => *i as f64,
                 toml::Value::Float(f) => *f,
                 toml::Value::Boolean(b) => f64::from(u8::from(*b)),
@@ -521,9 +589,14 @@ impl Driver for ProfileDriver {
     }
 
     async fn keepalive(&mut self, cx: &DriverCx) -> Result<()> {
-        let Some(k) = self.profile.keepalive.clone() else { return Ok(()) };
+        let Some(k) = self.profile.keepalive.clone() else {
+            return Ok(());
+        };
         let now = cx.now();
-        if self.last_keepalive.is_none_or(|t| now.as_second() - t.as_second() >= k.every.as_secs() as i64) {
+        if self
+            .last_keepalive
+            .is_none_or(|t| now.as_second() - t.as_second() >= k.every.as_secs() as i64)
+        {
             self.write_all(&k.writes).await?;
             self.last_keepalive = Some(now);
         }
@@ -604,7 +677,11 @@ value = 0
     async fn profile_driver_end_to_end() {
         let p = Profile::parse(PROFILE).unwrap();
         let d = p.describe();
-        assert!(d.assets[0].capabilities.contains(&Capability::Accepts(Control::CurrentLimit)));
+        assert!(
+            d.assets[0]
+                .capabilities
+                .contains(&Capability::Accepts(Control::CurrentLimit))
+        );
         let bank = Bank::new();
         bank.set(1, Table::Input, 5, &[3]);
         bank.set(1, Table::Input, 6, &[123]);
@@ -619,17 +696,42 @@ value = 0
         assert_eq!(u[1].value, Value::Current(Current::amps(12.3)));
         assert_eq!(u[2].value, Value::Bool(true));
 
-        let o = drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(10.0))).await.unwrap();
+        let o = drv
+            .apply(
+                &cx,
+                "charger",
+                Control::CurrentLimit,
+                &Value::Current(Current::amps(10.0)),
+            )
+            .await
+            .unwrap();
         assert!(o.is_applied(), "{o:?}");
         assert_eq!(bank.get(1, Table::Holding, 261, 1), vec![100]);
         // Below the minimum: zero (pause).
-        drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(3.0))).await.unwrap();
+        drv.apply(
+            &cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::amps(3.0)),
+        )
+        .await
+        .unwrap();
         assert_eq!(bank.get(1, Table::Holding, 261, 1), vec![0]);
         // Clamped to the maximum.
-        drv.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(32.0))).await.unwrap();
+        drv.apply(
+            &cx,
+            "charger",
+            Control::CurrentLimit,
+            &Value::Current(Current::amps(32.0)),
+        )
+        .await
+        .unwrap();
         assert_eq!(bank.get(1, Table::Holding, 261, 1), vec![160]);
 
-        let o = drv.apply(&cx, "charger", Control::SgReady, &Value::SgReady(SgReady::Forced)).await.unwrap();
+        let o = drv
+            .apply(&cx, "charger", Control::SgReady, &Value::SgReady(SgReady::Forced))
+            .await
+            .unwrap();
         assert!(o.is_applied());
         assert_eq!(bank.get(1, Table::Coil, 0, 2), vec![1, 1]);
 
@@ -647,10 +749,23 @@ value = 0
         let bank = Bank::new();
         // The device keeps 6 A whatever we write: read-back from another register.
         let mut p2 = p.clone();
-        p2.control[0].read_back = Some(Register { table: Table::Holding, address: 300, ty: RegType::U16, word_order: None });
+        p2.control[0].read_back = Some(Register {
+            table: Table::Holding,
+            address: 300,
+            ty: RegType::U16,
+            word_order: None,
+        });
         bank.set(1, Table::Holding, 300, &[60]);
         let mut drv = ProfileDriver::new(p2, Box::new(bank.client()), None);
-        let o = drv.apply(&cx(), "charger", Control::CurrentLimit, &Value::Current(Current::amps(10.0))).await.unwrap();
+        let o = drv
+            .apply(
+                &cx(),
+                "charger",
+                Control::CurrentLimit,
+                &Value::Current(Current::amps(10.0)),
+            )
+            .await
+            .unwrap();
         assert!(matches!(o, ApplyOutcome::Ignored { .. }), "{o:?}");
     }
 }

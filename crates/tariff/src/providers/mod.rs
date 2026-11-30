@@ -114,9 +114,17 @@ impl ProviderConfig {
             Self::Entsoe { token, zone } => Box::new(entsoe::Entsoe::new(token, zone)?),
             Self::Tibber { token, home } => Box::new(tibber::Tibber::new(token, home.clone())),
             Self::Octopus { product, tariff } => Box::new(octopus::Octopus::new(product, tariff)),
-            Self::Nomos { client_id, client_secret, subscription, forecast } => {
-                Box::new(nomos::Nomos::new(client_id, client_secret, subscription, *forecast))
-            }
+            Self::Nomos {
+                client_id,
+                client_secret,
+                subscription,
+                forecast,
+            } => Box::new(nomos::Nomos::new(
+                client_id,
+                client_secret,
+                subscription,
+                *forecast,
+            )),
         })
     }
 }
@@ -124,18 +132,29 @@ impl ProviderConfig {
 /// Builds intervals from start instants: each ends where the next starts; the last one gets
 /// the most common step (or `fallback`).
 pub(crate) fn intervals_from_starts(starts: &[Timestamp], fallback: Duration) -> Vec<Interval> {
-    let mut steps: Vec<i64> = starts.windows(2).map(|w| w[1].as_second() - w[0].as_second()).filter(|d| *d > 0).collect();
+    let mut steps: Vec<i64> = starts
+        .windows(2)
+        .map(|w| w[1].as_second() - w[0].as_second())
+        .filter(|d| *d > 0)
+        .collect();
     steps.sort_unstable();
-    let typical = steps.get(steps.len() / 2).map_or(fallback, |s| Duration::from_secs(*s as u64));
+    let typical = steps
+        .get(steps.len() / 2)
+        .map_or(fallback, |s| Duration::from_secs(*s as u64));
     starts
         .iter()
         .enumerate()
         .map(|(i, s)| {
-            let end = starts.get(i + 1).copied().filter(|n| n > s && {
-                let d = Duration::from_secs((n.as_second() - s.as_second()) as u64);
-                d <= typical * 2
+            let end = starts.get(i + 1).copied().filter(|n| {
+                n > s && {
+                    let d = Duration::from_secs((n.as_second() - s.as_second()) as u64);
+                    d <= typical * 2
+                }
             });
-            Interval::new(*s, end.unwrap_or_else(|| openhems_units::interval::add(*s, typical)))
+            Interval::new(
+                *s,
+                end.unwrap_or_else(|| openhems_units::interval::add(*s, typical)),
+            )
         })
         .collect()
 }
@@ -151,19 +170,25 @@ mod tests {
 
     #[test]
     fn interval_inference() {
-        let s: Vec<Timestamp> = ["2026-01-01T00:00:00Z", "2026-01-01T00:15:00Z", "2026-01-01T00:30:00Z"]
-            .iter()
-            .map(|x| x.parse().unwrap())
-            .collect();
+        let s: Vec<Timestamp> = [
+            "2026-01-01T00:00:00Z",
+            "2026-01-01T00:15:00Z",
+            "2026-01-01T00:30:00Z",
+        ]
+        .iter()
+        .map(|x| x.parse().unwrap())
+        .collect();
         let i = intervals_from_starts(&s, Duration::from_secs(3600));
         assert_eq!(i[2].end, "2026-01-01T00:45:00Z".parse::<Timestamp>().unwrap());
     }
 
     #[test]
     fn config_builds() {
-        let c: ProviderConfig = serde_json::from_str(r#"{"provider":"entsoe","token":"x","zone":"AT"}"#).unwrap();
+        let c: ProviderConfig =
+            serde_json::from_str(r#"{"provider":"entsoe","token":"x","zone":"AT"}"#).unwrap();
         assert_eq!(c.build().unwrap().kind(), PriceKind::Spot);
-        let c: ProviderConfig = serde_json::from_str(r#"{"provider":"entsoe","token":"x","zone":"XX"}"#).unwrap();
+        let c: ProviderConfig =
+            serde_json::from_str(r#"{"provider":"entsoe","token":"x","zone":"XX"}"#).unwrap();
         assert!(c.build().is_err());
     }
 }

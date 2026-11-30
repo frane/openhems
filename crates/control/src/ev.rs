@@ -87,7 +87,9 @@ pub struct Inputs {
 }
 
 fn elapsed(since: Option<Timestamp>, now: Timestamp) -> Duration {
-    since.map_or(Duration::ZERO, |s| Duration::from_secs((now.as_second() - s.as_second()).max(0) as u64))
+    since.map_or(Duration::ZERO, |s| {
+        Duration::from_secs((now.as_second() - s.as_second()).max(0) as u64)
+    })
 }
 
 impl EvState {
@@ -99,7 +101,8 @@ impl EvState {
             self.phases = cfg.max_phases;
             return self.phases;
         }
-        let can_switch = elapsed(self.last_phase_switch, now) >= cfg.phase_switch_interval || self.last_phase_switch.is_none();
+        let can_switch = elapsed(self.last_phase_switch, now) >= cfg.phase_switch_interval
+            || self.last_phase_switch.is_none();
         let want_phases = if self.phases == 3 && want < cfg.min_power(3) * 0.95 {
             1
         } else if self.phases == 1 && want > cfg.max_power(1) * 1.05 && want >= cfg.min_power(3) {
@@ -137,7 +140,13 @@ impl EvState {
     fn idle(&mut self, reason: &'static str) -> EvTarget {
         self.charging = false;
         self.below_since = None;
-        EvTarget { enabled: false, current: Current::ZERO, phases: self.phases.max(1), power: Power::ZERO, reason }
+        EvTarget {
+            enabled: false,
+            current: Current::ZERO,
+            phases: self.phases.max(1),
+            power: Power::ZERO,
+            reason,
+        }
     }
 
     pub fn step(&mut self, cfg: &EvConfig, inp: &Inputs, now: Timestamp) -> EvTarget {
@@ -189,7 +198,13 @@ impl EvState {
             }
             ChargeMode::Solar => match solar_wish(self, Power::ZERO) {
                 Some(p) => (p, "solar"),
-                None => return self.idle(if self.charging { "surplus_gone" } else { "waiting_for_surplus" }),
+                None => {
+                    return self.idle(if self.charging {
+                        "surplus_gone"
+                    } else {
+                        "waiting_for_surplus"
+                    });
+                }
             },
             ChargeMode::Plan => {
                 if inp.plan.w() >= min_any.w() * 0.5 {
@@ -230,7 +245,14 @@ mod tests {
     }
 
     fn inp(mode: ChargeMode, surplus: f64) -> Inputs {
-        Inputs { mode, connected: true, plan: Power::ZERO, surplus: Power::watts(surplus), cap: None, full: false }
+        Inputs {
+            mode,
+            connected: true,
+            plan: Power::ZERO,
+            surplus: Power::watts(surplus),
+            cap: None,
+            full: false,
+        }
     }
 
     #[test]
@@ -252,7 +274,10 @@ mod tests {
 
     #[test]
     fn phase_switching_with_interval() {
-        let cfg = EvConfig { phase_switching: true, ..EvConfig::default() };
+        let cfg = EvConfig {
+            phase_switching: true,
+            ..EvConfig::default()
+        };
         let mut s = EvState::default();
         // Minimum at once, surplus after the enable delay.
         let t = s.step(&cfg, &inp(ChargeMode::MinSolar, 2500.0), at(0));

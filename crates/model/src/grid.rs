@@ -88,7 +88,16 @@ impl ConsumptionControl {
         Self {
             min_power_per_device: Power::watts(4200.0),
             // Factors for more than two devices with an EMS (BNetzA rules).
-            scaling: vec![(2, 1.0), (3, 0.8), (4, 0.75), (5, 0.7), (6, 0.65), (7, 0.6), (8, 0.55), (9, 0.5)],
+            scaling: vec![
+                (2, 1.0),
+                (3, 0.8),
+                (4, 0.75),
+                (5, 0.7),
+                (6, 0.65),
+                (7, 0.6),
+                (8, 0.55),
+                (9, 0.5),
+            ],
             failsafe_limit: None,
             failsafe_duration: two_hours(),
             heartbeat_timeout: two_minutes(),
@@ -152,8 +161,15 @@ mod tests {
 
     #[test]
     fn export_cap() {
-        let r = ExportRules { cap_fraction: Some(0.6), cap: Some(Power::watts(5000.0)), ..Default::default() };
-        assert_eq!(r.effective_cap(Power::kilowatts(10.0)), Some(Power::watts(5000.0)));
+        let r = ExportRules {
+            cap_fraction: Some(0.6),
+            cap: Some(Power::watts(5000.0)),
+            ..Default::default()
+        };
+        assert_eq!(
+            r.effective_cap(Power::kilowatts(10.0)),
+            Some(Power::watts(5000.0))
+        );
         assert_eq!(ExportRules::default().effective_cap(Power::kilowatts(10.0)), None);
     }
 }

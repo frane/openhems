@@ -22,11 +22,21 @@ async fn hemslab_state() -> serde_json::Value {
     let ui = std::env::var("HEMSLAB_UI").unwrap_or_else(|_| "127.0.0.1:8081".into());
     let r = openhems_http::Client::new();
     use openhems_http::Http;
-    r.send(openhems_http::Request::get(format!("http://{ui}/api/state"))).await.unwrap().json().unwrap()
+    r.send(openhems_http::Request::get(format!("http://{ui}/api/state")))
+        .await
+        .unwrap()
+        .json()
+        .unwrap()
 }
 
 fn device_view<'a>(state: &'a serde_json::Value, instance: &str) -> &'a serde_json::Value {
-    state["devices"].as_array().unwrap().iter().find(|d| d["instance"] == instance).map(|d| &d["view"]).unwrap()
+    state["devices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["instance"] == instance)
+        .map(|d| &d["view"])
+        .unwrap()
 }
 
 #[tokio::test]
@@ -34,7 +44,11 @@ fn device_view<'a>(state: &'a serde_json::Value, instance: &str) -> &'a serde_js
 async fn sigenergy_over_modbus() {
     let addr = std::env::var("HEMSLAB_SIGEN").expect("HEMSLAB_SIGEN=host:port");
     let (host, port) = addr.rsplit_once(':').unwrap();
-    let cfg = openhems_drivers::DriverConfig::Sigenergy { host: host.into(), port: port.parse().unwrap(), unit: None };
+    let cfg = openhems_drivers::DriverConfig::Sigenergy {
+        host: host.into(),
+        port: port.parse().unwrap(),
+        unit: None,
+    };
     let mut d = openhems_drivers::build(&cfg, None).unwrap();
     let cx = cx();
     d.connect(&cx).await.unwrap();
@@ -42,12 +56,29 @@ async fn sigenergy_over_modbus() {
     for x in &u {
         println!("{:<8} {:<24} {}", x.asset, x.channel.to_string(), x.value);
     }
-    assert!(u.iter().any(|x| x.asset == "battery" && x.channel == Channel::Soc));
-    let o = d.apply(&cx, "battery", Control::PowerSetpoint, &Value::Power(Power::watts(2000.0))).await.unwrap();
+    assert!(
+        u.iter()
+            .any(|x| x.asset == "battery" && x.channel == Channel::Soc)
+    );
+    let o = d
+        .apply(
+            &cx,
+            "battery",
+            Control::PowerSetpoint,
+            &Value::Power(Power::watts(2000.0)),
+        )
+        .await
+        .unwrap();
     assert!(o.is_applied(), "{o:?}");
     tokio::time::sleep(Duration::from_secs(3)).await;
     let u = d.poll(&cx).await.unwrap();
-    let bat = u.iter().find(|x| x.asset == "battery" && x.channel == Channel::Power).unwrap().value.as_power().unwrap();
+    let bat = u
+        .iter()
+        .find(|x| x.asset == "battery" && x.channel == Channel::Power)
+        .unwrap()
+        .value
+        .as_power()
+        .unwrap();
     println!("battery after setpoint: {bat}");
     assert!(bat.w() > 1000.0, "battery charges after the setpoint: {bat}");
     d.release(&cx).await.unwrap();
@@ -65,7 +96,10 @@ async fn eebus_limits_a_heat_pump() {
         controllable_system: true,
         failsafe_w: 4200.0,
         nominal_max_w: None,
-        peers: vec![EebusPeer { ski: ski.into(), address: Some(addr.into()) }],
+        peers: vec![EebusPeer {
+            ski: ski.into(),
+            address: Some(addr.into()),
+        }],
         mdns: false,
         name: "OpenHEMS-IT".into(),
     })
@@ -82,10 +116,21 @@ async fn eebus_limits_a_heat_pump() {
     }
     println!("{:?}", service.peer(ski));
     assert!(ready, "Energy Guard ready on the heat pump");
-    let mut drv = EebusDevice { service: service.clone(), ski: ski.into(), kind: AssetKind::HeatPump };
+    let mut drv = EebusDevice {
+        service: service.clone(),
+        ski: ski.into(),
+        kind: AssetKind::HeatPump,
+    };
     let cx = cx();
     drv.connect(&cx).await.unwrap();
-    drv.apply(&cx, "device", Control::PowerLimit(Direction::In), &Value::Power(Power::watts(3000.0))).await.unwrap();
+    drv.apply(
+        &cx,
+        "device",
+        Control::PowerLimit(Direction::In),
+        &Value::Power(Power::watts(3000.0)),
+    )
+    .await
+    .unwrap();
     let mut limited = false;
     for _ in 0..20 {
         tokio::time::sleep(Duration::from_millis(500)).await;
@@ -93,7 +138,10 @@ async fn eebus_limits_a_heat_pump() {
         let v = device_view(&s, "heat-pump-1");
         if v["limit_watts"].as_f64() == Some(3000.0) {
             limited = true;
-            println!("heat pump: state {} · {} W under {} W", v["state"], v["watts"], v["limit_watts"]);
+            println!(
+                "heat pump: state {} · {} W under {} W",
+                v["state"], v["watts"], v["limit_watts"]
+            );
             break;
         }
     }

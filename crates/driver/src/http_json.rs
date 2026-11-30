@@ -101,8 +101,18 @@ pub struct HttpDriver {
 }
 
 impl HttpDriver {
-    pub fn new(profile: HttpProfile, base: &str, auth: Option<(String, String)>, secret: Option<String>) -> Self {
-        Self { profile, base: base.trim_end_matches('/').to_owned(), auth, secret }
+    pub fn new(
+        profile: HttpProfile,
+        base: &str,
+        auth: Option<(String, String)>,
+        secret: Option<String>,
+    ) -> Self {
+        Self {
+            profile,
+            base: base.trim_end_matches('/').to_owned(),
+            auth,
+            secret,
+        }
     }
 
     fn asset_of(&self, k: &Option<String>) -> String {
@@ -133,7 +143,9 @@ impl HttpDriver {
 
 pub fn pointer_number(v: &serde_json::Value, pointer: &str) -> Option<f64> {
     let x = v.pointer(pointer)?;
-    x.as_f64().or_else(|| x.as_bool().map(|b| f64::from(u8::from(b)))).or_else(|| x.as_str().and_then(|s| s.parse().ok()))
+    x.as_f64()
+        .or_else(|| x.as_bool().map(|b| f64::from(u8::from(b))))
+        .or_else(|| x.as_str().and_then(|s| s.parse().ok()))
 }
 
 pub fn fill(template: &str, x: f64) -> String {
@@ -200,7 +212,9 @@ impl Driver for HttpDriver {
                 let v = self.fetch(cx, &r.path).await?;
                 cache.insert(r.path.clone(), v);
             }
-            let Some(mut x) = pointer_number(&cache[&r.path], &r.pointer) else { continue };
+            let Some(mut x) = pointer_number(&cache[&r.path], &r.pointer) else {
+                continue;
+            };
             x *= r.scale;
             if r.negate {
                 x = -x;
@@ -208,7 +222,12 @@ impl Driver for HttpDriver {
             let fake = crate::profile::Read {
                 asset: None,
                 channel: r.channel,
-                reg: crate::profile::Register { table: crate::modbus::Table::Holding, address: 0, ty: crate::codec::RegType::U16, word_order: None },
+                reg: crate::profile::Register {
+                    table: crate::modbus::Table::Holding,
+                    address: 0,
+                    ty: crate::codec::RegType::U16,
+                    word_order: None,
+                },
                 scale: 1.0,
                 offset: 0.0,
                 negate: false,
@@ -216,12 +235,23 @@ impl Driver for HttpDriver {
                 labels: Default::default(),
                 every: None,
             };
-            out.push(ChannelUpdate::new(self.asset_of(&r.asset), r.channel, channel_value(r.channel, x, Some(&fake)), now));
+            out.push(ChannelUpdate::new(
+                self.asset_of(&r.asset),
+                r.channel,
+                channel_value(r.channel, x, Some(&fake)),
+                now,
+            ));
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         let def = self
             .profile
             .control
@@ -229,7 +259,9 @@ impl Driver for HttpDriver {
             .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
             .cloned()
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
-        let mut x = value.as_f64().ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+        let mut x = value
+            .as_f64()
+            .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
         if let Some(m) = def.min {
             x = x.max(m);
         }
@@ -314,9 +346,15 @@ release = 0
     #[tokio::test]
     async fn reads_and_switches() {
         let http = Arc::new(ScriptedHttp::new());
-        http.on("GetStatus", Response::ok(r#"{"id":0,"output":false,"apower":0.0}"#));
+        http.on(
+            "GetStatus",
+            Response::ok(r#"{"id":0,"output":false,"apower":0.0}"#),
+        );
         http.on("Switch.Set", Response::ok(r#"{"was_on":false}"#));
-        http.on("GetStatus", Response::ok(r#"{"id":0,"output":true,"apower":812.5}"#));
+        http.on(
+            "GetStatus",
+            Response::ok(r#"{"id":0,"output":true,"apower":812.5}"#),
+        );
         struct C;
         impl crate::Clock for C {
             fn now(&self) -> jiff::Timestamp {
@@ -328,7 +366,10 @@ release = 0
         let u = d.poll(&cx).await.unwrap();
         assert_eq!(u.len(), 2);
         assert_eq!(u[1].value, Value::Bool(false));
-        let o = d.apply(&cx, "relay", Control::Switch, &Value::Bool(true)).await.unwrap();
+        let o = d
+            .apply(&cx, "relay", Control::Switch, &Value::Bool(true))
+            .await
+            .unwrap();
         assert!(o.is_applied(), "{o:?}");
         let sent = http.sent();
         assert_eq!(sent.len(), 3, "one GET for both reads");

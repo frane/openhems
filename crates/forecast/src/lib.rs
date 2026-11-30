@@ -32,7 +32,12 @@ pub struct ForecastPoint<Q> {
 
 impl<Q: Quantity> ForecastPoint<Q> {
     pub fn new(interval: Interval, p50: Q) -> Self {
-        Self { interval, p50, p10: None, p90: None }
+        Self {
+            interval,
+            p50,
+            p10: None,
+            p90: None,
+        }
     }
 }
 
@@ -48,7 +53,12 @@ pub struct Forecast<Q> {
 impl<Q: Quantity> Forecast<Q> {
     pub fn new(source: impl Into<String>, issued: Timestamp, mut points: Vec<ForecastPoint<Q>>) -> Self {
         points.sort_by_key(|p| p.interval.start);
-        Self { source: source.into(), issued, quality: Quality::Forecast, points }
+        Self {
+            source: source.into(),
+            issued,
+            quality: Quality::Forecast,
+            points,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -56,7 +66,10 @@ impl<Q: Quantity> Forecast<Q> {
     }
 
     pub fn span(&self) -> Option<Interval> {
-        Some(Interval::new(self.points.first()?.interval.start, self.points.last()?.interval.end))
+        Some(Interval::new(
+            self.points.first()?.interval.start,
+            self.points.last()?.interval.end,
+        ))
     }
 
     pub fn at(&self, t: Timestamp) -> Option<&ForecastPoint<Q>> {
@@ -72,7 +85,10 @@ impl<Q: Quantity> Forecast<Q> {
         let mut covered = 0.0;
         let mut sum = 0.0;
         for p in self.points.iter().filter(|p| p.interval.overlaps(&w)) {
-            let d = p.interval.intersection(&w).map_or(0.0, |i| i.duration().as_secs_f64());
+            let d = p
+                .interval
+                .intersection(&w)
+                .map_or(0.0, |i| i.duration().as_secs_f64());
             sum += pick(p)?.raw() * d;
             covered += d;
         }
@@ -98,12 +114,20 @@ impl<Q: Quantity> Forecast<Q> {
                 })
             })
             .collect();
-        Forecast { source: self.source.clone(), issued: self.issued, quality: self.quality, points }
+        Forecast {
+            source: self.source.clone(),
+            issued: self.issued,
+            quality: self.quality,
+            points,
+        }
     }
 
     /// Values on a grid; missing steps filled with `fill`.
     pub fn values(&self, w: Interval, step: Duration, fill: Q) -> Vec<Q> {
-        w.steps(step).into_iter().map(|s| self.mean_over(s).unwrap_or(fill)).collect()
+        w.steps(step)
+            .into_iter()
+            .map(|s| self.mean_over(s).unwrap_or(fill))
+            .collect()
     }
 
     /// Fills `p10`/`p90` from relative error quantiles where the source gave none.
@@ -118,7 +142,12 @@ impl<Q: Quantity> Forecast<Q> {
 
     /// Combines forecasts with weights (e.g. by measured accuracy). Steps present in only
     /// some forecasts use the available ones.
-    pub fn blend(forecasts: &[(&Forecast<Q>, f64)], w: Interval, step: Duration, source: &str) -> Forecast<Q> {
+    pub fn blend(
+        forecasts: &[(&Forecast<Q>, f64)],
+        w: Interval,
+        step: Duration,
+        source: &str,
+    ) -> Forecast<Q> {
         let issued = forecasts.iter().map(|(f, _)| f.issued).max().unwrap_or(w.start);
         let points = w
             .steps(step)
@@ -144,7 +173,12 @@ impl<Q: Quantity> Forecast<Q> {
                 })
             })
             .collect();
-        Forecast { source: source.into(), issued, quality: Quality::Forecast, points }
+        Forecast {
+            source: source.into(),
+            issued,
+            quality: Quality::Forecast,
+            points,
+        }
     }
 
     pub fn map(&self, f: impl Fn(Interval, Q) -> Q) -> Forecast<Q> {
@@ -200,8 +234,14 @@ mod tests {
             "a",
             ts("2026-01-01T00:00:00Z"),
             vec![
-                ForecastPoint::new(Interval::starting(ts("2026-01-01T10:00:00Z"), h), Power::watts(1000.0)),
-                ForecastPoint::new(Interval::starting(ts("2026-01-01T11:00:00Z"), h), Power::watts(2000.0)),
+                ForecastPoint::new(
+                    Interval::starting(ts("2026-01-01T10:00:00Z"), h),
+                    Power::watts(1000.0),
+                ),
+                ForecastPoint::new(
+                    Interval::starting(ts("2026-01-01T11:00:00Z"), h),
+                    Power::watts(2000.0),
+                ),
             ],
         );
         let q = a.resample(a.span().unwrap(), Duration::from_secs(900));

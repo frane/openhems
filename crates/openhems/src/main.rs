@@ -13,7 +13,13 @@ mod runtime;
 #[command(name = "openhems", version, about = "Open home energy management system")]
 struct Cli {
     /// Configuration file.
-    #[arg(short, long, global = true, default_value = "openhems.toml", env = "OPENHEMS_CONFIG")]
+    #[arg(
+        short,
+        long,
+        global = true,
+        default_value = "openhems.toml",
+        env = "OPENHEMS_CONFIG"
+    )]
     config: PathBuf,
     /// Secrets file (passwords, API keys).
     #[arg(long, global = true, default_value = "secrets.toml", env = "OPENHEMS_SECRETS")]
@@ -89,15 +95,20 @@ enum Cmd {
 }
 
 fn logging(filter: &str) {
-    let f = tracing_subscriber::EnvFilter::try_new(filter).unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    tracing_subscriber::fmt().with_env_filter(f).with_target(false).init();
+    let f = tracing_subscriber::EnvFilter::try_new(filter)
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+    tracing_subscriber::fmt()
+        .with_env_filter(f)
+        .with_target(false)
+        .init();
 }
 
 /// Resolves on Ctrl-C or, on Unix, SIGTERM (systemd, containers).
 async fn ctrl_c() {
     #[cfg(unix)]
     {
-        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("signal handler");
+        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("signal handler");
         tokio::select! {
             _ = tokio::signal::ctrl_c() => {}
             _ = term.recv() => {}
@@ -125,19 +136,40 @@ async fn main() -> Result<()> {
     match cli.cmd {
         Cmd::Run { listen } => {
             let (cfg, text) = config::load(&cli.config, &cli.secrets)?;
-            runtime::run(cfg, text, runtime::RunOptions { listen, ..Default::default() }, ctrl_c()).await
+            runtime::run(
+                cfg,
+                text,
+                runtime::RunOptions {
+                    listen,
+                    ..Default::default()
+                },
+                ctrl_c(),
+            )
+            .await
         }
         Cmd::DryRun { listen } => {
             let (cfg, text) = config::load(&cli.config, &cli.secrets)?;
             tracing::info!("dry run: decisions are logged, nothing is written to devices");
-            runtime::run(cfg, text, runtime::RunOptions { listen, dry_run: true, ..Default::default() }, ctrl_c()).await
+            runtime::run(
+                cfg,
+                text,
+                runtime::RunOptions {
+                    listen,
+                    dry_run: true,
+                    ..Default::default()
+                },
+                ctrl_c(),
+            )
+            .await
         }
         Cmd::Check => {
             let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
             let errs = cfg.validate();
             let mut problems = 0;
             for d in &cfg.devices {
-                let config::DeviceDriver::Real(c) = &d.driver else { continue };
+                let config::DeviceDriver::Real(c) = &d.driver else {
+                    continue;
+                };
                 if matches!(c, openhems_drivers::DriverConfig::Eebus { .. }) {
                     if cfg.eebus.is_none() {
                         println!("device `{}`: EEBUS devices need an [eebus] section", d.id);
@@ -151,7 +183,12 @@ async fn main() -> Result<()> {
                 }
             }
             if errs.is_empty() && problems == 0 {
-                println!("{}: OK ({} assets, {} devices)", cli.config.display(), cfg.assets.len(), cfg.devices.len());
+                println!(
+                    "{}: OK ({} assets, {} devices)",
+                    cli.config.display(),
+                    cfg.assets.len(),
+                    cfg.devices.len()
+                );
                 Ok(())
             } else {
                 for e in &errs {
@@ -171,12 +208,24 @@ async fn main() -> Result<()> {
         Cmd::Discover { subnet, seconds } => discover::run(subnet.as_deref(), seconds).await,
         Cmd::Probe { device } => {
             let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
-            let d = cfg.devices.iter().find(|d| d.id == device).with_context(|| format!("no device `{device}`"))?;
+            let d = cfg
+                .devices
+                .iter()
+                .find(|d| d.id == device)
+                .with_context(|| format!("no device `{device}`"))?;
             let mut drv = match &d.driver {
-                config::DeviceDriver::Real(c) => openhems_drivers::build(c, cfg.profiles.as_deref()).map_err(anyhow::Error::msg)?,
-                config::DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default())),
+                config::DeviceDriver::Real(c) => {
+                    openhems_drivers::build(c, cfg.profiles.as_deref()).map_err(anyhow::Error::msg)?
+                }
+                config::DeviceDriver::Sim { sim } => openhems_sim::driver(
+                    *sim,
+                    &openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default()),
+                ),
             };
-            let cx = openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), std::sync::Arc::new(openhems_http::Client::new()));
+            let cx = openhems_driver::DriverCx::new(
+                std::sync::Arc::new(openhems_driver::SystemClock),
+                std::sync::Arc::new(openhems_http::Client::new()),
+            );
             drv.connect(&cx).await?;
             println!("{}", serde_json::to_string_pretty(&drv.describe())?);
             for u in drv.poll(&cx).await? {
@@ -188,10 +237,23 @@ async fn main() -> Result<()> {
             let (cfg, text) = if cli.config.exists() {
                 config::load(&cli.config, &cli.secrets)?
             } else {
-                (config::parse(config::EXAMPLE, &Default::default())?, config::EXAMPLE.to_owned())
+                (
+                    config::parse(config::EXAMPLE, &Default::default())?,
+                    config::EXAMPLE.to_owned(),
+                )
             };
             let start = start.unwrap_or_else(jiff::Timestamp::now);
-            runtime::run(cfg, text, runtime::RunOptions { listen, start: Some(start), ..Default::default() }, ctrl_c()).await
+            runtime::run(
+                cfg,
+                text,
+                runtime::RunOptions {
+                    listen,
+                    start: Some(start),
+                    ..Default::default()
+                },
+                ctrl_c(),
+            )
+            .await
         }
         Cmd::Backup { to } => {
             let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
@@ -200,16 +262,26 @@ async fn main() -> Result<()> {
             Ok(())
         }
         Cmd::User { name, role } => {
-            let role: openhems_api::auth::Role = serde_json::from_value(serde_json::Value::String(role)).context("role: viewer, operator or admin")?;
+            let role: openhems_api::auth::Role = serde_json::from_value(serde_json::Value::String(role))
+                .context("role: viewer, operator or admin")?;
             let pw = read_password()?;
-            let u = openhems_api::auth::User { name, password_hash: openhems_api::auth::hash(&pw), role };
+            let u = openhems_api::auth::User {
+                name,
+                password_hash: openhems_api::auth::hash(&pw),
+                role,
+            };
             println!("[[api.users]]\n{}", toml::to_string(&u)?);
             Ok(())
         }
         Cmd::Token { name, role } => {
-            let role: openhems_api::auth::Role = serde_json::from_value(serde_json::Value::String(role)).context("role: viewer, operator or admin")?;
+            let role: openhems_api::auth::Role = serde_json::from_value(serde_json::Value::String(role))
+                .context("role: viewer, operator or admin")?;
             let secret = openhems_api::auth::new_secret();
-            let t = openhems_api::auth::Token { name, hash: openhems_api::auth::hash(&secret), role };
+            let t = openhems_api::auth::Token {
+                name,
+                hash: openhems_api::auth::hash(&secret),
+                role,
+            };
             eprintln!("token (shown once): {secret}");
             println!("[[api.tokens]]\n{}", toml::to_string(&t)?);
             Ok(())

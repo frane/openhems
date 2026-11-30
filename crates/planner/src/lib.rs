@@ -24,7 +24,10 @@ pub fn plan(p: &Problem, settings: &Settings, now: jiff::Timestamp) -> Result<Pl
         Ok(plan) => return Ok(plan),
         Err(e) => tracing::warn!("optimiser failed: {e}; trying the relaxation"),
     }
-    let relaxed = Settings { relaxed: true, ..settings.clone() };
+    let relaxed = Settings {
+        relaxed: true,
+        ..settings.clone()
+    };
     match milp::solve(p, &relaxed, now) {
         Ok(plan) => return Ok(plan),
         Err(e) => tracing::warn!("relaxation failed: {e}; using rules"),

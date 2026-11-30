@@ -115,7 +115,12 @@ fn ten() -> f64 {
 
 impl Default for PlannerConfig {
     fn default() -> Self {
-        Self { horizon_hours: 36, interval_minutes: 5, time_limit_s: 10.0, objective: Objective::default() }
+        Self {
+            horizon_hours: 36,
+            interval_minutes: 5,
+            time_limit_s: 10.0,
+            objective: Objective::default(),
+        }
     }
 }
 
@@ -136,7 +141,10 @@ fn one() -> u64 {
 
 impl Default for ControlSettings {
     fn default() -> Self {
-        Self { battery_priority_soc: soc20(), cycle_seconds: 1 }
+        Self {
+            battery_priority_soc: soc20(),
+            cycle_seconds: 1,
+        }
     }
 }
 
@@ -156,7 +164,11 @@ fn listen() -> String {
 
 impl Default for ApiConfig {
     fn default() -> Self {
-        Self { listen: listen(), users: Vec::new(), tokens: Vec::new() }
+        Self {
+            listen: listen(),
+            users: Vec::new(),
+            tokens: Vec::new(),
+        }
     }
 }
 
@@ -183,7 +195,11 @@ fn yes() -> bool {
 
 impl Default for StoreConfig {
     fn default() -> Self {
-        Self { path: db(), retention_days: 14, journal: true }
+        Self {
+            path: db(),
+            retention_days: 14,
+            journal: true,
+        }
     }
 }
 
@@ -297,20 +313,31 @@ impl Config {
         }
         errs.extend(self.tariff.validate());
         if self.tariff.needs_spot() && !self.prices.iter().any(|p| is_spot(&p.provider)) {
-            errs.push("the tariff needs market prices: add a [[prices]] source (awattar, energy_charts, entsoe)".into());
+            errs.push(
+                "the tariff needs market prices: add a [[prices]] source (awattar, energy_charts, entsoe)"
+                    .into(),
+            );
         }
         if self.tariff.is_all_in() && !self.prices.iter().any(|p| !is_spot(&p.provider)) {
-            errs.push("the tariff takes the supplier's prices: add a [[prices]] source of the supplier".into());
+            errs.push(
+                "the tariff takes the supplier's prices: add a [[prices]] source of the supplier".into(),
+            );
         }
         if self.api.listen.parse::<std::net::SocketAddr>().is_err() {
-            errs.push(format!("api.listen `{}` is not an address like 0.0.0.0:8080", self.api.listen));
+            errs.push(format!(
+                "api.listen `{}` is not an address like 0.0.0.0:8080",
+                self.api.listen
+            ));
         }
         errs
     }
 }
 
 pub fn is_spot(p: &ProviderConfig) -> bool {
-    matches!(p, ProviderConfig::Awattar { .. } | ProviderConfig::EnergyCharts { .. } | ProviderConfig::Entsoe { .. })
+    matches!(
+        p,
+        ProviderConfig::Awattar { .. } | ProviderConfig::EnergyCharts { .. } | ProviderConfig::Entsoe { .. }
+    )
 }
 
 /// Replaces `"secret:name"` strings with values from the secrets table.
@@ -338,7 +365,9 @@ pub fn parse(text: &str, secrets: &BTreeMap<String, String>) -> Result<Config> {
     if !missing.is_empty() {
         bail!("secrets missing in secrets.toml: {}", missing.join(", "));
     }
-    let c: Config = v.try_into().context("configuration does not match the expected structure")?;
+    let c: Config = v
+        .try_into()
+        .context("configuration does not match the expected structure")?;
     Ok(c)
 }
 
@@ -347,8 +376,11 @@ pub fn load_secrets(path: &Path) -> Result<BTreeMap<String, String>> {
         return Ok(BTreeMap::new());
     }
     let s = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let t: BTreeMap<String, toml::Value> = toml::from_str(&s).with_context(|| format!("{} is not valid TOML", path.display()))?;
-    Ok(t.into_iter().map(|(k, v)| (k, v.as_str().map_or_else(|| v.to_string(), str::to_owned))).collect())
+    let t: BTreeMap<String, toml::Value> =
+        toml::from_str(&s).with_context(|| format!("{} is not valid TOML", path.display()))?;
+    Ok(t.into_iter()
+        .map(|(k, v)| (k, v.as_str().map_or_else(|| v.to_string(), str::to_owned)))
+        .collect())
 }
 
 pub fn load(path: &Path, secrets_path: &Path) -> Result<(Config, String)> {

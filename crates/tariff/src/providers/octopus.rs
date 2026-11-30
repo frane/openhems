@@ -16,7 +16,10 @@ pub struct Octopus {
 
 impl Octopus {
     pub fn new(product: &str, tariff: &str) -> Self {
-        Self { product: product.into(), tariff: tariff.into() }
+        Self {
+            product: product.into(),
+            tariff: tariff.into(),
+        }
     }
 
     pub fn request(&self, w: Interval) -> Request {
@@ -24,7 +27,11 @@ impl Octopus {
             "https://api.octopus.energy/v1/products/{}/electricity-tariffs/{}/standard-unit-rates/",
             self.product, self.tariff
         ))
-        .query(&[("period_from", &w.start.to_string()), ("period_to", &w.end.to_string()), ("page_size", "1500")])
+        .query(&[
+            ("period_from", &w.start.to_string()),
+            ("period_to", &w.end.to_string()),
+            ("page_size", "1500"),
+        ])
     }
 }
 
@@ -54,7 +61,10 @@ pub fn parse(body: &[u8], w: Interval) -> Result<(Vec<PricePoint>, Option<String
                 None => w.end.max(s),
             };
             // Pence per kWh.
-            Ok(PricePoint::new(Interval::new(s, e), Price::per_kwh(r.value_inc_vat / 100.0)))
+            Ok(PricePoint::new(
+                Interval::new(s, e),
+                Price::per_kwh(r.value_inc_vat / 100.0),
+            ))
         })
         .collect::<Result<Vec<_>, Error>>()?;
     Ok((points, b.next))
@@ -91,13 +101,19 @@ mod tests {
 
     #[test]
     fn parses() {
-        let w = Interval::new("2026-01-01T00:00:00Z".parse().unwrap(), "2026-01-01T01:00:00Z".parse().unwrap());
+        let w = Interval::new(
+            "2026-01-01T00:00:00Z".parse().unwrap(),
+            "2026-01-01T01:00:00Z".parse().unwrap(),
+        );
         let body = br#"{"count":2,"next":null,"previous":null,"results":[
             {"value_exc_vat":20.0,"value_inc_vat":21.0,"valid_from":"2026-01-01T00:30:00Z","valid_to":"2026-01-01T01:00:00Z","payment_method":null},
             {"value_exc_vat":10.0,"value_inc_vat":10.5,"valid_from":"2026-01-01T00:00:00Z","valid_to":"2026-01-01T00:30:00Z","payment_method":null}]}"#;
         let (p, next) = parse(body, w).unwrap();
         assert!(next.is_none());
         let c = PriceCurve::new(p);
-        assert_eq!(c.price_at("2026-01-01T00:10:00Z".parse().unwrap()), Some(Price::per_kwh(0.105)));
+        assert_eq!(
+            c.price_at("2026-01-01T00:10:00Z".parse().unwrap()),
+            Some(Price::per_kwh(0.105))
+        );
     }
 }

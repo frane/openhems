@@ -6,7 +6,9 @@ use std::collections::BTreeMap;
 use async_trait::async_trait;
 use openhems_driver::codec::{RegType, WordOrder, decode, decode_string};
 use openhems_driver::modbus::{Bus, Table};
-use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
+use openhems_driver::{
+    AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome,
+};
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Direction, Phase, Value};
 use openhems_units::{Current, Energy, Power, Soc};
 
@@ -24,7 +26,9 @@ pub struct Block {
 /// Walks the model chain from a base address.
 pub async fn discover(bus: &mut dyn Bus, unit: u8) -> Result<Vec<Block>> {
     for base in BASES {
-        let Ok(w) = bus.read(unit, Table::Holding, base, 2).await else { continue };
+        let Ok(w) = bus.read(unit, Table::Holding, base, 2).await else {
+            continue;
+        };
         if w != SUNS {
             continue;
         }
@@ -35,7 +39,11 @@ pub async fn discover(bus: &mut dyn Bus, unit: u8) -> Result<Vec<Block>> {
             if h[0] == 0xFFFF || h[0] == 0 {
                 break;
             }
-            blocks.push(Block { id: h[0], start: addr + 2, len: h[1] });
+            blocks.push(Block {
+                id: h[0],
+                start: addr + 2,
+                len: h[1],
+            });
             addr = addr + 2 + h[1];
         }
         return Ok(blocks);
@@ -97,7 +105,14 @@ pub struct SunSpec {
 
 impl SunSpec {
     pub fn new(cfg: SunSpecConfig, bus: Box<dyn Bus>) -> Self {
-        Self { cfg, bus, blocks: Vec::new(), common: BTreeMap::new(), w_rtg: None, max_charge: None }
+        Self {
+            cfg,
+            bus,
+            blocks: Vec::new(),
+            common: BTreeMap::new(),
+            w_rtg: None,
+            max_charge: None,
+        }
     }
 
     fn block(&self, ids: &[u16]) -> Option<Block> {
@@ -109,7 +124,11 @@ impl SunSpec {
         let mut off = 0u16;
         while off < b.len {
             let n = (b.len - off).min(120);
-            out.extend(self.bus.read(self.cfg.unit, Table::Holding, b.start + off, n).await?);
+            out.extend(
+                self.bus
+                    .read(self.cfg.unit, Table::Holding, b.start + off, n)
+                    .await?,
+            );
             off += n;
         }
         Ok(out)
@@ -133,7 +152,11 @@ impl Driver for SunSpec {
             if self.block(&[123]).is_some() && self.w_rtg.is_some() {
                 caps.push(Capability::Accepts(Control::PowerLimit(Direction::Out)));
             }
-            assets.push(AssetDescription { key: "inverter".into(), kind: AssetKind::Pv, capabilities: caps });
+            assets.push(AssetDescription {
+                key: "inverter".into(),
+                kind: AssetKind::Pv,
+                capabilities: caps,
+            });
         }
         if self.block(&[201, 202, 203, 204, 211, 212, 213, 214]).is_some() {
             let mut caps = vec![
@@ -147,7 +170,11 @@ impl Driver for SunSpec {
                 caps.push(Capability::Reads(Channel::PhaseCurrent(p)));
                 caps.push(Capability::Reads(Channel::PhaseVoltage(p)));
             }
-            assets.push(AssetDescription { key: "meter".into(), kind: AssetKind::Meter, capabilities: caps });
+            assets.push(AssetDescription {
+                key: "meter".into(),
+                kind: AssetKind::Meter,
+                capabilities: caps,
+            });
         }
         if self.block(&[124]).is_some() {
             assets.push(AssetDescription {
@@ -161,7 +188,11 @@ impl Driver for SunSpec {
             });
         }
         DeviceDescription {
-            vendor: self.common.get("vendor").cloned().unwrap_or_else(|| "SunSpec".into()),
+            vendor: self
+                .common
+                .get("vendor")
+                .cloned()
+                .unwrap_or_else(|| "SunSpec".into()),
             model: self.common.get("model").cloned().unwrap_or_default(),
             serial: self.common.get("serial").cloned(),
             firmware: self.common.get("version").cloned(),
@@ -173,7 +204,12 @@ impl Driver for SunSpec {
         self.blocks = discover(self.bus.as_mut(), self.cfg.unit).await?;
         if let Some(b) = self.block(&[1]) {
             let w = self.read_block(b).await?;
-            for (k, at, n) in [("vendor", 0usize, 16usize), ("model", 16, 16), ("version", 40, 8), ("serial", 48, 16)] {
+            for (k, at, n) in [
+                ("vendor", 0usize, 16usize),
+                ("model", 16, 16),
+                ("version", 40, 8),
+                ("serial", 48, 16),
+            ] {
                 if let Some(s) = w.get(at..at + n) {
                     self.common.insert(k, decode_string(s));
                 }
@@ -201,72 +237,186 @@ impl Driver for SunSpec {
         if let Some(b) = self.block(&[101, 102, 103]) {
             let w = self.read_block(b).await?;
             // Production is power out of the inverter: negative by our convention.
-            push("inverter", Channel::Power, scaled(&w, 12, RegType::I16, 13).map(|x| Value::Power(Power::watts(-x))));
-            push("inverter", Channel::EnergyOut, scaled(&w, 22, RegType::U32, 24).map(|x| Value::Energy(Energy::wh(x))));
-            push("inverter", Channel::Status, w.get(36).map(|s| Value::Number(f64::from(*s))));
+            push(
+                "inverter",
+                Channel::Power,
+                scaled(&w, 12, RegType::I16, 13).map(|x| Value::Power(Power::watts(-x))),
+            );
+            push(
+                "inverter",
+                Channel::EnergyOut,
+                scaled(&w, 22, RegType::U32, 24).map(|x| Value::Energy(Energy::wh(x))),
+            );
+            push(
+                "inverter",
+                Channel::Status,
+                w.get(36).map(|s| Value::Number(f64::from(*s))),
+            );
         } else if let Some(b) = self.block(&[111, 112, 113]) {
             let w = self.read_block(b).await?;
-            push("inverter", Channel::Power, float(&w, 20).map(|x| Value::Power(Power::watts(-x))));
-            push("inverter", Channel::EnergyOut, float(&w, 30).map(|x| Value::Energy(Energy::wh(x))));
-            push("inverter", Channel::Status, w.get(46).map(|s| Value::Number(f64::from(*s))));
+            push(
+                "inverter",
+                Channel::Power,
+                float(&w, 20).map(|x| Value::Power(Power::watts(-x))),
+            );
+            push(
+                "inverter",
+                Channel::EnergyOut,
+                float(&w, 30).map(|x| Value::Energy(Energy::wh(x))),
+            );
+            push(
+                "inverter",
+                Channel::Status,
+                w.get(46).map(|s| Value::Number(f64::from(*s))),
+            );
         }
         let sign = if self.cfg.invert_meter { -1.0 } else { 1.0 };
         if let Some(b) = self.block(&[201, 202, 203, 204]) {
             let w = self.read_block(b).await?;
-            push("meter", Channel::Power, scaled(&w, 16, RegType::I16, 20).map(|x| Value::Power(Power::watts(sign * x))));
+            push(
+                "meter",
+                Channel::Power,
+                scaled(&w, 16, RegType::I16, 20).map(|x| Value::Power(Power::watts(sign * x))),
+            );
             for (i, p) in Phase::ALL.iter().enumerate() {
-                push("meter", Channel::PhasePower(*p), scaled(&w, 17 + i, RegType::I16, 20).map(|x| Value::Power(Power::watts(sign * x))));
-                push("meter", Channel::PhaseCurrent(*p), scaled(&w, 1 + i, RegType::I16, 4).map(|x| Value::Current(Current::amps(x.abs()))));
-                push("meter", Channel::PhaseVoltage(*p), scaled(&w, 6 + i, RegType::I16, 13).map(Value::Number));
+                push(
+                    "meter",
+                    Channel::PhasePower(*p),
+                    scaled(&w, 17 + i, RegType::I16, 20).map(|x| Value::Power(Power::watts(sign * x))),
+                );
+                push(
+                    "meter",
+                    Channel::PhaseCurrent(*p),
+                    scaled(&w, 1 + i, RegType::I16, 4).map(|x| Value::Current(Current::amps(x.abs()))),
+                );
+                push(
+                    "meter",
+                    Channel::PhaseVoltage(*p),
+                    scaled(&w, 6 + i, RegType::I16, 13).map(Value::Number),
+                );
             }
-            push("meter", Channel::Frequency, scaled(&w, 14, RegType::I16, 15).map(Value::Number));
+            push(
+                "meter",
+                Channel::Frequency,
+                scaled(&w, 14, RegType::I16, 15).map(Value::Number),
+            );
             let (imp, exp) = (scaled(&w, 44, RegType::U32, 52), scaled(&w, 36, RegType::U32, 52));
-            let (imp, exp) = if self.cfg.invert_meter { (exp, imp) } else { (imp, exp) };
-            push("meter", Channel::EnergyIn, imp.map(|x| Value::Energy(Energy::wh(x))));
-            push("meter", Channel::EnergyOut, exp.map(|x| Value::Energy(Energy::wh(x))));
+            let (imp, exp) = if self.cfg.invert_meter {
+                (exp, imp)
+            } else {
+                (imp, exp)
+            };
+            push(
+                "meter",
+                Channel::EnergyIn,
+                imp.map(|x| Value::Energy(Energy::wh(x))),
+            );
+            push(
+                "meter",
+                Channel::EnergyOut,
+                exp.map(|x| Value::Energy(Energy::wh(x))),
+            );
         } else if let Some(b) = self.block(&[211, 212, 213, 214]) {
             let w = self.read_block(b).await?;
-            push("meter", Channel::Power, float(&w, 26).map(|x| Value::Power(Power::watts(sign * x))));
+            push(
+                "meter",
+                Channel::Power,
+                float(&w, 26).map(|x| Value::Power(Power::watts(sign * x))),
+            );
             for (i, p) in Phase::ALL.iter().enumerate() {
-                push("meter", Channel::PhasePower(*p), float(&w, 28 + 2 * i).map(|x| Value::Power(Power::watts(sign * x))));
-                push("meter", Channel::PhaseCurrent(*p), float(&w, 2 + 2 * i).map(|x| Value::Current(Current::amps(x.abs()))));
-                push("meter", Channel::PhaseVoltage(*p), float(&w, 10 + 2 * i).map(Value::Number));
+                push(
+                    "meter",
+                    Channel::PhasePower(*p),
+                    float(&w, 28 + 2 * i).map(|x| Value::Power(Power::watts(sign * x))),
+                );
+                push(
+                    "meter",
+                    Channel::PhaseCurrent(*p),
+                    float(&w, 2 + 2 * i).map(|x| Value::Current(Current::amps(x.abs()))),
+                );
+                push(
+                    "meter",
+                    Channel::PhaseVoltage(*p),
+                    float(&w, 10 + 2 * i).map(Value::Number),
+                );
             }
             push("meter", Channel::Frequency, float(&w, 24).map(Value::Number));
             let (imp, exp) = (float(&w, 66), float(&w, 58));
-            let (imp, exp) = if self.cfg.invert_meter { (exp, imp) } else { (imp, exp) };
-            push("meter", Channel::EnergyIn, imp.map(|x| Value::Energy(Energy::wh(x))));
-            push("meter", Channel::EnergyOut, exp.map(|x| Value::Energy(Energy::wh(x))));
+            let (imp, exp) = if self.cfg.invert_meter {
+                (exp, imp)
+            } else {
+                (imp, exp)
+            };
+            push(
+                "meter",
+                Channel::EnergyIn,
+                imp.map(|x| Value::Energy(Energy::wh(x))),
+            );
+            push(
+                "meter",
+                Channel::EnergyOut,
+                exp.map(|x| Value::Energy(Energy::wh(x))),
+            );
         }
         if let Some(b) = self.block(&[124]) {
             let w = self.read_block(b).await?;
-            push("storage", Channel::Soc, scaled(&w, 6, RegType::U16, 20).map(|x| Value::Soc(Soc::percent(x))));
+            push(
+                "storage",
+                Channel::Soc,
+                scaled(&w, 6, RegType::U16, 20).map(|x| Value::Soc(Soc::percent(x))),
+            );
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         let unit = self.cfg.unit;
-        let want = value.as_power().ok_or_else(|| Error::Unsupported(format!("{value}")))?.w().max(0.0);
+        let want = value
+            .as_power()
+            .ok_or_else(|| Error::Unsupported(format!("{value}")))?
+            .w()
+            .max(0.0);
         match (asset, control) {
             ("inverter", Control::PowerLimit(Direction::Out)) => {
-                let b = self.block(&[123]).ok_or_else(|| Error::Unsupported("no model 123".into()))?;
-                let rtg = self.w_rtg.ok_or_else(|| Error::Unsupported("no nameplate (model 120)".into()))?;
+                let b = self
+                    .block(&[123])
+                    .ok_or_else(|| Error::Unsupported("no model 123".into()))?;
+                let rtg = self
+                    .w_rtg
+                    .ok_or_else(|| Error::Unsupported("no nameplate (model 120)".into()))?;
                 let w = self.read_block(b).await?;
                 let s = sf(&w, 21).unwrap_or(0);
                 let pct = (want / rtg * 100.0).clamp(0.0, 100.0);
                 let raw = (pct / 10f64.powi(s)).round() as u16;
                 // WMaxLimPct, its revert timeout, then enable.
                 self.bus.write_registers(unit, b.start + 3, &[raw]).await?;
-                self.bus.write_registers(unit, b.start + 5, &[self.cfg.revert_s]).await?;
-                self.bus.write_registers(unit, b.start + 7, &[u16::from(pct < 100.0)]).await?;
+                self.bus
+                    .write_registers(unit, b.start + 5, &[self.cfg.revert_s])
+                    .await?;
+                self.bus
+                    .write_registers(unit, b.start + 7, &[u16::from(pct < 100.0)])
+                    .await?;
                 let rb = self.bus.read(unit, Table::Holding, b.start + 3, 1).await?;
                 let got = f64::from(rb[0]) * 10f64.powi(s) / 100.0 * rtg;
-                Ok(outcome(&Value::Power(Power::watts(pct / 100.0 * rtg)), Some(Value::Power(Power::watts(got))), rtg * 0.01 + 1.0))
+                Ok(outcome(
+                    &Value::Power(Power::watts(pct / 100.0 * rtg)),
+                    Some(Value::Power(Power::watts(got))),
+                    rtg * 0.01 + 1.0,
+                ))
             }
             ("storage", Control::PowerLimit(dir)) => {
-                let b = self.block(&[124]).ok_or_else(|| Error::Unsupported("no model 124".into()))?;
-                let max = self.max_charge.ok_or_else(|| Error::Unsupported("no WChaMax".into()))?;
+                let b = self
+                    .block(&[124])
+                    .ok_or_else(|| Error::Unsupported("no model 124".into()))?;
+                let max = self
+                    .max_charge
+                    .ok_or_else(|| Error::Unsupported("no WChaMax".into()))?;
                 let w = self.read_block(b).await?;
                 let s = sf(&w, 23).unwrap_or(0);
                 let pct = (want / max * 100.0).clamp(0.0, 100.0);
@@ -276,12 +426,18 @@ impl Driver for SunSpec {
                     Direction::Out => (10, 0b10),
                 };
                 self.bus.write_registers(unit, b.start + reg, &[raw]).await?;
-                self.bus.write_registers(unit, b.start + 13, &[self.cfg.revert_s]).await?;
+                self.bus
+                    .write_registers(unit, b.start + 13, &[self.cfg.revert_s])
+                    .await?;
                 let mode = w.get(3).copied().unwrap_or(0) | bit;
                 self.bus.write_registers(unit, b.start + 3, &[mode]).await?;
                 let rb = self.bus.read(unit, Table::Holding, b.start + reg, 1).await?;
                 let got = f64::from(rb[0] as i16) * 10f64.powi(s) / 100.0 * max;
-                Ok(outcome(&Value::Power(Power::watts(pct / 100.0 * max)), Some(Value::Power(Power::watts(got))), max * 0.01 + 1.0))
+                Ok(outcome(
+                    &Value::Power(Power::watts(pct / 100.0 * max)),
+                    Some(Value::Power(Power::watts(got))),
+                    max * 0.01 + 1.0,
+                ))
             }
             _ => Err(Error::Unsupported(format!("{asset}: {control}"))),
         }
@@ -319,7 +475,11 @@ pub mod image {
         for (id, data) in models {
             bank.set(unit, Table::Holding, addr, &[*id, data.len() as u16]);
             bank.set(unit, Table::Holding, addr + 2, data);
-            blocks.push(Block { id: *id, start: addr + 2, len: data.len() as u16 });
+            blocks.push(Block {
+                id: *id,
+                start: addr + 2,
+                len: data.len() as u16,
+            });
             addr += 2 + data.len() as u16;
         }
         bank.set(unit, Table::Holding, addr, &[0xFFFF, 0]);
@@ -434,7 +594,14 @@ mod tests {
                 (124, image::storage_124(5000, 55)),
             ],
         );
-        let mut d = SunSpec::new(SunSpecConfig { unit: 1, invert_meter: false, revert_s: 120 }, Box::new(bank.client()));
+        let mut d = SunSpec::new(
+            SunSpecConfig {
+                unit: 1,
+                invert_meter: false,
+                revert_s: 120,
+            },
+            Box::new(bank.client()),
+        );
         let cx = cx();
         d.connect(&cx).await.unwrap();
         let desc = d.describe();
@@ -442,19 +609,48 @@ mod tests {
         assert_eq!(desc.serial.as_deref(), Some("SN1"));
         assert_eq!(desc.assets.len(), 3);
         let u = d.poll(&cx).await.unwrap();
-        let get = |a: &str, c: Channel| u.iter().find(|x| x.asset == a && x.channel == c).map(|x| x.value.clone());
-        assert_eq!(get("inverter", Channel::Power), Some(Value::Power(Power::watts(-4200.0))));
-        assert_eq!(get("inverter", Channel::EnergyOut), Some(Value::Energy(Energy::wh(1_234_567.0))));
-        assert_eq!(get("meter", Channel::Power), Some(Value::Power(Power::watts(-1500.0))));
+        let get = |a: &str, c: Channel| {
+            u.iter()
+                .find(|x| x.asset == a && x.channel == c)
+                .map(|x| x.value.clone())
+        };
+        assert_eq!(
+            get("inverter", Channel::Power),
+            Some(Value::Power(Power::watts(-4200.0)))
+        );
+        assert_eq!(
+            get("inverter", Channel::EnergyOut),
+            Some(Value::Energy(Energy::wh(1_234_567.0)))
+        );
+        assert_eq!(
+            get("meter", Channel::Power),
+            Some(Value::Power(Power::watts(-1500.0)))
+        );
         assert_eq!(get("meter", Channel::Frequency), Some(Value::Number(50.0)));
         assert_eq!(get("storage", Channel::Soc), Some(Value::Soc(Soc::percent(55.0))));
 
-        let o = d.apply(&cx, "inverter", Control::PowerLimit(Direction::Out), &Value::Power(Power::watts(6000.0))).await.unwrap();
+        let o = d
+            .apply(
+                &cx,
+                "inverter",
+                Control::PowerLimit(Direction::Out),
+                &Value::Power(Power::watts(6000.0)),
+            )
+            .await
+            .unwrap();
         assert!(o.is_applied(), "{o:?}");
         let b123 = blocks.iter().find(|b| b.id == 123).unwrap();
         assert_eq!(bank.get(1, Table::Holding, b123.start + 3, 1), vec![60]);
         assert_eq!(bank.get(1, Table::Holding, b123.start + 7, 1), vec![1]);
-        let o = d.apply(&cx, "storage", Control::PowerLimit(Direction::Out), &Value::Power(Power::ZERO)).await.unwrap();
+        let o = d
+            .apply(
+                &cx,
+                "storage",
+                Control::PowerLimit(Direction::Out),
+                &Value::Power(Power::ZERO),
+            )
+            .await
+            .unwrap();
         assert!(o.is_applied());
         let b124 = blocks.iter().find(|b| b.id == 124).unwrap();
         assert_eq!(bank.get(1, Table::Holding, b124.start + 3, 1), vec![2]);

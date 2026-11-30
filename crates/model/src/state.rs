@@ -124,7 +124,13 @@ mod channel_map {
     }
 
     pub fn serialize<S: Serializer>(m: &BTreeMap<Channel, Reading>, s: S) -> Result<S::Ok, S::Error> {
-        let v: Vec<Entry> = m.iter().map(|(c, r)| Entry { channel: *c, reading: r.clone() }).collect();
+        let v: Vec<Entry> = m
+            .iter()
+            .map(|(c, r)| Entry {
+                channel: *c,
+                reading: r.clone(),
+            })
+            .collect();
         v.serialize(s)
     }
 
@@ -144,8 +150,18 @@ mod tests {
         let t0: Timestamp = "2026-11-30T10:00:00Z".parse().unwrap();
         let mut s = SiteState::default();
         let a = s.asset_mut(&AssetId::new("battery"));
-        a.set(Channel::Soc, Value::Soc(Soc::percent(55.0)), t0, Quality::Measured);
-        a.set(Channel::Power, Value::Power(Power::watts(-1200.0)), t0, Quality::Measured);
+        a.set(
+            Channel::Soc,
+            Value::Soc(Soc::percent(55.0)),
+            t0,
+            Quality::Measured,
+        );
+        a.set(
+            Channel::Power,
+            Value::Power(Power::watts(-1200.0)),
+            t0,
+            Quality::Measured,
+        );
         let st = s.asset(&AssetId::new("battery")).unwrap();
         assert_eq!(st.soc(), Some(Soc::percent(55.0)));
         let later: Timestamp = "2026-11-30T10:01:00Z".parse().unwrap();

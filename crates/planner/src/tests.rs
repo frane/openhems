@@ -13,7 +13,8 @@ fn t0() -> Timestamp {
 
 /// Hourly horizon with night 10 ct, day 30 ct, evening 50 ct.
 fn base_problem(hours: usize) -> Problem {
-    let steps = Interval::starting(t0(), Duration::from_secs(3600 * hours as u64)).steps(Duration::from_secs(3600));
+    let steps =
+        Interval::starting(t0(), Duration::from_secs(3600 * hours as u64)).steps(Duration::from_secs(3600));
     let price: Vec<f64> = (0..hours)
         .map(|h| match h % 24 {
             0..=5 => 0.10,
@@ -74,7 +75,12 @@ fn battery_arbitrage() {
     assert!(plan.explanation.iter().any(|r| r.code == "battery_grid_charging"));
     // Cheaper than without the battery.
     let without = milp::solve(&base_problem(24), &Settings::default(), t0()).unwrap();
-    assert!(plan.cost < without.cost - 0.5, "{} vs {}", plan.cost, without.cost);
+    assert!(
+        plan.cost < without.cost - 0.5,
+        "{} vs {}",
+        plan.cost,
+        without.cost
+    );
 }
 
 #[test]
@@ -84,7 +90,11 @@ fn no_grid_charging_when_forbidden() {
     b.grid_charging = false;
     p.batteries.push(b);
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
-    assert!(plan.steps.iter().all(|s| s.devices[&AssetId::new("bat")].power_w < 1.0));
+    assert!(
+        plan.steps
+            .iter()
+            .all(|s| s.devices[&AssetId::new("bat")].power_w < 1.0)
+    );
 }
 
 fn vehicle(need_kwh: f64, deadline: usize, n: usize) -> VehicleModel {
@@ -110,7 +120,11 @@ fn vehicle_charges_in_cheapest_hours_before_deadline() {
     p.vehicles.push(vehicle(20.0, 7, 24));
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
     let id = AssetId::new("ev");
-    let delivered: f64 = plan.steps[..=7].iter().map(|s| s.devices[&id].power_w * 0.9).sum::<f64>() / 1000.0;
+    let delivered: f64 = plan.steps[..=7]
+        .iter()
+        .map(|s| s.devices[&id].power_w * 0.9)
+        .sum::<f64>()
+        / 1000.0;
     assert!((delivered - 20.0).abs() < 0.1, "{delivered}");
     // Only in the 10 ct hours, and above the minimum power where charging.
     for s in &plan.steps[..=7] {
@@ -157,7 +171,11 @@ fn pv_surplus_goes_to_vehicle() {
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
     let id = AssetId::new("ev");
     for h in 10..15 {
-        assert!((plan.steps[h].devices[&id].power_w - 5500.0).abs() < 1.0, "{:?}", plan.steps[h]);
+        assert!(
+            (plan.steps[h].devices[&id].power_w - 5500.0).abs() < 1.0,
+            "{:?}",
+            plan.steps[h]
+        );
         assert!(plan.steps[h].export_w < 1.0);
     }
     assert!(plan.steps[0].devices[&id].power_w < 1.0);
@@ -173,7 +191,9 @@ fn tank() -> ThermalModel {
         max_temp: vec![58.0; 24],
         loss_w_per_k: 1.5,
         ambient: vec![20.0; 24],
-        demand_w: (0..24).map(|h| if h == 7 || h == 19 { 1500.0 } else { 50.0 }).collect(),
+        demand_w: (0..24)
+            .map(|h| if h == 7 || h == 19 { 1500.0 } else { 50.0 })
+            .collect(),
         cop: vec![3.0; 24],
         rated_w: 2000.0,
         min_w: 600.0,
@@ -215,7 +235,11 @@ fn appliance_in_cheapest_window() {
         latest_end: 23,
     });
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
-    let start = plan.steps.iter().position(|s| s.devices[&AssetId::new("dw")].on).unwrap();
+    let start = plan
+        .steps
+        .iter()
+        .position(|s| s.devices[&AssetId::new("dw")].on)
+        .unwrap();
     // 30 ct before 17:00 or after 21:00; never in the 50 ct block.
     assert!(!(16..=20).contains(&start), "{start}");
     assert!(plan.explanation.iter().any(|r| r.code == "appliance_start"));
@@ -228,7 +252,11 @@ fn negative_export_price_curtails() {
     p.pv_w = vec![8000.0; 6];
     p.export_price = vec![-0.05; 6];
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
-    assert!(plan.steps.iter().all(|s| s.export_w < 1.0 && (s.curtailed_w - 7500.0).abs() < 1.0));
+    assert!(
+        plan.steps
+            .iter()
+            .all(|s| s.export_w < 1.0 && (s.curtailed_w - 7500.0).abs() < 1.0)
+    );
 }
 
 #[test]
@@ -237,10 +265,18 @@ fn heuristic_and_fallback_chain() {
     p.batteries.push(battery());
     p.vehicles.push(vehicle(20.0, 7, 24));
     p.thermal.push(tank());
-    p.appliances.push(ApplianceModel { id: AssetId::new("dw"), profile_w: vec![2000.0], earliest: 0, latest_end: 23 });
+    p.appliances.push(ApplianceModel {
+        id: AssetId::new("dw"),
+        profile_w: vec![2000.0],
+        earliest: 0,
+        latest_end: 23,
+    });
     let h = heuristic::solve(&p, t0()).unwrap();
     assert_eq!(h.method, Method::Heuristic);
-    let ev: f64 = h.steps[..=7].iter().map(|s| s.devices.get(&AssetId::new("ev")).map_or(0.0, |d| d.power_w)).sum();
+    let ev: f64 = h.steps[..=7]
+        .iter()
+        .map(|s| s.devices.get(&AssetId::new("ev")).map_or(0.0, |d| d.power_w))
+        .sum();
     assert!(ev * 0.9 >= 19_900.0, "{ev}");
     let full = plan(&p, &Settings::default(), t0()).unwrap();
     assert!(matches!(full.method, Method::Optimal | Method::TimeLimited));
@@ -271,7 +307,15 @@ fn quarter_hour_horizon_solves_quickly() {
     th.min_pause_steps = 2;
     p.thermal.push(th);
     let started = std::time::Instant::now();
-    let plan = plan(&p, &Settings { time_limit_s: 20.0, ..Settings::default() }, t0()).unwrap();
+    let plan = plan(
+        &p,
+        &Settings {
+            time_limit_s: 20.0,
+            ..Settings::default()
+        },
+        t0(),
+    )
+    .unwrap();
     assert!(started.elapsed().as_secs_f64() < 30.0);
     assert!(plan.shortfalls.is_empty(), "{:?}", plan.shortfalls);
 }
@@ -317,9 +361,24 @@ mod build {
         assert!(site.validate().is_empty(), "{:?}", site.validate());
         let now = t0();
         let mut state = SiteState::default();
-        state.asset_mut(&AssetId::new("bat")).set(Channel::Soc, Value::Soc(Soc::percent(30.0)), now, Quality::Measured);
-        state.asset_mut(&AssetId::new("wb")).set(Channel::VehicleConnected, Value::Bool(true), now, Quality::Measured);
-        state.asset_mut(&AssetId::new("car")).set(Channel::Soc, Value::Soc(Soc::percent(40.0)), now, Quality::Measured);
+        state.asset_mut(&AssetId::new("bat")).set(
+            Channel::Soc,
+            Value::Soc(Soc::percent(30.0)),
+            now,
+            Quality::Measured,
+        );
+        state.asset_mut(&AssetId::new("wb")).set(
+            Channel::VehicleConnected,
+            Value::Bool(true),
+            now,
+            Quality::Measured,
+        );
+        state.asset_mut(&AssetId::new("car")).set(
+            Channel::Soc,
+            Value::Soc(Soc::percent(40.0)),
+            now,
+            Quality::Measured,
+        );
         let span = Interval::starting(now, core::time::Duration::from_secs(48 * 3600));
         let prices = PriceCurve::new(
             span.steps(core::time::Duration::from_secs(3600))
@@ -327,14 +386,19 @@ mod build {
                 .enumerate()
                 .map(|(i, s)| {
                     let p = if i % 24 < 6 { 0.15 } else { 0.35 };
-                    PricePoint { quality: Quality::Final, ..PricePoint::new(s, Price::per_kwh(p)) }
+                    PricePoint {
+                        quality: Quality::Final,
+                        ..PricePoint::new(s, Price::per_kwh(p))
+                    }
                 })
                 .collect(),
         );
         let goals = vec![Goal {
             id: "car".into(),
             asset: AssetId::new("car"),
-            target: Target::Soc { soc: Soc::percent(80.0) },
+            target: Target::Soc {
+                soc: Soc::percent(80.0),
+            },
             not_before: None,
             by: "2026-11-30T06:00:00Z".parse().unwrap(),
             strictness: Strictness::Required,

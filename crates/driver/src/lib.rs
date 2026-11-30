@@ -71,7 +71,14 @@ pub struct ChannelUpdate {
 
 impl ChannelUpdate {
     pub fn new(asset: impl Into<String>, channel: Channel, value: Value, at: Timestamp) -> Self {
-        Self { asset: asset.into(), channel, value, at, quality: Quality::Measured, path: Path::Local }
+        Self {
+            asset: asset.into(),
+            channel,
+            value,
+            at,
+            quality: Quality::Measured,
+            path: Path::Local,
+        }
     }
 }
 
@@ -126,7 +133,11 @@ pub struct DriverCx {
 
 impl DriverCx {
     pub fn new(clock: Arc<dyn Clock>, http: Arc<dyn Http>) -> Self {
-        Self { clock, http, capture: None }
+        Self {
+            clock,
+            http,
+            capture: None,
+        }
     }
 
     pub fn now(&self) -> Timestamp {
@@ -152,7 +163,13 @@ pub trait Driver: Send {
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>>;
 
     /// Applies a control value and reads back what the device accepted.
-    async fn apply(&mut self, cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome>;
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome>;
 
     /// Hands every control back to the device's own behaviour.
     async fn release(&mut self, cx: &DriverCx) -> Result<()>;
@@ -167,7 +184,10 @@ pub trait Driver: Send {
 pub fn outcome(want: &Value, read_back: Option<Value>, tolerance: f64) -> ApplyOutcome {
     match read_back {
         Some(rb) if rb.close_to(want, tolerance) => ApplyOutcome::Applied { read_back: Some(rb) },
-        Some(rb) => ApplyOutcome::Ignored { detail: format!("device reports {rb}, wanted {want}"), read_back: Some(rb) },
+        Some(rb) => ApplyOutcome::Ignored {
+            detail: format!("device reports {rb}, wanted {want}"),
+            read_back: Some(rb),
+        },
         None => ApplyOutcome::Applied { read_back: None },
     }
 }

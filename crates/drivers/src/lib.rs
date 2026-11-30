@@ -23,20 +23,37 @@ pub mod sunspec;
 
 /// Modbus profiles shipped with OpenHEMS.
 pub const MODBUS_PROFILES: &[(&str, &str)] = &[
-    ("heidelberg-energy-control", include_str!("../../../profiles/heidelberg-energy-control.toml")),
-    ("eastron-sdm630", include_str!("../../../profiles/eastron-sdm630.toml")),
-    ("eastron-sdm120", include_str!("../../../profiles/eastron-sdm120.toml")),
+    (
+        "heidelberg-energy-control",
+        include_str!("../../../profiles/heidelberg-energy-control.toml"),
+    ),
+    (
+        "eastron-sdm630",
+        include_str!("../../../profiles/eastron-sdm630.toml"),
+    ),
+    (
+        "eastron-sdm120",
+        include_str!("../../../profiles/eastron-sdm120.toml"),
+    ),
     ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
-    ("modbus-relay-8", include_str!("../../../profiles/modbus-relay-8.toml")),
+    (
+        "modbus-relay-8",
+        include_str!("../../../profiles/modbus-relay-8.toml"),
+    ),
     ("victron-gx", include_str!("../../../profiles/victron-gx.toml")),
-    ("huawei-sun2000", include_str!("../../../profiles/huawei-sun2000.toml")),
+    (
+        "huawei-sun2000",
+        include_str!("../../../profiles/huawei-sun2000.toml"),
+    ),
 ];
 
 /// HTTP profiles shipped with OpenHEMS.
-pub const HTTP_PROFILES: &[(&str, &str)] = &[("tasmota", include_str!("../../../profiles/tasmota-http.toml"))];
+pub const HTTP_PROFILES: &[(&str, &str)] =
+    &[("tasmota", include_str!("../../../profiles/tasmota-http.toml"))];
 
 /// MQTT profiles shipped with OpenHEMS.
-pub const MQTT_PROFILES: &[(&str, &str)] = &[("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml"))];
+pub const MQTT_PROFILES: &[(&str, &str)] =
+    &[("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml"))];
 
 fn lookup(list: &[(&str, &str)], name: &str, dir: Option<&Path>) -> Result<String, String> {
     if let Some((_, s)) = list.iter().find(|(id, _)| *id == name) {
@@ -175,19 +192,45 @@ pub fn build(cfg: &DriverConfig, profiles: Option<&Path>) -> Result<Box<dyn Driv
 }
 
 /// Builds a driver with shared services.
-pub fn build_with(cfg: &DriverConfig, profiles: Option<&Path>, shared: &Shared) -> Result<Box<dyn Driver>, String> {
+pub fn build_with(
+    cfg: &DriverConfig,
+    profiles: Option<&Path>,
+    shared: &Shared,
+) -> Result<Box<dyn Driver>, String> {
     Ok(match cfg {
-        DriverConfig::Modbus { profile, endpoint, unit } => {
-            Box::new(ProfileDriver::new(modbus_profile(profile, profiles)?, open(endpoint), *unit))
-        }
-        DriverConfig::Sunspec { endpoint, unit, invert_meter } => Box::new(sunspec::SunSpec::new(
-            sunspec::SunSpecConfig { unit: *unit, invert_meter: *invert_meter, revert_s: 120 },
+        DriverConfig::Modbus {
+            profile,
+            endpoint,
+            unit,
+        } => Box::new(ProfileDriver::new(
+            modbus_profile(profile, profiles)?,
+            open(endpoint),
+            *unit,
+        )),
+        DriverConfig::Sunspec {
+            endpoint,
+            unit,
+            invert_meter,
+        } => Box::new(sunspec::SunSpec::new(
+            sunspec::SunSpecConfig {
+                unit: *unit,
+                invert_meter: *invert_meter,
+                revert_s: 120,
+            },
             open(endpoint),
         )),
-        DriverConfig::Sigenergy { host, port, unit } => {
-            Box::new(sigenergy::Sigenergy::new(open(&Endpoint::Tcp { host: host.clone(), port: *port }), *unit))
-        }
-        DriverConfig::Keba { host, failsafe_s, failsafe_a } => Box::new(keba::Keba::new(
+        DriverConfig::Sigenergy { host, port, unit } => Box::new(sigenergy::Sigenergy::new(
+            open(&Endpoint::Tcp {
+                host: host.clone(),
+                port: *port,
+            }),
+            *unit,
+        )),
+        DriverConfig::Keba {
+            host,
+            failsafe_s,
+            failsafe_a,
+        } => Box::new(keba::Keba::new(
             host,
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
@@ -195,21 +238,47 @@ pub fn build_with(cfg: &DriverConfig, profiles: Option<&Path>, shared: &Shared) 
         DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
         DriverConfig::Fronius { host } => Box::new(fronius::Fronius::new(host)),
         DriverConfig::Opendtu { host, password } => Box::new(opendtu::OpenDtu::new(host, password.clone())),
-        DriverConfig::Http { profile, base_url, username, password, secret } => {
-            let p = HttpProfile::parse(&lookup(HTTP_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
+        DriverConfig::Http {
+            profile,
+            base_url,
+            username,
+            password,
+            secret,
+        } => {
+            let p =
+                HttpProfile::parse(&lookup(HTTP_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             let auth = username.clone().zip(password.clone());
             Box::new(HttpDriver::new(p, base_url, auth, secret.clone()))
         }
-        DriverConfig::Mqtt { profile, broker, prefix } => {
-            let p: MqttProfile = toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
+        DriverConfig::Mqtt {
+            profile,
+            broker,
+            prefix,
+        } => {
+            let p: MqttProfile =
+                toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
         }
         DriverConfig::Meter { protocol, link } => Box::new(meters::MeterDriver::new(*protocol, link.clone())),
         DriverConfig::Eebus { ski, kind } => {
-            let service = shared.eebus.clone().ok_or("EEBUS devices need an [eebus] section")?;
-            Box::new(eebus::EebusDevice { service, ski: ski.clone(), kind: *kind })
+            let service = shared
+                .eebus
+                .clone()
+                .ok_or("EEBUS devices need an [eebus] section")?;
+            Box::new(eebus::EebusDevice {
+                service,
+                ski: ski.clone(),
+                kind: *kind,
+            })
         }
-        DriverConfig::Ocpp { charge_point, max_current } => Box::new(ocpp::OcppCharger::new(shared.ocpp.clone(), charge_point, *max_current)),
+        DriverConfig::Ocpp {
+            charge_point,
+            max_current,
+        } => Box::new(ocpp::OcppCharger::new(
+            shared.ocpp.clone(),
+            charge_point,
+            *max_current,
+        )),
         DriverConfig::SgReadyRelays { a, a_key, b, b_key } => Box::new(composite::SgReadyRelays::new(
             build_with(a, profiles, shared)?,
             a_key,

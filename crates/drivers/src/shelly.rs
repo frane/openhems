@@ -6,7 +6,9 @@
 //! - Pro 3EM reports grid power positive for import when the clamps face the house.
 
 use async_trait::async_trait;
-use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
+use openhems_driver::{
+    AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome,
+};
 use openhems_http::Request;
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Phase, Value};
 use openhems_units::{Current, Energy, Power};
@@ -49,16 +51,28 @@ pub struct Shelly {
 
 impl Shelly {
     pub fn new(cfg: ShellyConfig) -> Self {
-        let base = if cfg.host.starts_with("http") { cfg.host.trim_end_matches('/').to_owned() } else { format!("http://{}", cfg.host) };
+        let base = if cfg.host.starts_with("http") {
+            cfg.host.trim_end_matches('/').to_owned()
+        } else {
+            format!("http://{}", cfg.host)
+        };
         Self { cfg, base }
     }
 
     fn channels(&self) -> Vec<u8> {
-        if self.cfg.channels.is_empty() { vec![0] } else { self.cfg.channels.clone() }
+        if self.cfg.channels.is_empty() {
+            vec![0]
+        } else {
+            self.cfg.channels.clone()
+        }
     }
 
     fn key(&self, ch: u8) -> String {
-        if self.channels().len() == 1 { "switch".into() } else { format!("switch{ch}") }
+        if self.channels().len() == 1 {
+            "switch".into()
+        } else {
+            format!("switch{ch}")
+        }
     }
 
     async fn get(&self, cx: &DriverCx, path: &str) -> Result<Json> {
@@ -77,21 +91,41 @@ fn f(v: &Json, p: &str) -> Option<f64> {
 pub fn switch_updates(key: &str, v: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let mut out = Vec::new();
     if let Some(p) = f(v, "/apower") {
-        out.push(ChannelUpdate::new(key, Channel::Power, Value::Power(Power::watts(p)), now));
+        out.push(ChannelUpdate::new(
+            key,
+            Channel::Power,
+            Value::Power(Power::watts(p)),
+            now,
+        ));
     }
     if let Some(e) = f(v, "/aenergy/total") {
-        out.push(ChannelUpdate::new(key, Channel::EnergyIn, Value::Energy(Energy::wh(e)), now));
+        out.push(ChannelUpdate::new(
+            key,
+            Channel::EnergyIn,
+            Value::Energy(Energy::wh(e)),
+            now,
+        ));
     }
     if let Some(o) = v.get("output").and_then(Json::as_bool) {
         out.push(ChannelUpdate::new(key, Channel::SwitchState, Value::Bool(o), now));
     }
     if let Some(t) = f(v, "/temperature/tC") {
-        out.push(ChannelUpdate::new(key, Channel::Temperature(openhems_model::TempRole::Device), Value::Number(t), now));
+        out.push(ChannelUpdate::new(
+            key,
+            Channel::Temperature(openhems_model::TempRole::Device),
+            Value::Number(t),
+            now,
+        ));
     }
     out
 }
 
-pub fn em_updates(status: &Json, data: Option<&Json>, invert: bool, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
+pub fn em_updates(
+    status: &Json,
+    data: Option<&Json>,
+    invert: bool,
+    now: jiff::Timestamp,
+) -> Vec<ChannelUpdate> {
     let s = if invert { -1.0 } else { 1.0 };
     let mut out = Vec::new();
     let mut push = |c: Channel, v: Value| out.push(ChannelUpdate::new("meter", c, v, now));
@@ -151,10 +185,20 @@ impl Driver for Shelly {
                     caps.push(Capability::Reads(Channel::PhaseCurrent(p)));
                     caps.push(Capability::Reads(Channel::PhaseVoltage(p)));
                 }
-                vec![AssetDescription { key: "meter".into(), kind: AssetKind::Meter, capabilities: caps }]
+                vec![AssetDescription {
+                    key: "meter".into(),
+                    kind: AssetKind::Meter,
+                    capabilities: caps,
+                }]
             }
         };
-        DeviceDescription { vendor: "Shelly".into(), model: format!("{:?}", self.cfg.kind), serial: None, firmware: None, assets }
+        DeviceDescription {
+            vendor: "Shelly".into(),
+            model: format!("{:?}", self.cfg.kind),
+            serial: None,
+            firmware: None,
+            assets,
+        }
     }
 
     async fn connect(&mut self, cx: &DriverCx) -> Result<()> {
@@ -186,13 +230,28 @@ impl Driver for Shelly {
                     let r = self.get(cx, &format!("/relay/{c}")).await?;
                     let key = self.key(c);
                     if let Some(p) = f(&m, "/power") {
-                        out.push(ChannelUpdate::new(&key, Channel::Power, Value::Power(Power::watts(p)), now));
+                        out.push(ChannelUpdate::new(
+                            &key,
+                            Channel::Power,
+                            Value::Power(Power::watts(p)),
+                            now,
+                        ));
                     }
                     if let Some(t) = f(&m, "/total") {
-                        out.push(ChannelUpdate::new(&key, Channel::EnergyIn, Value::Energy(Energy::wh(t / 60.0)), now));
+                        out.push(ChannelUpdate::new(
+                            &key,
+                            Channel::EnergyIn,
+                            Value::Energy(Energy::wh(t / 60.0)),
+                            now,
+                        ));
                     }
                     if let Some(o) = r.get("ison").and_then(Json::as_bool) {
-                        out.push(ChannelUpdate::new(&key, Channel::SwitchState, Value::Bool(o), now));
+                        out.push(ChannelUpdate::new(
+                            &key,
+                            Channel::SwitchState,
+                            Value::Bool(o),
+                            now,
+                        ));
                     }
                 }
             }
@@ -208,32 +267,70 @@ impl Driver for Shelly {
                         imp += f(m, "/total").unwrap_or(0.0);
                         exp += f(m, "/total_returned").unwrap_or(0.0);
                         if let Some(ph) = Phase::ALL.get(i) {
-                            out.push(ChannelUpdate::new("meter", Channel::PhasePower(*ph), Value::Power(Power::watts(p)), now));
+                            out.push(ChannelUpdate::new(
+                                "meter",
+                                Channel::PhasePower(*ph),
+                                Value::Power(Power::watts(p)),
+                                now,
+                            ));
                             if let Some(a) = f(m, "/current") {
-                                out.push(ChannelUpdate::new("meter", Channel::PhaseCurrent(*ph), Value::Current(Current::amps(a)), now));
+                                out.push(ChannelUpdate::new(
+                                    "meter",
+                                    Channel::PhaseCurrent(*ph),
+                                    Value::Current(Current::amps(a)),
+                                    now,
+                                ));
                             }
                         }
                     }
                     let (imp, exp) = if self.cfg.invert { (exp, imp) } else { (imp, exp) };
-                    out.push(ChannelUpdate::new("meter", Channel::Power, Value::Power(Power::watts(total)), now));
-                    out.push(ChannelUpdate::new("meter", Channel::EnergyIn, Value::Energy(Energy::wh(imp)), now));
-                    out.push(ChannelUpdate::new("meter", Channel::EnergyOut, Value::Energy(Energy::wh(exp)), now));
+                    out.push(ChannelUpdate::new(
+                        "meter",
+                        Channel::Power,
+                        Value::Power(Power::watts(total)),
+                        now,
+                    ));
+                    out.push(ChannelUpdate::new(
+                        "meter",
+                        Channel::EnergyIn,
+                        Value::Energy(Energy::wh(imp)),
+                        now,
+                    ));
+                    out.push(ChannelUpdate::new(
+                        "meter",
+                        Channel::EnergyOut,
+                        Value::Energy(Energy::wh(exp)),
+                        now,
+                    ));
                 }
             }
         }
         Ok(out)
     }
 
-    async fn apply(&mut self, cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
         if control != Control::Switch {
             return Err(Error::Unsupported(format!("{control}")));
         }
-        let ch = self.channels().into_iter().find(|c| self.key(*c) == asset).ok_or_else(|| Error::Unsupported(asset.into()))?;
+        let ch = self
+            .channels()
+            .into_iter()
+            .find(|c| self.key(*c) == asset)
+            .ok_or_else(|| Error::Unsupported(asset.into()))?;
         let on = value.as_bool().unwrap_or(false);
         let rb = match self.cfg.kind {
             Kind::Switch => {
                 self.get(cx, &format!("/rpc/Switch.Set?id={ch}&on={on}")).await?;
-                self.get(cx, &format!("/rpc/Switch.GetStatus?id={ch}")).await?.get("output").and_then(Json::as_bool)
+                self.get(cx, &format!("/rpc/Switch.GetStatus?id={ch}"))
+                    .await?
+                    .get("output")
+                    .and_then(Json::as_bool)
             }
             Kind::Gen1Relay => self
                 .get(cx, &format!("/relay/{ch}?turn={}", if on { "on" } else { "off" }))
@@ -264,9 +361,18 @@ mod tests {
         .unwrap();
         let d: Json = serde_json::from_str(r#"{"id":0,"total_act":12345.6,"total_act_ret":789.0}"#).unwrap();
         let u = em_updates(&s, Some(&d), false, "2026-11-30T10:00:00Z".parse().unwrap());
-        assert!(u.iter().any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(1000.0))));
-        assert!(u.iter().any(|x| x.channel == Channel::EnergyOut && x.value == Value::Energy(Energy::wh(789.0))));
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(1000.0)))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::EnergyOut && x.value == Value::Energy(Energy::wh(789.0)))
+        );
         let inv = em_updates(&s, Some(&d), true, "2026-11-30T10:00:00Z".parse().unwrap());
-        assert!(inv.iter().any(|x| x.channel == Channel::EnergyIn && x.value == Value::Energy(Energy::wh(789.0))));
+        assert!(
+            inv.iter()
+                .any(|x| x.channel == Channel::EnergyIn && x.value == Value::Energy(Energy::wh(789.0)))
+        );
     }
 }

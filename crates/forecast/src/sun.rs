@@ -45,7 +45,11 @@ pub fn position(t: Timestamp, latitude: f64, longitude: f64) -> SunPosition {
     let zenith = cos_z.acos() / DEG;
     let az = ha.sin().atan2(ha.cos() * lat.sin() - dec.tan() * lat.cos()) / DEG + 180.0;
     let day_of_year = (n.rem_euclid(365.25) + 1.0).floor();
-    SunPosition { zenith, azimuth: az.rem_euclid(360.0), day_of_year }
+    SunPosition {
+        zenith,
+        azimuth: az.rem_euclid(360.0),
+        day_of_year,
+    }
 }
 
 /// Extraterrestrial normal irradiance (W/m²).
@@ -68,7 +72,11 @@ pub struct Irradiance {
 pub fn decompose(ghi: f64, sun: &SunPosition) -> Irradiance {
     let cos_z = (sun.zenith * DEG).cos();
     if ghi <= 0.0 || cos_z <= 0.0 {
-        return Irradiance { ghi: ghi.max(0.0), dni: 0.0, dhi: ghi.max(0.0) };
+        return Irradiance {
+            ghi: ghi.max(0.0),
+            dni: 0.0,
+            dhi: ghi.max(0.0),
+        };
     }
     let kt = (ghi / (extraterrestrial(sun.day_of_year) * cos_z.max(0.065))).clamp(0.0, 1.0);
     let kd = if kt <= 0.22 {
@@ -98,7 +106,11 @@ pub fn plane_of_array(irr: &Irradiance, sun: &SunPosition, tilt: f64, azimuth: f
     let cos_z = (sun.zenith * DEG).cos();
     let beam = if sun.is_up() { irr.dni * cos_aoi } else { 0.0 };
     let ai = (irr.dni / extraterrestrial(sun.day_of_year)).clamp(0.0, 1.0);
-    let rb = if cos_z > 0.0 { cos_aoi / cos_z.max(0.087) } else { 0.0 };
+    let rb = if cos_z > 0.0 {
+        cos_aoi / cos_z.max(0.087)
+    } else {
+        0.0
+    };
     let tilt_r = tilt * DEG;
     let sky = irr.dhi * (ai * rb + (1.0 - ai) * (1.0 + tilt_r.cos()) / 2.0);
     let ground = irr.ghi * albedo * (1.0 - tilt_r.cos()) / 2.0;

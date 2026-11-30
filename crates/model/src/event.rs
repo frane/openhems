@@ -20,26 +20,71 @@ pub enum Severity {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum EventKind {
-    Started { version: String },
+    Started {
+        version: String,
+    },
     Stopping,
-    DeviceOnline { asset: AssetId },
-    DeviceOffline { asset: AssetId, detail: String },
-    DeviceFault { asset: AssetId, fault: String },
-    CommandApplied { command: Command, outcome: ApplyOutcome },
+    DeviceOnline {
+        asset: AssetId,
+    },
+    DeviceOffline {
+        asset: AssetId,
+        detail: String,
+    },
+    DeviceFault {
+        asset: AssetId,
+        fault: String,
+    },
+    CommandApplied {
+        command: Command,
+        outcome: ApplyOutcome,
+    },
     /// Another system changed a value we control.
-    ForeignWrite { asset: AssetId, detail: String },
-    GridLimitStarted { limit: GridLimit },
-    GridLimitEnded { limit: GridLimit },
-    ControlStateChanged { from: ControlState, to: ControlState },
-    PlanUpdated { objective: f64, solve_ms: u64, reason: Reason },
-    PlanFailed { detail: String },
-    GoalAtRisk { goal: String, detail: String },
-    GoalReached { goal: String },
-    GoalMissed { goal: String, detail: String },
-    OwnerOverride { asset: AssetId, detail: String },
+    ForeignWrite {
+        asset: AssetId,
+        detail: String,
+    },
+    GridLimitStarted {
+        limit: GridLimit,
+    },
+    GridLimitEnded {
+        limit: GridLimit,
+    },
+    ControlStateChanged {
+        from: ControlState,
+        to: ControlState,
+    },
+    PlanUpdated {
+        objective: f64,
+        solve_ms: u64,
+        reason: Reason,
+    },
+    PlanFailed {
+        detail: String,
+    },
+    GoalAtRisk {
+        goal: String,
+        detail: String,
+    },
+    GoalReached {
+        goal: String,
+    },
+    GoalMissed {
+        goal: String,
+        detail: String,
+    },
+    OwnerOverride {
+        asset: AssetId,
+        detail: String,
+    },
     ConfigReloaded,
-    DataSourceFailed { source: String, detail: String },
-    Message { reason: Reason },
+    DataSourceFailed {
+        source: String,
+        detail: String,
+    },
+    Message {
+        reason: Reason,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

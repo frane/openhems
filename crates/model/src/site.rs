@@ -112,7 +112,9 @@ impl Site {
     }
 
     pub fn children_of<'a>(&'a self, parent: &'a AssetId) -> impl Iterator<Item = &'a Asset> + 'a {
-        self.assets.iter().filter(move |a| a.parent.as_ref() == Some(parent))
+        self.assets
+            .iter()
+            .filter(move |a| a.parent.as_ref() == Some(parent))
     }
 
     /// The grid-point meter asset: the configured one, else the first asset of kind Grid.
@@ -158,7 +160,9 @@ impl Site {
         if jiff::tz::TimeZone::get(&self.timezone).is_err() {
             errs.push(format!("unknown time zone `{}`", self.timezone));
         }
-        if !(-90.0..=90.0).contains(&self.location.latitude) || !(-180.0..=180.0).contains(&self.location.longitude) {
+        if !(-90.0..=90.0).contains(&self.location.latitude)
+            || !(-180.0..=180.0).contains(&self.location.longitude)
+        {
             errs.push("location out of range".into());
         }
         errs
@@ -173,7 +177,11 @@ mod tests {
         Site {
             name: "Home".into(),
             timezone: "Europe/Berlin".into(),
-            location: Location { latitude: 52.4, longitude: 13.2, altitude: 40.0 },
+            location: Location {
+                latitude: 52.4,
+                longitude: 13.2,
+                altitude: 40.0,
+            },
             currency: "EUR".into(),
             grid: GridConnection {
                 phases: 3,
@@ -192,7 +200,10 @@ mod tests {
     #[test]
     fn limits_with_margin() {
         let s = site();
-        assert_eq!(s.grid.max_import().w().round(), (35.0 * 230.0 * 3.0 * 0.95_f64).round());
+        assert_eq!(
+            s.grid.max_import().w().round(),
+            (35.0 * 230.0 * 3.0 * 0.95_f64).round()
+        );
         assert_eq!(s.grid_meter().unwrap().id.as_str(), "grid");
     }
 

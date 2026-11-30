@@ -8,7 +8,10 @@ use openhems_driver::modbus::{Bus, Client, Endpoint, Table};
 
 /// Service types worth looking for.
 pub const SERVICES: &[(&str, &str)] = &[
-    ("_ship._tcp.local.", "EEBUS device (heat pump, wallbox, inverter, control box)"),
+    (
+        "_ship._tcp.local.",
+        "EEBUS device (heat pump, wallbox, inverter, control box)",
+    ),
     ("_shelly._tcp.local.", "Shelly device"),
     ("_http._tcp.local.", "HTTP device (check the name)"),
     ("_modbus._tcp.local.", "Modbus TCP device"),
@@ -26,18 +29,25 @@ fn subnet_hosts(cidr: &str) -> Result<Vec<Ipv4Addr>> {
     }
     let mask = u32::MAX << (32 - bits);
     let net = u32::from(ip) & mask;
-    Ok((1..(1u32 << (32 - bits)) - 1).map(|i| Ipv4Addr::from(net | i)).collect())
+    Ok((1..(1u32 << (32 - bits)) - 1)
+        .map(|i| Ipv4Addr::from(net | i))
+        .collect())
 }
 
 async fn probe_sunspec(ip: Ipv4Addr) -> Option<String> {
-    let mut c = Client::new(Endpoint::Tcp { host: ip.to_string(), port: 502 });
+    let mut c = Client::new(Endpoint::Tcp {
+        host: ip.to_string(),
+        port: 502,
+    });
     c.timeout = Duration::from_millis(800);
     for unit in [1u8, 126, 247, 0] {
         for base in [40000u16, 0, 50000] {
             if let Ok(w) = c.read(unit, Table::Holding, base, 2).await {
                 if w == [0x5375, 0x6E53] {
                     let common = c.read(unit, Table::Holding, base + 4, 32).await.ok();
-                    let name = common.map(|w| openhems_driver::codec::decode_string(&w)).unwrap_or_default();
+                    let name = common
+                        .map(|w| openhems_driver::codec::decode_string(&w))
+                        .unwrap_or_default();
                     return Some(format!("SunSpec at unit {unit}, base {base}: {name}"));
                 }
             } else if unit == 1 && base == 40000 {
@@ -87,7 +97,11 @@ pub async fn run(subnet: Option<&str>, seconds: u64) -> Result<()> {
             for ip in chunk {
                 let ip = *ip;
                 tasks.push(tokio::spawn(async move {
-                    let open = tokio::time::timeout(Duration::from_millis(400), tokio::net::TcpStream::connect((ip, 502))).await;
+                    let open = tokio::time::timeout(
+                        Duration::from_millis(400),
+                        tokio::net::TcpStream::connect((ip, 502)),
+                    )
+                    .await;
                     match open {
                         Ok(Ok(_)) => probe_sunspec(ip).await.map(|d| (ip, d)),
                         _ => None,

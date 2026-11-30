@@ -70,7 +70,14 @@ pub struct SgReadyState {
 
 impl Default for SgReadyState {
     fn default() -> Self {
-        Self { state: SgReady::Normal, since: None, blocks_today: 0, day: None, last_block_end: None, response: Response::default() }
+        Self {
+            state: SgReady::Normal,
+            since: None,
+            blocks_today: 0,
+            day: None,
+            last_block_end: None,
+            response: Response::default(),
+        }
     }
 }
 
@@ -102,7 +109,11 @@ impl SgReadyState {
         }
         // A block ends after its maximum duration regardless of the dwell time.
         if self.state == SgReady::Blocked && secs(now, self.since) >= cfg.max_block.as_secs() as i64 {
-            want = if want == SgReady::Blocked { SgReady::Normal } else { want };
+            want = if want == SgReady::Blocked {
+                SgReady::Normal
+            } else {
+                want
+            };
             return self.set(want, now);
         }
         if want == self.state {
@@ -139,11 +150,19 @@ impl SgReadyState {
 pub fn state_for(plan_power: Power, rated: Power, surplus: Power, response: &Response) -> SgReady {
     if plan_power.w() <= 1.0 {
         // Surplus alone recommends running.
-        return if surplus.w() > 0.3 * rated.w() { SgReady::Recommended } else { SgReady::Normal };
+        return if surplus.w() > 0.3 * rated.w() {
+            SgReady::Recommended
+        } else {
+            SgReady::Normal
+        };
     }
     let forced = response.expected(SgReady::Forced).unwrap_or(rated);
     let recommended = response.expected(SgReady::Recommended).unwrap_or(rated * 0.6);
-    if plan_power.w() >= (forced.w() + recommended.w()) / 2.0 { SgReady::Forced } else { SgReady::Recommended }
+    if plan_power.w() >= (forced.w() + recommended.w()) / 2.0 {
+        SgReady::Forced
+    } else {
+        SgReady::Recommended
+    }
 }
 
 #[cfg(test)]
@@ -156,17 +175,35 @@ mod tests {
 
     #[test]
     fn dwell_and_block_limits() {
-        let cfg = SgReadyConfig { allow_blocked: true, ..SgReadyConfig::default() };
+        let cfg = SgReadyConfig {
+            allow_blocked: true,
+            ..SgReadyConfig::default()
+        };
         let mut s = SgReadyState::default();
-        assert_eq!(s.step(&cfg, SgReady::Recommended, at(0)), (SgReady::Recommended, true));
+        assert_eq!(
+            s.step(&cfg, SgReady::Recommended, at(0)),
+            (SgReady::Recommended, true)
+        );
         // Too early to change.
-        assert_eq!(s.step(&cfg, SgReady::Normal, at(300)), (SgReady::Recommended, false));
+        assert_eq!(
+            s.step(&cfg, SgReady::Normal, at(300)),
+            (SgReady::Recommended, false)
+        );
         assert_eq!(s.step(&cfg, SgReady::Blocked, at(700)), (SgReady::Blocked, true));
         // A block ends after two hours.
-        assert_eq!(s.step(&cfg, SgReady::Blocked, at(700 + 7200)), (SgReady::Normal, true));
+        assert_eq!(
+            s.step(&cfg, SgReady::Blocked, at(700 + 7200)),
+            (SgReady::Normal, true)
+        );
         // Not again within the minimum gap.
-        assert_eq!(s.step(&cfg, SgReady::Blocked, at(700 + 7200 + 900)).0, SgReady::Normal);
-        assert_eq!(s.step(&cfg, SgReady::Blocked, at(700 + 7200 + 3700)), (SgReady::Blocked, true));
+        assert_eq!(
+            s.step(&cfg, SgReady::Blocked, at(700 + 7200 + 900)).0,
+            SgReady::Normal
+        );
+        assert_eq!(
+            s.step(&cfg, SgReady::Blocked, at(700 + 7200 + 3700)),
+            (SgReady::Blocked, true)
+        );
         assert_eq!(s.blocks_today, 2);
         assert_eq!(s.release(at(20_000)), SgReady::Normal);
     }
@@ -181,8 +218,17 @@ mod tests {
             r.observe(SgReady::Forced, Power::watts(2800.0));
             r.observe(SgReady::Recommended, Power::watts(1200.0));
         }
-        assert_eq!(state_for(Power::watts(2500.0), Power::watts(3000.0), Power::ZERO, &r), SgReady::Forced);
-        assert_eq!(state_for(Power::watts(1300.0), Power::watts(3000.0), Power::ZERO, &r), SgReady::Recommended);
-        assert_eq!(state_for(Power::ZERO, Power::watts(3000.0), Power::watts(1500.0), &r), SgReady::Recommended);
+        assert_eq!(
+            state_for(Power::watts(2500.0), Power::watts(3000.0), Power::ZERO, &r),
+            SgReady::Forced
+        );
+        assert_eq!(
+            state_for(Power::watts(1300.0), Power::watts(3000.0), Power::ZERO, &r),
+            SgReady::Recommended
+        );
+        assert_eq!(
+            state_for(Power::ZERO, Power::watts(3000.0), Power::watts(1500.0), &r),
+            SgReady::Recommended
+        );
     }
 }

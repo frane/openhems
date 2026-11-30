@@ -64,10 +64,22 @@ pub struct Reconciliation {
 pub fn reconcile(invoice: &Invoice, computed: CostSummary, tolerance: f64) -> Reconciliation {
     let difference = invoice.total - computed.total;
     let energy_difference = invoice.energy.map(|e| e - computed.import);
-    let rel = |a: f64, b: f64| if b.abs() < 1e-9 { a.abs() < 1e-6 } else { (a / b).abs() <= tolerance };
+    let rel = |a: f64, b: f64| {
+        if b.abs() < 1e-9 {
+            a.abs() < 1e-6
+        } else {
+            (a / b).abs() <= tolerance
+        }
+    };
     let matches = rel(difference.amount(), invoice.total.amount())
         && energy_difference.is_none_or(|d| rel(d.as_kwh(), invoice.energy.unwrap_or_default().as_kwh()));
-    Reconciliation { invoice: invoice.clone(), computed, difference, energy_difference, matches }
+    Reconciliation {
+        invoice: invoice.clone(),
+        computed,
+        difference,
+        energy_difference,
+        matches,
+    }
 }
 
 /// Fixed monthly costs implied by an invoice: total minus energy cost (when the invoice
@@ -83,7 +95,10 @@ mod tests {
 
     #[test]
     fn reconcile_within_tolerance() {
-        let period = Interval::new("2026-10-31T23:00:00Z".parse().unwrap(), "2026-11-30T23:00:00Z".parse().unwrap());
+        let period = Interval::new(
+            "2026-10-31T23:00:00Z".parse().unwrap(),
+            "2026-11-30T23:00:00Z".parse().unwrap(),
+        );
         let inv = Invoice {
             id: "inv_1".into(),
             number: Some("R-1".into()),
@@ -104,7 +119,14 @@ mod tests {
         let r = reconcile(&inv, computed.clone(), 0.02);
         assert!(r.matches);
         assert!((r.difference.amount() - 1.5).abs() < 1e-9);
-        let r = reconcile(&inv, CostSummary { total: Money::units(150.0), ..computed }, 0.02);
+        let r = reconcile(
+            &inv,
+            CostSummary {
+                total: Money::units(150.0),
+                ..computed
+            },
+            0.02,
+        );
         assert!(!r.matches);
     }
 }

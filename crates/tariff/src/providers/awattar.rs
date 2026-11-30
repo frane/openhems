@@ -55,7 +55,10 @@ pub fn parse(body: &[u8]) -> Result<Vec<PricePoint>, Error> {
             }
             let s = Timestamp::from_millisecond(i.start_timestamp).map_err(Error::parse)?;
             let e = Timestamp::from_millisecond(i.end_timestamp).map_err(Error::parse)?;
-            Ok(PricePoint::new(Interval::new(s, e), Price::per_mwh(i.marketprice)))
+            Ok(PricePoint::new(
+                Interval::new(s, e),
+                Price::per_mwh(i.marketprice),
+            ))
         })
         .collect()
 }
@@ -89,6 +92,9 @@ mod tests {
         assert_eq!(p.len(), 2);
         assert!((p[0].price.as_cents_per_kwh() - 8.53).abs() < 1e-9);
         assert!(p[1].price.raw() < 0.0);
-        assert_eq!(p[0].interval.start, "2026-01-01T00:00:00Z".parse::<Timestamp>().unwrap());
+        assert_eq!(
+            p[0].interval.start,
+            "2026-01-01T00:00:00Z".parse::<Timestamp>().unwrap()
+        );
     }
 }

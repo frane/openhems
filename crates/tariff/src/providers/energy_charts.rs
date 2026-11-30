@@ -43,15 +43,25 @@ pub fn parse(body: &[u8]) -> Result<Vec<PricePoint>, Error> {
         return Err(Error::Parse("arrays differ in length".into()));
     }
     let per_kwh = b.unit.to_ascii_lowercase().contains("kwh");
-    let starts: Vec<Timestamp> =
-        b.unix_seconds.iter().map(|s| Timestamp::from_second(*s).map_err(Error::parse)).collect::<Result<_, _>>()?;
+    let starts: Vec<Timestamp> = b
+        .unix_seconds
+        .iter()
+        .map(|s| Timestamp::from_second(*s).map_err(Error::parse))
+        .collect::<Result<_, _>>()?;
     let intervals = intervals_from_starts(&starts, Duration::from_secs(900));
     Ok(intervals
         .into_iter()
         .zip(b.price)
         .filter_map(|(i, p)| {
             let p = p?;
-            Some(PricePoint::new(i, if per_kwh { Price::per_kwh(p) } else { Price::per_mwh(p) }))
+            Some(PricePoint::new(
+                i,
+                if per_kwh {
+                    Price::per_kwh(p)
+                } else {
+                    Price::per_mwh(p)
+                },
+            ))
         })
         .collect())
 }

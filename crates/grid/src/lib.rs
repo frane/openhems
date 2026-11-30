@@ -21,14 +21,24 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Input {
     /// A limit write. `active = false` releases the limit.
-    Limit { power: Power, active: bool, duration: Option<Duration> },
+    Limit {
+        power: Power,
+        active: bool,
+        duration: Option<Duration>,
+    },
     /// The failsafe limit to use when the heartbeat is lost.
-    FailsafeLimit { power: Power },
+    FailsafeLimit {
+        power: Power,
+    },
     /// Minimum failsafe duration.
-    FailsafeDuration { duration: Duration },
+    FailsafeDuration {
+        duration: Duration,
+    },
     Heartbeat,
     /// A contact input changed (control box relay): closed = limit requested.
-    Contact { closed: bool },
+    Contact {
+        closed: bool,
+    },
     /// The communication partner disconnected.
     Disconnected,
 }
@@ -138,7 +148,12 @@ impl Interface {
 
     fn go(&mut self, to: Phase, now: Timestamp) {
         if to != self.phase {
-            let t = Transition { at: now, from: self.phase, to, limit: None };
+            let t = Transition {
+                at: now,
+                from: self.phase,
+                to,
+                limit: None,
+            };
             self.phase = to;
             let limit = self.active_limit(now).map(|l| l.power);
             self.transitions.push_back(Transition { limit, ..t });
@@ -152,7 +167,11 @@ impl Interface {
                 self.last_heartbeat = Some(now);
                 match self.phase {
                     Phase::Init | Phase::UnlimitedAutonomous => {
-                        let p = if self.limit_valid(now) { Phase::LimitedControlled } else { Phase::UnlimitedControlled };
+                        let p = if self.limit_valid(now) {
+                            Phase::LimitedControlled
+                        } else {
+                            Phase::UnlimitedControlled
+                        };
                         self.go(p, now);
                     }
                     // Leaving failsafe needs a new limit write or the failsafe period to end;
@@ -160,7 +179,11 @@ impl Interface {
                     _ => {}
                 }
             }
-            Input::Limit { power, active, duration } => {
+            Input::Limit {
+                power,
+                active,
+                duration,
+            } => {
                 if active {
                     let until = duration.map(|d| interval::add(now, d));
                     self.limit = Some((power.abs(), now, until));
@@ -170,25 +193,40 @@ impl Interface {
                 // A limit write proves the link is alive.
                 self.last_heartbeat = Some(now);
                 self.failsafe_since = None;
-                let p = if self.limit_valid(now) { Phase::LimitedControlled } else { Phase::UnlimitedControlled };
+                let p = if self.limit_valid(now) {
+                    Phase::LimitedControlled
+                } else {
+                    Phase::UnlimitedControlled
+                };
                 if p != self.phase {
                     self.go(p, now);
                 } else {
                     // Same phase, new value: still worth a record.
                     let limit = self.active_limit(now).map(|l| l.power);
-                    self.transitions.push_back(Transition { at: now, from: self.phase, to: self.phase, limit });
+                    self.transitions.push_back(Transition {
+                        at: now,
+                        from: self.phase,
+                        to: self.phase,
+                        limit,
+                    });
                 }
             }
             Input::FailsafeLimit { power } => self.failsafe_limit = Some(power.abs()),
             Input::FailsafeDuration { duration } => {
-                self.failsafe_duration = duration.max(self.cfg.failsafe_duration.min(Duration::from_secs(7200)))
+                self.failsafe_duration =
+                    duration.max(self.cfg.failsafe_duration.min(Duration::from_secs(7200)))
             }
             Input::Contact { closed } => {
                 if closed != self.contact {
                     self.contact = closed;
                     self.contact_since = closed.then_some(now);
                     let limit = self.active_limit(now).map(|l| l.power);
-                    self.transitions.push_back(Transition { at: now, from: self.phase, to: self.phase, limit });
+                    self.transitions.push_back(Transition {
+                        at: now,
+                        from: self.phase,
+                        to: self.phase,
+                        limit,
+                    });
                 }
             }
             Input::Disconnected => {
@@ -206,7 +244,8 @@ impl Interface {
     }
 
     fn limit_valid(&self, now: Timestamp) -> bool {
-        self.limit.is_some_and(|(_, _, until)| until.is_none_or(|u| now < u))
+        self.limit
+            .is_some_and(|(_, _, until)| until.is_none_or(|u| now < u))
     }
 
     /// Advances time; returns when `tick` must be called next at the latest.
@@ -248,32 +287,42 @@ impl Interface {
     /// The limit in force now (digital and contact combined: the tighter wins).
     pub fn active_limit(&self, now: Timestamp) -> Option<GridLimit> {
         let digital = match self.phase {
-            Phase::LimitedControlled => self.limit.filter(|_| self.limit_valid(now)).map(|(p, since, until)| GridLimit {
-                direction: self.cfg.direction,
-                power: p,
-                source: match self.cfg.direction {
-                    Direction::In => LimitSource::Lpc,
-                    Direction::Out => LimitSource::Lpp,
-                },
-                since,
-                until,
-            }),
+            Phase::LimitedControlled => {
+                self.limit
+                    .filter(|_| self.limit_valid(now))
+                    .map(|(p, since, until)| GridLimit {
+                        direction: self.cfg.direction,
+                        power: p,
+                        source: match self.cfg.direction {
+                            Direction::In => LimitSource::Lpc,
+                            Direction::Out => LimitSource::Lpp,
+                        },
+                        since,
+                        until,
+                    })
+            }
             Phase::Failsafe => self.failsafe_limit.map(|p| GridLimit {
                 direction: self.cfg.direction,
                 power: p,
                 source: LimitSource::Failsafe,
                 since: self.failsafe_since.unwrap_or(now),
-                until: self.failsafe_since.map(|s| interval::add(s, self.failsafe_duration)),
+                until: self
+                    .failsafe_since
+                    .map(|s| interval::add(s, self.failsafe_duration)),
             }),
             _ => None,
         };
-        let contact = self.contact.then_some(()).and(self.cfg.contact_limit).map(|p| GridLimit {
-            direction: self.cfg.direction,
-            power: p,
-            source: LimitSource::Contact,
-            since: self.contact_since.unwrap_or(now),
-            until: None,
-        });
+        let contact = self
+            .contact
+            .then_some(())
+            .and(self.cfg.contact_limit)
+            .map(|p| GridLimit {
+                direction: self.cfg.direction,
+                power: p,
+                source: LimitSource::Contact,
+                since: self.contact_since.unwrap_or(now),
+                until: None,
+            });
         match (digital, contact) {
             (Some(a), Some(b)) => Some(if a.power <= b.power { a } else { b }),
             (a, b) => a.or(b),
@@ -309,7 +358,10 @@ pub struct Claim {
 /// lower), then the rest goes by priority. The result never falls below each device's
 /// minimum, even if that exceeds `allowed` (the minimums are guaranteed by law).
 pub fn allocate(allowed: Power, claims: &[Claim]) -> Vec<(AssetId, Power)> {
-    let mut grant: Vec<Power> = claims.iter().map(|c| c.demand.min(c.minimum).max(Power::ZERO)).collect();
+    let mut grant: Vec<Power> = claims
+        .iter()
+        .map(|c| c.demand.min(c.minimum).max(Power::ZERO))
+        .collect();
     let mut rest = allowed - grant.iter().copied().sum::<Power>();
     let mut order: Vec<usize> = (0..claims.len()).collect();
     order.sort_by(|a, b| claims[*b].priority.cmp(&claims[*a].priority).then(a.cmp(b)));
@@ -321,12 +373,20 @@ pub fn allocate(allowed: Power, claims: &[Claim]) -> Vec<(AssetId, Power)> {
         grant[i] += extra;
         rest -= extra;
     }
-    claims.iter().zip(grant).map(|(c, g)| (c.asset.clone(), g)).collect()
+    claims
+        .iter()
+        .zip(grant)
+        .map(|(c, g)| (c.asset.clone(), g))
+        .collect()
 }
 
 /// The guaranteed minimum per device when an EMS allocates a limit among `n` devices.
 pub fn minimum_share(control: &ConsumptionControl, n: u32) -> Power {
-    if n == 0 { Power::ZERO } else { control.guaranteed_power(n) / f64::from(n) }
+    if n == 0 {
+        Power::ZERO
+    } else {
+        control.guaranteed_power(n) / f64::from(n)
+    }
 }
 
 /// Entry of the compliance log.
@@ -347,7 +407,9 @@ pub struct Record {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RecordKind {
-    Received { source: LimitSource },
+    Received {
+        source: LimitSource,
+    },
     Applied,
     Released,
     FailsafeEntered,
@@ -356,7 +418,9 @@ pub enum RecordKind {
     /// Periodic sample while a limit is in force.
     Sample,
     /// A device did not follow (drew more than allowed).
-    Exceeded { asset: Option<AssetId> },
+    Exceeded {
+        asset: Option<AssetId>,
+    },
 }
 
 /// The proof of what was received, applied and drawn.
@@ -371,7 +435,13 @@ impl ComplianceLog {
     }
 
     /// Records an interface transition.
-    pub fn transition(&mut self, dir: Direction, t: &Transition, measured: Option<Power>, grid: Option<Power>) {
+    pub fn transition(
+        &mut self,
+        dir: Direction,
+        t: &Transition,
+        measured: Option<Power>,
+        grid: Option<Power>,
+    ) {
         let event = match (t.from, t.to) {
             (_, Phase::Failsafe) => RecordKind::FailsafeEntered,
             (Phase::Failsafe, _) => RecordKind::FailsafeLeft,
@@ -383,10 +453,19 @@ impl ComplianceLog {
                 },
             },
             (Phase::LimitedControlled, _) => RecordKind::Released,
-            _ if t.limit.is_some() => RecordKind::Received { source: LimitSource::Contact },
+            _ if t.limit.is_some() => RecordKind::Received {
+                source: LimitSource::Contact,
+            },
             _ => RecordKind::Released,
         };
-        self.push(Record { at: t.at, direction: dir, event, limit: t.limit, measured, grid });
+        self.push(Record {
+            at: t.at,
+            direction: dir,
+            event,
+            limit: t.limit,
+            measured,
+            grid,
+        });
     }
 
     /// CSV export for the grid operator.
@@ -454,7 +533,14 @@ mod tests {
         let t = ts("2026-11-30T10:00:00Z");
         let mut i = iface(t);
         i.input(Input::Heartbeat, at(t, 5));
-        i.input(Input::Limit { power: Power::watts(5000.0), active: true, duration: Some(Duration::from_secs(600)) }, at(t, 10));
+        i.input(
+            Input::Limit {
+                power: Power::watts(5000.0),
+                active: true,
+                duration: Some(Duration::from_secs(600)),
+            },
+            at(t, 10),
+        );
         assert_eq!(i.phase(), Phase::LimitedControlled);
         assert_eq!(i.active_limit(at(t, 20)).unwrap().power, Power::watts(5000.0));
         // Limit expires.
@@ -474,7 +560,10 @@ mod tests {
         i.tick(at(t, 721 + 7200));
         assert_eq!(i.phase(), Phase::UnlimitedControlled);
         let tr = i.drain_transitions();
-        assert!(tr.iter().any(|x| x.to == Phase::Failsafe && x.limit == Some(Power::watts(4200.0))));
+        assert!(
+            tr.iter()
+                .any(|x| x.to == Phase::Failsafe && x.limit == Some(Power::watts(4200.0)))
+        );
     }
 
     #[test]
@@ -484,9 +573,23 @@ mod tests {
         i.input(Input::Heartbeat, t);
         i.input(Input::Disconnected, at(t, 10));
         assert_eq!(i.phase(), Phase::Failsafe);
-        i.input(Input::Limit { power: Power::watts(6000.0), active: true, duration: None }, at(t, 20));
+        i.input(
+            Input::Limit {
+                power: Power::watts(6000.0),
+                active: true,
+                duration: None,
+            },
+            at(t, 20),
+        );
         assert_eq!(i.phase(), Phase::LimitedControlled);
-        i.input(Input::Limit { power: Power::ZERO, active: false, duration: None }, at(t, 30));
+        i.input(
+            Input::Limit {
+                power: Power::ZERO,
+                active: false,
+                duration: None,
+            },
+            at(t, 30),
+        );
         assert_eq!(i.phase(), Phase::UnlimitedControlled);
     }
 
@@ -506,8 +609,18 @@ mod tests {
     #[test]
     fn allocation_respects_minimums_and_priorities() {
         let claims = vec![
-            Claim { asset: AssetId::new("hp"), priority: 10, demand: Power::watts(3000.0), minimum: Power::watts(4200.0) },
-            Claim { asset: AssetId::new("ev"), priority: 1, demand: Power::watts(11000.0), minimum: Power::watts(4200.0) },
+            Claim {
+                asset: AssetId::new("hp"),
+                priority: 10,
+                demand: Power::watts(3000.0),
+                minimum: Power::watts(4200.0),
+            },
+            Claim {
+                asset: AssetId::new("ev"),
+                priority: 1,
+                demand: Power::watts(11000.0),
+                minimum: Power::watts(4200.0),
+            },
         ];
         let a = allocate(Power::watts(8400.0), &claims);
         assert_eq!(a[0].1, Power::watts(3000.0));
@@ -524,8 +637,22 @@ mod tests {
         let mut i = iface(t);
         let mut log = ComplianceLog::default();
         i.input(Input::Heartbeat, t);
-        i.input(Input::Limit { power: Power::watts(5000.0), active: true, duration: None }, at(t, 5));
-        i.input(Input::Limit { power: Power::ZERO, active: false, duration: None }, at(t, 65));
+        i.input(
+            Input::Limit {
+                power: Power::watts(5000.0),
+                active: true,
+                duration: None,
+            },
+            at(t, 5),
+        );
+        i.input(
+            Input::Limit {
+                power: Power::ZERO,
+                active: false,
+                duration: None,
+            },
+            at(t, 65),
+        );
         for tr in i.drain_transitions() {
             log.transition(Direction::In, &tr, Some(Power::watts(4800.0)), None);
         }

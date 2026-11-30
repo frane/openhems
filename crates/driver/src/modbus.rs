@@ -9,9 +9,9 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncRead, AsyncWrite};
+use tokio_modbus::Slave;
 use tokio_modbus::client::{Context, Reader, Writer};
 use tokio_modbus::prelude::SlaveContext;
-use tokio_modbus::Slave;
 
 use crate::codec::{RegType, WordOrder, decode, decode_string, encode};
 use crate::{Error, Result};
@@ -36,7 +36,14 @@ pub trait Bus: Send {
 }
 
 /// Reads a typed value.
-pub async fn read_value(bus: &mut dyn Bus, unit: u8, table: Table, addr: u16, ty: RegType, order: WordOrder) -> Result<Option<f64>> {
+pub async fn read_value(
+    bus: &mut dyn Bus,
+    unit: u8,
+    table: Table,
+    addr: u16,
+    ty: RegType,
+    order: WordOrder,
+) -> Result<Option<f64>> {
     let w = bus.read(unit, table, addr, ty.words()).await?;
     if ty.is_unimplemented(&w) {
         return Ok(None);
@@ -49,7 +56,14 @@ pub async fn read_string(bus: &mut dyn Bus, unit: u8, table: Table, addr: u16, w
 }
 
 /// Writes a typed value (single-register write for one word).
-pub async fn write_value(bus: &mut dyn Bus, unit: u8, addr: u16, value: f64, ty: RegType, order: WordOrder) -> Result<()> {
+pub async fn write_value(
+    bus: &mut dyn Bus,
+    unit: u8,
+    addr: u16,
+    value: f64,
+    ty: RegType,
+    order: WordOrder,
+) -> Result<()> {
     bus.write_registers(unit, addr, &encode(value, ty, order)).await
 }
 
@@ -69,9 +83,20 @@ fn exception(e: tokio_modbus::ExceptionCode) -> Error {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "transport", rename_all = "snake_case")]
 pub enum Endpoint {
-    Tcp { host: String, #[serde(default = "port502")] port: u16 },
-    RtuOverTcp { host: String, port: u16 },
-    Udp { host: String, #[serde(default = "port502")] port: u16 },
+    Tcp {
+        host: String,
+        #[serde(default = "port502")]
+        port: u16,
+    },
+    RtuOverTcp {
+        host: String,
+        port: u16,
+    },
+    Udp {
+        host: String,
+        #[serde(default = "port502")]
+        port: u16,
+    },
     Rtu {
         device: String,
         #[serde(default = "baud")]
@@ -107,37 +132,62 @@ pub struct Client {
 
 impl Client {
     pub fn new(endpoint: Endpoint) -> Self {
-        let pause = if matches!(endpoint, Endpoint::Rtu { .. }) { Duration::from_millis(30) } else { Duration::ZERO };
-        Self { endpoint, ctx: None, timeout: Duration::from_secs(3), pause }
+        let pause = if matches!(endpoint, Endpoint::Rtu { .. }) {
+            Duration::from_millis(30)
+        } else {
+            Duration::ZERO
+        };
+        Self {
+            endpoint,
+            ctx: None,
+            timeout: Duration::from_secs(3),
+            pause,
+        }
     }
 
     async fn ctx(&mut self) -> Result<&mut Context> {
         if self.ctx.is_none() {
             let ctx = match &self.endpoint {
                 Endpoint::Tcp { host, port } => {
-                    let s = tokio::time::timeout(self.timeout, tokio::net::TcpStream::connect((host.as_str(), *port)))
-                        .await
-                        .map_err(|_| Error::Timeout)?
-                        .map_err(|e| Error::Connect(e.to_string()))?;
+                    let s = tokio::time::timeout(
+                        self.timeout,
+                        tokio::net::TcpStream::connect((host.as_str(), *port)),
+                    )
+                    .await
+                    .map_err(|_| Error::Timeout)?
+                    .map_err(|e| Error::Connect(e.to_string()))?;
                     s.set_nodelay(true).ok();
                     tokio_modbus::client::tcp::attach(s)
                 }
                 Endpoint::RtuOverTcp { host, port } => {
-                    let s = tokio::time::timeout(self.timeout, tokio::net::TcpStream::connect((host.as_str(), *port)))
-                        .await
-                        .map_err(|_| Error::Timeout)?
-                        .map_err(|e| Error::Connect(e.to_string()))?;
+                    let s = tokio::time::timeout(
+                        self.timeout,
+                        tokio::net::TcpStream::connect((host.as_str(), *port)),
+                    )
+                    .await
+                    .map_err(|_| Error::Timeout)?
+                    .map_err(|e| Error::Connect(e.to_string()))?;
                     tokio_modbus::client::rtu::attach(s)
                 }
-                Endpoint::Rtu { device, baud, parity, stop_bits } => {
+                Endpoint::Rtu {
+                    device,
+                    baud,
+                    parity,
+                    stop_bits,
+                } => {
                     let parity = match parity.as_str() {
                         "even" => tokio_serial::Parity::Even,
                         "odd" => tokio_serial::Parity::Odd,
                         _ => tokio_serial::Parity::None,
                     };
-                    let stop = if *stop_bits == 2 { tokio_serial::StopBits::Two } else { tokio_serial::StopBits::One };
+                    let stop = if *stop_bits == 2 {
+                        tokio_serial::StopBits::Two
+                    } else {
+                        tokio_serial::StopBits::One
+                    };
                     let builder = tokio_serial::new(device, *baud).parity(parity).stop_bits(stop);
-                    let port = tokio_serial::SerialStream::open(&builder).map_err(|e| Error::Connect(e.to_string()))?;
+                    let port = tokio_serial::SerialStream::open(&builder)
+                        .map_err(|e| Error::Connect(e.to_string()))?;
                     tokio_modbus::client::rtu::attach(port)
                 }
                 Endpoint::Udp { .. } => return Err(Error::Config("use UdpClient for Modbus UDP".into())),
@@ -178,8 +228,14 @@ impl Client {
 impl Bus for Client {
     async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
         match table {
-            Table::Holding => self.run(unit, move |c| Box::pin(c.read_holding_registers(addr, count))).await,
-            Table::Input => self.run(unit, move |c| Box::pin(c.read_input_registers(addr, count))).await,
+            Table::Holding => {
+                self.run(unit, move |c| Box::pin(c.read_holding_registers(addr, count)))
+                    .await
+            }
+            Table::Input => {
+                self.run(unit, move |c| Box::pin(c.read_input_registers(addr, count)))
+                    .await
+            }
             Table::Coil => self
                 .run(unit, move |c| Box::pin(c.read_coils(addr, count)))
                 .await
@@ -195,14 +251,19 @@ impl Bus for Client {
         let words = words.to_vec();
         if words.len() == 1 {
             let w = words[0];
-            self.run(unit, move |c| Box::pin(c.write_single_register(addr, w))).await
+            self.run(unit, move |c| Box::pin(c.write_single_register(addr, w)))
+                .await
         } else {
-            self.run(unit, move |c| Box::pin(async move { c.write_multiple_registers(addr, &words).await })).await
+            self.run(unit, move |c| {
+                Box::pin(async move { c.write_multiple_registers(addr, &words).await })
+            })
+            .await
         }
     }
 
     async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()> {
-        self.run(unit, move |c| Box::pin(c.write_single_coil(addr, on))).await
+        self.run(unit, move |c| Box::pin(c.write_single_coil(addr, on)))
+            .await
     }
 
     async fn reset(&mut self) {
@@ -263,13 +324,25 @@ pub fn parse_read(table: Table, count: u16, pdu: &[u8]) -> Result<Vec<u16>> {
         return Err(Error::Protocol("empty response".into()));
     }
     if pdu[0] & 0x80 != 0 {
-        return Err(Error::Device(format!("Modbus exception {}", pdu.get(1).copied().unwrap_or(0))));
+        return Err(Error::Device(format!(
+            "Modbus exception {}",
+            pdu.get(1).copied().unwrap_or(0)
+        )));
     }
-    let n = *pdu.get(1).ok_or_else(|| Error::Protocol("no byte count".into()))? as usize;
-    let data = pdu.get(2..2 + n).ok_or_else(|| Error::Protocol("short data".into()))?;
+    let n = *pdu
+        .get(1)
+        .ok_or_else(|| Error::Protocol("no byte count".into()))? as usize;
+    let data = pdu
+        .get(2..2 + n)
+        .ok_or_else(|| Error::Protocol("short data".into()))?;
     Ok(match table {
-        Table::Holding | Table::Input => data.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect(),
-        Table::Coil | Table::Discrete => (0..count as usize).map(|i| u16::from((data[i / 8] >> (i % 8)) & 1)).collect(),
+        Table::Holding | Table::Input => data
+            .chunks_exact(2)
+            .map(|c| u16::from_be_bytes([c[0], c[1]]))
+            .collect(),
+        Table::Coil | Table::Discrete => (0..count as usize)
+            .map(|i| u16::from((data[i / 8] >> (i % 8)) & 1))
+            .collect(),
     })
 }
 
@@ -301,22 +374,37 @@ pub struct UdpClient {
 
 impl UdpClient {
     pub fn new(host: &str, port: u16) -> Self {
-        Self { host: host.into(), port, sock: None, tid: 0, timeout: Duration::from_secs(2) }
+        Self {
+            host: host.into(),
+            port,
+            sock: None,
+            tid: 0,
+            timeout: Duration::from_secs(2),
+        }
     }
 
     async fn call(&mut self, unit: u8, pdu: Vec<u8>) -> Result<Vec<u8>> {
         if self.sock.is_none() {
-            let s = tokio::net::UdpSocket::bind("0.0.0.0:0").await.map_err(|e| Error::Connect(e.to_string()))?;
-            s.connect((self.host.as_str(), self.port)).await.map_err(|e| Error::Connect(e.to_string()))?;
+            let s = tokio::net::UdpSocket::bind("0.0.0.0:0")
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
+            s.connect((self.host.as_str(), self.port))
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
             self.sock = Some(s);
         }
         self.tid = self.tid.wrapping_add(1);
         let tid = self.tid;
         let sock = self.sock.as_ref().expect("set");
-        sock.send(&mbap(tid, unit, &pdu)).await.map_err(|e| Error::Connect(e.to_string()))?;
+        sock.send(&mbap(tid, unit, &pdu))
+            .await
+            .map_err(|e| Error::Connect(e.to_string()))?;
         let mut buf = [0u8; 300];
         loop {
-            let n = tokio::time::timeout(self.timeout, sock.recv(&mut buf)).await.map_err(|_| Error::Timeout)?.map_err(|e| Error::Connect(e.to_string()))?;
+            let n = tokio::time::timeout(self.timeout, sock.recv(&mut buf))
+                .await
+                .map_err(|_| Error::Timeout)?
+                .map_err(|e| Error::Connect(e.to_string()))?;
             let (rt, _, p) = parse_mbap(&buf[..n])?;
             if rt == tid {
                 return Ok(p.to_vec());
@@ -334,7 +422,10 @@ impl Bus for UdpClient {
     async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
         let p = self.call(unit, write_pdu(addr, words)).await?;
         if p.first().is_some_and(|f| f & 0x80 != 0) {
-            return Err(Error::Device(format!("Modbus exception {}", p.get(1).copied().unwrap_or(0))));
+            return Err(Error::Device(format!(
+                "Modbus exception {}",
+                p.get(1).copied().unwrap_or(0)
+            )));
         }
         Ok(())
     }
@@ -399,7 +490,9 @@ impl Bank {
 
     pub fn get(&self, unit: u8, table: Table, addr: u16, count: u16) -> Vec<u16> {
         let b = self.inner.lock().unwrap();
-        (0..count).map(|i| *b.regs.get(&(unit, table, addr + i)).unwrap_or(&0)).collect()
+        (0..count)
+            .map(|i| *b.regs.get(&(unit, table, addr + i)).unwrap_or(&0))
+            .collect()
     }
 
     pub fn value(&self, unit: u8, table: Table, addr: u16, ty: RegType, order: WordOrder) -> Option<f64> {
@@ -493,11 +586,22 @@ mod tests {
         let bank = Bank::new();
         bank.set_value(1, Table::Input, 30, -1500.0, RegType::I32, WordOrder::Big);
         let mut c = bank.client();
-        assert_eq!(read_value(&mut c, 1, Table::Input, 30, RegType::I32, WordOrder::Big).await.unwrap(), Some(-1500.0));
-        write_value(&mut c, 1, 100, 42.0, RegType::U16, WordOrder::Big).await.unwrap();
+        assert_eq!(
+            read_value(&mut c, 1, Table::Input, 30, RegType::I32, WordOrder::Big)
+                .await
+                .unwrap(),
+            Some(-1500.0)
+        );
+        write_value(&mut c, 1, 100, 42.0, RegType::U16, WordOrder::Big)
+            .await
+            .unwrap();
         assert_eq!(bank.get(1, Table::Holding, 100, 1), vec![42]);
         bank.protect(1, 101);
-        assert!(write_value(&mut c, 1, 101, 1.0, RegType::U16, WordOrder::Big).await.is_err());
+        assert!(
+            write_value(&mut c, 1, 101, 1.0, RegType::U16, WordOrder::Big)
+                .await
+                .is_err()
+        );
     }
 
     #[tokio::test]
@@ -516,7 +620,9 @@ mod tests {
                     tokio_modbus::Request::ReadHoldingRegisters(a, n) => {
                         Ok(tokio_modbus::Response::ReadHoldingRegisters((a..a + n).collect()))
                     }
-                    tokio_modbus::Request::WriteSingleRegister(a, v) => Ok(tokio_modbus::Response::WriteSingleRegister(a, v)),
+                    tokio_modbus::Request::WriteSingleRegister(a, v) => {
+                        Ok(tokio_modbus::Response::WriteSingleRegister(a, v))
+                    }
                     _ => Err(tokio_modbus::ExceptionCode::IllegalFunction),
                 })
             }
@@ -525,10 +631,15 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let server = Server::new(listener);
         tokio::spawn(async move {
-            let on_connected = |stream, socket_addr| async move { accept_tcp_connection(stream, socket_addr, |_| Ok(Some(Svc))) };
+            let on_connected = |stream, socket_addr| async move {
+                accept_tcp_connection(stream, socket_addr, |_| Ok(Some(Svc)))
+            };
             let _ = server.serve(&on_connected, |e| eprintln!("{e}")).await;
         });
-        let mut c = Client::new(Endpoint::Tcp { host: addr.ip().to_string(), port: addr.port() });
+        let mut c = Client::new(Endpoint::Tcp {
+            host: addr.ip().to_string(),
+            port: addr.port(),
+        });
         assert_eq!(c.read(1, Table::Holding, 10, 3).await.unwrap(), vec![10, 11, 12]);
         c.write_registers(1, 5, &[9]).await.unwrap();
         assert!(c.read(1, Table::Input, 0, 1).await.is_err());
