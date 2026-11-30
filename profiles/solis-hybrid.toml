@@ -1,0 +1,115 @@
+# Solis hybrid inverters (RHI, S6-EH) over RS485 or a Modbus TCP logger.
+id = "solis-hybrid"
+vendor = "Solis"
+model = "RHI / S6 hybrid"
+description = "PV, grid and battery (read-only)"
+unit = 1
+poll = "5s"
+quirks = [
+  "Input registers; the meter's grid power is positive for export, flipped here.",
+  "Battery power is positive while charging.",
+  "Through a Solis data logger use its Modbus TCP gateway (port 502).",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 33263
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 33283
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 33252
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 33254
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 33256
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 33257
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 33259
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 33261
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 33057
+type = "u32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 33149
+type = "i32"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 33139

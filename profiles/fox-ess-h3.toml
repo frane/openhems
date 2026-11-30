@@ -1,0 +1,127 @@
+# Fox ESS H3 three-phase hybrid inverters over RS485 or Modbus TCP.
+id = "fox-ess-h3"
+vendor = "Fox ESS"
+model = "H3 hybrid"
+description = "PV, grid and battery; self-use mode"
+unit = 247
+poll = "5s"
+quirks = [
+  "Grid power per phase is positive for export; this profile flips and sums it.",
+  "Battery power is positive while discharging.",
+  "Some H3 firmware rejects the remote active power registers (44000 ff.).",
+  "Energy totals in 0.1 kWh.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 31026
+type = "i16"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 31027
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 31028
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 31026
+type = "i16"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 31027
+type = "i16"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 31028
+type = "i16"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 32012
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 31002
+type = "i16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 31005
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 31036
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 31038
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 41000 }
+values = { self_consumption = 0 }
+release = "self_consumption"

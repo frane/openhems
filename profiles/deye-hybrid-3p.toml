@@ -1,0 +1,158 @@
+# Deye / Sunsynk three-phase hybrid inverters (SUN-xK-SG0xLP3 and HV variants).
+id = "deye-hybrid-3p"
+vendor = "Deye"
+model = "SUN-SG hybrid (three-phase), also sold as Sunsynk"
+description = "PV, grid and battery; feed-in limit"
+unit = 1
+poll = "5s"
+word_order = "little"
+write = "multiple"
+quirks = [
+  "Modbus RTU on the BMS/meter port or Modbus TCP through a gateway; many Wi-Fi loggers speak only the Solarman V5 protocol.",
+  "Energy totals are in 0.1 kWh, word order little.",
+  "Battery power is positive while discharging; this profile flips it.",
+  "Max sell power (register 143) is in 10 W steps and stored in flash: write it only on change.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 625
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 522
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 524
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 598
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 599
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 600
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 672
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 673
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 674
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 675
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 534
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 590
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 588
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "holding"
+address = 518
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+table = "holding"
+address = 516
+type = "u32"
+scale = 100.0
+every = 12
+
+[[control]]
+asset = "pv"
+control = "power_limit"
+of = "out"
+register = { table = "holding", address = 143 }
+scale = 10.0
+flash = true

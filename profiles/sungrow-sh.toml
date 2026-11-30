@@ -1,0 +1,170 @@
+# Sungrow SH hybrid inverters (SH…RT, SH…RS) over Modbus TCP (WiNet-S dongle or LAN port)
+# or RS485.
+id = "sungrow-sh"
+vendor = "Sungrow"
+model = "SH hybrid"
+description = "PV, grid meter and battery; battery setpoint through the EMS forced mode"
+unit = 1
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Register numbers are the documented ones minus one.",
+  "Through the WiNet-S dongle only recent firmware returns power and SoC.",
+  "Older firmware reports battery power as a magnitude; the direction is in the running state (bit 2 = discharging).",
+  "Grid power from the meter is positive for export; this profile flips it.",
+  "Forced charge/discharge runs only while EMS mode 2 is set; self-consumption is mode 0.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 5016
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 13002
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 13009
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 13036
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "input"
+address = 13045
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 5602
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 5604
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 5606
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 5743
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 5744
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 5745
+scale = 0.01
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 13021
+type = "i16"
+sign_from = { table = "input", address = 13000, bit = 2 }
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 13022
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+table = "input"
+address = 13040
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "input"
+address = 13026
+type = "u32"
+scale = 100.0
+every = 12
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 13051 }
+max = 10000.0
+when_positive = [{ address = 13049, value = 2 }, { address = 13050, value = 170 }]
+when_negative = [{ address = 13049, value = 2 }, { address = 13050, value = 187 }]
+when_zero = [{ address = 13049, value = 2 }, { address = 13050, value = 204 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 13049 }
+values = { self_consumption = 0 }
+release = "self_consumption"

@@ -1,0 +1,62 @@
+# E3/DC S10 home power stations over Modbus TCP (E3/DC simple protocol).
+id = "e3dc"
+vendor = "E3/DC"
+model = "S10 (simple Modbus)"
+description = "PV, grid and battery (read-only)"
+unit = 1
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Enable 'Modbus TCP' with the 'E3/DC' protocol (not SunSpec) on the device.",
+  "Additional producers (AC-coupled) are reported negative.",
+  "Battery power is positive while charging.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 40067
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 40075
+type = "i32"
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 40069
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 40073
+type = "i32"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 40082

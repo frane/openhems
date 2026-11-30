@@ -1,0 +1,156 @@
+# Sofar Solar HYD G3 hybrid inverters.
+id = "sofar-hyd-g3"
+vendor = "Sofar Solar"
+model = "HYD 3/5/6-20KTL (G3)"
+description = "PV, grid and battery (read-only)"
+unit = 1
+poll = "5s"
+quirks = [
+  "Values in 10 W units; grid power positive for export, flipped here.",
+  "Battery power is positive while charging.",
+  "Through the LSW-3 logger use a Modbus TCP bridge; the logger itself speaks Solarman V5 on port 8899.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 1160
+type = "i16"
+scale = -10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 1171
+type = "i16"
+scale = -10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 1182
+type = "i16"
+scale = -10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 1193
+type = "i16"
+scale = -10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 1170
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 1181
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 1192
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 1678
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1414
+scale = -10.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1417
+scale = -10.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1420
+scale = -10.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1422
+scale = -10.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1198
+scale = -10.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 1670
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 1542
+type = "i16"
+scale = 10.0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 1544

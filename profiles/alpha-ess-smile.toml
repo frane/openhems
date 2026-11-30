@@ -1,0 +1,201 @@
+# Alpha ESS SMILE storage systems over Modbus TCP or RS485.
+id = "alpha-ess-smile"
+vendor = "Alpha ESS"
+model = "SMILE"
+description = "PV, grid and battery; battery setpoint through the dispatch registers"
+unit = 85
+poll = "5s"
+write = "multiple"
+quirks = [
+  "Dispatch registers (0x0880–0x088A) are not stored in flash.",
+  "Dispatch power is offset by 32000: below charges, above discharges.",
+  "The dispatch start register must be written before the parameters.",
+  "Writes must use function 16.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 33
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 18
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 16
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 23
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 24
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 25
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 161
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1055
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1059
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1063
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1067
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1071
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1075
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 1086
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 294
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 258
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "holding"
+address = 290
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+table = "holding"
+address = 288
+type = "u32"
+scale = 100.0
+every = 12
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 2177, type = "i32" }
+scale = -1.0
+offset = 32000.0
+min = -10000.0
+max = 10000.0
+before = [{ address = 2176, value = 1 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 2176 }
+values = { self_consumption = 0 }
+release = "self_consumption"

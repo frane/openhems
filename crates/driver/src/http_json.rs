@@ -227,6 +227,7 @@ impl Driver for HttpDriver {
                     address: 0,
                     ty: crate::codec::RegType::U16,
                     word_order: None,
+                    write: None,
                 },
                 scale: 1.0,
                 offset: 0.0,
@@ -236,6 +237,8 @@ impl Driver for HttpDriver {
                 every: None,
                 firmware_min: None,
                 firmware_max: None,
+                add: false,
+                sign_from: None,
             };
             out.push(ChannelUpdate::new(
                 self.asset_of(&r.asset),

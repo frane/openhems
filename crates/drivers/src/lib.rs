@@ -26,28 +26,26 @@ pub mod sunspec;
 
 /// Modbus profiles shipped with OpenHEMS.
 pub const MODBUS_PROFILES: &[(&str, &str)] = &[
-    (
-        "heidelberg-energy-control",
-        include_str!("../../../profiles/heidelberg-energy-control.toml"),
-    ),
-    (
-        "eastron-sdm630",
-        include_str!("../../../profiles/eastron-sdm630.toml"),
-    ),
-    (
-        "eastron-sdm120",
-        include_str!("../../../profiles/eastron-sdm120.toml"),
-    ),
+    ("alpha-ess-smile", include_str!("../../../profiles/alpha-ess-smile.toml")),
+    ("deye-hybrid-3p", include_str!("../../../profiles/deye-hybrid-3p.toml")),
+    ("e3dc", include_str!("../../../profiles/e3dc.toml")),
+    ("eastron-sdm120", include_str!("../../../profiles/eastron-sdm120.toml")),
+    ("eastron-sdm630", include_str!("../../../profiles/eastron-sdm630.toml")),
+    ("fox-ess-h3", include_str!("../../../profiles/fox-ess-h3.toml")),
+    ("goodwe-et", include_str!("../../../profiles/goodwe-et.toml")),
+    ("growatt-hybrid", include_str!("../../../profiles/growatt-hybrid.toml")),
+    ("heidelberg-energy-control", include_str!("../../../profiles/heidelberg-energy-control.toml")),
+    ("huawei-sun2000", include_str!("../../../profiles/huawei-sun2000.toml")),
     ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
-    (
-        "modbus-relay-8",
-        include_str!("../../../profiles/modbus-relay-8.toml"),
-    ),
+    ("modbus-relay-8", include_str!("../../../profiles/modbus-relay-8.toml")),
+    ("sma-battery", include_str!("../../../profiles/sma-battery.toml")),
+    ("sofar-hyd-g3", include_str!("../../../profiles/sofar-hyd-g3.toml")),
+    ("solaredge-storage", include_str!("../../../profiles/solaredge-storage.toml")),
+    ("solax-hybrid", include_str!("../../../profiles/solax-hybrid.toml")),
+    ("solis-hybrid", include_str!("../../../profiles/solis-hybrid.toml")),
+    ("sungrow-sh", include_str!("../../../profiles/sungrow-sh.toml")),
+    ("varta", include_str!("../../../profiles/varta.toml")),
     ("victron-gx", include_str!("../../../profiles/victron-gx.toml")),
-    (
-        "huawei-sun2000",
-        include_str!("../../../profiles/huawei-sun2000.toml"),
-    ),
 ];
 
 /// HTTP profiles shipped with OpenHEMS.
@@ -303,6 +301,24 @@ pub fn build_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn bundled_modbus_profiles_poll_an_empty_device() {
+        use openhems_driver::Driver;
+        use openhems_driver::modbus::Bank;
+        let cx = openhems_driver::DriverCx::new(
+            std::sync::Arc::new(openhems_driver::SystemClock),
+            std::sync::Arc::new(openhems_http::ScriptedHttp::new()),
+        );
+        for (id, s) in MODBUS_PROFILES {
+            let p = Profile::parse(s).unwrap();
+            let bank = Bank::new();
+            let mut d = ProfileDriver::new(p, Box::new(bank.client()), None);
+            d.connect(&cx).await.unwrap_or_else(|e| panic!("{id}: {e}"));
+            d.poll(&cx).await.unwrap_or_else(|e| panic!("{id}: {e}"));
+            assert!(!d.describe().assets.is_empty(), "{id}");
+        }
+    }
 
     #[test]
     fn bundled_profiles_parse() {

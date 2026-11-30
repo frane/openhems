@@ -1,0 +1,120 @@
+# Growatt hybrid inverters (SPH, MOD XH) over RS485 or a Modbus TCP gateway.
+id = "growatt-hybrid"
+vendor = "Growatt"
+model = "SPH / MOD XH hybrid"
+description = "PV, grid and battery; battery first and AC charge as direction"
+unit = 1
+poll = "5s"
+write = "multiple"
+quirks = [
+  "Grid power comes as two magnitudes, to user and to grid.",
+  "Battery charge and discharge are separate magnitudes.",
+  "Battery control needs a one-time setup of the time slot registers 1100–1102 (whole day) on the inverter.",
+  "Writes must use function 16.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1021
+type = "u32"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1029
+type = "u32"
+scale = -0.1
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 1046
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 1
+type = "u32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 91
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 1009
+type = "u32"
+scale = -0.1
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 1011
+type = "u32"
+scale = 0.1
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 1014
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "input"
+address = 1054
+type = "u32"
+scale = 100.0
+every = 12
+
+# Charge from the grid (battery first + AC charge), hold (battery first only), or
+# back to load first.
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+when_positive = [{ address = 1102, value = 1 }, { address = 1092, value = 1 }]
+when_zero = [{ address = 1102, value = 1 }, { address = 1092, value = 0 }]
+when_negative = [{ address = 1102, value = 0 }, { address = 1092, value = 0 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 1102 }
+values = { self_consumption = 0 }
+release = "self_consumption"

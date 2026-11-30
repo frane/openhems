@@ -1,0 +1,169 @@
+# GoodWe ET / EH / BT hybrid inverters over Modbus TCP or RS485.
+id = "goodwe-et"
+vendor = "GoodWe"
+model = "ET / EH / BT hybrid"
+description = "PV, grid and battery; feed-in limit; battery charge from the grid and hold through the EMS mode"
+unit = 247
+poll = "5s"
+quirks = [
+  "Modbus TCP works with the LAN dongle (LS4) or the inverter's port; the Wi-Fi kit only speaks GoodWe's UDP protocol.",
+  "EMS power set (47512) must be written with function 16.",
+  "Battery power is positive while discharging.",
+  "Energy totals in 0.1 kWh (meter totals in 0.01 kWh).",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 36025
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 36019
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 36021
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 36023
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 36120
+type = "u64"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 36104
+type = "u64"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 35105
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 35109
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 35113
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 35117
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 35191
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 35182
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 37007
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "holding"
+address = 35209
+type = "u32"
+scale = 100.0
+every = 12
+
+[[control]]
+asset = "pv"
+control = "power_limit"
+of = "out"
+register = { table = "holding", address = 47510 }
+before = [{ address = 47509, value = 1 }]
+flash = true
+
+# Charge from the grid at the given power (import-AC), hold (charge from PV only), or
+# back to automatic.
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 47512, write = "multiple" }
+max = 10000.0
+when_positive = [{ address = 47511, value = 4 }]
+when_zero = [{ address = 47511, value = 2 }]
+when_negative = [{ address = 47511, value = 1 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 47511 }
+values = { self_consumption = 1 }
+release = "self_consumption"

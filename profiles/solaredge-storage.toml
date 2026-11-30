@@ -1,0 +1,52 @@
+# SolarEdge StorEdge battery values and remote storage control over Modbus TCP. Grid and PV
+# come from the SunSpec driver on the same inverter (models 101–103, 203).
+id = "solaredge-storage"
+vendor = "SolarEdge"
+model = "StorEdge (remote storage control)"
+description = "Battery power and SoC; charge, discharge and hold through remote control mode"
+unit = 1
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Only one Modbus TCP client may be connected at a time: use one OpenHEMS device for both this profile and SunSpec (same connection) or a Modbus proxy.",
+  "Port 1502 by default.",
+  "Remote control needs 'Storage control mode' = 4 (remote); the profile sets it before the first command.",
+  "Float registers are word-swapped.",
+]
+
+[defaults]
+port = 1502
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+address = 0xE174
+type = "f32"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+address = 0xE184
+type = "f32"
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 0xE00E, type = "f32" }
+register_negative = { table = "holding", address = 0xE010, type = "f32" }
+max = 10000.0
+before = [{ address = 0xE004, value = 4 }]
+when_positive = [{ address = 0xE00D, value = 3 }]
+when_negative = [{ address = 0xE00D, value = 4 }]
+when_zero = [{ address = 0xE00D, value = 1 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 0xE00D }
+values = { self_consumption = 7 }
+release = "self_consumption"

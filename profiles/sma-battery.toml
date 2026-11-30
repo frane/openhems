@@ -1,0 +1,117 @@
+# SMA Sunny Boy Storage, Sunny Island and Sunny Tripower Smart Energy over Modbus TCP
+# (SMA Modbus profile, unit 3).
+id = "sma-battery"
+vendor = "SMA"
+model = "Sunny Boy Storage / Tripower Smart Energy"
+description = "Grid, PV and battery; battery charge, discharge and hold through the BMS operating mode"
+unit = 3
+poll = "5s"
+write = "multiple"
+quirks = [
+  "Enable Modbus TCP on the device; unit id 3.",
+  "All writes use function 16 and 32-bit registers.",
+  "The portal function 'forecast-based charging' must be off, or it overrides these commands.",
+  "Grid import and export are separate unsigned registers.",
+  "Values the device does not have read as 0x80000000 (NaN) and are skipped.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 30865
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 30867
+type = "i32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 30773
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 30961
+type = "i32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 30967
+type = "i32"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+address = 31393
+type = "u32"
+
+[[read]]
+asset = "battery"
+channel = "power"
+address = 31395
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+address = 30845
+type = "u32"
+
+# Charge (from PV and grid) at the given power, discharge at the given power, or hold.
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 40795, type = "u32" }
+mirror = [{ table = "holding", address = 40793, type = "u32" }]
+register_negative = { table = "holding", address = 40799, type = "u32" }
+max = 15000.0
+when_positive = [{ address = 40236, type = "u32", value = 2289 }, { address = 40797, type = "u32", value = 0 }, { address = 40799, type = "u32", value = 0 }]
+when_negative = [{ address = 40236, type = "u32", value = 2290 }, { address = 40793, type = "u32", value = 0 }, { address = 40795, type = "u32", value = 0 }]
+when_zero = [{ address = 40236, type = "u32", value = 2424 }, { address = 40797, type = "u32", value = 0 }, { address = 40799, type = "u32", value = 0 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 40236, type = "u32" }
+values = { self_consumption = 2424 }
+release = "self_consumption"
+
+# Back to the device's own operation: default mode with its limits open.
+[[release]]
+address = 40799
+type = "u32"
+value = 100000
+[[release]]
+address = 40795
+type = "u32"
+value = 100000

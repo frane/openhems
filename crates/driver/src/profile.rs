@@ -25,6 +25,9 @@ pub struct Register {
     pub ty: RegType,
     #[serde(default)]
     pub word_order: Option<WordOrder>,
+    /// Write function for this register, overriding the profile's.
+    #[serde(default)]
+    pub write: Option<WriteMode>,
 }
 
 fn holding() -> Table {
@@ -66,6 +69,27 @@ pub struct Read {
     pub firmware_min: Option<f64>,
     #[serde(default)]
     pub firmware_max: Option<f64>,
+    /// Add to the value of the previous read of the same asset and channel (totals from
+    /// per-string or per-phase registers).
+    #[serde(default)]
+    pub add: bool,
+    /// Devices that report a magnitude and the direction in a status bit.
+    #[serde(default)]
+    pub sign_from: Option<SignFlag>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SignFlag {
+    #[serde(flatten)]
+    pub reg: Register,
+    pub bit: u8,
+    /// The value is negative while the bit is set (otherwise while it is clear).
+    #[serde(default = "yes")]
+    pub negative_when_set: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// How a device wants holding registers written.
@@ -99,6 +123,20 @@ fn coil() -> Table {
 pub struct ControlDef {
     #[serde(default)]
     pub asset: Option<String>,
+    /// Devices that take a direction command plus a magnitude: written before the value
+    /// depending on its sign (the value itself is then written as its magnitude).
+    #[serde(default)]
+    pub when_positive: Vec<Write>,
+    #[serde(default)]
+    pub when_negative: Vec<Write>,
+    #[serde(default)]
+    pub when_zero: Vec<Write>,
+    /// Magnitude register for negative values, when it differs from `register`.
+    #[serde(default)]
+    pub register_negative: Option<Register>,
+    /// Further registers that receive the same value (e.g. a minimum and a maximum).
+    #[serde(default)]
+    pub mirror: Vec<Register>,
     /// Only on firmware at or above / below this version (numeric part).
     #[serde(default)]
     pub firmware_min: Option<f64>,
@@ -249,7 +287,8 @@ impl Profile {
                     self.id, c.asset
                 )));
             }
-            if c.register.is_none() && c.contacts.is_none() {
+            let split = !(c.when_positive.is_empty() && c.when_negative.is_empty() && c.when_zero.is_empty());
+            if c.register.is_none() && c.contacts.is_none() && !split {
                 return Err(Error::Config(format!(
                     "profile {}: control {} has no register",
                     self.id, c.control
@@ -467,7 +506,7 @@ impl ProfileDriver {
             Table::Coil => self.bus.write_coil(self.unit, r.address, raw != 0.0).await,
             Table::Holding => {
                 let words = encode(raw, r.ty, self.order(r));
-                match self.profile.write {
+                match r.write.unwrap_or(self.profile.write) {
                     WriteMode::Auto => self.bus.write_registers(self.unit, r.address, &words).await,
                     WriteMode::Single => {
                         for (i, w) in words.iter().enumerate() {
@@ -616,6 +655,32 @@ impl Driver for ProfileDriver {
             if r.negate {
                 x = -x;
             }
+            if let Some(sf) = &r.sign_from
+                && let Ok(Some(flags)) = self.read_reg(&sf.reg).await
+            {
+                let set = (flags as u64 >> sf.bit) & 1 == 1;
+                if set == sf.negative_when_set {
+                    x = -x.abs();
+                } else {
+                    x = x.abs();
+                }
+            }
+            if r.add {
+                let asset = self.profile.asset_of(&r.asset).to_owned();
+                if let Some(prev) = out.iter_mut().rev().find(|u: &&mut ChannelUpdate| u.asset == asset && u.channel == r.channel)
+                    && let Some(p) = prev.value.as_f64()
+                {
+                    let mut x2 = p + x;
+                    if let Some(sb) = self.profile.standby_w
+                        && matches!(r.channel, Channel::Power | Channel::PhasePower(_))
+                        && x2.abs() < sb
+                    {
+                        x2 = 0.0;
+                    }
+                    prev.value = channel_value(r.channel, x2, Some(r));
+                    continue;
+                }
+            }
             if let Some(sb) = self.profile.standby_w
                 && matches!(r.channel, Channel::Power | Channel::PhasePower(_))
                 && x.abs() < sb
@@ -683,10 +748,37 @@ impl Driver for ProfileDriver {
             let rb = Value::SgReady(SgReady::from_contacts(states[0], states[1]));
             return Ok(outcome(value, Some(rb), 0.0));
         }
-        let reg = def.register.clone().expect("validated");
-        let x = control_number(&def, value)?;
+        let mut x = control_number(&def, value)?;
+        let negative = x < 0.0;
+        let split = !(def.when_positive.is_empty() && def.when_negative.is_empty() && def.when_zero.is_empty());
+        if split {
+            let pre = if x > 0.0 {
+                def.when_positive.clone()
+            } else if x < 0.0 {
+                def.when_negative.clone()
+            } else {
+                def.when_zero.clone()
+            };
+            self.write_all(&pre).await?;
+            x = x.abs();
+            if def.register.is_none() {
+                // Direction-only control (e.g. a work mode per sign).
+                return Ok(ApplyOutcome::Applied { read_back: None });
+            }
+        }
+        let reg = match (&def.register_negative, negative) {
+            (Some(r), true) => r.clone(),
+            _ => def.register.clone().expect("validated"),
+        };
         let raw = to_raw(&def, x);
         self.write_reg(&reg, raw).await?;
+        for m in &def.mirror {
+            self.write_reg(m, raw).await?;
+        }
+        if split {
+            // The read-back of a magnitude says nothing about the direction.
+            return Ok(ApplyOutcome::Applied { read_back: None });
+        }
         let rb_reg = def.read_back.clone().unwrap_or(reg);
         let rb = self
             .read_reg(&rb_reg)
@@ -895,6 +987,7 @@ value = 0
             address: 300,
             ty: RegType::U16,
             word_order: None,
+            write: None,
         });
         bank.set(1, Table::Holding, 300, &[60]);
         let mut drv = ProfileDriver::new(p2, Box::new(bank.client()), None);

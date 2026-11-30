@@ -1,0 +1,61 @@
+# VARTA storage systems (element, pulse, one, flex) over Modbus TCP.
+id = "varta"
+vendor = "VARTA"
+model = "element / pulse / one"
+description = "Grid, battery and PV sensor; battery discharge limit"
+unit = 255
+poll = "5s"
+quirks = [
+  "PV is only reported with VARTA's own PV sensor.",
+  "Grid power is positive for export, flipped here.",
+  "Battery power is positive while charging.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 1078
+type = "i16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 1102
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 1066
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 1068
+type = "i16"
+
+[[control]]
+asset = "battery"
+control = "power_limit"
+of = "out"
+register = { table = "holding", address = 1074, type = "i16" }
+min = 0.0

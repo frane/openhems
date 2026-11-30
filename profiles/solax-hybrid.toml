@@ -1,0 +1,146 @@
+# SolaX X1/X3 hybrid inverters (Gen3/Gen4) over RS485 or Modbus TCP.
+id = "solax-hybrid"
+vendor = "SolaX"
+model = "X1/X3 Hybrid (G3/G4)"
+description = "PV, grid and battery; forced charge/discharge as direction"
+unit = 1
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Input registers for values, holding registers for commands (function 06).",
+  "Grid power (feed-in) is positive for export; flipped here.",
+  "A battery in standby has to be woken (0x56) before a forced charge.",
+  "Through the Pocket WiFi 3.0 dongle Modbus TCP is on port 502 with recent firmware.",
+]
+
+[defaults]
+port = 502
+baud = 19200
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 70
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 206
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 207
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 208
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 202
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 203
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 204
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 10
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 11
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 292
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 148
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 22
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 28
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+when_positive = [{ address = 86, value = 1 }, { address = 32, value = 1 }, { address = 31, value = 3 }]
+when_zero = [{ address = 32, value = 0 }, { address = 31, value = 3 }]
+when_negative = [{ address = 32, value = 2 }, { address = 31, value = 3 }]
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 31 }
+values = { self_consumption = 0 }
+release = "self_consumption"
