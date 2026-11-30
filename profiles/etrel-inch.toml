@@ -1,0 +1,80 @@
+# Etrel INCH wallboxes (Modbus TCP; connector 2 registers start at 100).
+id = "etrel-inch"
+vendor = "Etrel"
+model = "INCH Home / Pro / Duo"
+description = "Wallbox: current as float, status, power"
+unit = 1
+poll = "5s"
+quirks = [
+  "Enable \"Power management\" with Modbus as the source in the installer settings.",
+  "Power is reported in kW as a float.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 0
+labels = { "0" = "A", "1" = "A", "2" = "A", "3" = "B", "4" = "C", "5" = "B", "6" = "B", "7" = "B", "9" = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 0
+true_when = [3, 4, 5, 6, 7, 9]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 0
+true_when = [4]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 14
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 16
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 18
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 26
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "current_limit"
+table = "input"
+address = 4
+type = "f32"
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 8, type = "f32", write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+release = 32.0
+read_back = { table = "input", address = 4, type = "f32" }

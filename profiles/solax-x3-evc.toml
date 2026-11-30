@@ -1,0 +1,128 @@
+# SolaX X1/X3-EVC wallboxes (Modbus TCP or RTU).
+id = "solax-x3-evc"
+vendor = "SolaX"
+model = "X1/X3-EVC"
+description = "Wallbox: current in 0.01 A, start/stop, 1/3-phase switching, status, meter"
+unit = 1
+poll = "5s"
+quirks = [
+  "Start and stop are commands; the current register only takes 6 A or more.",
+  "Phase switching needs firmware 9.05 or newer.",
+  "Total energy is in 0.1 kWh with the low word first (older hardware: high word first).",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 29
+labels = { "0" = "available", "1" = "preparing", "2" = "charging", "3" = "finishing", "5" = "unavailable", "7" = "suspended by vehicle", "8" = "suspended by charger", "11" = "start delay", "12" = "paused", "13" = "stopping", "17" = "phase switching" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 29
+true_when = [1, 2, 3, 7, 8, 11, 12, 13, 17]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 29
+true_when = [2]
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 1
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 2
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 4
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 5
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 6
+scale = 0.01
+
+[[read]]
+channel = "power"
+table = "input"
+address = 11
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 16
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6
+
+[[read]]
+channel = "phases_in_use"
+table = "input"
+address = 41002
+scale = 2
+offset = -1
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1576
+scale = 0.01
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 0x0628, write = "single" }
+scale = 0.01
+min = 6.0
+max = 32.0
+tolerance = 0.1
+release = 32.0
+when_positive = [{ table = "holding", address = 1575, value = 4 }]
+when_zero = [{ table = "holding", address = 1575, value = 3 }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 0xA105, write = "single" }
+values = { "1" = 1, "3" = 2 }
+firmware_min = 905
+
+[info]
+firmware = { table = "input", address = 0x0025 }

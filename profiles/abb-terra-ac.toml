@@ -1,0 +1,127 @@
+# ABB Terra AC wallboxes (Modbus RTU or TCP).
+id = "abb-terra-ac"
+vendor = "ABB"
+model = "Terra AC"
+description = "Wallbox: current in mA, status, meter"
+unit = 1
+poll = "5s"
+quirks = [
+  "Status, currents and energy are 32-bit registers.",
+  "The energy register counts the current session; the counter guard turns it into a running total.",
+  "Writing 0 mA pauses charging.",
+]
+
+[defaults]
+port = 502
+baud = 9600
+parity = "even"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 16396
+type = "u32"
+labels = { "0" = "A", "1" = "B1", "2" = "B2", "3" = "C1", "4" = "C2", "5" = "stopped" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 16396
+type = "u32"
+true_when = [1, 2, 3, 4]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 16396
+type = "u32"
+true_when = [4]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 16400
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 16402
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 16404
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 16406
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 16408
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 16410
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 16412
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 16414
+type = "u32"
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 16398
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "fault_code"
+table = "holding"
+address = 16392
+type = "u32"
+every = 6
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 0x4100, type = "u32", write = "multiple" }
+scale = 0.001
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+release = 32.0
+read_back = { table = "holding", address = 0x400E, type = "u32" }

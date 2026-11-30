@@ -1,0 +1,126 @@
+# Peblar Home and Business wallboxes (Modbus TCP).
+id = "peblar"
+vendor = "Peblar"
+model = "Home / Business"
+description = "Wallbox: current in mA, 1/3-phase switching, status, meter"
+unit = 255
+poll = "5s"
+quirks = [
+  "Enable Modbus TCP with write access in the web interface.",
+  "The CP state register holds the IEC 61851 letter as a character code.",
+  "One-phase models only report L1.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 30110
+labels = { "65" = "A", "66" = "B", "67" = "C", "68" = "D", "69" = "E", "70" = "F" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 30110
+true_when = [66, 67, 68]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 30110
+true_when = [67, 68]
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 30016
+type = "u32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 30018
+type = "u32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 30020
+type = "u32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 30022
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 30024
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 30026
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "power"
+table = "input"
+address = 30014
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 30000
+type = "i64"
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "input"
+address = 30113
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phases_in_use"
+table = "holding"
+address = 40002
+scale = -2
+offset = 3
+every = 6
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 40000, type = "u32", write = "multiple" }
+scale = 0.001
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+release = 32.0
+read_back = { table = "holding", address = 40000, type = "u32" }
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 40002, write = "single" }
+values = { "1" = 1, "3" = 0 }

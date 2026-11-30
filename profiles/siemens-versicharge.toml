@@ -1,0 +1,117 @@
+# Siemens VersiCharge wallboxes (Modbus TCP, unit 2).
+id = "siemens-versicharge"
+vendor = "Siemens"
+model = "VersiCharge"
+description = "Wallbox: current in 0.01 A, status, meter"
+unit = 2
+poll = "5s"
+quirks = [
+  "Pausing with current 0 needs firmware 2.128 or newer.",
+  "Per-phase power registers report 0xFFFF on phases that are not connected.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1599
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1599
+type = { string = 1 }
+true_when_text = ["B", "B1", "B2", "C", "C1", "C2", "D"]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1599
+type = { string = 1 }
+true_when_text = ["C", "C2", "D"]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1662
+type = "i16"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1663
+type = "i16"
+add = true
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1664
+type = "i16"
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 1651
+max_raw = 65534
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 1652
+max_raw = 65534
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 1653
+max_raw = 65534
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 1692
+type = "u32"
+every = 6
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "holding"
+address = 1602
+type = "i16"
+every = 12
+
+[[read]]
+channel = "fault_code"
+table = "holding"
+address = 1600
+type = "i16"
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1633
+scale = 0.01
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1633, write = "single" }
+scale = 0.01
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+release = 32.0

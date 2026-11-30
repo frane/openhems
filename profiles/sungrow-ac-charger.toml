@@ -1,0 +1,82 @@
+# Sungrow AC chargers (Modbus TCP via WiNet or RTU, unit 248).
+id = "sungrow-ac-charger"
+vendor = "Sungrow"
+model = "AC007/AC011/AC022 (AC charger)"
+description = "Wallbox: current in 0.01 A, start/stop, 1/3-phase switching, status, meter"
+unit = 248
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Set the work mode to \"EMS\" in the installer app; otherwise remote control is refused.",
+  "Start and stop are commands; the current register only takes 6 A or more.",
+  "32-bit values have the low word first.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 21316
+labels = { "1" = "idle", "2" = "standby", "3" = "charging", "4" = "suspended by charger", "5" = "suspended by vehicle", "6" = "completed", "8" = "unavailable", "9" = "fault" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 21316
+true_when = [2, 3, 4, 5, 6]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 21316
+true_when = [3]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 21307
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 21299
+type = "u32"
+every = 6
+
+[[read]]
+channel = "phases_in_use"
+table = "input"
+address = 21269
+scale = -2
+offset = 3
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 21202
+scale = 0.01
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 21202, write = "single" }
+scale = 0.01
+min = 6.0
+max = 32.0
+tolerance = 0.1
+release = 32.0
+when_positive = [{ table = "holding", address = 21210, value = 1 }, { table = "holding", address = 21211, value = 0 }]
+when_zero = [{ table = "holding", address = 21211, value = 1 }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 21203, write = "single" }
+values = { "1" = 1, "3" = 0 }
