@@ -24,6 +24,7 @@ there.
 ```
 openhems/
 ├── crates/
+│   ├── http/         HTTP abstraction: real client, scripted test double, OAuth tokens
 │   ├── units/        quantities (Power, Energy, Current, Voltage, Temperature, Soc, Price, Money),
 │   │                 intervals, time series with quality flags
 │   ├── model/        site, assets, capabilities, topology, channels, commands, goals, events
@@ -40,7 +41,7 @@ openhems/
 │   │                 meters, generic modbus/http/mqtt) and vendor drivers per device class
 │   ├── store/        SQLite storage: samples, rollups, decisions, plans, config history
 │   ├── api/          HTTP server: REST, WebSocket, auth, MQTT bridge, HA discovery, metrics
-│   ├── ui/           web app (Rust → WebAssembly), embedded into the binary
+│   ├── ui/           web interface rendered on the server (HTML, inline SVG charts, forms)
 │   ├── sim/          simulated devices for every driver kind, scenario runner
 │   └── openhems/     the binary: config, runtime wiring, CLI
 ├── profiles/         declarative device profiles (TOML)
@@ -277,8 +278,10 @@ rollups and costs (R-1.5).
 - **HTTP** (axum): REST resources for site, assets, values, plans, decisions, costs,
   config; WebSocket stream of live values and events; session auth (argon2 password
   hashes) and API tokens with scopes; optional TLS.
-- **UI**: a Rust/WebAssembly single-page app, compiled at build time and embedded in the
-  binary; served by the same server. PWA manifest, offline shell, de/en.
+- **UI**: HTML rendered on the server in Rust, inline SVG charts, plain forms (POST,
+  redirect, GET); no JavaScript, no build step, works in any browser and on small
+  hardware. Live pages refresh themselves; the WebSocket stream serves other clients.
+  PWA manifest, mobile-first, de/en by the browser's language.
 - **MQTT**: publishes channels and plan, accepts commands; Home Assistant discovery.
 - **Metrics**: Prometheus text format.
 
