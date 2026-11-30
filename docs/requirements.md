@@ -1,0 +1,305 @@
+# OpenHEMS — Requirements
+
+OpenHEMS is a home energy management system: it measures, plans and controls every
+energy device of a home — PV, battery, heat pump, wallbox and car, appliances, smart
+plugs and meters — against the electricity tariff, the weather and the rules of the
+grid operator. It runs locally as a single program, written entirely in Rust.
+
+This document states what OpenHEMS must do and why. [architecture.md](architecture.md)
+describes how.
+
+## 1. Goals
+
+1. **One system for the whole home.** Every device is an equal citizen. No device type
+   (the car, the battery, the heat pump) shapes the model of all the others.
+2. **Plan, then act, and show both.** OpenHEMS plans ahead (prices, weather, needs),
+   executes the plan in real time against what actually happens, and explains every
+   decision in plain words.
+3. **Local first.** All measuring, planning and control runs in the home without the
+   internet. Cloud data (tariffs, weather) improves plans; its absence degrades them
+   gracefully, never breaks control.
+4. **Safe by construction.** Devices are never left in a forced state. Grid operator
+   limits, fuses and device limits always win.
+5. **Correct money.** Costs and savings match the invoice, including fixed fees, grid
+   fee windows and feed-in rules.
+6. **Easy to run, easy to extend.** One binary, small footprint, a setup wizard with
+   discovery, and a driver interface that makes a new device a small, testable task.
+
+## 2. Lessons that shape the requirements
+
+Each lesson comes from how home energy management has gone wrong in practice. Each one
+turns into requirements below (referenced as L1 … L24).
+
+| # | What went wrong | What OpenHEMS does instead |
+|---|---|---|
+| L1 | Systems modelled around one device type (usually the charge point); a heat pump or a boiler becomes a fake charge point. | A generic asset model with capabilities (§4.2). |
+| L2 | Either purely reactive threshold rules (no foresight), or optimisers that compute a plan but leave applying it to the user. | Planner and real-time controller as two layers of one system (§4.5, §4.6). |
+| L3 | Opaque "intelligence": users cannot see what the system decided or why; the app reports a device as fine while it is in fault. | Every command carries a reason; plan, decisions and device health are visible (§4.10). |
+| L4 | Two masters on one device or bus (the vendor's controller and the home system) overwrite each other; the HEMS fights the device's own logic. | Single writer per control point, detection of foreign writes, standard interfaces first (§4.7). |
+| L5 | Setpoints written every second to registers stored in flash, wearing out the device. | Write only on change, deadband, minimum interval per register, write budget (§4.7). |
+| L6 | After a crash or restart, devices stay forced (battery force-charging, car stopped, heat pump blocked). | Watchdog and failsafe values on the device, timed commands, clean release on shutdown (§4.7). |
+| L7 | Interoperability bugs between vendors (a firmware ignores a limit with a duration, accepts a write but does not apply it); vendors blame each other. | Read-back verification of every write, per-device quirks, capture and replay of protocol traffic (§4.3, §4.13). |
+| L8 | Core functions depend on a vendor cloud or a subscription; offline means no control. | Everything essential local; cloud sources optional (§5). |
+| L9 | Features gated behind license tokens or paid tiers. | No gating. All features for everyone. |
+| L10 | Either hundreds of lines of hand-written configuration, or a closed UI with no export. | Discovery and a setup wizard that write a readable, versioned TOML file (§4.12). |
+| L11 | Heavy runtimes (JVM, Python environments, mandatory containers) on small home hardware. | One static binary, low memory, optional container (§5). |
+| L12 | Unit and sign mistakes (kW vs MW, W vs kW, battery power sign), daylight-saving days with 23/25 hours, hourly assumptions after markets moved to 15-minute intervals. | Typed units, one sign convention, interval-based time in UTC (§4.1). |
+| L13 | Data arrives late or changes: meter data a day late, preliminary values later corrected, tomorrow's prices only in the afternoon, missing or null values. | Every value carries time, source and quality; late corrections replace earlier ones (§4.1). |
+| L14 | Calculated costs never match the invoice because fixed fees, grid fee time windows, VAT or feed-in rules are missing. | A full tariff model and reconciliation against invoices (§4.8). |
+| L15 | Battery arbitrage that ignores round-trip losses, wear, the buy/sell spread and rules for exporting grid-charged energy. | Economics with efficiency, cycle cost and regulatory flags (§4.5). |
+| L16 | Heat pumps pushed to higher flow temperatures to "store" cheap energy, lowering efficiency; compressor short-cycling; slow floor heating treated like a switch. | A thermal model with efficiency over temperature, minimum run and pause times and comfort bands (§4.4.3). |
+| L17 | Charging with current below the minimum, frequent phase switching wearing contactors, unknown vehicle state of charge. | Charging rules with hysteresis, switch limits and plans by target and deadline (§4.4.4). |
+| L18 | Grid-operator control (§14a EnWG) exists on paper only: registrations without a working signal path, no record of what was limited. | Signal paths via EEBUS or relay input, guaranteed minimum power, compliance log (§4.9). |
+| L19 | PV feeding in at negative prices without remuneration; static feed-in caps ignored. | Feed-in limits and negative-price handling (§4.9). |
+| L20 | Device clocks drift (a heat pump controller running an hour off) and schedules on the device fire at the wrong time. | OpenHEMS is the time authority; device schedules are not relied on (§4.7). |
+| L21 | Industrial protocols without authentication exposed on the home network; web UIs without login. | Authentication, TLS, per-device read-only mode, trust management (§5). |
+| L22 | Open projects that stall: monolithic code, no simulator, no tests, contributions too hard. | Small core, driver SDK, simulators for every driver, tests at every layer (§4.13, §5). |
+| L23 | Dated or developer-only user interfaces. | A modern, fast, mobile-first UI for owners, with an expert view for installers (§4.11). |
+| L24 | Smart meter data, the device meters and the home's own meters disagree and nobody knows which to trust. | Explicit meter hierarchy and continuous plausibility checks between sources (§4.1). |
+
+## 3. Users
+
+- **Owner**: sees what happens, sets goals (car ready by 7:00 at 80 %, warm water by
+  18:00, room temperatures), sees costs and savings.
+- **Installer**: sets up devices, verifies wiring and protocols, documents grid
+  operator compliance.
+- **Developer**: adds drivers, tariffs, forecasts; integrates OpenHEMS with other
+  systems.
+- **Grid operator** (indirectly): sends limits through the control box.
+- **Supplier** (indirectly): provides prices and invoices.
+
+## 4. Functional requirements
+
+### 4.1 Measurement and data
+
+- R-1.1 Typed physical quantities: power (W), energy (Wh), current (A), voltage (V),
+  temperature (°C), state of charge (fraction), price (currency per kWh), money. Conversions
+  only at the edges (drivers, UI). (L12)
+- R-1.2 One sign convention everywhere: positive = power flowing **into** the thing
+  measured (grid import, battery charging, consumption); negative = out of it (export,
+  discharge, production). Drivers convert. (L12)
+- R-1.3 All timestamps in UTC; calendars (days, months, tariff windows) computed in the
+  site's time zone, correct on 23- and 25-hour days. (L12)
+- R-1.4 Time series are intervals `[start, end)` with arbitrary resolution (15 min is the
+  default planning step; 1 h and 1 min supported). (L12)
+- R-1.5 Every value carries timestamp, source, and quality (`measured`, `estimated`,
+  `preliminary`, `final`, `forecast`, `substituted`). Corrections replace earlier values
+  and recompute everything derived. (L13)
+- R-1.6 Meter hierarchy per site: utility meter (billing), grid-point meter (real time),
+  device meters. Continuous plausibility checks between them; deviations shown with the
+  amount and the likely cause. (L24)
+- R-1.7 Energy balance computed every cycle: PV, battery, grid, each consumer, and the
+  unmeasured rest of the house.
+- R-1.8 Real-time update interval ≤ 2 s for grid point, PV and battery when the device
+  allows it; slower devices at their own pace.
+
+### 4.2 Asset model
+
+- R-2.1 An asset is any device or group of devices with **capabilities**, for example:
+  measure power, measure energy, state of charge, temperature, set power, limit power,
+  limit current, switch, SG-Ready state, temperature setpoint, operating mode. (L1)
+- R-2.2 Asset kinds: grid connection, PV generator, inverter, battery, wallbox
+  (charge point), vehicle, heat pump (space heating, hot water, cooling), heating rod,
+  generic deferrable load (washing machine, dishwasher, dryer, pool pump), switchable
+  load, meter, sensor. A kind is a set of defaults, not a code path.
+- R-2.3 Topology: assets can sit behind others (PV and battery behind a hybrid inverter,
+  a car on a wallbox, circuits with their own fuse).
+- R-2.4 Each asset has an owner-facing name, an area, an icon, and a priority.
+- R-2.5 Vehicles are assets that move: they attach to a wallbox when plugged in,
+  identified automatically where the wallbox or car reports it, or by choice.
+
+### 4.3 Devices and protocols
+
+- R-3.1 First-class drivers:
+  - Sigenergy hybrid inverter and battery (Modbus TCP: plant and inverter registers,
+    remote EMS control modes).
+  - Elli Charger 2 / Charger Pro 2 (Modbus TCP current control with watchdog and
+    failsafe current; EEBUS LPC, MPC, EV charging use cases).
+  - LG Therma V heat pumps (Modbus RTU directly or through an RTU-TCP gateway; SG-Ready
+    via relays).
+  - Shelly devices (Pro 3EM, Pro/Plus relays and plugs, EM) over their local RPC API.
+  - SunSpec inverters, meters and batteries (Modbus TCP, model discovery).
+  - Generic Modbus devices described by a declarative register map.
+  - Generic HTTP/JSON and MQTT sources and targets.
+  - OCPP 1.6J and 2.0.1: OpenHEMS acts as the central system for wallboxes.
+  - EEBUS: as Controllable System toward the grid operator's control box (LPC, LPP)
+    and as energy manager toward wallboxes and heat pumps (LPC, MPC, EV charging,
+    heat pump flexibility).
+- R-3.2 Discovery: mDNS/DNS-SD (Shelly, EEBUS, others), Modbus TCP scan of the local
+  subnet for SunSpec and known register signatures, OCPP connection, MQTT topics.
+- R-3.3 Every write is read back and verified; a write the device ignores is reported
+  as such, with the device's answer. (L7)
+- R-3.4 Per-device quirks are data, not scattered `if`s: known firmware deviations live
+  with the driver and are documented. (L7)
+- R-3.5 Capture: any driver can record its protocol traffic to a file; the simulator can
+  replay it. (L7, L22)
+- R-3.6 Read-only mode per device: OpenHEMS measures but never writes. (L4, L21)
+
+### 4.4 Control behaviour per asset kind
+
+#### 4.4.1 Battery
+- R-4.1 Modes: automatic (follow the plan), self-consumption, hold (no discharge),
+  charge to target, discharge to target, off.
+- R-4.2 Protect against discharging the battery into the car or heat pump when the plan
+  says the energy is worth more later.
+- R-4.3 Grid charging only when the plan's economics say so, including round-trip
+  efficiency, cycle cost and the buy/sell spread. (L15)
+- R-4.4 Respect the inverter's own limits, reserve SoC for backup, and regulatory flags
+  (whether grid-charged energy may be exported). (L15)
+
+#### 4.4.2 PV
+- R-4.5 Curtail feed-in to the site's export limit and at negative prices without
+  remuneration; prefer absorbing the energy (battery, car, heat pump, heating rod) over
+  curtailing. (L19)
+
+#### 4.4.3 Heat pump and heating rod
+- R-4.6 Control paths, best first: EEBUS, documented setpoints over Modbus, SG-Ready
+  states via two relays, on/off. Each path has its own semantics; OpenHEMS never pretends
+  an SG-Ready "recommendation" is a power setpoint. (L4, L16)
+- R-4.7 Thermal model per heat circuit and hot water tank: heat demand from outdoor
+  temperature and history, efficiency as a function of flow and outdoor temperature,
+  comfort band (minimum and maximum room or tank temperature). (L16)
+- R-4.8 Minimum run time, minimum pause, maximum starts per hour, defrost awareness.
+- R-4.9 Shift heat in time only inside the comfort band and only when the efficiency
+  loss is smaller than the price gain. (L16)
+- R-4.10 Hot water hygiene: a regular high-temperature cycle, preferably in cheap or
+  sunny hours.
+- R-4.11 Detect device faults (error codes, communication loss) and show them prominently.
+
+#### 4.4.4 Wallbox and vehicle
+- R-4.12 Modes: off, now (full power), solar only, minimum plus solar, plan (target SoC or
+  energy by a deadline at the lowest cost).
+- R-4.13 Current between the charger's and the car's minimum and maximum; never below
+  the minimum while charging; hysteresis and delays for start and stop.
+- R-4.14 Phase switching (1/3 phases) where supported, with a minimum interval and
+  waiting times for the contactor and the car. (L17)
+- R-4.15 Vehicle state of charge from the wallbox (EEBUS, OCPP), a vehicle API, or
+  estimated from energy charged when unknown.
+- R-4.16 Several charge points share limits (fuse, §14a).
+
+#### 4.4.5 Appliances and generic loads
+- R-4.17 Deferrable runs: energy and duration profile, earliest start, latest end; start
+  via smart plug, relay, or the appliance's interface.
+- R-4.18 Switchable loads with minimum on/off times and daily run targets.
+
+### 4.5 Planning
+
+- R-5.1 The planner computes, for a horizon of up to 48 hours in 15-minute steps, a plan
+  for every controllable asset that minimises total cost: energy bought minus energy
+  sold, battery wear, comfort penalties, peak penalties.
+- R-5.2 Inputs: tariffs and their forecast, PV forecast, base load forecast, device
+  constraints, owner goals, grid operator windows.
+- R-5.3 Re-planning every 5 minutes and on events (new prices, plug-in, goal change,
+  large forecast error); only the current step is executed (receding horizon).
+- R-5.4 The plan is feasible or explains why not (goal cannot be met by the deadline,
+  limit too low) and proposes the closest alternative.
+- R-5.5 A deterministic fallback when the solver fails or times out.
+- R-5.6 Plans are stored and comparable with what actually happened.
+
+### 4.6 Real-time control
+
+- R-6.1 Control cycle ≤ 2 s. The controller executes the plan's current step and
+  corrects deviations (cloud passing, kettle switched on) using live measurements.
+- R-6.2 Priorities between consumers for surplus, configurable and visible.
+- R-6.3 Load management: keep every fuse and the grid connection within limits with a
+  margin, reacting within one cycle.
+- R-6.4 Owner overrides with an end time ("charge now until 18:00", "boost hot water
+  once"), after which the plan resumes.
+
+### 4.7 Commanding devices safely
+
+- R-7.1 Exactly one writer per control point inside OpenHEMS; arbitration by precedence:
+  safety > grid operator > owner override > plan > default. (L4)
+- R-7.2 Detect foreign writes (another controller changed the setpoint) and report the
+  conflict instead of fighting it. (L4)
+- R-7.3 Write only on change beyond a deadband, with a minimum interval and a daily
+  write budget per register; flash-backed registers declared as such. (L5)
+- R-7.4 Every command has a time to live. Device-side watchdogs and failsafe values are
+  configured wherever the device offers them. (L6)
+- R-7.5 On shutdown, restart and crash recovery, all forced states are released to the
+  device's default behaviour. (L6)
+- R-7.6 OpenHEMS keeps time; device clocks are checked and their drift reported;
+  schedules are executed by OpenHEMS, not stored in devices. (L20)
+
+### 4.8 Tariffs, costs and invoices
+
+- R-8.1 Tariff model: energy price (fixed, time of use, dynamic per interval), grid fee
+  (including time-variable grid fees such as §14a module 3 windows), taxes and levies,
+  VAT, monthly fixed fees (supplier, grid operator, metering), feed-in remuneration
+  (fixed or market-based, none at negative prices where the law says so), §14a module 1
+  reduction. (L14)
+- R-8.2 Price sources: supplier APIs (e.g. Nomos-based tariffs), Tibber, aWATTar,
+  day-ahead market data with a configurable formula, manual tables.
+- R-8.3 Price forecast beyond the published day-ahead prices, clearly marked as such.
+- R-8.4 Costs per interval, per day, month and year, per asset and for the whole site,
+  with average price paid.
+- R-8.5 Savings against configurable baselines (no HEMS, fixed tariff, no battery).
+- R-8.6 Invoice reconciliation: import invoices where the supplier provides them,
+  compare with computed costs, derive fixed costs, show the difference. (L14)
+- R-8.7 Forecast of this month's invoice.
+
+### 4.9 Grid operator rules
+
+- R-9.1 §14a EnWG: receive limits via EEBUS LPC/LPP from the control box or via a relay
+  input; apply them across all controllable consumers (EMS mode) while guaranteeing the
+  legal minimum power; honour heartbeat, failsafe limit and failsafe duration. (L18)
+- R-9.2 Compliance log: every limit received, applied and released, with timestamps and
+  the resulting power; exportable as proof for the grid operator. (L18)
+- R-9.3 EEG feed-in: static export cap (percentage of PV peak or absolute), dynamic
+  limits via LPP, and no feed-in at negative prices where it earns nothing. (L19)
+- R-9.4 Status page per controllable device: registered, signal path, last test.
+
+### 4.10 Transparency
+
+- R-10.1 Decision log: every command with the asset, the value, the reason in plain
+  language, the rule or plan step that caused it, and the outcome (applied, ignored,
+  failed). (L3)
+- R-10.2 Plan view: what will happen in the next 48 hours, why, and what it costs.
+- R-10.3 Device health: online, last value, errors, write failures, conflicts, clock drift.
+- R-10.4 Notifications (UI, push via ntfy/webhook, e-mail): device faults, goals at
+  risk, limits received, high costs.
+
+### 4.11 User interface
+
+- R-11.1 Web app, mobile-first, installable as a PWA, German and English.
+- R-11.2 Views: live power flow, plan timeline, devices, history and statistics, costs
+  and invoices, settings, setup wizard, installer/expert view, compliance.
+- R-11.3 Quick actions for the owner: car ready by …, boost hot water, pause, away mode.
+- R-11.4 Accessible (keyboard, contrast), light and dark theme, fast on a phone.
+
+### 4.12 Configuration and operation
+
+- R-12.1 Setup wizard: discover, identify, test read, test write (with confirmation),
+  assign roles and areas. (L10)
+- R-12.2 The configuration is one readable TOML file plus a separate secrets file;
+  UI changes write back to it; every change is versioned and can be rolled back. (L10)
+- R-12.3 Validation with precise errors; `openhems check` before applying.
+- R-12.4 Dry-run mode: plan and decide, but do not write to devices.
+- R-12.5 Backup and restore of configuration, history and trust store.
+
+### 4.13 Integration and extension
+
+- R-13.1 REST API and WebSocket stream for everything the UI shows and does.
+- R-13.2 MQTT: publish all values and accept commands; Home Assistant MQTT discovery.
+- R-13.3 Prometheus metrics endpoint.
+- R-13.4 Driver SDK: a driver is a Rust type implementing a small trait; simple devices
+  need only a declarative profile. (L22)
+- R-13.5 Simulator for every driver kind; scenario tests with a virtual clock. (L22)
+
+## 5. Non-functional requirements
+
+- **Footprint**: one static binary; idle memory below 50 MB with ten devices; runs on a
+  Raspberry Pi 3 or newer, NAS, x86 mini PC, macOS. Optional container image. (L11)
+- **Platforms**: Linux x86_64, aarch64, armv7 (musl, static); macOS aarch64/x86_64.
+- **Offline**: all control and measurement without internet; planning continues with
+  the last known prices and a persistence forecast. (L8)
+- **Reliability**: restart in under 5 s with state restored; no history loss on power
+  failure (WAL); watchdog-friendly (systemd notify).
+- **Security**: login with sessions, optional TLS, API tokens with scopes, EEBUS trust
+  store with explicit pairing, per-device read-only mode, secrets never logged. (L21)
+- **Testability**: protocol and decision cores are sans-I/O with injectable time;
+  simulators for all drivers; planner property tests. (L22)
+- **Observability**: structured logs, metrics, decision log.
+- **Internationalisation**: German and English from day one; units and number formats
+  per locale.
+- **Licence**: MIT OR Apache-2.0. All code is written for this project in Rust.
