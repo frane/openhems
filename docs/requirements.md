@@ -169,6 +169,16 @@ turns into requirements below (referenced as L1 … L24).
 - R-4.6 Control paths, best first: EEBUS, documented setpoints over Modbus, SG-Ready
   states via two relays, on/off. Each path has its own semantics; OpenHEMS never pretends
   an SG-Ready "recommendation" is a power setpoint. (L4, L16)
+- R-4.6a **SG-Ready** as a full protocol, not a switch: two contacts, four states with
+  their defined meanings — 1 *blocked* (1:0; utility block, limited in duration and
+  frequency, the heat pump's own frost protection stays active), 2 *normal* (0:0),
+  3 *recommended on* (0:1; raises setpoints, uses surplus), 4 *forced on* (1:1; starts
+  the compressor and/or rods to the limit temperatures). Driven by relays, by Modbus
+  registers that emulate the contacts, or by the SG-Ready successor over EEBUS where the
+  heat pump supports it. OpenHEMS enforces the duration and frequency limits of state 1,
+  minimum dwell times per state, and returns to state 2 when it releases control. The
+  heat pump's response (power, temperatures) is measured to learn what each state
+  actually does on this device.
 - R-4.7 Thermal model per heat circuit and hot water tank: heat demand from outdoor
   temperature and history, efficiency as a function of flow and outdoor temperature,
   comfort band (minimum and maximum room or tank temperature). (L16)
