@@ -14,6 +14,13 @@ use core::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+/// Common view of every quantity: a number in its base unit.
+pub trait Quantity: Copy + PartialOrd + core::fmt::Debug + Send + Sync + 'static {
+    const UNIT: &'static str;
+    fn raw(self) -> f64;
+    fn from_raw(value: f64) -> Self;
+}
+
 macro_rules! quantity {
     ($(#[$meta:meta])* $name:ident, $unit:literal) => {
         $(#[$meta])*
@@ -66,6 +73,16 @@ macro_rules! quantity {
 
             /// Unit symbol of the base unit.
             pub const UNIT: &'static str = $unit;
+        }
+
+        impl Quantity for $name {
+            const UNIT: &'static str = $unit;
+            fn raw(self) -> f64 {
+                self.0
+            }
+            fn from_raw(value: f64) -> Self {
+                Self(value)
+            }
         }
 
         impl Add for $name {

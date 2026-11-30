@@ -1,0 +1,24 @@
+[package]
+name = "openhems-forecast"
+description = "Weather, PV, load, heat, price and carbon forecasts with self-calibration and accuracy tracking"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-http.workspace = true
+openhems-model.workspace = true
+openhems-tariff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

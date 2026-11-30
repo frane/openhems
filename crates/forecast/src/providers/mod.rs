@@ -1,0 +1,122 @@
+//! Weather and PV forecast services.
+
+use core::time::Duration;
+
+use async_trait::async_trait;
+use jiff::Timestamp;
+use openhems_http::Http;
+use openhems_model::PvParams;
+use openhems_units::{Interval, Power};
+use serde::{Deserialize, Serialize};
+
+use crate::weather::WeatherForecast;
+use crate::{Error, Forecast};
+
+pub mod brightsky;
+pub mod forecast_solar;
+pub mod open_meteo;
+pub mod solcast;
+
+/// A weather service; its forecast goes through our PV and heat models.
+#[async_trait]
+pub trait WeatherSource: Send + Sync {
+    fn id(&self) -> &str;
+    async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<WeatherForecast, Error>;
+    fn refresh(&self) -> Duration {
+        Duration::from_secs(3600)
+    }
+}
+
+/// A service that forecasts PV power directly.
+#[async_trait]
+pub trait PvSource: Send + Sync {
+    fn id(&self) -> &str;
+    async fn forecast(&self, http: &dyn Http, now: Timestamp) -> Result<Forecast<Power>, Error>;
+    fn refresh(&self) -> Duration {
+        Duration::from_secs(3600)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "snake_case")]
+pub enum WeatherConfig {
+    /// Open-Meteo; `models` selects weather models (e.g. "icon_d2", "ecmwf_ifs025").
+    OpenMeteo {
+        #[serde(default)]
+        models: Option<String>,
+        #[serde(default)]
+        api_key: Option<String>,
+    },
+    /// DWD MOSMIX via Bright Sky.
+    Dwd,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "snake_case")]
+pub enum PvConfig {
+    ForecastSolar {
+        #[serde(default)]
+        api_key: Option<String>,
+    },
+    Solcast {
+        api_key: String,
+        /// Rooftop site resource ids (one per array as configured at the service).
+        sites: Vec<String>,
+    },
+}
+
+impl WeatherConfig {
+    pub fn build(&self, latitude: f64, longitude: f64) -> Box<dyn WeatherSource> {
+        match self {
+            Self::OpenMeteo { models, api_key } => Box::new(open_meteo::OpenMeteo {
+                latitude,
+                longitude,
+                models: models.clone(),
+                api_key: api_key.clone(),
+            }),
+            Self::Dwd => Box::new(brightsky::BrightSky { latitude, longitude }),
+        }
+    }
+}
+
+impl PvConfig {
+    pub fn build(&self, latitude: f64, longitude: f64, pv: &PvParams) -> Box<dyn PvSource> {
+        match self {
+            Self::ForecastSolar { api_key } => Box::new(forecast_solar::ForecastSolar {
+                latitude,
+                longitude,
+                arrays: pv.arrays.clone(),
+                api_key: api_key.clone(),
+                inverter_limit: pv.inverter_limit,
+            }),
+            Self::Solcast { api_key, sites } => {
+                Box::new(solcast::Solcast { api_key: api_key.clone(), sites: sites.clone() })
+            }
+        }
+    }
+}
+
+/// Intervals from start instants (see the tariff crate for the same rule).
+pub fn intervals_from_starts(starts: &[Timestamp], fallback: Duration) -> Vec<Interval> {
+    let mut steps: Vec<i64> = starts.windows(2).map(|w| w[1].as_second() - w[0].as_second()).filter(|d| *d > 0).collect();
+    steps.sort_unstable();
+    let typical = steps.get(steps.len() / 2).map_or(fallback, |s| Duration::from_secs(*s as u64));
+    starts
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let end = starts.get(i + 1).copied().filter(|n| {
+                n > s && Duration::from_secs((n.as_second() - s.as_second()) as u64) <= typical * 2
+            });
+            Interval::new(*s, end.unwrap_or_else(|| openhems_units::interval::add(*s, typical)))
+        })
+        .collect()
+}
+
+/// Intervals that *end* at the given instants (values averaged over the preceding period).
+pub fn intervals_from_ends(ends: &[Timestamp], fallback: Duration) -> Vec<Interval> {
+    let mut steps: Vec<i64> = ends.windows(2).map(|w| w[1].as_second() - w[0].as_second()).filter(|d| *d > 0).collect();
+    steps.sort_unstable();
+    let typical = steps.get(steps.len() / 2).map_or(fallback, |s| Duration::from_secs(*s as u64));
+    ends.iter().map(|e| Interval::new(openhems_units::interval::sub(*e, typical), *e)).collect()
+}
