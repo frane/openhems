@@ -1,0 +1,19 @@
+[package]
+name = "openhems-model"
+description = "Site, assets, capabilities, channels, commands, goals and events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
