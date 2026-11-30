@@ -1,0 +1,98 @@
+# cFos Power Brain wallboxes and controllers (Modbus TCP).
+id = "cfos-power-brain"
+vendor = "cFos"
+model = "Power Brain wallbox / controller"
+description = "Wallbox: current in 0.1 A, enable, status, meter"
+unit = 1
+poll = "5s"
+quirks = [
+  "Enable Modbus in the cFos settings.",
+  "Charging is paused with the enable register; the current register keeps the last value.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 8092
+labels = { "0" = "A", "1" = "B", "2" = "C", "5" = "overtemperature" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 8092
+true_when = [1, 2]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 8092
+true_when = [2]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 8062
+type = "i32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 8058
+type = "u64"
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 8064
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 8066
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 8068
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 8093
+scale = 0.1
+
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 8096
+type = { string = 15 }
+every = 3
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 8093, write = "single" }
+scale = 0.1
+min = 6.0
+max = 32.0
+tolerance = 0.1
+release = 32.0
+when_positive = [{ table = "holding", address = 8094, value = 1 }]
+when_zero = [{ table = "holding", address = 8094, value = 0 }]
+hold_on_zero = true

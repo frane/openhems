@@ -1,0 +1,67 @@
+# Tinkerforge WARP chargers through their HTTP API.
+id = "warp"
+vendor = "Tinkerforge"
+model = "WARP charger (2, 3, 4)"
+description = "Wallbox: current in mA, status, meter, vehicle SoC (WARP4)"
+poll = "5s"
+quirks = [
+  "Enable external control in the web interface (EVSE settings).",
+  "Current 0 pauses charging.",
+  "The vehicle SoC is only available on WARP4 with ISO 15118.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/evse/state"
+pointer = "/iec61851_state"
+labels = { "0" = "A", "1" = "B", "2" = "C", "3" = "D", "4" = "E" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/evse/state"
+pointer = "/charger_state"
+true_when = [1.0, 2.0, 3.0]
+
+[[read]]
+channel = "active"
+path = "/evse/state"
+pointer = "/charger_state"
+true_when = [3.0]
+
+[[read]]
+channel = "power"
+path = "/meter/values"
+pointer = "/power"
+
+[[read]]
+channel = "energy_in"
+path = "/meter/values"
+pointer = "/energy_abs"
+scale = 1000.0
+every = 6
+
+[[read]]
+channel = "current_limit"
+path = "/evse/external_current"
+pointer = "/current"
+scale = 0.001
+
+[[read]]
+channel = "soc"
+path = "/ev/state"
+pointer = "/soc"
+
+[[control]]
+control = "current_limit"
+path = "/evse/external_current"
+method = "POST"
+body = "{\"current\":{int}}"
+scale = 0.001
+zero_below = 6.0
+max = 32.0
+tolerance = 0.1
+release = 32.0

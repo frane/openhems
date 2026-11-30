@@ -36,6 +36,7 @@ pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("bg-ds100", include_str!("../../../profiles/bg-ds100.toml")),
     ("carlo-gavazzi-em24", include_str!("../../../profiles/carlo-gavazzi-em24.toml")),
     ("carlo-gavazzi-em340", include_str!("../../../profiles/carlo-gavazzi-em340.toml")),
+    ("cfos-power-brain", include_str!("../../../profiles/cfos-power-brain.toml")),
     ("chint-dtsu666", include_str!("../../../profiles/chint-dtsu666.toml")),
     ("deye-hybrid-3p", include_str!("../../../profiles/deye-hybrid-3p.toml")),
     ("e3dc", include_str!("../../../profiles/e3dc.toml")),
@@ -112,6 +113,7 @@ pub const HTTP_PROFILES: &[(&str, &str)] = &[
     ("tasmota", include_str!("../../../profiles/tasmota-http.toml")),
     ("tesla-powerwall", include_str!("../../../profiles/tesla-powerwall-http.toml")),
     ("volkszaehler", include_str!("../../../profiles/volkszaehler-http.toml")),
+    ("warp", include_str!("../../../profiles/warp-http.toml")),
     ("youless", include_str!("../../../profiles/youless-http.toml")),
 ];
 
