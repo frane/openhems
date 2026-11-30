@@ -1,0 +1,306 @@
+//! MQTT: a shared client and a generic driver driven by topic mappings.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use async_trait::async_trait;
+use jiff::Timestamp;
+use openhems_model::{ApplyOutcome, Capability, Channel, Control, Value};
+use rumqttc::{AsyncClient, Event, EventLoop, MqttOptions, Packet, QoS};
+use serde::{Deserialize, Serialize};
+
+use crate::http_json::pointer_number;
+use crate::profile::{ProfileAsset, channel_value};
+use crate::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Broker {
+    pub host: String,
+    #[serde(default = "port")]
+    pub port: u16,
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub password: Option<String>,
+    #[serde(default = "client_id")]
+    pub client_id: String,
+}
+
+fn port() -> u16 {
+    1883
+}
+fn client_id() -> String {
+    "openhems".into()
+}
+
+type Payloads = BTreeMap<String, (Vec<u8>, Timestamp)>;
+
+/// Latest payload per topic, filled by the event loop task.
+#[derive(Clone, Default)]
+pub struct Retained {
+    inner: Arc<Mutex<Payloads>>,
+}
+
+impl Retained {
+    pub fn put(&self, topic: &str, payload: &[u8], at: Timestamp) {
+        self.inner.lock().unwrap().insert(topic.to_owned(), (payload.to_vec(), at));
+    }
+
+    pub fn get(&self, topic: &str) -> Option<(Vec<u8>, Timestamp)> {
+        self.inner.lock().unwrap().get(topic).cloned()
+    }
+}
+
+/// Connects, subscribes and keeps the event loop running in a task.
+pub struct Connection {
+    pub client: AsyncClient,
+    pub retained: Retained,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Connection {
+    pub fn start(b: &Broker, subscriptions: Vec<String>) -> Self {
+        let mut opts = MqttOptions::new(b.client_id.clone(), b.host.clone(), b.port);
+        opts.set_keep_alive(core::time::Duration::from_secs(30));
+        if let (Some(u), Some(p)) = (&b.username, &b.password) {
+            opts.set_credentials(u, p);
+        }
+        let (client, eventloop) = AsyncClient::new(opts, 64);
+        let retained = Retained::default();
+        let task = tokio::spawn(run(eventloop, client.clone(), subscriptions, retained.clone()));
+        Self { client, retained, task }
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn run(mut el: EventLoop, client: AsyncClient, subs: Vec<String>, retained: Retained) {
+    loop {
+        match el.poll().await {
+            Ok(Event::Incoming(Packet::ConnAck(_))) => {
+                for s in &subs {
+                    let _ = client.subscribe(s.clone(), QoS::AtMostOnce).await;
+                }
+            }
+            Ok(Event::Incoming(Packet::Publish(p))) => retained.put(&p.topic, &p.payload, Timestamp::now()),
+            Ok(_) => {}
+            Err(e) => {
+                tracing::debug!("mqtt: {e}");
+                tokio::time::sleep(core::time::Duration::from_secs(5)).await;
+            }
+        }
+    }
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TopicRead {
+    #[serde(default)]
+    pub asset: Option<String>,
+    #[serde(flatten)]
+    pub channel: Channel,
+    pub topic: String,
+    /// JSON pointer if the payload is JSON; plain numbers and ON/OFF otherwise.
+    #[serde(default)]
+    pub pointer: Option<String>,
+    #[serde(default = "one")]
+    pub scale: f64,
+    #[serde(default)]
+    pub negate: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TopicControl {
+    #[serde(default)]
+    pub asset: Option<String>,
+    #[serde(flatten)]
+    pub control: Control,
+    pub topic: String,
+    /// Payload template (see the HTTP driver); default `{value}`.
+    #[serde(default = "value_t")]
+    pub payload: String,
+    #[serde(default = "one")]
+    pub scale: f64,
+    #[serde(default)]
+    pub retain: bool,
+    #[serde(default)]
+    pub release: Option<f64>,
+}
+
+fn value_t() -> String {
+    "{value}".into()
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MqttProfile {
+    pub id: String,
+    pub vendor: String,
+    pub model: String,
+    /// Replaced in topics by the configured device topic prefix.
+    #[serde(default)]
+    pub prefix_placeholder: Option<String>,
+    pub assets: Vec<ProfileAsset>,
+    #[serde(default)]
+    pub read: Vec<TopicRead>,
+    #[serde(default)]
+    pub control: Vec<TopicControl>,
+}
+
+pub fn parse_payload(p: &[u8], pointer: Option<&str>) -> Option<f64> {
+    let s = core::str::from_utf8(p).ok()?.trim();
+    if let Some(ptr) = pointer {
+        let v: serde_json::Value = serde_json::from_str(s).ok()?;
+        return pointer_number(&v, ptr);
+    }
+    match s.to_ascii_lowercase().as_str() {
+        "on" | "true" => Some(1.0),
+        "off" | "false" => Some(0.0),
+        _ => s.parse().ok(),
+    }
+}
+
+pub struct MqttDriver {
+    pub profile: MqttProfile,
+    conn: Option<Connection>,
+    broker: Broker,
+    prefix: String,
+}
+
+impl MqttDriver {
+    pub fn new(profile: MqttProfile, broker: Broker, prefix: &str) -> Self {
+        Self { profile, conn: None, broker, prefix: prefix.to_owned() }
+    }
+
+    fn topic(&self, t: &str) -> String {
+        match &self.profile.prefix_placeholder {
+            Some(ph) => t.replace(ph.as_str(), &self.prefix),
+            None => t.to_owned(),
+        }
+    }
+
+    fn asset_of(&self, k: &Option<String>) -> String {
+        k.clone().unwrap_or_else(|| self.profile.assets[0].key.clone())
+    }
+}
+
+#[async_trait]
+impl Driver for MqttDriver {
+    fn describe(&self) -> DeviceDescription {
+        DeviceDescription {
+            vendor: self.profile.vendor.clone(),
+            model: self.profile.model.clone(),
+            serial: None,
+            firmware: None,
+            assets: self
+                .profile
+                .assets
+                .iter()
+                .map(|a| AssetDescription {
+                    key: a.key.clone(),
+                    kind: a.kind,
+                    capabilities: self
+                        .profile
+                        .read
+                        .iter()
+                        .filter(|r| self.asset_of(&r.asset) == a.key)
+                        .map(|r| Capability::Reads(r.channel))
+                        .chain(self.profile.control.iter().filter(|c| self.asset_of(&c.asset) == a.key).map(|c| Capability::Accepts(c.control)))
+                        .collect(),
+                })
+                .collect(),
+        }
+    }
+
+    async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
+        let subs = self.profile.read.iter().map(|r| self.topic(&r.topic)).collect();
+        self.conn = Some(Connection::start(&self.broker, subs));
+        Ok(())
+    }
+
+    async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        let conn = self.conn.as_ref().ok_or_else(|| Error::Connect("not connected".into()))?;
+        let mut out = Vec::new();
+        for r in &self.profile.read {
+            let Some((p, at)) = conn.retained.get(&self.topic(&r.topic)) else { continue };
+            let Some(mut x) = parse_payload(&p, r.pointer.as_deref()) else { continue };
+            x *= r.scale;
+            if r.negate {
+                x = -x;
+            }
+            let mut u = ChannelUpdate::new(self.asset_of(&r.asset), r.channel, channel_value(r.channel, x, None), at.min(cx.now()));
+            u.at = at;
+            out.push(u);
+        }
+        Ok(out)
+    }
+
+    async fn apply(&mut self, _cx: &DriverCx, asset: &str, control: Control, value: &Value) -> Result<ApplyOutcome> {
+        let conn = self.conn.as_ref().ok_or_else(|| Error::Connect("not connected".into()))?;
+        let def = self
+            .profile
+            .control
+            .iter()
+            .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
+            .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
+        let x = value.as_f64().ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+        let payload = crate::http_json::fill(&def.payload, x / def.scale);
+        conn.client
+            .publish(self.topic(&def.topic), QoS::AtLeastOnce, def.retain, payload.into_bytes())
+            .await
+            .map_err(|e| Error::Connect(e.to_string()))?;
+        // MQTT gives no synchronous read-back; the next poll shows the state.
+        Ok(outcome(value, None, 0.0))
+    }
+
+    async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
+        let Some(conn) = self.conn.as_ref() else { return Ok(()) };
+        for def in &self.profile.control {
+            if let Some(v) = def.release {
+                let payload = crate::http_json::fill(&def.payload, v / def.scale);
+                let _ = conn.client.publish(self.topic(&def.topic), QoS::AtLeastOnce, def.retain, payload.into_bytes()).await;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn payloads() {
+        assert_eq!(parse_payload(b"ON", None), Some(1.0));
+        assert_eq!(parse_payload(b" 12.5 ", None), Some(12.5));
+        assert_eq!(parse_payload(br#"{"ENERGY":{"Power":230}}"#, Some("/ENERGY/Power")), Some(230.0));
+        let p: MqttProfile = toml::from_str(
+            r#"
+            id = "t"
+            vendor = "x"
+            model = "y"
+            prefix_placeholder = "%prefix%"
+            [[assets]]
+            key = "plug"
+            kind = "load"
+            [[read]]
+            channel = "power"
+            topic = "tele/%prefix%/SENSOR"
+            pointer = "/ENERGY/Power"
+            [[control]]
+            control = "switch"
+            topic = "cmnd/%prefix%/POWER"
+            payload = "{ONOFF}"
+            "#,
+        )
+        .unwrap();
+        let d = MqttDriver::new(p, Broker { host: "localhost".into(), port: 1883, username: None, password: None, client_id: "t".into() }, "plug1");
+        assert_eq!(d.topic("cmnd/%prefix%/POWER"), "cmnd/plug1/POWER");
+    }
+}

@@ -1,0 +1,29 @@
+[package]
+name = "openhems-driver"
+description = "Driver SDK: the driver trait, transports (Modbus TCP/RTU/UDP, HTTP, MQTT), register codecs, declarative profiles and traffic capture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+tokio-modbus.workspace = true
+tokio-serial.workspace = true
+rumqttc.workspace = true
+tracing.workspace = true
+futures.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
