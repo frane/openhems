@@ -1,0 +1,82 @@
+# Enphase IQ Gateway / Envoy with metering (firmware 7+). Base URL: https://<host>.
+id = "enphase-envoy"
+vendor = "Enphase"
+model = "IQ Gateway (Envoy)"
+description = "PV production and grid meter from the gateway"
+poll = "10s"
+insecure = true
+quirks = [
+  "Firmware 7 needs a token from the Enphase portal; it goes into `secret` and is sent as a bearer token.",
+  "The gateway uses a self-signed certificate.",
+  "Grid values need installed consumption CTs.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "grid"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/production.json?details=1"
+pointer = "/production/[measurementType=production]/wNow"
+negate = true
+
+[[read]]
+channel = "energy_out"
+path = "/production.json?details=1"
+pointer = "/production/[measurementType=production]/whLifetime"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/wNow"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/lines/0/rmsVoltage"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/lines/0/rmsCurrent"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/lines/1/rmsVoltage"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/lines/1/rmsCurrent"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/lines/2/rmsVoltage"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/production.json?details=1"
+pointer = "/consumption/[measurementType=net-consumption]/lines/2/rmsCurrent"

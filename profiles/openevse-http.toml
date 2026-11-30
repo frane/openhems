@@ -1,0 +1,72 @@
+# OpenEVSE chargers with the ESP32 WiFi gateway (firmware 4+).
+id = "openevse"
+vendor = "OpenEVSE"
+model = "WiFi / ESP32 gateway"
+description = "Wallbox: current, pause, status, energy"
+poll = "5s"
+quirks = [
+  "Control works through the manual override; releasing deletes it and the charger follows its own schedule again.",
+  "State 1 = not connected, 2 = connected, 3 = charging, 254 = sleeping, 255 = disabled; 4\u201311 are faults.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/status"
+pointer = "/state"
+labels = { "1" = "A", "2" = "B", "3" = "C", "4" = "vent required", "254" = "sleeping", "255" = "disabled" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/status"
+pointer = "/vehicle"
+
+[[read]]
+channel = "active"
+path = "/status"
+pointer = "/state"
+true_when = [3.0]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/status"
+pointer = "/amp"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/status"
+pointer = "/voltage"
+
+[[read]]
+channel = "power"
+path = "/status"
+pointer = "/power"
+
+[[read]]
+channel = "energy_in"
+path = "/status"
+pointer = "/total_energy"
+scale = 1000.0
+every = 6
+
+[[read]]
+channel = "current_limit"
+path = "/status"
+pointer = "/pilot"
+
+[[control]]
+control = "current_limit"
+path = "/override"
+method = "POST"
+body = "{\"state\":\"active\",\"charge_current\":{int}}"
+zero_below = 6.0
+max = 80.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/override", body = "{\"state\":\"disabled\"}" }
+release_call = { method = "DELETE", path = "/override" }

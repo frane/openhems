@@ -1,0 +1,62 @@
+# APsystems EZ1 micro inverters (local API on port 8050). Base URL: http://<host>:8050.
+id = "apsystems-ez1"
+vendor = "APsystems"
+model = "EZ1-M"
+description = "Micro inverter: power, energy, output limit"
+poll = "10s"
+quirks = [
+  "Enable \"Local mode\" in the AP EasyPower app.",
+  "Two inputs; OpenHEMS adds them.",
+  "The output limit accepts 30\u2013800 W.",
+]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/getOutputData"
+pointer = "/data/p1"
+negate = true
+
+[[read]]
+channel = "power"
+path = "/getOutputData"
+pointer = "/data/p2"
+negate = true
+add = true
+
+[[read]]
+channel = "energy_out"
+path = "/getOutputData"
+pointer = "/data/te1"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/getOutputData"
+pointer = "/data/te2"
+scale = 1000.0
+add = true
+
+[[read]]
+channel = "power_limit"
+path = "/getMaxPower"
+pointer = "/data/maxPower"
+every = 6
+
+[[control]]
+control = "power_limit"
+of = "out"
+path = "/setMaxPower?p={int}"
+min = 30.0
+max = 800.0
+release = 800.0
+tolerance = 5.0
+
+[[control]]
+control = "switch"
+path = "/setOnOff?status={value}"
+values = { true = "0", false = "1" }
+release = 1.0

@@ -1,0 +1,26 @@
+# KOSTAL PIKO inverters with the dxs JSON interface (older generations without Modbus).
+id = "kostal-piko"
+vendor = "KOSTAL"
+model = "PIKO (older models)"
+description = "PV inverter: AC power and yield"
+poll = "10s"
+quirks = [
+  "Values are addressed by dxs entry ids.",
+  "Total yield in kWh.",
+]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/api/dxs.json?dxsEntries=67109120&dxsEntries=251658753"
+pointer = "/dxsEntries/[dxsId=67109120]/value"
+negate = true
+
+[[read]]
+channel = "energy_out"
+path = "/api/dxs.json?dxsEntries=67109120&dxsEntries=251658753"
+pointer = "/dxsEntries/[dxsId=251658753]/value"
+scale = 1000.0

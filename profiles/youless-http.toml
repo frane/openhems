@@ -1,0 +1,81 @@
+# YouLess LS120 readers (P1 / S0 / optical).
+id = "youless"
+vendor = "YouLess"
+model = "LS120"
+description = "Meter: power, per-phase values and energy"
+poll = "5s"
+quirks = [
+  "Energy counters are split into two tariffs; OpenHEMS adds them.",
+  "Energy in kWh.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/e"
+pointer = "/0/pwr"
+
+[[read]]
+channel = "energy_in"
+path = "/e"
+pointer = "/0/p1"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/e"
+pointer = "/0/p2"
+scale = 1000.0
+add = true
+
+[[read]]
+channel = "energy_out"
+path = "/e"
+pointer = "/0/n1"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/e"
+pointer = "/0/n2"
+scale = 1000.0
+add = true
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/f"
+pointer = "/l1"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/f"
+pointer = "/i1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/f"
+pointer = "/l2"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/f"
+pointer = "/i2"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/f"
+pointer = "/l3"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/f"
+pointer = "/i3"

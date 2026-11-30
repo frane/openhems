@@ -1,0 +1,32 @@
+# powerfox poweropti+ readers through their local API.
+id = "powerfox-local"
+vendor = "powerfox"
+model = "poweropti+ (local)"
+description = "Meter: power and energy from the reader in the local network"
+poll = "2s"
+quirks = [
+  "The API key goes into `secret`.",
+  "Values are OBIS codes: 1.7.0 power, 1.8.0 import, 2.8.0 export.",
+]
+
+[headers]
+"X-API-KEY" = "{secret}"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/value"
+pointer = "/values/[obis=1.7.0]/value"
+
+[[read]]
+channel = "energy_in"
+path = "/value"
+pointer = "/values/[obis=1.8.0]/value"
+
+[[read]]
+channel = "energy_out"
+path = "/value"
+pointer = "/values/[obis=2.8.0]/value"

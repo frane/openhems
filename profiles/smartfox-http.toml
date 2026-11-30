@@ -1,0 +1,94 @@
+# SMARTFOX Pro energy managers (local JSON).
+id = "smartfox"
+vendor = "DAfi"
+model = "SMARTFOX Pro"
+description = "Energy manager: grid meter, PV and its own load output"
+poll = "5s"
+quirks = [
+  "Energy values are in Wh.",
+]
+
+[[assets]]
+key = "grid"
+kind = "meter"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/all"
+pointer = "/power_io"
+
+[[read]]
+channel = "energy_in"
+path = "/all"
+pointer = "/energy_in"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/all"
+pointer = "/voltages/0"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/all"
+pointer = "/currents/0"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/all"
+pointer = "/powers/0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/all"
+pointer = "/voltages/1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/all"
+pointer = "/currents/1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/all"
+pointer = "/powers/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/all"
+pointer = "/voltages/2"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/all"
+pointer = "/currents/2"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/all"
+pointer = "/powers/2"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/all"
+pointer = "/PvPower/0"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/all"
+pointer = "/PvEnergy/0"

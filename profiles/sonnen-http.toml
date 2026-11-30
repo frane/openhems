@@ -1,0 +1,61 @@
+# sonnenBatterie 10 / eco 8 / eco 9.43 with the JSON API v2. The API token from the web interface goes into `secret`.
+id = "sonnen"
+vendor = "sonnen"
+model = "sonnenBatterie (API v2)"
+description = "Battery with PV and grid values; charge and discharge setpoints"
+poll = "5s"
+refresh = "20s"
+quirks = [
+  "Setpoints need manual mode (EM_OperatingMode 1); OpenHEMS switches to it on the first command and back to self-consumption (2) on release.",
+  "A setpoint expires after a short time, so OpenHEMS repeats it every 20 s.",
+  "The battery reports discharge as positive and feed-in as positive; both are flipped.",
+]
+
+[headers]
+"Auth-Token" = "{secret}"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "grid"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/v2/status"
+pointer = "/Pac_total_W"
+negate = true
+
+[[read]]
+channel = "soc"
+path = "/api/v2/status"
+pointer = "/USOC"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api/v2/status"
+pointer = "/Production_W"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v2/status"
+pointer = "/GridFeedIn_W"
+negate = true
+
+[[control]]
+control = "power_setpoint"
+path = "/api/v2/setpoint/charge/{int}"
+method = "POST"
+when_negative = { method = "POST", path = "/api/v2/setpoint/discharge/{int}" }
+before = [{ method = "PUT", path = "/api/v2/configurations", body = "{\"EM_OperatingMode\":\"1\"}" }]
+release_call = { method = "PUT", path = "/api/v2/configurations", body = "{\"EM_OperatingMode\":\"2\"}" }
+tolerance = 50.0

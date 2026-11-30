@@ -1,0 +1,36 @@
+# Hoymiles (and compatible) micro inverters through an AhoyDTU. Base URL: http://<ahoy host>; the inverter is chosen with the path.
+id = "ahoydtu"
+vendor = "AhoyDTU"
+model = "Hoymiles / TSUN via AhoyDTU"
+description = "Micro inverter: power, energy, output limit"
+poll = "10s"
+quirks = [
+  "Inverter 0 is mapped; for another inverter copy the profile and change the id in the paths.",
+  "Energy in kWh.",
+  "The limit is sent non-persistently: it does not wear the inverter flash.",
+]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/api/inverter/id/0"
+pointer = "/ch/0/2"
+negate = true
+
+[[read]]
+channel = "energy_out"
+path = "/api/inverter/id/0"
+pointer = "/ch/0/6"
+scale = 1000.0
+
+[[control]]
+control = "power_limit"
+of = "out"
+path = "/api/ctrl"
+method = "POST"
+body = "{\"id\":0,\"cmd\":\"limit_nonpersistent_absolute\",\"val\":{int}}"
+min = 0.0
+tolerance = 10.0

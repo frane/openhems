@@ -23,14 +23,39 @@ pub struct JsonRead {
     pub channel: Channel,
     /// Path relative to the base URL.
     pub path: String,
-    /// JSON pointer (RFC 6901) into the response.
+    /// JSON pointer (RFC 6901) into the response; a negative array index counts from the
+    /// end (`/data/-1/value` is the last element).
     pub pointer: String,
     #[serde(default = "one")]
     pub scale: f64,
     #[serde(default)]
+    pub offset: f64,
+    #[serde(default)]
     pub negate: bool,
     #[serde(default)]
     pub true_when: Vec<f64>,
+    /// For flags given as text: texts that mean "true".
+    #[serde(default)]
+    pub true_when_text: Vec<String>,
+    /// For status values: raw value (number or text) → text.
+    #[serde(default)]
+    pub labels: BTreeMap<String, String>,
+    /// Read only every n-th poll.
+    #[serde(default)]
+    pub every: Option<u32>,
+    /// Add to the previous value of the same asset and channel.
+    #[serde(default)]
+    pub add: bool,
+}
+
+/// One HTTP request of a control.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Call {
+    #[serde(default = "get")]
+    pub method: String,
+    pub path: String,
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -41,7 +66,8 @@ pub struct JsonControl {
     pub control: Control,
     #[serde(default = "get")]
     pub method: String,
-    /// Path template: `{value}` (scaled number), `{bool}` (true/false), `{int}`, `{onoff}`.
+    /// Path template: `{value}` (scaled number, or the mapped text of `values`), `{int}`,
+    /// `{bool}` (true/false), `{onoff}`, `{ONOFF}`.
     pub path: String,
     #[serde(default)]
     pub body: Option<String>,
@@ -51,6 +77,21 @@ pub struct JsonControl {
     pub min: Option<f64>,
     #[serde(default)]
     pub max: Option<f64>,
+    /// Values between 0 and this become 0.
+    #[serde(default)]
+    pub zero_below: Option<f64>,
+    /// Enumerated values (text, `true`/`false`, whole numbers) → text for `{value}`.
+    #[serde(default)]
+    pub values: BTreeMap<String, String>,
+    /// Request used instead when the value is zero (e.g. pause or a separate stop call).
+    #[serde(default)]
+    pub when_zero: Option<Call>,
+    /// Request used instead for negative values; filled with the magnitude.
+    #[serde(default)]
+    pub when_negative: Option<Call>,
+    /// Requests needed once before the control works (e.g. switch to manual mode).
+    #[serde(default)]
+    pub before: Vec<Call>,
     /// Read-back location after writing.
     #[serde(default)]
     pub read_back: Option<(String, String)>,
@@ -58,10 +99,17 @@ pub struct JsonControl {
     pub tolerance: f64,
     #[serde(default)]
     pub release: Option<f64>,
+    /// Request that hands control back on release (instead of writing `release`).
+    #[serde(default)]
+    pub release_call: Option<Call>,
 }
 
 fn get() -> String {
     "GET".into()
+}
+
+fn json() -> String {
+    "application/json".into()
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -81,6 +129,44 @@ pub struct HttpProfile {
     /// Extra headers (e.g. API keys) with `{secret}` replaced from configuration.
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
+    /// Content type of request bodies.
+    #[serde(default = "json")]
+    pub content_type: String,
+    /// Documented deviations of this device from its API.
+    #[serde(default)]
+    pub quirks: Vec<String>,
+    /// Accept self-signed certificates (local devices that only offer HTTPS).
+    #[serde(default)]
+    pub insecure: bool,
+    /// Send the last control requests again this often (setpoints with a watchdog).
+    #[serde(default, with = "opt_secs")]
+    pub refresh: Option<core::time::Duration>,
+}
+
+mod opt_secs {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(d: &Option<core::time::Duration>, s: S) -> Result<S::Ok, S::Error> {
+        match d {
+            Some(d) => s.serialize_str(&format!("{}s", d.as_secs())),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<core::time::Duration>, D::Error> {
+        let s: Option<String> = Option::deserialize(d)?;
+        s.map(|s| {
+            let t = s.trim();
+            let (n, unit) = t.split_at(t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len()));
+            let n: u64 = n.parse().map_err(serde::de::Error::custom)?;
+            Ok(core::time::Duration::from_secs(match unit {
+                "" | "s" => n,
+                "m" | "min" => n * 60,
+                _ => return Err(serde::de::Error::custom(format!("duration `{s}`"))),
+            }))
+        })
+        .transpose()
+    }
 }
 
 fn five() -> core::time::Duration {
@@ -98,6 +184,13 @@ pub struct HttpDriver {
     base: String,
     auth: Option<(String, String)>,
     secret: Option<String>,
+    polls: u64,
+    prepared: std::collections::BTreeSet<(String, Control)>,
+    /// Own client for devices with self-signed certificates.
+    client: Option<std::sync::Arc<dyn openhems_http::Http>>,
+    /// Last request per control, for `refresh`.
+    last: BTreeMap<(String, Control), (Call, f64, Option<String>)>,
+    last_refresh: Option<jiff::Timestamp>,
 }
 
 impl HttpDriver {
@@ -107,11 +200,19 @@ impl HttpDriver {
         auth: Option<(String, String)>,
         secret: Option<String>,
     ) -> Self {
+        let client = profile.insecure.then(|| {
+            std::sync::Arc::new(openhems_http::Client::insecure_local()) as std::sync::Arc<dyn openhems_http::Http>
+        });
         Self {
             profile,
             base: base.trim_end_matches('/').to_owned(),
             auth,
             secret,
+            polls: 0,
+            prepared: Default::default(),
+            client,
+            last: BTreeMap::new(),
+            last_refresh: None,
         }
     }
 
@@ -120,11 +221,16 @@ impl HttpDriver {
     }
 
     fn request(&self, method: &str, path: &str) -> Request {
+        let path = path.replace("{secret}", self.secret.as_deref().unwrap_or(""));
         let url = format!("{}{}", self.base, path);
         let mut r = match method.to_ascii_uppercase().as_str() {
             "POST" => Request::post(url),
             "PUT" => Request::put(url),
-            _ => Request::get(url),
+            m => {
+                let mut r = Request::get(url);
+                r.method = self::method(m);
+                r
+            }
         };
         if let Some((u, p)) = &self.auth {
             r = r.basic(u, p);
@@ -135,26 +241,105 @@ impl HttpDriver {
         r
     }
 
+    async fn send(&self, cx: &DriverCx, req: Request) -> Result<openhems_http::Response> {
+        Ok(match &self.client {
+            Some(c) => c.send(req).await?,
+            None => cx.http.send(req).await?,
+        })
+    }
+
     async fn fetch(&self, cx: &DriverCx, path: &str) -> Result<serde_json::Value> {
-        let resp = cx.http.send(self.request("GET", path)).await?;
+        let resp = self.send(cx, self.request("GET", path)).await?;
         resp.json().map_err(Error::from)
+    }
+
+    async fn call(&self, cx: &DriverCx, c: &Call, raw: f64, text: Option<&str>) -> Result<()> {
+        let mut req = self.request(&c.method, &fill_text(&c.path, raw, text));
+        if let Some(b) = &c.body {
+            req.body = Some(fill_text(b, raw, text).into_bytes());
+            req = req.header("Content-Type", &self.profile.content_type);
+        }
+        self.send(cx, req).await?.check()?;
+        Ok(())
     }
 }
 
+/// Resolves a JSON pointer; negative array indices count from the end.
+pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_json::Value> {
+    if pointer.is_empty() {
+        return Some(v);
+    }
+    let mut cur = v;
+    for seg in pointer.strip_prefix('/')?.split('/') {
+        let seg = seg.replace("~1", "/").replace("~0", "~");
+        cur = match cur {
+            // `[key=value]` selects the first element of an array whose field matches.
+            serde_json::Value::Array(a) if seg.starts_with('[') && seg.ends_with(']') => {
+                let (k, want) = seg[1..seg.len() - 1].split_once('=')?;
+                a.iter().find(|e| {
+                    e.get(k).is_some_and(|f| match f {
+                        serde_json::Value::String(t) => t == want,
+                        serde_json::Value::Number(n) => n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x)),
+                        serde_json::Value::Bool(b) => want == if *b { "true" } else { "false" },
+                        _ => false,
+                    })
+                })?
+            }
+            serde_json::Value::Object(m) => m.get(&seg)?,
+            serde_json::Value::Array(a) => {
+                let i: i64 = seg.parse().ok()?;
+                let i = if i < 0 { a.len() as i64 + i } else { i };
+                a.get(usize::try_from(i).ok()?)?
+            }
+            _ => return None,
+        };
+    }
+    Some(cur)
+}
+
 pub fn pointer_number(v: &serde_json::Value, pointer: &str) -> Option<f64> {
-    let x = v.pointer(pointer)?;
+    let x = lookup(v, pointer)?;
     x.as_f64()
         .or_else(|| x.as_bool().map(|b| f64::from(u8::from(b))))
-        .or_else(|| x.as_str().and_then(|s| s.parse().ok()))
+        .or_else(|| x.as_str().and_then(leading_number))
+}
+
+/// The number at the start of a text ("1234.5 W" → 1234.5).
+fn leading_number(s: &str) -> Option<f64> {
+    let t = s.trim();
+    let end = t
+        .char_indices()
+        .find(|(i, c)| !(c.is_ascii_digit() || *c == '.' || ((*c == '-' || *c == '+') && *i == 0) || *c == 'e' || *c == 'E'))
+        .map_or(t.len(), |(i, _)| i);
+    t[..end].parse().ok()
+}
+
+/// The value at a pointer as text (strings as they are, other values as JSON).
+pub fn pointer_text(v: &serde_json::Value, pointer: &str) -> Option<String> {
+    let x = lookup(v, pointer)?;
+    Some(match x {
+        serde_json::Value::String(s) => s.trim().to_owned(),
+        serde_json::Value::Null => return None,
+        other => other.to_string(),
+    })
 }
 
 pub fn fill(template: &str, x: f64) -> String {
+    fill_text(template, x, None)
+}
+
+fn fill_text(template: &str, x: f64, text: Option<&str>) -> String {
+    let value = text.map_or_else(|| format!("{x}"), str::to_owned);
     template
-        .replace("{value}", &format!("{x}"))
+        .replace("{value}", &value)
         .replace("{int}", &format!("{}", x.round() as i64))
         .replace("{bool}", if x != 0.0 { "true" } else { "false" })
         .replace("{onoff}", if x != 0.0 { "on" } else { "off" })
         .replace("{ONOFF}", if x != 0.0 { "ON" } else { "OFF" })
+}
+
+fn text_channel(ch: Channel) -> bool {
+    matches!(ch, Channel::Status | Channel::Identifier)
 }
 
 #[async_trait]
@@ -204,18 +389,40 @@ impl Driver for HttpDriver {
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        self.polls += 1;
         let now = cx.now();
         let mut cache: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-        let mut out = Vec::new();
+        let mut out: Vec<ChannelUpdate> = Vec::new();
         for r in self.profile.read.clone() {
+            if r.every
+                .is_some_and(|n| n > 1 && !(self.polls - 1).is_multiple_of(u64::from(n)))
+            {
+                continue;
+            }
             if !cache.contains_key(&r.path) {
                 let v = self.fetch(cx, &r.path).await?;
                 cache.insert(r.path.clone(), v);
             }
-            let Some(mut x) = pointer_number(&cache[&r.path], &r.pointer) else {
+            let doc = &cache[&r.path];
+            let asset = self.asset_of(&r.asset);
+            // Text: status and identifiers, flags given as words, labelled words.
+            let num = pointer_number(doc, &r.pointer);
+            if text_channel(r.channel) || (num.is_none() && !r.true_when_text.is_empty()) {
+                let Some(t) = pointer_text(doc, &r.pointer) else {
+                    continue;
+                };
+                let v = if r.true_when_text.is_empty() {
+                    Value::Text(r.labels.get(&t).cloned().unwrap_or(t))
+                } else {
+                    Value::Bool(r.true_when_text.contains(&t))
+                };
+                out.push(ChannelUpdate::new(asset, r.channel, v, now));
+                continue;
+            }
+            let Some(mut x) = num else {
                 continue;
             };
-            x *= r.scale;
+            x = x * r.scale + r.offset;
             if r.negate {
                 x = -x;
             }
@@ -233,7 +440,7 @@ impl Driver for HttpDriver {
                 offset: 0.0,
                 negate: false,
                 true_when: r.true_when.clone(),
-                labels: Default::default(),
+                labels: r.labels.clone(),
                 true_when_text: Vec::new(),
                 max_raw: None,
                 every: None,
@@ -242,12 +449,14 @@ impl Driver for HttpDriver {
                 add: false,
                 sign_from: None,
             };
-            out.push(ChannelUpdate::new(
-                self.asset_of(&r.asset),
-                r.channel,
-                channel_value(r.channel, x, Some(&fake)),
-                now,
-            ));
+            if r.add
+                && let Some(prev) = out.iter_mut().rev().find(|u| u.asset == asset && u.channel == r.channel)
+                && let Some(p) = prev.value.as_f64()
+            {
+                prev.value = channel_value(r.channel, p + x, Some(&fake));
+                continue;
+            }
+            out.push(ChannelUpdate::new(asset, r.channel, channel_value(r.channel, x, Some(&fake)), now));
         }
         Ok(out)
     }
@@ -266,23 +475,50 @@ impl Driver for HttpDriver {
             .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
             .cloned()
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
-        let mut x = value
-            .as_f64()
-            .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+        if !def.before.is_empty() && self.prepared.insert((asset.to_owned(), control)) {
+            for c in &def.before {
+                self.call(cx, c, 0.0, None).await?;
+            }
+        }
+        // Enumerated values.
+        let key = match value {
+            Value::Text(t) => Some(t.clone()),
+            Value::Bool(b) => Some(b.to_string()),
+            Value::SgReady(s) => Some(s.number().to_string()),
+            Value::Number(n) if n.fract() == 0.0 => Some(format!("{}", *n as i64)),
+            _ => None,
+        };
+        let text = key.as_ref().and_then(|k| def.values.get(k)).cloned();
+        let mut x = match (&text, value.as_f64()) {
+            (_, Some(x)) => x,
+            (Some(_), None) => 0.0,
+            (None, None) => return Err(Error::Unsupported(format!("value {value}"))),
+        };
         if let Some(m) = def.min {
             x = x.max(m);
         }
         if let Some(m) = def.max {
             x = x.min(m);
         }
-        let raw = x / def.scale;
-        let mut req = self.request(&def.method, &fill(&def.path, raw));
-        if let Some(b) = &def.body {
-            req.body = Some(fill(b, raw).into_bytes());
-            req = req.header("Content-Type", "application/json");
+        if let Some(z) = def.zero_below
+            && x.abs() < z
+        {
+            x = 0.0;
         }
-        let resp = cx.http.send(req).await?;
-        resp.check()?;
+        let raw = x.abs() / def.scale;
+        let call = match (&def.when_zero, &def.when_negative) {
+            (Some(z), _) if x == 0.0 && text.is_none() => z.clone(),
+            (_, Some(n)) if x < 0.0 => n.clone(),
+            _ => Call {
+                method: def.method.clone(),
+                path: def.path.clone(),
+                body: def.body.clone(),
+            },
+        };
+        let raw = if x < 0.0 && def.when_negative.is_none() { -raw } else { raw };
+        self.call(cx, &call, raw, text.as_deref()).await?;
+        self.last
+            .insert((asset.to_owned(), control), (call, raw, text.clone()));
         let rb = match &def.read_back {
             Some((path, ptr)) => {
                 let v = self.fetch(cx, path).await?;
@@ -302,10 +538,40 @@ impl Driver for HttpDriver {
 
     async fn release(&mut self, cx: &DriverCx) -> Result<()> {
         for def in self.profile.control.clone() {
-            if let Some(v) = def.release {
-                let req = self.request(&def.method, &fill(&def.path, v / def.scale));
-                cx.http.send(req).await?.check()?;
+            if let Some(c) = &def.release_call {
+                self.call(cx, c, 0.0, None).await?;
+            } else if let Some(v) = def.release {
+                let c = Call {
+                    method: def.method.clone(),
+                    path: def.path.clone(),
+                    body: def.body.clone(),
+                };
+                self.call(cx, &c, v / def.scale, None).await?;
             }
+        }
+        self.prepared.clear();
+        self.last.clear();
+        Ok(())
+    }
+
+    fn keepalive_interval(&self) -> Option<core::time::Duration> {
+        self.profile.refresh
+    }
+
+    async fn keepalive(&mut self, cx: &DriverCx) -> Result<()> {
+        let Some(every) = self.profile.refresh else {
+            return Ok(());
+        };
+        let now = cx.now();
+        if self
+            .last_refresh
+            .is_some_and(|t| now.as_second() - t.as_second() < every.as_secs() as i64)
+        {
+            return Ok(());
+        }
+        self.last_refresh = Some(now);
+        for (c, raw, text) in self.last.values().cloned().collect::<Vec<_>>() {
+            self.call(cx, &c, raw, text.as_deref()).await?;
         }
         Ok(())
     }
@@ -381,5 +647,17 @@ release = 0
         let sent = http.sent();
         assert_eq!(sent.len(), 3, "one GET for both reads");
         assert_eq!(sent[1].url, "http://192.0.2.5/rpc/Switch.Set?id=0&on=true");
+    }
+
+    #[test]
+    fn pointers_select_count_from_the_end_and_strip_units() {
+        let v: serde_json::Value = serde_json::from_str(
+            r#"{"values":[{"obis":"1.8.0","value":12.5},{"obis":"1.7.0","value":"812 W"}],"t":[[1,2],[3,4]]}"#,
+        )
+        .unwrap();
+        assert_eq!(pointer_number(&v, "/values/[obis=1.7.0]/value"), Some(812.0));
+        assert_eq!(pointer_number(&v, "/values/[obis=1.8.0]/value"), Some(12.5));
+        assert_eq!(pointer_number(&v, "/t/-1/1"), Some(4.0));
+        assert_eq!(pointer_number(&v, "/values/[obis=2.8.0]/value"), None);
     }
 }

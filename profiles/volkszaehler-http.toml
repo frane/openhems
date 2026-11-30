@@ -1,0 +1,18 @@
+# A Volkszähler middleware channel. Base URL: http://<host>/middleware.php/data/<uuid>.json (or /api/data/<uuid>.json).
+id = "volkszaehler"
+vendor = "Volkszähler"
+model = "Middleware channel"
+description = "Meter: power of one Volksz\u00e4hler channel"
+poll = "5s"
+quirks = [
+  "Map one channel per device; use a second device for another channel.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "?from=now"
+pointer = "/data/tuples/0/1"

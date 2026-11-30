@@ -1,0 +1,29 @@
+# powerfox poweropti readers through the powerfox cloud API. Base URL: https://backend.powerfox.energy/api/2.0/my/<device id or "main">.
+id = "powerfox-cloud"
+vendor = "powerfox"
+model = "poweropti (cloud)"
+description = "Meter: power and energy from the powerfox cloud"
+poll = "10s"
+quirks = [
+  "Basic authentication with the powerfox account.",
+  "The cloud updates every few seconds at best; use the local API where available.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/current"
+pointer = "/Watt"
+
+[[read]]
+channel = "energy_in"
+path = "/current"
+pointer = "/A_Plus"
+
+[[read]]
+channel = "energy_out"
+path = "/current"
+pointer = "/A_Minus"

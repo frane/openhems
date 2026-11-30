@@ -82,12 +82,28 @@ pub const MODBUS_PROFILES: &[(&str, &str)] = &[
 ];
 
 /// HTTP profiles shipped with OpenHEMS.
-pub const HTTP_PROFILES: &[(&str, &str)] =
-    &[("tasmota", include_str!("../../../profiles/tasmota-http.toml"))];
+pub const HTTP_PROFILES: &[(&str, &str)] = &[
+    ("ahoydtu", include_str!("../../../profiles/ahoydtu-http.toml")),
+    ("apsystems-ez1", include_str!("../../../profiles/apsystems-ez1-http.toml")),
+    ("enphase-envoy", include_str!("../../../profiles/enphase-envoy-http.toml")),
+    ("homewizard-kwh", include_str!("../../../profiles/homewizard-kwh-http.toml")),
+    ("homewizard-p1", include_str!("../../../profiles/homewizard-p1-http.toml")),
+    ("kostal-piko", include_str!("../../../profiles/kostal-piko-http.toml")),
+    ("openevse", include_str!("../../../profiles/openevse-http.toml")),
+    ("powerfox-cloud", include_str!("../../../profiles/powerfox-cloud-http.toml")),
+    ("powerfox-local", include_str!("../../../profiles/powerfox-local-http.toml")),
+    ("smartevse", include_str!("../../../profiles/smartevse-http.toml")),
+    ("smartfox", include_str!("../../../profiles/smartfox-http.toml")),
+    ("sonnen", include_str!("../../../profiles/sonnen-http.toml")),
+    ("tasmota", include_str!("../../../profiles/tasmota-http.toml")),
+    ("volkszaehler", include_str!("../../../profiles/volkszaehler-http.toml")),
+    ("youless", include_str!("../../../profiles/youless-http.toml")),
+];
 
 /// MQTT profiles shipped with OpenHEMS.
-pub const MQTT_PROFILES: &[(&str, &str)] =
-    &[("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml"))];
+pub const MQTT_PROFILES: &[(&str, &str)] = &[
+    ("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml")),
+];
 
 fn lookup(list: &[(&str, &str)], name: &str, dir: Option<&Path>) -> Result<String, String> {
     if let Some((_, s)) = list.iter().find(|(id, _)| *id == name) {
@@ -351,6 +367,38 @@ mod tests {
             d.poll(&cx).await.unwrap_or_else(|e| panic!("{id}: {e}"));
             assert!(!d.describe().assets.is_empty(), "{id}");
         }
+    }
+
+    #[tokio::test]
+    async fn http_profiles_split_directions_and_pause() {
+        use openhems_driver::Driver;
+        use openhems_http::{Response, ScriptedHttp};
+        use openhems_model::{Control, Value};
+        use openhems_units::{Current, Power};
+        let http = std::sync::Arc::new(ScriptedHttp::new());
+        for _ in 0..4 {
+            http.on("", Response::ok("{}"));
+        }
+        let cx = openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
+        let get = |id: &str| HttpProfile::parse(HTTP_PROFILES.iter().find(|(k, _)| *k == id).unwrap().1).unwrap();
+        let mut sonnen = HttpDriver::new(get("sonnen"), "http://192.0.2.9", None, Some("t0ken".into()));
+        sonnen
+            .apply(&cx, "battery", Control::PowerSetpoint, &Value::Power(Power::watts(-2000.0)))
+            .await
+            .unwrap();
+        let sent = http.sent();
+        assert_eq!(sent[0].url, "http://192.0.2.9/api/v2/configurations");
+        assert_eq!(sent[1].url, "http://192.0.2.9/api/v2/setpoint/discharge/2000");
+        assert!(sent[1].headers.iter().any(|(k, v)| k == "Auth-Token" && v == "t0ken"));
+        let mut evse = HttpDriver::new(get("smartevse"), "http://192.0.2.10", None, None);
+        evse.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(3.0)))
+            .await
+            .unwrap();
+        assert_eq!(http.sent()[2].url, "http://192.0.2.10/settings?mode=4");
+        evse.apply(&cx, "charger", Control::CurrentLimit, &Value::Current(Current::amps(10.0)))
+            .await
+            .unwrap();
+        assert_eq!(http.sent()[3].url, "http://192.0.2.10/settings?mode=1&override_current=100");
     }
 
     #[test]

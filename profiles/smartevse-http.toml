@@ -1,0 +1,89 @@
+# SmartEVSE v3 controllers (REST API).
+id = "smartevse"
+vendor = "SmartEVSE"
+model = "v3"
+description = "Wallbox: current in 0.1 A, pause, 1/3-phase switching, status, meter"
+poll = "5s"
+quirks = [
+  "Control sets mode Normal with an override current; pausing sets mode Pause.",
+  "Currents are reported in 0.1 A.",
+  "Phase switching with the C2 contactor takes effect at the next state change.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/settings"
+pointer = "/car_connected"
+
+[[read]]
+channel = "status"
+path = "/settings"
+pointer = "/evse/state"
+
+[[read]]
+channel = "active"
+path = "/settings"
+pointer = "/evse/state_id"
+true_when = [2.0, 3.0, 6.0, 7.0, 10.0]
+
+[[read]]
+channel = "power"
+path = "/settings"
+pointer = "/ev_meter/import_active_power"
+
+[[read]]
+channel = "energy_in"
+path = "/settings"
+pointer = "/ev_meter/import_active_energy"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/settings"
+pointer = "/ev_meter/currents/L1"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/settings"
+pointer = "/ev_meter/currents/L2"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/settings"
+pointer = "/ev_meter/currents/L3"
+scale = 0.1
+
+[[read]]
+channel = "phases_in_use"
+path = "/settings"
+pointer = "/evse/nrofphases"
+
+[[read]]
+channel = "identifier"
+path = "/settings"
+pointer = "/evse/rfid"
+
+[[control]]
+control = "current_limit"
+path = "/settings?mode=1&override_current={int}"
+method = "POST"
+scale = 0.1
+zero_below = 6.0
+max = 32.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/settings?mode=4" }
+release_call = { method = "POST", path = "/settings?override_current=0" }
+
+[[control]]
+control = "phases"
+path = "/settings?enable_C2={value}"
+method = "POST"
+values = { "1" = "1", "3" = "3" }

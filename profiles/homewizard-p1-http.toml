@@ -1,0 +1,85 @@
+# HomeWizard Wi-Fi P1 meter (local API v1).
+id = "homewizard-p1"
+vendor = "HomeWizard"
+model = "P1 meter"
+description = "Meter: power, per-phase values and energy"
+poll = "2s"
+quirks = [
+  "Enable the local API in the HomeWizard Energy app (Settings \u2192 Meters \u2192 Local API).",
+  "Energy is reported in kWh.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/v1/data"
+pointer = "/active_power_w"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/v1/data"
+pointer = "/active_power_l1_w"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/v1/data"
+pointer = "/active_voltage_l1_v"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/v1/data"
+pointer = "/active_current_l1_a"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/v1/data"
+pointer = "/active_power_l2_w"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/v1/data"
+pointer = "/active_voltage_l2_v"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/v1/data"
+pointer = "/active_current_l2_a"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/v1/data"
+pointer = "/active_power_l3_w"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/v1/data"
+pointer = "/active_voltage_l3_v"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/v1/data"
+pointer = "/active_current_l3_a"
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/data"
+pointer = "/total_power_import_kwh"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/api/v1/data"
+pointer = "/total_power_export_kwh"
+scale = 1000.0
