@@ -12,7 +12,7 @@ use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, SgRe
 use openhems_units::{Current, Energy, Power, Soc, Temperature};
 use serde::{Deserialize, Serialize};
 
-use crate::codec::{RegType, WordOrder, decode, decode_string, encode};
+use crate::codec::{RegType, WordOrder, decode, decode_text, encode};
 use crate::modbus::{Bus, Table};
 use crate::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result, outcome};
 
@@ -61,6 +61,24 @@ pub struct Read {
     /// Read only every n-th poll (slow-changing values).
     #[serde(default)]
     pub every: Option<u32>,
+    /// Only on firmware at or above / below this version (numeric part).
+    #[serde(default)]
+    pub firmware_min: Option<f64>,
+    #[serde(default)]
+    pub firmware_max: Option<f64>,
+}
+
+/// How a device wants holding registers written.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WriteMode {
+    /// Function 06 for one register, 16 for more.
+    #[default]
+    Auto,
+    /// Function 06 only, register by register (devices that reject 16).
+    Single,
+    /// Function 16 only, even for one register (devices that reject 06).
+    Multiple,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -81,6 +99,11 @@ fn coil() -> Table {
 pub struct ControlDef {
     #[serde(default)]
     pub asset: Option<String>,
+    /// Only on firmware at or above / below this version (numeric part).
+    #[serde(default)]
+    pub firmware_min: Option<f64>,
+    #[serde(default)]
+    pub firmware_max: Option<f64>,
     #[serde(flatten)]
     pub control: Control,
     /// Target register (not needed for contact-based SG-Ready).
@@ -181,6 +204,15 @@ pub struct Profile {
     /// Documented deviations of this device from its protocol.
     #[serde(default)]
     pub quirks: Vec<String>,
+    #[serde(default)]
+    pub write: WriteMode,
+    /// Read contiguous registers in blocks of at most this many (0 = one read per value,
+    /// for devices that refuse reads across their own block boundaries).
+    #[serde(default)]
+    pub block: u16,
+    /// Power readings below this magnitude are reported as zero (standby noise), W.
+    #[serde(default)]
+    pub standby_w: Option<f64>,
 }
 
 fn unit1() -> u8 {
@@ -377,6 +409,21 @@ pub struct ProfileDriver {
     firmware: Option<String>,
     last_keepalive: Option<jiff::Timestamp>,
     prepared: std::collections::BTreeSet<(String, Control)>,
+    /// Registers the device answered with an exception: skipped until this poll.
+    unsupported: BTreeMap<(Table, u16), u64>,
+}
+
+/// The leading number of a firmware string ("3.52.1" → 3.52, "v352" → 352).
+pub fn firmware_number(s: &str) -> Option<f64> {
+    let t: String = s
+        .trim_start_matches(|c: char| !c.is_ascii_digit())
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let mut parts = t.split('.');
+    let a = parts.next()?;
+    let b = parts.next().unwrap_or("");
+    format!("{a}.{b}").trim_end_matches('.').parse().ok()
 }
 
 impl ProfileDriver {
@@ -391,7 +438,16 @@ impl ProfileDriver {
             firmware: None,
             last_keepalive: None,
             prepared: Default::default(),
+            unsupported: BTreeMap::new(),
         }
+    }
+
+    fn firmware_ok(&self, min: Option<f64>, max: Option<f64>) -> bool {
+        let Some(fw) = self.firmware.as_deref().and_then(firmware_number) else {
+            // Unknown firmware: only unconditional entries.
+            return min.is_none() && max.is_none();
+        };
+        min.is_none_or(|m| fw >= m) && max.is_none_or(|m| fw < m)
     }
 
     fn order(&self, r: &Register) -> WordOrder {
@@ -411,7 +467,18 @@ impl ProfileDriver {
             Table::Coil => self.bus.write_coil(self.unit, r.address, raw != 0.0).await,
             Table::Holding => {
                 let words = encode(raw, r.ty, self.order(r));
-                self.bus.write_registers(self.unit, r.address, &words).await
+                match self.profile.write {
+                    WriteMode::Auto => self.bus.write_registers(self.unit, r.address, &words).await,
+                    WriteMode::Single => {
+                        for (i, w) in words.iter().enumerate() {
+                            self.bus
+                                .write_registers(self.unit, r.address + i as u16, &[*w])
+                                .await?;
+                        }
+                        Ok(())
+                    }
+                    WriteMode::Multiple => self.bus.write_multiple(self.unit, r.address, &words).await,
+                }
             }
             t => Err(Error::Config(format!("cannot write to {t:?} table"))),
         }
@@ -451,7 +518,9 @@ impl Driver for ProfileDriver {
             for (reg, slot) in [(info.serial, 0), (info.firmware, 1)] {
                 let Some(r) = reg else { continue };
                 let s = match r.ty {
-                    RegType::Str(n) => decode_string(&self.bus.read(self.unit, r.table, r.address, n).await?),
+                    RegType::Str(n) | RegType::Utf16(n) | RegType::StrSwapped(n) => {
+                        decode_text(&self.bus.read(self.unit, r.table, r.address, n).await?, r.ty)
+                    }
                     _ => self
                         .read_reg(&r)
                         .await?
@@ -472,20 +541,86 @@ impl Driver for ProfileDriver {
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
         self.polls += 1;
         let now = cx.now();
-        let reads = self.profile.read.clone();
+        let reads: Vec<Read> = self
+            .profile
+            .read
+            .clone()
+            .into_iter()
+            .filter(|r| self.firmware_ok(r.firmware_min, r.firmware_max))
+            .filter(|r| {
+                !r.every
+                    .is_some_and(|n| n > 1 && !(self.polls - 1).is_multiple_of(u64::from(n)))
+            })
+            .filter(|r| {
+                self.unsupported
+                    .get(&(r.reg.table, r.reg.address))
+                    .is_none_or(|until| self.polls >= *until)
+            })
+            .collect();
         let mut out = Vec::with_capacity(reads.len());
-        for r in &reads {
-            if r.every
-                .is_some_and(|n| n > 1 && !(self.polls - 1).is_multiple_of(u64::from(n)))
-            {
-                continue;
+        // Optional block reads: one request per run of nearby registers.
+        let mut words: BTreeMap<(Table, u16), u16> = BTreeMap::new();
+        if self.profile.block > 0 {
+            let mut spans: Vec<(Table, u16, u16)> = reads
+                .iter()
+                .map(|r| (r.reg.table, r.reg.address, r.reg.address + r.reg.ty.words()))
+                .collect();
+            spans.sort();
+            let mut blocks: Vec<(Table, u16, u16)> = Vec::new();
+            for (t, a, e) in spans {
+                match blocks.last_mut() {
+                    Some((bt, ba, be)) if *bt == t && a <= *be + 8 && e - *ba <= self.profile.block => {
+                        *be = (*be).max(e);
+                    }
+                    _ => blocks.push((t, a, e)),
+                }
             }
-            let Some(raw) = self.read_reg(&r.reg).await? else {
+            for (t, a, e) in blocks {
+                match self.bus.read(self.unit, t, a, e - a).await {
+                    Ok(w) => {
+                        for (i, v) in w.into_iter().enumerate() {
+                            words.insert((t, a + i as u16), v);
+                        }
+                    }
+                    // A refused block falls back to single reads below.
+                    Err(Error::Device(_)) => {}
+                    Err(e) => return Err(e),
+                }
+            }
+        }
+        for r in &reads {
+            let n = r.reg.ty.words();
+            let cached: Option<Vec<u16>> = (0..n)
+                .map(|i| words.get(&(r.reg.table, r.reg.address + i)).copied())
+                .collect();
+            let raw = match cached {
+                Some(w) if !r.reg.ty.is_unimplemented(&w) => decode(&w, r.reg.ty, self.order(&r.reg)),
+                Some(_) => None,
+                None => match self.read_reg(&r.reg).await {
+                    Ok(v) => v,
+                    Err(Error::Device(e)) => {
+                        // The device does not have this register (exception): skip it for
+                        // a while instead of failing the whole device.
+                        tracing::debug!("{}: register {} skipped: {e}", self.profile.id, r.reg.address);
+                        self.unsupported
+                            .insert((r.reg.table, r.reg.address), self.polls + 100);
+                        None
+                    }
+                    Err(e) => return Err(e),
+                },
+            };
+            let Some(raw) = raw else {
                 continue;
             };
             let mut x = raw * r.scale + r.offset;
             if r.negate {
                 x = -x;
+            }
+            if let Some(sb) = self.profile.standby_w
+                && matches!(r.channel, Channel::Power | Channel::PhasePower(_))
+                && x.abs() < sb
+            {
+                x = 0.0;
             }
             out.push(ChannelUpdate::new(
                 self.profile.asset_of(&r.asset),
@@ -507,6 +642,12 @@ impl Driver for ProfileDriver {
         let def = self
             .def(asset, control)
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
+        if !self.firmware_ok(def.firmware_min, def.firmware_max) {
+            return Err(Error::Unsupported(format!(
+                "{asset}: {control} needs other firmware than {}",
+                self.firmware.as_deref().unwrap_or("unknown")
+            )));
+        }
         if !def.before.is_empty() && self.prepared.insert((asset.to_owned(), control)) {
             self.write_all(&def.before).await?;
         }
@@ -767,5 +908,82 @@ value = 0
             .await
             .unwrap();
         assert!(matches!(o, ApplyOutcome::Ignored { .. }), "{o:?}");
+    }
+
+    const BLOCKY: &str = r#"
+id = "blocky"
+vendor = "Test"
+model = "Blocky"
+block = 20
+write = "single"
+standby_w = 15.0
+[info]
+firmware = { table = "holding", address = 100, type = "u16" }
+[[assets]]
+key = "m"
+kind = "meter"
+[[read]]
+channel = "power"
+table = "input"
+address = 0
+type = "i16"
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 2
+type = "u32"
+[[read]]
+channel = "frequency"
+table = "input"
+address = 10
+type = "u16"
+scale = 0.01
+[[read]]
+channel = "power_factor"
+table = "input"
+address = 50
+type = "i16"
+firmware_min = 352.0
+[[control]]
+control = "power_limit"
+of = "out"
+register = { table = "holding", address = 200, type = "u32" }
+"#;
+
+    #[tokio::test]
+    async fn blocks_exceptions_firmware_standby_single_writes() {
+        let p = Profile::parse(BLOCKY).unwrap();
+        let bank = Bank::new();
+        bank.set(1, Table::Holding, 100, &[351]);
+        bank.set(1, Table::Input, 0, &[9]);
+        bank.set(1, Table::Input, 2, &[0, 1000]);
+        bank.set(1, Table::Input, 10, &[5000]);
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        let cx = cx();
+        drv.connect(&cx).await.unwrap();
+        let before = bank.read_count();
+        let u = drv.poll(&cx).await.unwrap();
+        // One block for addresses 0..11; power factor needs firmware 352.
+        assert_eq!(bank.read_count() - before, 1);
+        assert_eq!(u.len(), 3);
+        // 9 W is standby noise.
+        assert_eq!(u[0].value, Value::Power(Power::ZERO));
+        // A register the device lacks: the block falls back to single reads and the
+        // missing one is skipped, not the device.
+        bank.missing(1, 10);
+        let u = drv.poll(&cx).await.unwrap();
+        assert_eq!(u.len(), 2);
+        // Function 06 register by register.
+        drv.apply(
+            &cx,
+            "m",
+            Control::PowerLimit(openhems_model::Direction::Out),
+            &Value::Power(Power::watts(70_000.0)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 200, 2), vec![1, 4464]);
+        assert_eq!(firmware_number("v3.52.1"), Some(3.52));
+        assert_eq!(firmware_number("352"), Some(352.0));
     }
 }

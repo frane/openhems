@@ -234,6 +234,8 @@ impl Driver for HttpDriver {
                 true_when: r.true_when.clone(),
                 labels: Default::default(),
                 every: None,
+                firmware_min: None,
+                firmware_max: None,
             };
             out.push(ChannelUpdate::new(
                 self.asset_of(&r.asset),

@@ -19,6 +19,12 @@ pub enum RegType {
     /// A single bit of a register (0 = least significant).
     #[serde(rename = "bit")]
     Bit(u8),
+    /// UTF-16 big-endian string over `n` registers (one character each).
+    #[serde(rename = "utf16")]
+    Utf16(u16),
+    /// ASCII string over `n` registers with the two bytes of each register swapped.
+    #[serde(rename = "string_swapped")]
+    StrSwapped(u16),
 }
 
 impl RegType {
@@ -27,7 +33,7 @@ impl RegType {
             Self::U16 | Self::I16 | Self::Bit(_) => 1,
             Self::U32 | Self::I32 | Self::F32 => 2,
             Self::U64 | Self::I64 | Self::F64 => 4,
-            Self::Str(n) => n,
+            Self::Str(n) | Self::Utf16(n) | Self::StrSwapped(n) => n,
         }
     }
 
@@ -74,7 +80,7 @@ pub fn decode(words: &[u16], ty: RegType, order: WordOrder) -> Option<f64> {
     }
     let w = ordered(
         &words[..n],
-        if matches!(ty, RegType::Str(_)) {
+        if matches!(ty, RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)) {
             WordOrder::Big
         } else {
             order
@@ -91,8 +97,23 @@ pub fn decode(words: &[u16], ty: RegType, order: WordOrder) -> Option<f64> {
         RegType::F32 => f64::from(f32::from_bits(u64v as u32)),
         RegType::F64 => f64::from_bits(u64v),
         RegType::Bit(b) => f64::from((w[0] >> b) & 1),
-        RegType::Str(_) => return None,
+        RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_) => return None,
     })
+}
+
+/// Decodes a string register block in the given encoding.
+pub fn decode_text(words: &[u16], ty: RegType) -> String {
+    match ty {
+        RegType::Utf16(_) => String::from_utf16_lossy(words)
+            .trim_end_matches(['\0', ' '])
+            .trim()
+            .to_owned(),
+        RegType::StrSwapped(_) => {
+            let swapped: Vec<u16> = words.iter().map(|w| w.swap_bytes()).collect();
+            decode_string(&swapped)
+        }
+        _ => decode_string(words),
+    }
 }
 
 pub fn decode_string(words: &[u16]) -> String {
@@ -133,7 +154,7 @@ pub fn encode(value: f64, ty: RegType, order: WordOrder) -> Vec<u16> {
             vec![(v >> 48) as u16, (v >> 32) as u16, (v >> 16) as u16, v as u16]
         }
         RegType::Bit(b) => vec![u16::from(value != 0.0) << b],
-        RegType::Str(n) => vec![0; n as usize],
+        RegType::Str(n) | RegType::Utf16(n) | RegType::StrSwapped(n) => vec![0; n as usize],
     };
     ordered(&words, order)
 }

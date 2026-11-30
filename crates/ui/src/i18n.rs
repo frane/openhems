@@ -352,6 +352,16 @@ pub fn finding(lang: Lang, code: &str) -> (&'static str, &'static str) {
                 "Check the device's remote-control setting, its firmware and the connection.",
             ),
         ),
+        "pv_sign" => (
+            (
+                "PV-Vorzeichen vertauscht",
+                "Im Geräteprofil `negate = true` für die PV-Leistung setzen oder die Zählrichtung prüfen.",
+            ),
+            (
+                "PV sign reversed",
+                "Set `negate = true` for the PV power in the device profile, or check the meter direction.",
+            ),
+        ),
         "battery_capacity_low" => (
             (
                 "Speicher hat weniger Kapazität",

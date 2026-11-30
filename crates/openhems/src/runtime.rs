@@ -226,6 +226,7 @@ struct Core {
     /// Open charging sessions per charger.
     sessions: BTreeMap<AssetId, openhems_model::Session>,
     last_cycle: Option<Timestamp>,
+    counters: openhems_driver::counter::CounterGuard,
     dry_run: bool,
     /// Import and export prices from a month ago to the end of the horizon, recomputed
     /// when prices arrive and every 15 minutes.
@@ -250,6 +251,17 @@ impl Core {
             let Some(id) = self.asset_for(device, &u.asset) else {
                 continue;
             };
+            let mut u = u;
+            if matches!(u.channel, Channel::EnergyIn | Channel::EnergyOut)
+                && let Some(wh) = u.value.as_f64()
+            {
+                match self.counters.check(&format!("{id}/{}", u.channel), wh, u.at) {
+                    openhems_driver::counter::Counter::Value(v) => {
+                        u.value = Value::Energy(openhems_units::Energy::wh(v));
+                    }
+                    openhems_driver::counter::Counter::Dropped => continue,
+                }
+            }
             if let Some(x) = u.value.as_f64() {
                 self.samples.push((id.clone(), u.channel, u.at, x, u.quality));
             }
@@ -1674,6 +1686,7 @@ pub async fn run(
         off_grid: false,
         sessions: BTreeMap::new(),
         last_cycle: None,
+        counters: openhems_driver::counter::CounterGuard::new(),
         dry_run: opts.dry_run,
         curves: None,
         events: events.clone(),

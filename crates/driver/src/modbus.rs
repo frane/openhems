@@ -29,6 +29,10 @@ pub enum Table {
 pub trait Bus: Send {
     async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>>;
     async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()>;
+    /// Function 16 even for a single register (devices that reject function 06).
+    async fn write_multiple(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        self.write_registers(unit, addr, words).await
+    }
     async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()>;
     /// Drops the connection; the next call reconnects.
     async fn reset(&mut self);
@@ -261,6 +265,14 @@ impl Bus for Client {
         }
     }
 
+    async fn write_multiple(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        let words = words.to_vec();
+        self.run(unit, move |c| {
+            Box::pin(async move { c.write_multiple_registers(addr, &words).await })
+        })
+        .await
+    }
+
     async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()> {
         self.run(unit, move |c| Box::pin(c.write_single_coil(addr, on)))
             .await
@@ -469,12 +481,26 @@ struct BankInner {
     writes: Vec<(u8, u16, Vec<u16>)>,
     /// Addresses that refuse writes with an exception.
     read_only: std::collections::BTreeSet<(u8, u16)>,
+    /// Addresses the device does not have: reads touching them raise an exception.
+    missing: std::collections::BTreeSet<(u8, u16)>,
+    /// Number of read requests served (to check block reads).
+    reads: usize,
     offline: bool,
 }
 
 impl Bank {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Makes reads of `addr` fail with an exception.
+    pub fn missing(&self, unit: u8, addr: u16) {
+        self.inner.lock().unwrap().missing.insert((unit, addr));
+    }
+
+    /// Read requests served so far.
+    pub fn read_count(&self) -> usize {
+        self.inner.lock().unwrap().reads
     }
 
     pub fn set(&self, unit: u8, table: Table, addr: u16, words: &[u16]) {
@@ -527,8 +553,15 @@ pub struct BankClient {
 #[async_trait]
 impl Bus for BankClient {
     async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
-        if self.bank.inner.lock().unwrap().offline {
-            return Err(Error::Connect("offline".into()));
+        {
+            let mut b = self.bank.inner.lock().unwrap();
+            if b.offline {
+                return Err(Error::Connect("offline".into()));
+            }
+            b.reads += 1;
+            if (0..count).any(|i| b.missing.contains(&(unit, addr + i))) {
+                return Err(Error::Device("Modbus exception IllegalDataAddress".into()));
+            }
         }
         Ok(self.bank.get(unit, table, addr, count))
     }

@@ -90,6 +90,18 @@ pub fn run(site: &Site, store: &Store, now: Timestamp) -> Vec<Finding> {
                     });
                 }
             }
+            AssetKind::Pv
+                if series.iter().filter(|(_, w)| *w > 500.0).count() > series.len() / 4
+                    && series.len() > 20 =>
+            {
+                // Production reads positive: the sign convention is the other way round.
+                out.push(Finding {
+                    asset: a.id.to_string(),
+                    code: "pv_sign".into(),
+                    evidence: "PV power reads positive (consumption) most of the day".into(),
+                    action: "Set `negate = true` for the PV power in the device profile, or check the meter direction.".into(),
+                });
+            }
             AssetKind::Pv => {
                 if let Ok(Some(cal)) = store.get::<openhems_forecast::pv::Calibration>("pv_calibration") {
                     let learned: Vec<f64> = cal
