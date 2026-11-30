@@ -305,3 +305,66 @@ fn export_limit_curtails_pv() {
             .any(|r| r.asset.as_str() == "bat" && r.control == Control::Mode)
     );
 }
+
+#[test]
+fn off_grid_keeps_the_reserve() {
+    let site = site();
+    let mut modes = Modes::default();
+    modes
+        .defaults
+        .insert(AssetId::new("wb"), Mode::Charge(ChargeMode::Solar));
+    let none = BTreeSet::new();
+    let island = |soc: f64| {
+        let mut st = state(0.0, t(0));
+        let a = st.asset_mut(&AssetId::new("bat"));
+        a.set(
+            Channel::Power,
+            Value::Power(Power::watts(4000.0)),
+            t(0),
+            Quality::Measured,
+        );
+        a.set(
+            Channel::Soc,
+            Value::Soc(Soc::percent(soc)),
+            t(0),
+            Quality::Measured,
+        );
+        st.asset_mut(&AssetId::new("bat"))
+            .set(Channel::OffGrid, Value::Bool(true), t(0), Quality::Measured);
+        st
+    };
+    let mut c = Controller::new(ControlConfig::default());
+    let st = island(40.0);
+    assert!(Controller::off_grid(&site, &st));
+    let o = c.cycle(&Input {
+        site: &site,
+        state: &st,
+        plan: None,
+        modes: &modes,
+        now: t(0),
+        goal_reached: &none,
+    });
+    assert!(o.notes.iter().any(|r| r.code == "off_grid"));
+    assert!(o.balance.surplus.w() < 1.0, "{:?}", o.balance);
+    let st = island(90.0);
+    let o = c.cycle(&Input {
+        site: &site,
+        state: &st,
+        plan: None,
+        modes: &modes,
+        now: t(1),
+        goal_reached: &none,
+    });
+    assert!((o.balance.surplus.w() - 4000.0).abs() < 1.0, "{:?}", o.balance);
+    // Grid meter without voltage also counts.
+    let mut st = state(0.0, t(0));
+    for p in Phase::ALL {
+        st.asset_mut(&AssetId::new("grid")).set(
+            Channel::PhaseVoltage(p),
+            Value::Number(0.0),
+            t(0),
+            Quality::Measured,
+        );
+    }
+    assert!(Controller::off_grid(&site, &st));
+}

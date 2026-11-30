@@ -33,6 +33,9 @@ pub struct ControlConfig {
     pub hot_water_normal: Option<Temperature>,
     /// Power threshold below which a plan step counts as idle.
     pub idle_w: f64,
+    /// Off grid, the battery keeps at least this much for the house: flexible consumers
+    /// only get what the battery would otherwise store above it.
+    pub off_grid_reserve: Soc,
 }
 
 impl Default for ControlConfig {
@@ -45,6 +48,7 @@ impl Default for ControlConfig {
             consumption_control: None,
             hot_water_normal: None,
             idle_w: 100.0,
+            off_grid_reserve: Soc::percent(60.0),
         }
     }
 }
@@ -108,6 +112,23 @@ impl Controller {
         }
     }
 
+    /// Whether the site runs off grid: a device says so, or the grid meter reports no
+    /// voltage on any phase.
+    pub fn off_grid(site: &Site, st: &SiteState) -> bool {
+        let flagged = site
+            .assets
+            .iter()
+            .any(|a| st.asset(&a.id).and_then(|s| s.flag(Channel::OffGrid)) == Some(true));
+        let dead = site.grid_meter().and_then(|m| st.asset(&m.id)).is_some_and(|s| {
+            let v: Vec<f64> = Phase::ALL
+                .iter()
+                .filter_map(|p| s.get(Channel::PhaseVoltage(*p)).and_then(|r| r.value.as_f64()))
+                .collect();
+            !v.is_empty() && v.iter().all(|v| *v < 50.0)
+        });
+        flagged || dead
+    }
+
     pub fn sg_state(&self, id: &AssetId) -> Option<&SgReadyState> {
         self.sg.get(id)
     }
@@ -152,7 +173,22 @@ impl Controller {
         };
         let mut cmds: Vec<Command> = Vec::new();
         let mut caps: Vec<Cap> = Vec::new();
-        let step = inp.plan.and_then(|p| p.step_at(now));
+        // Off grid the plan (made for grid prices) does not apply: the house runs on the
+        // battery and PV, and flexible consumers only get surplus.
+        let off_grid = Self::off_grid(site, st);
+        let step = if off_grid {
+            None
+        } else {
+            inp.plan.and_then(|p| p.step_at(now))
+        };
+        let priority_soc = if off_grid {
+            self.cfg.battery_priority_soc.max(self.cfg.off_grid_reserve)
+        } else {
+            self.cfg.battery_priority_soc
+        };
+        if off_grid {
+            out.notes.push(Reason::new("off_grid"));
+        }
         let step_end = step.map(|s| s.interval.end).unwrap_or(until);
 
         let controllable = |a: &Asset| {
@@ -265,7 +301,7 @@ impl Controller {
             .filter(|a| {
                 st.asset(&a.id)
                     .and_then(|s| s.soc())
-                    .is_some_and(|s| s >= self.cfg.battery_priority_soc)
+                    .is_some_and(|s| s >= priority_soc)
             })
             .map(|a| power_of(st, &a.id).max(Power::ZERO))
             .sum();
