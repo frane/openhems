@@ -1,0 +1,61 @@
+# Lambda heat pumps (also sold as Zewotherm) via Modbus TCP.
+id = "lambda-heatpump"
+vendor = "Lambda"
+model = "EU-L series"
+description = "Heat pump: PV surplus setpoint, power, energy, temperatures"
+unit = 1
+poll = "5s"
+quirks = [
+  "Energy manager settings: E-meter communication \"ModBus Client\", measuring point \"Energy-Input\".",
+  "Firmware 1.1.3 and newer report power at 1012 and energy with the low word first.",
+  "The surplus value is refreshed every 30 s.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1012
+type = "i16"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 1020
+type = "i32"
+word_order = "little"
+every = 6
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 2002
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "buffer"
+table = "holding"
+address = 3002
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 102, type = "i16", write = "multiple" }
+min = 0.0
+max = 32000.0
+tolerance = 50.0
+release = 0.0
+
+[keepalive]
+every = "30s"
+repeat = true

@@ -1,0 +1,49 @@
+# Askoma ASKOHEAT+ heating rods (Modbus TCP).
+id = "askoheat-plus"
+vendor = "Askoma"
+model = "ASKOHEAT+"
+description = "Heating rod: power setpoint in W, water temperature"
+unit = 1
+poll = "5s"
+quirks = [
+  "Enable \"Load Setpoint\" in the input settings of the web interface.",
+  "The device switches its heating elements in steps closest to the setpoint.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 317
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 325
+type = "f32"
+
+[[read]]
+channel = "power_limit"
+table = "input"
+address = 319
+type = "i16"
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 319, type = "i16", write = "single" }
+min = 0.0
+max = 30000.0
+tolerance = 250.0
+release = 0.0
+read_back = { table = "input", address = 319, type = "i16" }
+
+[keepalive]
+every = "30s"
+repeat = true

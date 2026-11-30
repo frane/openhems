@@ -1,0 +1,56 @@
+# my-PV AC ELWA-E (Modbus TCP).
+id = "mypv-elwa-e"
+vendor = "my-PV"
+model = "AC ELWA-E"
+description = "Heating rod: continuous power setpoint in W, water temperature"
+unit = 1
+poll = "5s"
+quirks = [
+  "Select control type \"Modbus TCP\" in the web interface.",
+  "Set \"Power timeout\" a little above the keepalive interval; OpenHEMS writes the setpoint again every 10 s.",
+  "The power register reads back the power actually drawn.",
+  "Operation state 2 = heating with PV surplus, 4 = boost backup.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1000
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 1001
+scale = 0.1
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1003
+labels = { "0" = "standby", "1" = "heating", "2" = "heating (PV)", "3" = "boost", "4" = "boost backup", "5" = "temperature reached", "9" = "heating" }
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1003
+true_when = [2]
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 1000, write = "multiple" }
+min = 0.0
+max = 9000.0
+tolerance = 50.0
+release = 0.0
+
+[keepalive]
+every = "10s"
+repeat = true

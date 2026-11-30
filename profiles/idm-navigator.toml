@@ -1,0 +1,53 @@
+# iDM heat pumps with Navigator 2.0 (Modbus TCP).
+id = "idm-navigator"
+vendor = "iDM"
+model = "AERO / TERRA with Navigator 2.0"
+description = "Heat pump: PV surplus setpoint, power, temperatures"
+unit = 1
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Enable \"PV surplus\" with Modbus as source in the Navigator.",
+  "Floats have the low word first; power values are in kW.",
+  "The surplus value must be refreshed; OpenHEMS writes it again every 30 s.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 4122
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "temperature"
+of = "buffer"
+table = "holding"
+address = 1008
+type = "f32"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 1014
+type = "f32"
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 74, type = "f32", write = "multiple" }
+scale = 1000.0
+min = 0.0
+tolerance = 50.0
+release = 0.0
+
+[keepalive]
+every = "30s"
+repeat = true

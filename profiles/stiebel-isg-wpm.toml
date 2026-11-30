@@ -1,0 +1,59 @@
+# Stiebel Eltron heat pumps with WPM controller and ISG gateway (Modbus TCP).
+id = "stiebel-isg-wpm"
+vendor = "Stiebel Eltron"
+model = "WPM with ISG web / plus"
+description = "Heat pump: SG-Ready via Modbus, power, temperatures"
+unit = 1
+poll = "5s"
+write = "single"
+quirks = [
+  "Needs the ISG \"SG Ready\" / EMI extension licence.",
+  "SG-Ready inputs are registers 4001 and 4002; 4000 switches SG-Ready on.",
+  "Power is the inverter input power in 0.1 kW (not available on every model).",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 5000
+labels = { "1" = "frost protection", "2" = "normal", "3" = "forced", "4" = "immediate" }
+
+[[read]]
+channel = "power"
+table = "input"
+address = 3679
+type = "i16"
+scale = 100
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 521
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "buffer"
+table = "input"
+address = 517
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "sg_ready"
+contacts = [{ table = "holding", address = 4002, values = [0, 1] }, { table = "holding", address = 4001, values = [0, 1] }]
+release = "2"
+
+[[init]]
+table = "holding"
+address = 4000
+value = 1
