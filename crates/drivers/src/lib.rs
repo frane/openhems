@@ -23,6 +23,7 @@ pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sunspec;
+pub mod tesla;
 
 /// Modbus profiles shipped with OpenHEMS.
 pub const MODBUS_PROFILES: &[(&str, &str)] = &[
@@ -228,6 +229,8 @@ pub enum DriverConfig {
         #[serde(default = "heat_pump")]
         kind: openhems_model::AssetKind,
     },
+    /// A Tesla vehicle through the Fleet API.
+    Tesla(tesla::TeslaConfig),
     /// SG-Ready from two switch outputs of other devices.
     SgReadyRelays {
         a: Box<DriverConfig>,
@@ -250,6 +253,8 @@ fn sixteen() -> f64 {
 pub struct Shared {
     pub ocpp: ocpp::Server,
     pub eebus: Option<eebus::Eebus>,
+    /// Directory for small driver state (rotating cloud tokens).
+    pub state_dir: Option<std::path::PathBuf>,
 }
 
 fn unit1() -> u8 {
@@ -308,6 +313,7 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::Tesla(c) => Box::new(tesla::Tesla::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
         DriverConfig::Semp(c) => Box::new(semp::Semp::new(c.clone())),
         DriverConfig::Knx(c) => Box::new(knx::Knx::new(c.clone()).map_err(|e| e.to_string())?),

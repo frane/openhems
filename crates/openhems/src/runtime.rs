@@ -1536,7 +1536,10 @@ pub async fn run(
 
     // Devices.
     let world = openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default());
-    let mut shared = openhems_drivers::Shared::default();
+    let mut shared = openhems_drivers::Shared {
+        state_dir: cfg.store.path.parent().map(std::path::Path::to_path_buf),
+        ..Default::default()
+    };
     if let Some(e) = cfg.eebus.clone() {
         match openhems_drivers::eebus::start(e).await {
             Ok(h) => shared.eebus = Some(h),
