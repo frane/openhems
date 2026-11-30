@@ -1,0 +1,92 @@
+# LG Therma V air-to-water heat pumps with the Modbus RTU interface (RS-485).
+id = "lg-therma-v"
+vendor = "LG"
+model = "Therma V"
+description = "Air-to-water heat pump: on/off, hot water, silent mode, setpoints, temperatures"
+unit = 1
+poll = "10s"
+quirks = [
+  "Slave address is set at the indoor unit (often 1 or 2); configure `unit` accordingly.",
+  "Setpoints are stored in the unit; the write policy budgets them.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "fault_code"
+table = "input"
+address = 0
+
+[[read]]
+channel = "temperature"
+of = "return"
+table = "input"
+address = 2
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 3
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 5
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 7
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "switch_state"
+table = "coil"
+address = 0
+
+[[control]]
+control = "switch"
+register = { table = "coil", address = 0 }
+release = true
+
+[[control]]
+control = "temperature_setpoint"
+of = "flow"
+register = { table = "holding", address = 2, type = "i16" }
+scale = 0.1
+min = 15.0
+max = 60.0
+tolerance = 0.5
+flash = true
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+register = { table = "holding", address = 8, type = "i16" }
+scale = 0.1
+min = 30.0
+max = 65.0
+tolerance = 0.5
+flash = true
+
+[[control]]
+control = "mode"
+register = { table = "coil", address = 2 }
+values = { "silent" = 1, "normal" = 0 }
+release = "normal"

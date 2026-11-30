@@ -1,0 +1,58 @@
+# Victron GX device (Venus OS) Modbus TCP, system service on unit 100.
+id = "victron-gx"
+vendor = "Victron Energy"
+model = "GX (system)"
+description = "Grid, PV, battery and consumption from the system service (read-only)"
+unit = 100
+poll = "2s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+address = 820
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+address = 821
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+address = 822
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+address = 842
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+address = 843
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 850
+negate = true

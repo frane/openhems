@@ -1,0 +1,32 @@
+[package]
+name = "openhems-drivers"
+description = "Protocol and vendor drivers for inverters, batteries, meters, wallboxes, heat pumps, relays and appliances"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-http.workspace = true
+openhems-driver.workspace = true
+openhems-grid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+futures.workspace = true
+tokio-tungstenite.workspace = true
+tokio-serial.workspace = true
+url.workspace = true
+mdns-sd.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

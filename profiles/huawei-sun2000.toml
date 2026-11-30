@@ -1,0 +1,50 @@
+# Huawei SUN2000 hybrid inverters (Modbus TCP via the dongle or the inverter's own port).
+id = "huawei-sun2000"
+vendor = "Huawei"
+model = "SUN2000"
+description = "Inverter, meter and battery values (read-only)"
+unit = 1
+poll = "5s"
+quirks = [
+  "The inverter needs a pause after connecting before it answers; the first poll may time out.",
+  "Grid power from the meter is reported positive for export; this profile flips it.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+[[assets]]
+key = "grid"
+kind = "grid"
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 32080
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+address = 37113
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+address = 37760
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "power"
+address = 37765
+type = "i32"

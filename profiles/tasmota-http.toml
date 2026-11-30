@@ -1,0 +1,30 @@
+# Tasmota devices (plugs, relays) over HTTP.
+id = "tasmota"
+vendor = "Tasmota"
+model = "Plug / relay"
+poll = "5s"
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "power"
+path = "/cm?cmnd=Status%208"
+pointer = "/StatusSNS/ENERGY/Power"
+
+[[read]]
+channel = "energy_in"
+path = "/cm?cmnd=Status%208"
+pointer = "/StatusSNS/ENERGY/Total"
+scale = 1000.0
+
+[[read]]
+channel = "switch_state"
+path = "/cm?cmnd=Power"
+pointer = "/POWER"
+
+[[control]]
+control = "switch"
+path = "/cm?cmnd=Power%20{ONOFF}"
+release = 0

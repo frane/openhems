@@ -1,0 +1,54 @@
+id = "eastron-sdm120"
+vendor = "Eastron"
+model = "SDM120"
+description = "Single-phase meter (Modbus RTU, float registers)"
+unit = 1
+poll = "2s"
+
+[defaults]
+baud = 2400
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 6
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 12
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "input"
+address = 70
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 72
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 74
+type = "f32"
+scale = 1000.0

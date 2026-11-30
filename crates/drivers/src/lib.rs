@@ -1,0 +1,230 @@
+//! Device drivers and the registry that builds them from configuration.
+
+use std::path::Path;
+
+use openhems_driver::Driver;
+use openhems_driver::http_json::{HttpDriver, HttpProfile};
+use openhems_driver::modbus::{Endpoint, open};
+use openhems_driver::mqtt::{Broker, MqttDriver, MqttProfile};
+use openhems_driver::profile::{Profile, ProfileDriver};
+use serde::{Deserialize, Serialize};
+
+pub mod composite;
+pub mod fronius;
+pub mod goe;
+pub mod keba;
+pub mod opendtu;
+pub mod shelly;
+pub mod sigenergy;
+pub mod sunspec;
+
+/// Modbus profiles shipped with OpenHEMS.
+pub const MODBUS_PROFILES: &[(&str, &str)] = &[
+    ("heidelberg-energy-control", include_str!("../../../profiles/heidelberg-energy-control.toml")),
+    ("eastron-sdm630", include_str!("../../../profiles/eastron-sdm630.toml")),
+    ("eastron-sdm120", include_str!("../../../profiles/eastron-sdm120.toml")),
+    ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
+    ("modbus-relay-8", include_str!("../../../profiles/modbus-relay-8.toml")),
+    ("victron-gx", include_str!("../../../profiles/victron-gx.toml")),
+    ("huawei-sun2000", include_str!("../../../profiles/huawei-sun2000.toml")),
+];
+
+/// HTTP profiles shipped with OpenHEMS.
+pub const HTTP_PROFILES: &[(&str, &str)] = &[("tasmota", include_str!("../../../profiles/tasmota-http.toml"))];
+
+/// MQTT profiles shipped with OpenHEMS.
+pub const MQTT_PROFILES: &[(&str, &str)] = &[("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml"))];
+
+fn lookup(list: &[(&str, &str)], name: &str, dir: Option<&Path>) -> Result<String, String> {
+    if let Some((_, s)) = list.iter().find(|(id, _)| *id == name) {
+        return Ok((*s).to_owned());
+    }
+    let p = Path::new(name);
+    let candidates = [Some(p.to_path_buf()), dir.map(|d| d.join(format!("{name}.toml")))];
+    for c in candidates.into_iter().flatten() {
+        if c.exists() {
+            return std::fs::read_to_string(&c).map_err(|e| format!("{}: {e}", c.display()));
+        }
+    }
+    Err(format!("unknown profile `{name}`"))
+}
+
+pub fn modbus_profile(name: &str, dir: Option<&Path>) -> Result<Profile, String> {
+    Profile::parse(&lookup(MODBUS_PROFILES, name, dir)?).map_err(|e| e.to_string())
+}
+
+/// Driver configuration, one per device.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "driver", rename_all = "snake_case")]
+pub enum DriverConfig {
+    /// Any device described by a Modbus profile.
+    Modbus {
+        profile: String,
+        #[serde(flatten)]
+        endpoint: Endpoint,
+        #[serde(default)]
+        unit: Option<u8>,
+    },
+    Sunspec {
+        #[serde(flatten)]
+        endpoint: Endpoint,
+        #[serde(default = "unit1")]
+        unit: u8,
+        #[serde(default)]
+        invert_meter: bool,
+    },
+    Sigenergy {
+        host: String,
+        #[serde(default = "port502")]
+        port: u16,
+        #[serde(default)]
+        unit: Option<u8>,
+    },
+    Keba {
+        host: String,
+        /// Failsafe: seconds of silence and the current to fall back to.
+        #[serde(default)]
+        failsafe_s: Option<u32>,
+        #[serde(default)]
+        failsafe_a: Option<f64>,
+    },
+    GoE {
+        host: String,
+    },
+    Shelly(shelly::ShellyConfig),
+    Fronius {
+        host: String,
+    },
+    Opendtu {
+        host: String,
+        #[serde(default)]
+        password: Option<String>,
+    },
+    Http {
+        profile: String,
+        base_url: String,
+        #[serde(default)]
+        username: Option<String>,
+        #[serde(default)]
+        password: Option<String>,
+        #[serde(default)]
+        secret: Option<String>,
+    },
+    Mqtt {
+        profile: String,
+        broker: Broker,
+        #[serde(default)]
+        prefix: String,
+    },
+    /// SG-Ready from two switch outputs of other devices.
+    SgReadyRelays {
+        a: Box<DriverConfig>,
+        a_key: String,
+        b: Box<DriverConfig>,
+        b_key: String,
+    },
+}
+
+fn unit1() -> u8 {
+    1
+}
+fn port502() -> u16 {
+    502
+}
+
+/// Builds a driver. `profiles` is an optional directory with user profiles.
+pub fn build(cfg: &DriverConfig, profiles: Option<&Path>) -> Result<Box<dyn Driver>, String> {
+    Ok(match cfg {
+        DriverConfig::Modbus { profile, endpoint, unit } => {
+            Box::new(ProfileDriver::new(modbus_profile(profile, profiles)?, open(endpoint), *unit))
+        }
+        DriverConfig::Sunspec { endpoint, unit, invert_meter } => Box::new(sunspec::SunSpec::new(
+            sunspec::SunSpecConfig { unit: *unit, invert_meter: *invert_meter, revert_s: 120 },
+            open(endpoint),
+        )),
+        DriverConfig::Sigenergy { host, port, unit } => {
+            Box::new(sigenergy::Sigenergy::new(open(&Endpoint::Tcp { host: host.clone(), port: *port }), *unit))
+        }
+        DriverConfig::Keba { host, failsafe_s, failsafe_a } => Box::new(keba::Keba::new(
+            host,
+            failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
+        )),
+        DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
+        DriverConfig::Fronius { host } => Box::new(fronius::Fronius::new(host)),
+        DriverConfig::Opendtu { host, password } => Box::new(opendtu::OpenDtu::new(host, password.clone())),
+        DriverConfig::Http { profile, base_url, username, password, secret } => {
+            let p = HttpProfile::parse(&lookup(HTTP_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
+            let auth = username.clone().zip(password.clone());
+            Box::new(HttpDriver::new(p, base_url, auth, secret.clone()))
+        }
+        DriverConfig::Mqtt { profile, broker, prefix } => {
+            let p: MqttProfile = toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
+            Box::new(MqttDriver::new(p, broker.clone(), prefix))
+        }
+        DriverConfig::SgReadyRelays { a, a_key, b, b_key } => {
+            Box::new(composite::SgReadyRelays::new(build(a, profiles)?, a_key, build(b, profiles)?, b_key))
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bundled_profiles_parse() {
+        for (id, s) in MODBUS_PROFILES {
+            let p = Profile::parse(s).unwrap_or_else(|e| panic!("{id}: {e}"));
+            assert_eq!(&p.id, id);
+        }
+        for (id, s) in HTTP_PROFILES {
+            HttpProfile::parse(s).unwrap_or_else(|e| panic!("{id}: {e}"));
+        }
+        for (id, s) in MQTT_PROFILES {
+            toml::from_str::<MqttProfile>(s).unwrap_or_else(|e| panic!("{id}: {e}"));
+        }
+    }
+
+    #[test]
+    fn config_builds() {
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "modbus"
+            profile = "heidelberg-energy-control"
+            transport = "rtu"
+            device = "/dev/ttyUSB0"
+            baud = 19200
+            parity = "even"
+            "#,
+        )
+        .unwrap();
+        assert!(build(&c, None).is_ok());
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "sunspec"
+            transport = "tcp"
+            host = "192.0.2.10"
+            "#,
+        )
+        .unwrap();
+        assert!(build(&c, None).is_ok());
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "sg_ready_relays"
+            a_key = "switch"
+            b_key = "switch"
+            [a]
+            driver = "shelly"
+            host = "192.0.2.20"
+            kind = "switch"
+            [b]
+            driver = "shelly"
+            host = "192.0.2.21"
+            kind = "switch"
+            "#,
+        )
+        .unwrap();
+        assert!(build(&c, None).is_ok());
+    }
+}

@@ -1,0 +1,29 @@
+# Tasmota devices over MQTT; `prefix` is the device topic.
+id = "tasmota"
+vendor = "Tasmota"
+model = "Plug / relay"
+prefix_placeholder = "%topic%"
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "power"
+topic = "tele/%topic%/SENSOR"
+pointer = "/ENERGY/Power"
+
+[[read]]
+channel = "energy_in"
+topic = "tele/%topic%/SENSOR"
+pointer = "/ENERGY/Total"
+scale = 1000.0
+
+[[read]]
+channel = "switch_state"
+topic = "stat/%topic%/POWER"
+
+[[control]]
+control = "switch"
+topic = "cmnd/%topic%/POWER"
+payload = "{ONOFF}"

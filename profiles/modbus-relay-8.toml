@@ -1,0 +1,61 @@
+# Eight-channel Modbus RTU relay boards (coils 0–7, digital inputs 0–7).
+# Use the channels for loads, heating rods, SG-Ready (two contacts) or utility blocking.
+id = "modbus-relay-8"
+vendor = "Generic"
+model = "Modbus RTU relay 8ch"
+description = "Relay board with eight coils and eight digital inputs"
+unit = 1
+poll = "2s"
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "r1"
+kind = "load"
+[[assets]]
+key = "r2"
+kind = "load"
+[[assets]]
+key = "sg_ready"
+kind = "heat_pump"
+[[assets]]
+key = "input1"
+kind = "control_input"
+
+[[read]]
+asset = "r1"
+channel = "switch_state"
+table = "coil"
+address = 0
+
+[[read]]
+asset = "r2"
+channel = "switch_state"
+table = "coil"
+address = 1
+
+[[read]]
+asset = "input1"
+channel = "contact"
+table = "discrete"
+address = 0
+
+[[control]]
+asset = "r1"
+control = "switch"
+register = { table = "coil", address = 0 }
+release = false
+
+[[control]]
+asset = "r2"
+control = "switch"
+register = { table = "coil", address = 1 }
+release = false
+
+[[control]]
+asset = "sg_ready"
+control = "sg_ready"
+contacts = [{ address = 2 }, { address = 3 }]
+release = 2
