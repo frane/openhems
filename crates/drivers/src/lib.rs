@@ -14,6 +14,7 @@ pub mod eebus;
 pub mod fronius;
 pub mod goe;
 pub mod keba;
+pub mod meters;
 pub mod ocpp;
 pub mod opendtu;
 pub mod shelly;
@@ -118,6 +119,12 @@ pub enum DriverConfig {
         #[serde(default)]
         prefix: String,
     },
+    /// A utility meter interface: SML, DSMR P1 or IEC 62056-21 D0.
+    Meter {
+        protocol: meters::Protocol,
+        #[serde(flatten)]
+        link: meters::Link,
+    },
     /// A charge point connecting to the OCPP central system.
     Ocpp {
         /// The charge point id (last part of its connection URL).
@@ -197,6 +204,7 @@ pub fn build_with(cfg: &DriverConfig, profiles: Option<&Path>, shared: &Shared) 
             let p: MqttProfile = toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
         }
+        DriverConfig::Meter { protocol, link } => Box::new(meters::MeterDriver::new(*protocol, link.clone())),
         DriverConfig::Eebus { ski, kind } => {
             let service = shared.eebus.clone().ok_or("EEBUS devices need an [eebus] section")?;
             Box::new(eebus::EebusDevice { service, ski: ski.clone(), kind: *kind })

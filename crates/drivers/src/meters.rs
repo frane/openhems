@@ -1,0 +1,537 @@
+//! Utility meter interfaces: SML (German smart meters, optical or RS-485), DSMR P1
+//! (Netherlands, Belgium, Luxembourg, …) and IEC 62056-21 D0 (optical, ASCII).
+//!
+//! Parsers are sans-I/O; the driver reads a serial port or a TCP bridge (ser2net, ESP
+//! readers) in the background and reports the latest telegram.
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use async_trait::async_trait;
+use jiff::Timestamp;
+use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
+use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Phase, Value};
+use openhems_units::{Current, Energy, Power};
+use serde::{Deserialize, Serialize};
+use tokio::io::AsyncReadExt;
+
+/// Values read from a meter (base units: W, Wh, A, V).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Reading {
+    pub import_wh: Option<f64>,
+    pub export_wh: Option<f64>,
+    /// Net active power, positive = import.
+    pub power_w: Option<f64>,
+    pub phase_power_w: [Option<f64>; 3],
+    pub phase_current_a: [Option<f64>; 3],
+    pub phase_voltage_v: [Option<f64>; 3],
+    pub meter_id: Option<String>,
+}
+
+// ---------------------------------------------------------------- SML
+
+/// A parsed SML value.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Sml {
+    Bytes(Vec<u8>),
+    Bool(bool),
+    Int(i64),
+    UInt(u64),
+    List(Vec<Sml>),
+    EndOfMessage,
+}
+
+fn sml_tl(buf: &[u8], pos: &mut usize) -> Option<(u8, usize)> {
+    let first = *buf.get(*pos)?;
+    *pos += 1;
+    let ty = (first >> 4) & 0x7;
+    let mut len = usize::from(first & 0x0f);
+    let mut more = first & 0x80 != 0;
+    let mut tl_bytes = 1;
+    while more {
+        let b = *buf.get(*pos)?;
+        *pos += 1;
+        tl_bytes += 1;
+        len = (len << 4) | usize::from(b & 0x0f);
+        more = b & 0x80 != 0;
+    }
+    // For non-list types the length counts the TL bytes too.
+    let len = if ty == 7 { len } else { len.checked_sub(tl_bytes)? };
+    Some((ty, len))
+}
+
+/// Parses one SML element at `pos`.
+pub fn sml_parse(buf: &[u8], pos: &mut usize) -> Option<Sml> {
+    if buf.get(*pos) == Some(&0x00) {
+        *pos += 1;
+        return Some(Sml::EndOfMessage);
+    }
+    // 0x01 is an "optional element not set".
+    if buf.get(*pos) == Some(&0x01) {
+        *pos += 1;
+        return Some(Sml::Bytes(Vec::new()));
+    }
+    let (ty, len) = sml_tl(buf, pos)?;
+    match ty {
+        7 => {
+            let mut items = Vec::with_capacity(len);
+            for _ in 0..len {
+                items.push(sml_parse(buf, pos)?);
+            }
+            Some(Sml::List(items))
+        }
+        _ => {
+            let data = buf.get(*pos..*pos + len)?.to_vec();
+            *pos += len;
+            Some(match ty {
+                0 => Sml::Bytes(data),
+                4 => Sml::Bool(data.first().is_some_and(|b| *b != 0)),
+                5 => {
+                    let mut v: i64 = if data.first().is_some_and(|b| b & 0x80 != 0) { -1 } else { 0 };
+                    for b in &data {
+                        v = (v << 8) | i64::from(*b);
+                    }
+                    Sml::Int(v)
+                }
+                6 => Sml::UInt(data.iter().fold(0u64, |a, b| (a << 8) | u64::from(*b))),
+                _ => Sml::Bytes(data),
+            })
+        }
+    }
+}
+
+/// Finds complete SML transport frames (escape sequence to end sequence) in a buffer.
+/// Returns the frame payloads and how many bytes were consumed.
+pub fn sml_frames(buf: &[u8]) -> (Vec<Vec<u8>>, usize) {
+    const START: [u8; 8] = [0x1b, 0x1b, 0x1b, 0x1b, 0x01, 0x01, 0x01, 0x01];
+    let mut frames = Vec::new();
+    let mut consumed = 0;
+    let mut i = 0;
+    while let Some(s) = buf[i..].windows(8).position(|w| w == START).map(|p| p + i) {
+        let body = s + 8;
+        let end = buf[body..].windows(5).position(|w| w[..4] == [0x1b; 4] && w[4] == 0x1a).map(|p| p + body);
+        match end {
+            Some(e) if e + 8 <= buf.len() => {
+                frames.push(buf[body..e].to_vec());
+                consumed = e + 8;
+                i = consumed;
+            }
+            _ => {
+                consumed = s;
+                break;
+            }
+        }
+    }
+    if frames.is_empty() && buf.len() > 4096 {
+        consumed = buf.len() - 8;
+    }
+    (frames, consumed)
+}
+
+fn obis(b: &[u8]) -> Option<[u8; 6]> {
+    b.try_into().ok()
+}
+
+/// Extracts meter values from an SML frame payload.
+pub fn sml_reading(frame: &[u8]) -> Reading {
+    let mut r = Reading::default();
+    let mut pos = 0;
+    let mut entries = Vec::new();
+    fn walk(v: &Sml, out: &mut Vec<Vec<Sml>>) {
+        if let Sml::List(items) = v {
+            // A list entry: objName, status, valTime, unit, scaler, value, signature.
+            if items.len() == 7 && matches!(&items[0], Sml::Bytes(b) if b.len() == 6) {
+                out.push(items.clone());
+                return;
+            }
+            for i in items {
+                walk(i, out);
+            }
+        }
+    }
+    while pos < frame.len() {
+        match sml_parse(frame, &mut pos) {
+            Some(v) => walk(&v, &mut entries),
+            None => break,
+        }
+    }
+    for e in entries {
+        let Sml::Bytes(name) = &e[0] else { continue };
+        let Some(code) = obis(name) else { continue };
+        let scaler = match &e[4] {
+            Sml::Int(s) => *s as i32,
+            Sml::UInt(s) => *s as i32,
+            _ => 0,
+        };
+        let raw = match &e[5] {
+            Sml::Int(v) => *v as f64,
+            Sml::UInt(v) => *v as f64,
+            Sml::Bytes(b) if code[2] == 0 && code[3] == 0 => {
+                r.meter_id = Some(b.iter().map(|x| format!("{x:02x}")).collect());
+                continue;
+            }
+            _ => continue,
+        };
+        let v = raw * 10f64.powi(scaler);
+        match (code[2], code[3], code[4]) {
+            (1, 8, 0) => r.import_wh = Some(v),
+            (2, 8, 0) => r.export_wh = Some(v),
+            (16, 7, 0) => r.power_w = Some(v),
+            (36, 7, 0) => r.phase_power_w[0] = Some(v),
+            (56, 7, 0) => r.phase_power_w[1] = Some(v),
+            (76, 7, 0) => r.phase_power_w[2] = Some(v),
+            (31, 7, 0) => r.phase_current_a[0] = Some(v),
+            (51, 7, 0) => r.phase_current_a[1] = Some(v),
+            (71, 7, 0) => r.phase_current_a[2] = Some(v),
+            (32, 7, 0) => r.phase_voltage_v[0] = Some(v),
+            (52, 7, 0) => r.phase_voltage_v[1] = Some(v),
+            (72, 7, 0) => r.phase_voltage_v[2] = Some(v),
+            _ => {}
+        }
+    }
+    r
+}
+
+// ---------------------------------------------------------------- DSMR P1 and D0
+
+/// CRC-16/ARC as used by DSMR 4/5 telegrams.
+pub fn crc16(data: &[u8]) -> u16 {
+    let mut crc: u16 = 0;
+    for b in data {
+        crc ^= u16::from(*b);
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xA001 } else { crc >> 1 };
+        }
+    }
+    crc
+}
+
+/// Parses `code(value*unit)` lines of a P1 or D0 telegram.
+pub fn ascii_reading(telegram: &str) -> Reading {
+    let mut r = Reading::default();
+    let (mut imp, mut exp) = (None::<f64>, None::<f64>);
+    let (mut p_in, mut p_out) = (None::<f64>, None::<f64>);
+    let mut ph_in = [None; 3];
+    let mut ph_out = [None; 3];
+    for line in telegram.lines() {
+        let line = line.trim();
+        let Some(open) = line.find('(') else { continue };
+        let code = line[..open].trim();
+        let code = code.split_once(':').map_or(code, |(_, c)| c);
+        // D0 meters append the billing period: `1.8.0*255`.
+        let code = code.split('*').next().unwrap_or(code);
+        let first = &line[open + 1..line[open..].find(')').map_or(line.len(), |c| c + open)];
+        let (num, unit) = first.split_once('*').unwrap_or((first, ""));
+        let Ok(v) = num.trim().parse::<f64>() else {
+            if code == "96.1.1" || code == "0.0.0" || code == "C.1.0" {
+                r.meter_id = Some(first.to_owned());
+            }
+            continue;
+        };
+        let k = match unit.trim().to_ascii_lowercase().as_str() {
+            "kwh" | "kw" => 1000.0,
+            _ => 1.0,
+        };
+        let v = v * k;
+        let add = |o: &mut Option<f64>, x: f64| *o = Some(o.unwrap_or(0.0) + x);
+        match code {
+            "1.8.0" => imp = Some(v),
+            "1.8.1" | "1.8.2" => add(&mut imp, v),
+            "2.8.0" => exp = Some(v),
+            "2.8.1" | "2.8.2" => add(&mut exp, v),
+            "1.7.0" | "16.7.0" => p_in = Some(v),
+            "2.7.0" => p_out = Some(v),
+            "21.7.0" => ph_in[0] = Some(v),
+            "41.7.0" => ph_in[1] = Some(v),
+            "61.7.0" => ph_in[2] = Some(v),
+            "22.7.0" => ph_out[0] = Some(v),
+            "42.7.0" => ph_out[1] = Some(v),
+            "62.7.0" => ph_out[2] = Some(v),
+            "31.7.0" => r.phase_current_a[0] = Some(v),
+            "51.7.0" => r.phase_current_a[1] = Some(v),
+            "71.7.0" => r.phase_current_a[2] = Some(v),
+            "32.7.0" => r.phase_voltage_v[0] = Some(v),
+            "52.7.0" => r.phase_voltage_v[1] = Some(v),
+            "72.7.0" => r.phase_voltage_v[2] = Some(v),
+            _ => {}
+        }
+    }
+    r.import_wh = imp;
+    r.export_wh = exp;
+    r.power_w = match (p_in, p_out) {
+        (Some(a), Some(b)) => Some(a - b),
+        (a, b) => a.or(b.map(|x| -x)),
+    };
+    for i in 0..3 {
+        r.phase_power_w[i] = match (ph_in[i], ph_out[i]) {
+            (Some(a), Some(b)) => Some(a - b),
+            (a, b) => a.or(b.map(|x| -x)),
+        };
+    }
+    r
+}
+
+/// Finds a complete P1 telegram (`/` … `!CRC`) and checks its CRC where present.
+pub fn p1_telegram(buf: &str) -> Option<(String, usize)> {
+    let start = buf.find('/')?;
+    let bang = buf[start..].find('!')? + start;
+    let rest = &buf[bang + 1..];
+    let eol = rest.find('\n')?;
+    let crc_txt = rest[..eol].trim();
+    let telegram = &buf[start..=bang];
+    if crc_txt.len() == 4 {
+        let want = u16::from_str_radix(crc_txt, 16).ok()?;
+        if crc16(telegram.as_bytes()) != want {
+            return Some((String::new(), bang + 1 + eol + 1));
+        }
+    }
+    Some((telegram.to_owned(), bang + 1 + eol + 1))
+}
+
+// ---------------------------------------------------------------- driver
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Protocol {
+    Sml,
+    P1,
+    D0,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "transport", rename_all = "snake_case")]
+pub enum Link {
+    Serial {
+        device: String,
+        #[serde(default)]
+        baud: Option<u32>,
+    },
+    /// A TCP bridge (ser2net, ESP-based readers).
+    Tcp { host: String, port: u16 },
+}
+
+pub struct MeterDriver {
+    protocol: Protocol,
+    link: Link,
+    latest: Arc<Mutex<Option<(Reading, Timestamp)>>>,
+    task: Option<tokio::task::JoinHandle<()>>,
+}
+
+impl MeterDriver {
+    pub fn new(protocol: Protocol, link: Link) -> Self {
+        Self { protocol, link, latest: Arc::new(Mutex::new(None)), task: None }
+    }
+}
+
+impl Drop for MeterDriver {
+    fn drop(&mut self) {
+        if let Some(t) = self.task.take() {
+            t.abort();
+        }
+    }
+}
+
+async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Reading, Timestamp)>>>) {
+    loop {
+        let stream: std::result::Result<Box<dyn tokio::io::AsyncRead + Unpin + Send>, String> = match &link {
+            Link::Tcp { host, port } => tokio::net::TcpStream::connect((host.as_str(), *port))
+                .await
+                .map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)
+                .map_err(|e| e.to_string()),
+            Link::Serial { device, baud } => {
+                let default = match protocol {
+                    Protocol::Sml => 9600,
+                    Protocol::P1 => 115_200,
+                    Protocol::D0 => 9600,
+                };
+                let b = tokio_serial::new(device, baud.unwrap_or(default));
+                let b = if protocol == Protocol::D0 {
+                    b.data_bits(tokio_serial::DataBits::Seven).parity(tokio_serial::Parity::Even)
+                } else {
+                    b
+                };
+                tokio_serial::SerialStream::open(&b).map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>).map_err(|e| e.to_string())
+            }
+        };
+        let mut s = match stream {
+            Ok(s) => s,
+            Err(e) => {
+                tracing::warn!("meter: {e}");
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                continue;
+            }
+        };
+        let mut buf: Vec<u8> = Vec::with_capacity(8192);
+        let mut chunk = [0u8; 1024];
+        loop {
+            let n = match tokio::time::timeout(Duration::from_secs(60), s.read(&mut chunk)).await {
+                Ok(Ok(n)) if n > 0 => n,
+                _ => break,
+            };
+            buf.extend_from_slice(&chunk[..n]);
+            let now = Timestamp::now();
+            match protocol {
+                Protocol::Sml => {
+                    let (frames, used) = sml_frames(&buf);
+                    if let Some(f) = frames.last() {
+                        let r = sml_reading(f);
+                        if r.import_wh.is_some() || r.power_w.is_some() {
+                            *latest.lock().unwrap() = Some((r, now));
+                        }
+                    }
+                    buf.drain(..used.min(buf.len()));
+                }
+                Protocol::P1 | Protocol::D0 => {
+                    let text = String::from_utf8_lossy(&buf).into_owned();
+                    if let Some((t, used)) = p1_telegram(&text) {
+                        if !t.is_empty() {
+                            *latest.lock().unwrap() = Some((ascii_reading(&t), now));
+                        }
+                        buf.drain(..used.min(buf.len()));
+                    } else if buf.len() > 16_384 {
+                        buf.clear();
+                    }
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+}
+
+#[async_trait]
+impl Driver for MeterDriver {
+    fn describe(&self) -> DeviceDescription {
+        let mut caps = vec![
+            Capability::Reads(Channel::Power),
+            Capability::Reads(Channel::EnergyIn),
+            Capability::Reads(Channel::EnergyOut),
+        ];
+        for p in Phase::ALL {
+            caps.push(Capability::Reads(Channel::PhasePower(p)));
+            caps.push(Capability::Reads(Channel::PhaseCurrent(p)));
+            caps.push(Capability::Reads(Channel::PhaseVoltage(p)));
+        }
+        let id = self.latest.lock().unwrap().as_ref().and_then(|(r, _)| r.meter_id.clone());
+        DeviceDescription {
+            vendor: "Meter".into(),
+            model: format!("{:?}", self.protocol),
+            serial: id,
+            firmware: None,
+            assets: vec![AssetDescription { key: "meter".into(), kind: AssetKind::Meter, capabilities: caps }],
+        }
+    }
+
+    fn poll_interval(&self) -> Duration {
+        Duration::from_secs(2)
+    }
+
+    async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
+        if self.task.is_none() {
+            self.task = Some(tokio::spawn(reader(self.protocol, self.link.clone(), self.latest.clone())));
+        }
+        Ok(())
+    }
+
+    async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        let Some((r, at)) = self.latest.lock().unwrap().clone() else { return Ok(Vec::new()) };
+        // Values older than a minute are stale.
+        if cx.now().as_second() - at.as_second() > 60 {
+            return Err(Error::Timeout);
+        }
+        let mut out = Vec::new();
+        let mut push = |c: Channel, v: Value| out.push(ChannelUpdate::new("meter", c, v, at));
+        if let Some(p) = r.power_w {
+            push(Channel::Power, Value::Power(Power::watts(p)));
+        }
+        if let Some(e) = r.import_wh {
+            push(Channel::EnergyIn, Value::Energy(Energy::wh(e)));
+        }
+        if let Some(e) = r.export_wh {
+            push(Channel::EnergyOut, Value::Energy(Energy::wh(e)));
+        }
+        for (i, p) in Phase::ALL.iter().enumerate() {
+            if let Some(w) = r.phase_power_w[i] {
+                push(Channel::PhasePower(*p), Value::Power(Power::watts(w)));
+            }
+            if let Some(a) = r.phase_current_a[i] {
+                push(Channel::PhaseCurrent(*p), Value::Current(Current::amps(a)));
+            }
+            if let Some(v) = r.phase_voltage_v[i] {
+                push(Channel::PhaseVoltage(*p), Value::Number(v));
+            }
+        }
+        Ok(out)
+    }
+
+    async fn apply(&mut self, _cx: &DriverCx, _a: &str, c: Control, _v: &Value) -> Result<ApplyOutcome> {
+        Err(Error::Unsupported(format!("{c}: meters are read-only")))
+    }
+
+    async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Builds an SML list entry.
+    fn entry(obis: [u8; 6], unit: u8, scaler: i8, value: i64) -> Vec<u8> {
+        let mut v = vec![0x77, 0x07];
+        v.extend_from_slice(&obis);
+        v.push(0x01); // status
+        v.push(0x01); // valTime
+        v.extend_from_slice(&[0x62, unit]);
+        v.extend_from_slice(&[0x52, scaler as u8]);
+        v.push(0x59); // Int64
+        v.extend_from_slice(&value.to_be_bytes());
+        v.push(0x01); // signature
+        v
+    }
+
+    #[test]
+    fn sml_values() {
+        let mut list = vec![0x73];
+        list.extend(entry([1, 0, 1, 8, 0, 255], 30, -1, 123_456_789));
+        list.extend(entry([1, 0, 2, 8, 0, 255], 30, -1, 5_000));
+        list.extend(entry([1, 0, 16, 7, 0, 255], 27, 0, -1234));
+        let mut frame = vec![0x1b, 0x1b, 0x1b, 0x1b, 1, 1, 1, 1];
+        frame.extend(&list);
+        frame.extend([0x00, 0x1b, 0x1b, 0x1b, 0x1b, 0x1a, 0x01, 0xab, 0xcd]);
+        let (frames, used) = sml_frames(&frame);
+        assert_eq!(frames.len(), 1);
+        assert_eq!(used, frame.len());
+        let r = sml_reading(&frames[0]);
+        assert_eq!(r.import_wh, Some(12_345_678.9));
+        assert_eq!(r.export_wh, Some(500.0));
+        assert_eq!(r.power_w, Some(-1234.0));
+    }
+
+    #[test]
+    fn p1_telegram_with_crc() {
+        let body = "/ISk5\\2MT382-1000\r\n\r\n1-3:0.2.8(50)\r\n0-0:96.1.1(4B384547303034303436333935353037)\r\n\
+1-0:1.8.1(000123.456*kWh)\r\n1-0:1.8.2(000100.000*kWh)\r\n1-0:2.8.1(000010.000*kWh)\r\n1-0:2.8.2(000005.000*kWh)\r\n\
+1-0:1.7.0(01.193*kW)\r\n1-0:2.7.0(00.000*kW)\r\n1-0:21.7.0(00.500*kW)\r\n1-0:31.7.0(002*A)\r\n1-0:32.7.0(230.1*V)\r\n!";
+        let crc = crc16(body.as_bytes());
+        let text = format!("garbage{body}{crc:04X}\r\n");
+        let (t, used) = p1_telegram(&text).unwrap();
+        assert_eq!(used, text.len());
+        let r = ascii_reading(&t);
+        assert_eq!(r.import_wh, Some(223_456.0));
+        assert_eq!(r.export_wh, Some(15_000.0));
+        assert_eq!(r.power_w, Some(1193.0));
+        assert_eq!(r.phase_power_w[0], Some(500.0));
+        assert_eq!(r.phase_voltage_v[0], Some(230.1));
+        // Corrupted telegrams are skipped.
+        let bad = format!("{}{:04X}\r\n", body.replace("123.456", "923.456"), crc);
+        assert_eq!(p1_telegram(&bad).unwrap().0, "");
+    }
+
+    #[test]
+    fn d0_lines() {
+        let r = ascii_reading("/EBZ5DD3BZ06ETA_107\r\n\r\n1-0:0.0.0*255(1EBZ0100507409)\r\n1-0:1.8.0*255(00012345.6789*kWh)\r\n1-0:16.7.0*255(000123.45*W)\r\n!\r\n");
+        assert_eq!(r.import_wh, Some(12_345_678.9));
+        assert!(r.power_w.is_some());
+    }
+}
