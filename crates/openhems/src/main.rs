@@ -97,6 +97,13 @@ enum Cmd {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Export charging sessions as CSV.
+    Sessions {
+        #[arg(long, default_value_t = 365)]
+        days: u64,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Commissioning report: every device, what it reports and controls, the grid
     /// operator signal path (Markdown).
     Report {
@@ -324,6 +331,37 @@ async fn main() -> Result<()> {
             let w = openhems_units::Interval::new(jiff::Timestamp::UNIX_EPOCH, jiff::Timestamp::now());
             let records: Vec<openhems_grid::Record> = store.compliance(w)?;
             let csv = openhems_grid::ComplianceLog { records }.to_csv();
+            match out {
+                Some(p) => std::fs::write(&p, csv)?,
+                None => print!("{csv}"),
+            }
+            Ok(())
+        }
+        Cmd::Sessions { days, out } => {
+            let (cfg, _) = config::load(&cli.config, &cli.secrets)?;
+            let store = openhems_store::Store::open(&cfg.store.path)?;
+            let now = jiff::Timestamp::now();
+            let w = openhems_units::Interval::new(
+                openhems_units::interval::sub(now, std::time::Duration::from_secs(days * 86_400)),
+                now,
+            );
+            let mut csv =
+                String::from("start,end,charger,vehicle,identifier,kwh,own_share,cost,co2_kg,max_kw\n");
+            for s in store.sessions(w)? {
+                csv.push_str(&format!(
+                    "{},{},{},{},{},{:.3},{:.3},{:.2},{:.2},{:.1}\n",
+                    s.start.map_or(String::new(), |t| t.to_string()),
+                    s.end.map_or(String::new(), |t| t.to_string()),
+                    s.charger,
+                    s.vehicle.as_ref().map_or(String::new(), |v| v.to_string()),
+                    s.identifier.clone().unwrap_or_default(),
+                    s.energy_wh / 1000.0,
+                    s.own_share(),
+                    s.cost,
+                    s.co2_g / 1000.0,
+                    s.max_power_w / 1000.0
+                ));
+            }
             match out {
                 Some(p) => std::fs::write(&p, csv)?,
                 None => print!("{csv}"),

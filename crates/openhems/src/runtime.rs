@@ -223,6 +223,9 @@ struct Core {
     comparisons: Vec<openhems_api::Comparison>,
     last_diagnostics: Option<Timestamp>,
     off_grid: bool,
+    /// Open charging sessions per charger.
+    sessions: BTreeMap<AssetId, openhems_model::Session>,
+    last_cycle: Option<Timestamp>,
     dry_run: bool,
     /// Import and export prices from a month ago to the end of the horizon, recomputed
     /// when prices arrive and every 15 minutes.
@@ -452,6 +455,25 @@ impl Core {
         let base = openhems_forecast::load::LoadModel::new(self.cal.clone())
             .forecast(&history, now, w)
             .ok();
+        // Anchor the first hour to what was just measured, then hedge if configured.
+        let last_q = Interval::new(interval::sub(now, openhems_units::QUARTER_HOUR), now);
+        let risk = self.cfg.planner.risk;
+        let base = base.map(|f| {
+            let measured = history.last().map(|(_, p)| p.w());
+            let f = match (measured, f.mean_over(last_q)) {
+                (Some(m), Some(fc)) => f.anchored(now, m, fc.w(), 4, false),
+                _ => f,
+            };
+            f.hedged(risk, false)
+        });
+        let pv = pv.map(|f| {
+            let measured = self.controller.balance(&self.site, &self.state).pv.w();
+            let f = match f.mean_over(last_q).or_else(|| f.mean_over(w)) {
+                Some(fc) if self.state.at.is_some() => f.anchored(now, measured, fc.w(), 4, true),
+                _ => f,
+            };
+            f.hedged(risk, true)
+        });
         let site = self.site.clone();
         let state = self.state.clone();
         let goals = self.goals(now);
@@ -892,6 +914,7 @@ impl Core {
             self.update_costs(now);
             self.last_costs = Some(now);
         }
+        self.track_sessions(now, signals);
         let off_grid = out.notes.iter().any(|r| r.code == "off_grid");
         if off_grid != self.off_grid {
             self.off_grid = off_grid;
@@ -899,6 +922,92 @@ impl Core {
                 reason: openhems_model::Reason::new(if off_grid { "grid_lost" } else { "grid_restored" }),
             });
             self.replan = !off_grid;
+        }
+    }
+
+    /// Charging sessions: opened on connect, accounted every cycle, saved on disconnect.
+    fn track_sessions(&mut self, now: Timestamp, sig: openhems_control::Signals) {
+        let dt = self.last_cycle.map_or(0.0, |t| {
+            ((now.as_second() - t.as_second()) as f64).clamp(0.0, 10.0)
+        });
+        self.last_cycle = Some(now);
+        let b = self.controller.balance(&self.site, &self.state);
+        let consumption = b.consumption.w().max(1.0);
+        let grid_share = (b.grid.w().max(0.0) / consumption).clamp(0.0, 1.0);
+        let chargers: Vec<AssetId> = self
+            .site
+            .assets_of(AssetKind::Wallbox)
+            .map(|a| a.id.clone())
+            .collect();
+        for id in chargers {
+            let st = self.state.asset(&id);
+            let connected = st
+                .and_then(|s| s.flag(Channel::VehicleConnected))
+                .unwrap_or(false);
+            let power = self.state.power_of(&id).map_or(0.0, |p| p.w());
+            let ident = st
+                .and_then(|s| s.get(Channel::Identifier))
+                .and_then(|r| match &r.value {
+                    Value::Text(t) if !t.is_empty() => Some(t.clone()),
+                    _ => None,
+                });
+            match (connected, self.sessions.contains_key(&id)) {
+                (true, false) => {
+                    self.sessions.insert(
+                        id.clone(),
+                        openhems_model::Session {
+                            charger: id.clone(),
+                            start: Some(now),
+                            ..Default::default()
+                        },
+                    );
+                }
+                (false, true) => {
+                    if let Some(mut s) = self.sessions.remove(&id) {
+                        s.end = Some(now);
+                        if s.energy_wh > 10.0 {
+                            let _ = self.store.save_session(&s);
+                            self.event(EventKind::Message {
+                                reason: Reason::new("session_ended")
+                                    .with("asset", &id)
+                                    .with("kwh", format!("{:.1}", s.energy_wh / 1000.0))
+                                    .with("own", format!("{:.0}", s.own_share() * 100.0)),
+                            });
+                        }
+                    }
+                }
+                _ => {}
+            }
+            if let Some(s) = self.sessions.get_mut(&id) {
+                if s.identifier.is_none() {
+                    s.identifier = ident.clone();
+                }
+                if s.vehicle.is_none() {
+                    // By identifier, or the one vehicle modelled behind this charger.
+                    let by_id = ident.as_ref().and_then(|i| {
+                        self.site
+                            .assets
+                            .iter()
+                            .find(|v| v.vehicle().is_some_and(|p| p.identifiers.contains(i)))
+                            .map(|v| v.id.clone())
+                    });
+                    let children: Vec<&openhems_model::Asset> = self
+                        .site
+                        .assets
+                        .iter()
+                        .filter(|v| v.kind == AssetKind::Vehicle && v.parent.as_ref() == Some(&id))
+                        .collect();
+                    s.vehicle = by_id.or_else(|| (children.len() == 1).then(|| children[0].id.clone()));
+                }
+                s.add(
+                    power,
+                    dt,
+                    grid_share,
+                    sig.import.unwrap_or(0.0),
+                    sig.export.unwrap_or(0.0),
+                    sig.co2.unwrap_or(0.0),
+                );
+            }
         }
     }
 
@@ -1563,6 +1672,8 @@ pub async fn run(
         comparisons: Vec::new(),
         last_diagnostics: None,
         off_grid: false,
+        sessions: BTreeMap::new(),
+        last_cycle: None,
         dry_run: opts.dry_run,
         curves: None,
         events: events.clone(),

@@ -53,6 +53,8 @@ pub fn t(l: Lang, key: &str) -> &'static str {
         "this_month" => ("Dieser Monat", "This month"),
         "compare_30" => ("Letzte 30 Tage: was wäre wenn", "Last 30 days: what if"),
         "difference" => ("Unterschied", "Difference"),
+        "sessions" => ("Ladevorgänge", "Charging sessions"),
+        "own_share" => ("Eigenanteil", "Own share"),
         "projected" => ("Hochrechnung", "Projected"),
         "cost" => ("Kosten", "Cost"),
         "avg_price" => ("Ø Preis", "Avg. price"),
@@ -348,6 +350,26 @@ pub fn finding(lang: Lang, code: &str) -> (&'static str, &'static str) {
             (
                 "Commands not followed",
                 "Check the device's remote-control setting, its firmware and the connection.",
+            ),
+        ),
+        "battery_capacity_low" => (
+            (
+                "Speicher hat weniger Kapazität",
+                "Gesundheitszustand und SoC-Grenzen prüfen; ein Kapazitätstest des Installateurs schafft Klarheit.",
+            ),
+            (
+                "Battery capacity low",
+                "Check the battery's state of health and its SoC limits; a capacity test by the installer settles it.",
+            ),
+        ),
+        "battery_efficiency_low" => (
+            (
+                "Speicher-Wirkungsgrad niedrig",
+                "Hoher Standby-Verbrauch oder viele kleine Zyklen; Standby-Einstellungen des Wechselrichters prüfen.",
+            ),
+            (
+                "Battery efficiency low",
+                "High standby consumption or frequent small cycles; check the inverter's standby settings.",
             ),
         ),
         _ => (("Hinweis", ""), ("Notice", "")),

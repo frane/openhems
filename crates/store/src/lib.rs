@@ -58,6 +58,7 @@ CREATE INDEX IF NOT EXISTS journal_ts ON journal(ts);
 CREATE TABLE IF NOT EXISTS config_history (ts INTEGER PRIMARY KEY, body TEXT NOT NULL, note TEXT);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS invoices (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, start INTEGER NOT NULL, body TEXT NOT NULL);
 "#;
 
 /// Aggregates samples in [?3, ?4) into buckets of ?2 ms at resolution ?1.
@@ -557,6 +558,27 @@ impl Store {
             params![inv.id, serde_json::to_string(inv)?],
         )?;
         Ok(())
+    }
+
+    pub fn save_session(&self, s: &openhems_model::Session) -> Result<()> {
+        self.c().execute(
+            "INSERT INTO sessions (start, body) VALUES (?1, ?2)",
+            params![s.start.map_or(0, ms), serde_json::to_string(s)?],
+        )?;
+        Ok(())
+    }
+
+    /// Sessions that started in `w`, oldest first.
+    pub fn sessions(&self, w: Interval) -> Result<Vec<openhems_model::Session>> {
+        let c = self.c();
+        let mut st =
+            c.prepare_cached("SELECT body FROM sessions WHERE start >= ?1 AND start < ?2 ORDER BY start")?;
+        let rows = st.query_map(params![ms(w.start), ms(w.end)], |r| r.get::<_, String>(0))?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(serde_json::from_str(&r?)?);
+        }
+        Ok(out)
     }
 
     pub fn invoices(&self) -> Result<Vec<openhems_tariff::Invoice>> {

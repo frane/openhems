@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::capability::Capability;
 
 /// Stable identifier of an asset, chosen in the configuration (e.g. `battery`, `wallbox-garage`).
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct AssetId(pub String);
 
@@ -273,6 +273,9 @@ pub struct VehicleParams {
     /// The car only follows whole amperes.
     #[serde(default)]
     pub coarse_current: bool,
+    /// Identifiers a charger reports for this car (RFID cards, vehicle id).
+    #[serde(default)]
+    pub identifiers: Vec<String>,
 }
 
 fn default_charge_efficiency() -> f64 {

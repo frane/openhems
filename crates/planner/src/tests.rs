@@ -31,6 +31,7 @@ fn base_problem(hours: usize) -> Problem {
         import_limit_w: vec![20_000.0; hours],
         export_limit_w: vec![20_000.0; hours],
         curtailable_pv: false,
+        hybrid_ac_limit_w: None,
         co2_g_per_kwh: None,
         batteries: vec![],
         vehicles: vec![],
@@ -57,6 +58,7 @@ fn battery() -> BatteryModel {
         export_allowed: false,
         terminal_value: Some(0.0),
         min_soc_at: vec![],
+        dc_coupled: false,
     }
 }
 
@@ -88,6 +90,7 @@ fn no_grid_charging_when_forbidden() {
     let mut p = base_problem(24);
     let mut b = battery();
     b.grid_charging = false;
+    b.terminal_value = Some(0.3);
     p.batteries.push(b);
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
     assert!(
@@ -433,4 +436,36 @@ mod build {
         let charged: f64 = plan.device_energy_wh(&AssetId::new("wb"));
         assert!(charged * 0.9 >= 23_900.0, "{charged}");
     }
+}
+
+#[test]
+fn hybrid_inverter_stores_pv_above_its_ac_limit() {
+    let mut p = base_problem(24);
+    // 10 kW of PV at noon behind a 6 kW inverter; export pays, so without the limit the
+    // battery would not need to take anything.
+    for h in 10..14 {
+        p.pv_w[h] = 10_000.0;
+    }
+    p.export_price = vec![0.20; 24];
+    p.hybrid_ac_limit_w = Some(6000.0);
+    let mut b = battery();
+    b.dc_coupled = true;
+    b.soc = 0.1;
+    b.grid_charging = false;
+    b.terminal_value = Some(0.3);
+    p.batteries.push(b);
+    let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
+    let id = AssetId::new("bat");
+    for h in 10..14 {
+        let s = &plan.steps[h];
+        let bat = s.devices[&id].power_w;
+        let ac = s.pv_w - s.curtailed_w - bat;
+        assert!(ac <= 6000.0 + 1.0, "hour {h}: AC {ac} W (battery {bat} W)");
+    }
+    let stored: f64 = plan.steps[10..14]
+        .iter()
+        .map(|s| s.devices[&id].power_w.max(0.0))
+        .sum();
+    // Room for 9 kWh; 16 kWh exceed the AC limit, so the battery fills from the clipped PV.
+    assert!(stored >= 8000.0, "the battery takes the clipped PV: {stored}");
 }

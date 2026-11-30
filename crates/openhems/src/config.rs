@@ -116,6 +116,10 @@ pub struct PlannerConfig {
     pub time_limit_s: f64,
     #[serde(default)]
     pub objective: Objective,
+    /// Hedge against forecast errors: 0 plans on the median, 1 on the pessimistic band
+    /// (less PV, more consumption).
+    #[serde(default)]
+    pub risk: f64,
 }
 
 fn h36() -> u64 {
@@ -135,6 +139,7 @@ impl Default for PlannerConfig {
             interval_minutes: 5,
             time_limit_s: 10.0,
             objective: Objective::default(),
+            risk: 0.0,
         }
     }
 }

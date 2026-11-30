@@ -1097,6 +1097,35 @@ async fn costs(State(s): State<AppState>, h: HeaderMap) -> Response {
         }
         body.push_str("</table></section>");
     }
+    let since = Interval::new(
+        openhems_units::interval::sub(Timestamp::now(), std::time::Duration::from_secs(90 * 86_400)),
+        Timestamp::now(),
+    );
+    let sessions = s.store.sessions(since).unwrap_or_default();
+    if !sessions.is_empty() {
+        let _ = write!(
+            body,
+            "<section><h2>{}</h2><table><tr><th></th><th></th><th>kWh</th><th>{}</th><th>{}</th></tr>",
+            c.t("sessions"),
+            c.t("own_share"),
+            c.t("cost")
+        );
+        for x in sessions.iter().rev().take(20) {
+            let _ = write!(
+                body,
+                "<tr><td>{}</td><td>{}</td><td>{:.1}</td><td>{:.0} %</td><td>{}</td></tr>",
+                x.start.map_or(String::new(), |t| c.time(t)),
+                esc(&x
+                    .vehicle
+                    .as_ref()
+                    .map_or_else(|| c.name(&x.charger), |v| c.name(v))),
+                x.energy_wh / 1000.0,
+                x.own_share() * 100.0,
+                money(&c, x.cost)
+            );
+        }
+        body.push_str("</table></section>");
+    }
     let inv = s.store.invoices().unwrap_or_default();
     if !inv.is_empty() {
         let _ = write!(

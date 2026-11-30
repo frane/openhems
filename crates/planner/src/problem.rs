@@ -28,6 +28,10 @@ pub struct BatteryModel {
     /// Minimum SoC per step (backup reserve before a forecast outage, etc.), if any.
     #[serde(default)]
     pub min_soc_at: Vec<(usize, f64)>,
+    /// DC-coupled behind the hybrid inverter that also carries the PV: its discharge
+    /// shares the inverter's AC limit, and its charging can take PV above it.
+    #[serde(default)]
+    pub dc_coupled: bool,
 }
 
 /// A vehicle on a charger (or a charger with an energy goal).
@@ -166,6 +170,9 @@ pub struct Problem {
     pub export_limit_w: Vec<f64>,
     /// May PV be curtailed (always true when export can be priced negative).
     pub curtailable_pv: bool,
+    /// AC output limit of the hybrid inverter (PV plus DC-coupled batteries), W.
+    #[serde(default)]
+    pub hybrid_ac_limit_w: Option<f64>,
     #[serde(default)]
     pub co2_g_per_kwh: Option<Vec<f64>>,
     #[serde(default)]

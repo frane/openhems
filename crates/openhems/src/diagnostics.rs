@@ -112,6 +112,44 @@ pub fn run(site: &Site, store: &Store, now: Timestamp) -> Vec<Finding> {
                     }
                 }
             }
+            AssetKind::Battery => {
+                let month = Interval::new(interval::sub(now, Duration::from_secs(30 * 86_400)), now);
+                let n = 30 * 24;
+                let p = store.series(&a.id, Channel::Power, month, n).unwrap_or_default();
+                let soc: std::collections::BTreeMap<i64, f64> = store
+                    .series(&a.id, Channel::Soc, month, n)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|x| (x.at.as_second(), x.value))
+                    .collect();
+                let samples: Vec<(Timestamp, f64, f64)> = p
+                    .into_iter()
+                    .filter_map(|x| soc.get(&x.at.as_second()).map(|s| (x.at, x.value, *s)))
+                    .collect();
+                let facts = crate::learn::battery_facts(&samples, 1.0);
+                let _ = store.put(&format!("battery_facts:{}", a.id), &facts, now);
+                if let (Some(c), Some(b)) = (facts.capacity_wh, a.battery()) {
+                    let rated = b.capacity.as_wh();
+                    if rated > 0.0 && c < 0.8 * rated {
+                        out.push(Finding {
+                            asset: a.id.to_string(),
+                            code: "battery_capacity_low".into(),
+                            evidence: format!("{:.1} kWh usable of {:.1} kWh rated", c / 1000.0, rated / 1000.0),
+                            action: "Check the battery's state of health and its SoC limits; a capacity test by the installer settles it.".into(),
+                        });
+                    }
+                }
+                if let Some(rt) = facts.round_trip
+                    && rt < 0.8
+                {
+                    out.push(Finding {
+                        asset: a.id.to_string(),
+                        code: "battery_efficiency_low".into(),
+                        evidence: format!("{:.0} % round trip", rt * 100.0),
+                        action: "High standby consumption or frequent small cycles; check the inverter's standby settings.".into(),
+                    });
+                }
+            }
             _ => {}
         }
     }

@@ -94,7 +94,16 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
     let over_e: Vec<Variable> = (0..n).map(|_| vars.add(variable().min(0.0))).collect();
     let cur: Vec<Option<Variable>> = (0..n)
         .map(|t| {
-            (p.curtailable_pv && p.pv_w[t] > 0.0).then(|| vars.add(variable().min(0.0).max(kw(p.pv_w[t]))))
+            if p.curtailable_pv && p.pv_w[t] > 0.0 {
+                Some(vars.add(variable().min(0.0).max(kw(p.pv_w[t]))))
+            } else {
+                // A hybrid inverter clips what exceeds its AC limit (and nothing else) when
+                // it cannot be curtailed on purpose.
+                p.hybrid_ac_limit_w
+                    .map(|lim| p.pv_w[t] - lim)
+                    .filter(|x| *x > 0.0)
+                    .map(|x| vars.add(variable().min(0.0).max(kw(x))))
+            }
         })
         .collect();
     let peak = (p.objective.peak_per_kw > 0.0).then(|| vars.add(variable().min(0.0)));
@@ -426,6 +435,20 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
         }
         demand += flexible.clone();
         cons.push(constraint!(supply == demand));
+        // A hybrid inverter's AC output carries PV and its DC-coupled batteries; PV above
+        // the limit can only go into those batteries (or be curtailed).
+        if let Some(lim) = p.hybrid_ac_limit_w {
+            let mut ac: Expression = kw(p.pv_w[t]).into();
+            if let Some(c) = cur[t] {
+                ac -= c;
+            }
+            for (bi, b) in batteries.iter().enumerate() {
+                if p.batteries[bi].dc_coupled {
+                    ac += b.dis[t] - b.ch[t];
+                }
+            }
+            cons.push(constraint!(ac <= kw(lim)));
+        }
         if no_grid_charge {
             cons.push(constraint!(
                 gi[t] - over_i[t] <= kw(p.base_load_w[t]) + flexible + grid_chargeable

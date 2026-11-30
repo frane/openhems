@@ -261,6 +261,12 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                     export_allowed: b.grid_export_of_grid_energy,
                     terminal_value: None,
                     min_soc_at: Vec::new(),
+                    // Behind the same inverter as PV: DC-coupled.
+                    dc_coupled: a.parent.as_ref().is_some_and(|p| {
+                        site.assets
+                            .iter()
+                            .any(|x| x.kind == AssetKind::Pv && x.parent.as_ref() == Some(p))
+                    }),
                 });
             }
             AssetKind::Wallbox => {
@@ -476,12 +482,44 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
         ))
     });
 
+    // Hybrid inverter: the AC limit of PV that shares its inverter with a battery.
+    let hybrid_ac_limit_w: Option<f64> = {
+        let lim: f64 = site
+            .assets
+            .iter()
+            .filter(|a| a.kind == AssetKind::Pv)
+            .filter(|a| {
+                a.parent.as_ref().is_some_and(|p| {
+                    site.assets
+                        .iter()
+                        .any(|b| b.kind == AssetKind::Battery && b.parent.as_ref() == Some(p))
+                })
+            })
+            .filter_map(|a| a.pv().and_then(|p| p.inverter_limit))
+            .map(|p| p.w())
+            .sum();
+        (lim > 0.0).then_some(lim)
+    };
+    let mut pv_w = pv_w;
+    if let (Some(lim), false) = (hybrid_ac_limit_w, curtailable_pv) {
+        // Without curtailment the inverter clips what neither the AC side nor the DC
+        // batteries can take.
+        let dc: f64 = batteries
+            .iter()
+            .filter(|b| b.dc_coupled)
+            .map(|b| b.max_charge_w)
+            .sum();
+        for x in &mut pv_w {
+            *x = x.min(lim + dc);
+        }
+    }
     let p = Problem {
         steps,
         import_price,
         export_price,
         base_load_w,
         pv_w,
+        hybrid_ac_limit_w,
         import_limit_w,
         export_limit_w,
         curtailable_pv,

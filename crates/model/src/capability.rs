@@ -90,6 +90,8 @@ pub enum Channel {
     OffGrid,
     /// The vehicle is preconditioning (climate running).
     Climate,
+    /// Identifier of whoever started charging (RFID card, vehicle id), as text.
+    Identifier,
 }
 
 impl fmt::Display for Channel {

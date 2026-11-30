@@ -51,6 +51,53 @@ pub struct Forecast<Q> {
 }
 
 impl<Q: Quantity> Forecast<Q> {
+    /// Hedges against forecast errors: moves each point `risk` (0–1) of the way from the
+    /// median to the pessimistic band — the low band for supply (`low = true`), the high
+    /// band for demand.
+    pub fn hedged(&self, risk: f64, low: bool) -> Self {
+        let r = risk.clamp(0.0, 1.0);
+        let mut f = self.clone();
+        for p in &mut f.points {
+            let band = if low { p.p10 } else { p.p90 };
+            if let Some(b) = band {
+                p.p50 = Q::from_raw(p.p50.raw() + r * (b.raw() - p.p50.raw()));
+            }
+        }
+        f
+    }
+
+    /// Anchors the next `slots` points to what was just measured: the first takes the
+    /// measured value (or, with `scale`, the measured/forecast ratio), decaying linearly
+    /// back to the forecast.
+    pub fn anchored(
+        &self,
+        from: Timestamp,
+        measured: f64,
+        forecast_then: f64,
+        slots: usize,
+        scale: bool,
+    ) -> Self {
+        let mut f = self.clone();
+        let ratio = if forecast_then.abs() > 1e-6 {
+            (measured / forecast_then).clamp(0.0, 3.0)
+        } else {
+            1.0
+        };
+        for (k, p) in f
+            .points
+            .iter_mut()
+            .filter(|p| p.interval.end.as_second() > from.as_second())
+            .take(slots)
+            .enumerate()
+        {
+            let w = 1.0 - k as f64 / slots as f64;
+            let v = p.p50.raw();
+            let target = if scale { v * ratio } else { measured };
+            p.p50 = Q::from_raw(v + w * (target - v));
+        }
+        f
+    }
+
     pub fn new(source: impl Into<String>, issued: Timestamp, mut points: Vec<ForecastPoint<Q>>) -> Self {
         points.sort_by_key(|p| p.interval.start);
         Self {
@@ -253,5 +300,35 @@ mod tests {
         let b = a.map(|_, p| p * 2.0);
         let bl = Forecast::blend(&[(&a, 3.0), (&b, 1.0)], a.span().unwrap(), h, "blend");
         assert_eq!(bl.points[0].p50, Power::watts(1250.0));
+    }
+}
+
+#[cfg(test)]
+mod hedge_tests {
+    use super::*;
+    use openhems_units::Power;
+
+    #[test]
+    fn hedge_and_anchor() {
+        let t0: Timestamp = "2026-06-21T10:00:00Z".parse().unwrap();
+        let pts = (0..8)
+            .map(|i| ForecastPoint {
+                interval: Interval::starting(
+                    openhems_units::interval::add(t0, core::time::Duration::from_secs(900 * i)),
+                    core::time::Duration::from_secs(900),
+                ),
+                p50: Power::watts(4000.0),
+                p10: Some(Power::watts(2000.0)),
+                p90: Some(Power::watts(5000.0)),
+            })
+            .collect();
+        let f = Forecast::new("t", t0, pts);
+        assert_eq!(f.hedged(0.5, true).points[0].p50, Power::watts(3000.0));
+        assert_eq!(f.hedged(1.0, false).points[0].p50, Power::watts(5000.0));
+        // Measured 2 kW where 4 kW were forecast: half, decaying over four slots.
+        let a = f.anchored(t0, 2000.0, 4000.0, 4, true);
+        assert_eq!(a.points[0].p50, Power::watts(2000.0));
+        assert_eq!(a.points[2].p50, Power::watts(3000.0));
+        assert_eq!(a.points[4].p50, Power::watts(4000.0));
     }
 }

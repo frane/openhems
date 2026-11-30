@@ -11,6 +11,7 @@ pub mod command;
 pub mod event;
 pub mod goal;
 pub mod grid;
+pub mod session;
 pub mod site;
 pub mod state;
 
@@ -20,5 +21,6 @@ pub use command::*;
 pub use event::*;
 pub use goal::*;
 pub use grid::*;
+pub use session::*;
 pub use site::*;
 pub use state::*;
