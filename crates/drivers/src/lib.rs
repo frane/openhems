@@ -54,6 +54,7 @@ pub const MODBUS_PROFILES: &[(&str, &str)] = &[
     ("janitza-b23", include_str!("../../../profiles/janitza-b23.toml")),
     ("keba-p30-modbus", include_str!("../../../profiles/keba-p30-modbus.toml")),
     ("keba-p40-modbus", include_str!("../../../profiles/keba-p40-modbus.toml")),
+    ("kostal-plenticore", include_str!("../../../profiles/kostal-plenticore.toml")),
     ("lambda-heatpump", include_str!("../../../profiles/lambda-heatpump.toml")),
     ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
     ("mennekes-amtron-4you", include_str!("../../../profiles/mennekes-amtron-4you.toml")),

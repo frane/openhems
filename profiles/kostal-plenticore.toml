@@ -1,0 +1,75 @@
+# KOSTAL PLENTICORE and PIKO IQ inverters (Modbus TCP, port 1502, unit 71).
+id = "kostal-plenticore"
+vendor = "KOSTAL"
+model = "PLENTICORE plus / G2 / G3, PIKO IQ"
+description = "Hybrid inverter: PV, battery with charge/discharge setpoint, grid meter"
+unit = 71
+poll = "5s"
+word_order = "little"
+quirks = [
+  "Activate \"External battery management via Modbus\" with installer access for battery control.",
+  "Floats have the low word first by default (\"little endian\" setting); switch the profile word order if the inverter is set to big endian.",
+  "The battery setpoint is negative for charging and expires after the configured watchdog time; OpenHEMS writes it again every 10 s.",
+  "Grid power needs the KOSTAL Smart Energy Meter.",
+]
+
+[defaults]
+port = 1502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 100
+type = "f32"
+negate = true
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 1056
+type = "f32"
+every = 6
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 582
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 514
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 252
+type = "f32"
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 1034, type = "f32", write = "multiple" }
+negate = true
+tolerance = 50.0
+
+[keepalive]
+every = "10s"
+repeat = true
