@@ -13,6 +13,7 @@ pub mod composite;
 pub mod fronius;
 pub mod goe;
 pub mod keba;
+pub mod ocpp;
 pub mod opendtu;
 pub mod shelly;
 pub mod sigenergy;
@@ -116,6 +117,13 @@ pub enum DriverConfig {
         #[serde(default)]
         prefix: String,
     },
+    /// A charge point connecting to the OCPP central system.
+    Ocpp {
+        /// The charge point id (last part of its connection URL).
+        charge_point: String,
+        #[serde(default = "sixteen")]
+        max_current: f64,
+    },
     /// SG-Ready from two switch outputs of other devices.
     SgReadyRelays {
         a: Box<DriverConfig>,
@@ -123,6 +131,16 @@ pub enum DriverConfig {
         b: Box<DriverConfig>,
         b_key: String,
     },
+}
+
+fn sixteen() -> f64 {
+    16.0
+}
+
+/// Services shared between drivers (one OCPP server for all charge points).
+#[derive(Clone, Default)]
+pub struct Shared {
+    pub ocpp: ocpp::Server,
 }
 
 fn unit1() -> u8 {
@@ -134,6 +152,11 @@ fn port502() -> u16 {
 
 /// Builds a driver. `profiles` is an optional directory with user profiles.
 pub fn build(cfg: &DriverConfig, profiles: Option<&Path>) -> Result<Box<dyn Driver>, String> {
+    build_with(cfg, profiles, &Shared::default())
+}
+
+/// Builds a driver with shared services.
+pub fn build_with(cfg: &DriverConfig, profiles: Option<&Path>, shared: &Shared) -> Result<Box<dyn Driver>, String> {
     Ok(match cfg {
         DriverConfig::Modbus { profile, endpoint, unit } => {
             Box::new(ProfileDriver::new(modbus_profile(profile, profiles)?, open(endpoint), *unit))
@@ -162,9 +185,13 @@ pub fn build(cfg: &DriverConfig, profiles: Option<&Path>) -> Result<Box<dyn Driv
             let p: MqttProfile = toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
         }
-        DriverConfig::SgReadyRelays { a, a_key, b, b_key } => {
-            Box::new(composite::SgReadyRelays::new(build(a, profiles)?, a_key, build(b, profiles)?, b_key))
-        }
+        DriverConfig::Ocpp { charge_point, max_current } => Box::new(ocpp::OcppCharger::new(shared.ocpp.clone(), charge_point, *max_current)),
+        DriverConfig::SgReadyRelays { a, a_key, b, b_key } => Box::new(composite::SgReadyRelays::new(
+            build_with(a, profiles, shared)?,
+            a_key,
+            build_with(b, profiles, shared)?,
+            b_key,
+        )),
     })
 }
 

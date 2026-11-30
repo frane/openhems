@@ -816,11 +816,23 @@ pub async fn run(cfg: Config, text: String, opts: RunOptions, stop: impl std::fu
 
     // Devices.
     let world = openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default());
+    let shared = openhems_drivers::Shared::default();
+    let uses_ocpp = cfg.devices.iter().any(|d| matches!(&d.driver, DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { .. })));
+    if uses_ocpp || cfg.ocpp.is_some() {
+        let listen = cfg.ocpp.as_ref().map_or("0.0.0.0:8887".to_string(), |o| o.listen.clone());
+        let addr: std::net::SocketAddr = listen.parse().with_context(|| format!("OCPP listen address {listen}"))?;
+        let srv = shared.ocpp.clone();
+        tokio::spawn(async move {
+            if let Err(e) = srv.listen(addr).await {
+                tracing::error!("OCPP server: {e}");
+            }
+        });
+    }
     let mut devices = BTreeMap::new();
     for d in cfg.devices.iter().filter(|d| d.enabled != Some(false)) {
         let drv: Box<dyn Driver> = match &d.driver {
             DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &world),
-            DeviceDriver::Real(c) => match openhems_drivers::build(c, cfg.profiles.as_deref()) {
+            DeviceDriver::Real(c) => match openhems_drivers::build_with(c, cfg.profiles.as_deref(), &shared) {
                 Ok(d) => d,
                 Err(e) => anyhow::bail!("device `{}`: {e}", d.id),
             },

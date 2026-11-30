@@ -217,9 +217,22 @@ pub struct Config {
     /// Directory with user device profiles.
     #[serde(default)]
     pub profiles: Option<PathBuf>,
+    /// OCPP central system for charge points.
+    #[serde(default)]
+    pub ocpp: Option<OcppConfig>,
     /// Simulated world settings when devices use `sim`.
     #[serde(default)]
     pub simulation: Option<openhems_sim::WorldConfig>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OcppConfig {
+    #[serde(default = "ocpp_listen")]
+    pub listen: String,
+}
+
+fn ocpp_listen() -> String {
+    "0.0.0.0:8887".into()
 }
 
 /// Site fields without assets (assets are listed separately).
