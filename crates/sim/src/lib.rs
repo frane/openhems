@@ -14,7 +14,7 @@ use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Dire
 use openhems_units::{Current, Energy, Power, Soc, Temperature};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldConfig {
     pub latitude: f64,
     pub longitude: f64,

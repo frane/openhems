@@ -27,6 +27,7 @@ openhems-drivers.workspace = true
 openhems-store.workspace = true
 openhems-api.workspace = true
 openhems-sim.workspace = true
+openhems-ui.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -38,6 +39,7 @@ tracing-subscriber.workspace = true
 clap.workspace = true
 async-trait.workspace = true
 futures.workspace = true
+mdns-sd.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

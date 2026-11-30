@@ -1,0 +1,373 @@
+//! `openhems.toml` and `secrets.toml`.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+use openhems_api::auth::{Token, User};
+use openhems_api::mqtt::MqttConfig;
+use openhems_control::Mode;
+use openhems_drivers::DriverConfig;
+use openhems_forecast::providers::{PvConfig, WeatherConfig};
+use openhems_model::{Asset, AssetId, ConsumptionControl, ExportRules, RecurringGoal, Site};
+use openhems_planner::Objective;
+use openhems_tariff::{ProviderConfig, Tariff};
+use openhems_units::Soc;
+use serde::{Deserialize, Serialize};
+
+/// A site asset and where its values come from.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AssetConfig {
+    #[serde(flatten)]
+    pub asset: Asset,
+    /// Device providing the values (id of a `[[device]]`).
+    #[serde(default)]
+    pub device: Option<String>,
+    /// Key of the asset within the device's description (default: the asset id).
+    #[serde(default)]
+    pub key: Option<String>,
+    /// Default operating mode.
+    #[serde(default)]
+    pub mode: Option<Mode>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DeviceConfig {
+    pub id: String,
+    #[serde(flatten)]
+    pub driver: DeviceDriver,
+    /// Measure only, never write.
+    #[serde(default)]
+    pub read_only: bool,
+    /// Poll interval override, e.g. "2s".
+    #[serde(default)]
+    pub poll: Option<String>,
+    #[serde(default)]
+    pub enabled: Option<bool>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DeviceDriver {
+    Sim { sim: openhems_sim::SimKind },
+    Real(DriverConfig),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PriceSource {
+    #[serde(flatten)]
+    pub provider: ProviderConfig,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct ForecastConfig {
+    #[serde(default)]
+    pub weather: Vec<WeatherConfig>,
+    #[serde(default)]
+    pub pv: Vec<PvConfig>,
+    /// Carbon intensity: "energy_charts" (Germany) or an Electricity Maps token.
+    #[serde(default)]
+    pub co2_country: Option<String>,
+    #[serde(default)]
+    pub electricity_maps_token: Option<String>,
+    #[serde(default)]
+    pub electricity_maps_zone: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct GridConfig {
+    /// Take part in operator control of consumption (§14a EnWG); German defaults.
+    #[serde(default)]
+    pub consumption_control: bool,
+    #[serde(default)]
+    pub consumption: Option<ConsumptionControl>,
+    #[serde(default)]
+    pub export: ExportRules,
+    /// Contact input of a control box: asset with a `contact` channel, and the limit in W
+    /// while closed.
+    #[serde(default)]
+    pub contact_asset: Option<AssetId>,
+    #[serde(default)]
+    pub contact_limit_w: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PlannerConfig {
+    #[serde(default = "h36")]
+    pub horizon_hours: u64,
+    #[serde(default = "five")]
+    pub interval_minutes: u64,
+    #[serde(default = "ten")]
+    pub time_limit_s: f64,
+    #[serde(default)]
+    pub objective: Objective,
+}
+
+fn h36() -> u64 {
+    36
+}
+fn five() -> u64 {
+    5
+}
+fn ten() -> f64 {
+    10.0
+}
+
+impl Default for PlannerConfig {
+    fn default() -> Self {
+        Self { horizon_hours: 36, interval_minutes: 5, time_limit_s: 10.0, objective: Objective::default() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ControlSettings {
+    #[serde(default = "soc20")]
+    pub battery_priority_soc: Soc,
+    #[serde(default = "one")]
+    pub cycle_seconds: u64,
+}
+
+fn soc20() -> Soc {
+    Soc::percent(20.0)
+}
+fn one() -> u64 {
+    1
+}
+
+impl Default for ControlSettings {
+    fn default() -> Self {
+        Self { battery_priority_soc: soc20(), cycle_seconds: 1 }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ApiConfig {
+    #[serde(default = "listen")]
+    pub listen: String,
+    #[serde(default)]
+    pub users: Vec<User>,
+    #[serde(default)]
+    pub tokens: Vec<Token>,
+}
+
+fn listen() -> String {
+    "0.0.0.0:8080".into()
+}
+
+impl Default for ApiConfig {
+    fn default() -> Self {
+        Self { listen: listen(), users: Vec::new(), tokens: Vec::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StoreConfig {
+    #[serde(default = "db")]
+    pub path: PathBuf,
+    #[serde(default = "fourteen")]
+    pub retention_days: u64,
+    /// Record every input to the journal (replay, what-if).
+    #[serde(default = "yes")]
+    pub journal: bool,
+}
+
+fn db() -> PathBuf {
+    PathBuf::from("openhems.sqlite")
+}
+fn fourteen() -> u64 {
+    14
+}
+fn yes() -> bool {
+    true
+}
+
+impl Default for StoreConfig {
+    fn default() -> Self {
+        Self { path: db(), retention_days: 14, journal: true }
+    }
+}
+
+/// The whole configuration.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Config {
+    pub site: SiteConfig,
+    #[serde(default, rename = "asset")]
+    pub assets: Vec<AssetConfig>,
+    #[serde(default, rename = "device")]
+    pub devices: Vec<DeviceConfig>,
+    pub tariff: Tariff,
+    #[serde(default, rename = "prices")]
+    pub prices: Vec<PriceSource>,
+    #[serde(default)]
+    pub forecast: ForecastConfig,
+    #[serde(default)]
+    pub grid: GridConfig,
+    #[serde(default)]
+    pub control: ControlSettings,
+    #[serde(default)]
+    pub planner: PlannerConfig,
+    #[serde(default, rename = "goal")]
+    pub goals: Vec<RecurringGoal>,
+    #[serde(default)]
+    pub api: ApiConfig,
+    #[serde(default)]
+    pub mqtt: Option<MqttConfig>,
+    #[serde(default)]
+    pub store: StoreConfig,
+    /// Directory with user device profiles.
+    #[serde(default)]
+    pub profiles: Option<PathBuf>,
+    /// Simulated world settings when devices use `sim`.
+    #[serde(default)]
+    pub simulation: Option<openhems_sim::WorldConfig>,
+}
+
+/// Site fields without assets (assets are listed separately).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SiteConfig {
+    pub name: String,
+    pub timezone: String,
+    pub location: openhems_model::Location,
+    #[serde(default = "eur")]
+    pub currency: String,
+    pub grid: openhems_model::GridConnection,
+    #[serde(default)]
+    pub circuits: Vec<openhems_model::Circuit>,
+    #[serde(default)]
+    pub meters: openhems_model::MeterRoles,
+}
+
+fn eur() -> String {
+    "EUR".into()
+}
+
+impl Config {
+    pub fn site(&self) -> Site {
+        Site {
+            name: self.site.name.clone(),
+            timezone: self.site.timezone.clone(),
+            location: self.site.location.clone(),
+            currency: self.site.currency.clone(),
+            grid: self.site.grid.clone(),
+            circuits: self.site.circuits.clone(),
+            meters: self.site.meters.clone(),
+            assets: self.assets.iter().map(|a| a.asset.clone()).collect(),
+        }
+    }
+
+    /// All problems with the configuration.
+    pub fn validate(&self) -> Vec<String> {
+        let mut errs = self.site().validate();
+        let mut ids = std::collections::BTreeSet::new();
+        for d in &self.devices {
+            if !ids.insert(&d.id) {
+                errs.push(format!("device `{}` is defined twice", d.id));
+            }
+        }
+        for a in &self.assets {
+            if let Some(d) = &a.device
+                && !self.devices.iter().any(|x| &x.id == d)
+            {
+                errs.push(format!("asset `{}`: device `{d}` does not exist", a.asset.id));
+            }
+        }
+        for g in &self.goals {
+            if !self.assets.iter().any(|a| a.asset.id == g.asset) {
+                errs.push(format!("goal `{}`: asset `{}` does not exist", g.id, g.asset));
+            }
+            if g.time().is_none() {
+                errs.push(format!("goal `{}`: time `{}` is not HH:MM", g.id, g.at));
+            }
+        }
+        errs.extend(self.tariff.validate());
+        if self.tariff.needs_spot() && !self.prices.iter().any(|p| is_spot(&p.provider)) {
+            errs.push("the tariff needs market prices: add a [[prices]] source (awattar, energy_charts, entsoe)".into());
+        }
+        if self.tariff.is_all_in() && !self.prices.iter().any(|p| !is_spot(&p.provider)) {
+            errs.push("the tariff takes the supplier's prices: add a [[prices]] source of the supplier".into());
+        }
+        if self.api.listen.parse::<std::net::SocketAddr>().is_err() {
+            errs.push(format!("api.listen `{}` is not an address like 0.0.0.0:8080", self.api.listen));
+        }
+        errs
+    }
+}
+
+pub fn is_spot(p: &ProviderConfig) -> bool {
+    matches!(p, ProviderConfig::Awattar { .. } | ProviderConfig::EnergyCharts { .. } | ProviderConfig::Entsoe { .. })
+}
+
+/// Replaces `"secret:name"` strings with values from the secrets table.
+fn substitute(v: &mut toml::Value, secrets: &BTreeMap<String, String>, missing: &mut Vec<String>) {
+    match v {
+        toml::Value::String(s) => {
+            if let Some(name) = s.strip_prefix("secret:") {
+                match secrets.get(name) {
+                    Some(x) => *s = x.clone(),
+                    None => missing.push(name.to_owned()),
+                }
+            }
+        }
+        toml::Value::Array(a) => a.iter_mut().for_each(|x| substitute(x, secrets, missing)),
+        toml::Value::Table(t) => t.iter_mut().for_each(|(_, x)| substitute(x, secrets, missing)),
+        _ => {}
+    }
+}
+
+/// Parses configuration text with secrets.
+pub fn parse(text: &str, secrets: &BTreeMap<String, String>) -> Result<Config> {
+    let mut v: toml::Value = toml::from_str(text).context("configuration is not valid TOML")?;
+    let mut missing = Vec::new();
+    substitute(&mut v, secrets, &mut missing);
+    if !missing.is_empty() {
+        bail!("secrets missing in secrets.toml: {}", missing.join(", "));
+    }
+    let c: Config = v.try_into().context("configuration does not match the expected structure")?;
+    Ok(c)
+}
+
+pub fn load_secrets(path: &Path) -> Result<BTreeMap<String, String>> {
+    if !path.exists() {
+        return Ok(BTreeMap::new());
+    }
+    let s = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let t: BTreeMap<String, toml::Value> = toml::from_str(&s).with_context(|| format!("{} is not valid TOML", path.display()))?;
+    Ok(t.into_iter().map(|(k, v)| (k, v.as_str().map_or_else(|| v.to_string(), str::to_owned))).collect())
+}
+
+pub fn load(path: &Path, secrets_path: &Path) -> Result<(Config, String)> {
+    let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let secrets = load_secrets(secrets_path)?;
+    let c = parse(&text, &secrets)?;
+    Ok((c, text))
+}
+
+/// A complete example configuration running against the simulated household.
+pub const EXAMPLE: &str = include_str!("../../../examples/simulation.toml");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn example_is_valid() {
+        let c = parse(EXAMPLE, &BTreeMap::new()).unwrap();
+        let errs = c.validate();
+        assert!(errs.is_empty(), "{errs:?}");
+        assert!(c.assets.len() >= 5);
+    }
+
+    #[test]
+    fn secrets_are_substituted() {
+        let mut secrets = BTreeMap::new();
+        secrets.insert("token".to_string(), "abc".to_string());
+        let mut v: toml::Value = toml::from_str("[x]\nt = \"secret:token\"\nl = [\"secret:token\"]").unwrap();
+        let mut missing = vec![];
+        substitute(&mut v, &secrets, &mut missing);
+        assert_eq!(v["x"]["t"].as_str(), Some("abc"));
+        assert!(missing.is_empty());
+        let mut v: toml::Value = toml::from_str("t = \"secret:nope\"").unwrap();
+        substitute(&mut v, &secrets, &mut missing);
+        assert_eq!(missing, vec!["nope".to_string()]);
+    }
+}

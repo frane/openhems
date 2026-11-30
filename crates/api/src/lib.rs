@@ -103,7 +103,7 @@ fn bad(msg: impl Into<String>) -> ApiError {
     ApiError(StatusCode::BAD_REQUEST, msg.into())
 }
 
-const COOKIE: &str = "openhems_session";
+pub const COOKIE: &str = "openhems_session";
 
 fn cookie(headers: &HeaderMap) -> Option<String> {
     headers.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|c| {
@@ -112,7 +112,8 @@ fn cookie(headers: &HeaderMap) -> Option<String> {
     })
 }
 
-fn principal(state: &AppState, headers: &HeaderMap) -> Option<Principal> {
+/// Who is asking (session cookie or bearer token); everyone is admin without users.
+pub fn principal(state: &AppState, headers: &HeaderMap) -> Option<Principal> {
     if state.auth.is_open() {
         return Some(Principal { name: "local".into(), role: Role::Admin });
     }
@@ -533,11 +534,26 @@ async fn static_files(State(s): State<AppState>, req: Request) -> Response {
     }
 }
 
-/// Binds and serves until `shutdown` resolves.
-pub async fn serve(addr: std::net::SocketAddr, state: AppState, shutdown: impl std::future::Future<Output = ()> + Send + 'static) -> std::io::Result<()> {
+/// Binds and serves the API plus `extra` routes (the web interface) until `shutdown`.
+pub async fn serve(
+    addr: std::net::SocketAddr,
+    state: AppState,
+    extra: Router,
+    shutdown: impl std::future::Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!("web interface on http://{}", listener.local_addr()?);
-    axum::serve(listener, router(state)).with_graceful_shutdown(shutdown).await
+    axum::serve(listener, extra.merge(router(state))).with_graceful_shutdown(shutdown).await
+}
+
+/// Sends an action to the runtime and waits for its answer.
+pub async fn dispatch(s: &AppState, a: Action) -> Result<(), String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    s.actions.send((a, Some(tx))).await.map_err(|_| "runtime not running".to_string())?;
+    match tokio::time::timeout(std::time::Duration::from_secs(30), rx).await {
+        Ok(Ok(r)) => r,
+        _ => Err("no answer from runtime".into()),
+    }
 }
 
 #[cfg(test)]

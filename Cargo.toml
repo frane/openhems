@@ -24,6 +24,7 @@ openhems-drivers = { path = "crates/drivers" }
 openhems-store = { path = "crates/store" }
 openhems-api = { path = "crates/api" }
 openhems-sim = { path = "crates/sim" }
+openhems-ui = { path = "crates/ui" }
 
 anyhow = "1"
 thiserror = "2"
@@ -59,6 +60,7 @@ url = "2"
 [workspace.lints.clippy]
 type_complexity = "allow"
 too_many_arguments = "allow"
+result_large_err = "allow"
 
 [profile.release]
 strip = true

@@ -1315,6 +1315,7 @@ dependencies = [
  "clap",
  "futures",
  "jiff",
+ "mdns-sd",
  "openhems-api",
  "openhems-control",
  "openhems-driver",
@@ -1327,6 +1328,7 @@ dependencies = [
  "openhems-sim",
  "openhems-store",
  "openhems-tariff",
+ "openhems-ui",
  "openhems-units",
  "serde",
  "serde_json",
@@ -1541,6 +1543,27 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "openhems-ui"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "jiff",
+ "openhems-api",
+ "openhems-control",
+ "openhems-grid",
+ "openhems-model",
+ "openhems-planner",
+ "openhems-store",
+ "openhems-tariff",
+ "openhems-units",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
 ]
 
 [[package]]

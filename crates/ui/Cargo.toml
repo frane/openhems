@@ -1,0 +1,31 @@
+[package]
+name = "openhems-ui"
+description = "Web interface rendered on the server: overview, plan, devices, history, costs, grid operator, settings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-tariff.workspace = true
+openhems-planner.workspace = true
+openhems-control.workspace = true
+openhems-grid.workspace = true
+openhems-store.workspace = true
+openhems-api.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[lints]
+workspace = true
