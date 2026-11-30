@@ -1,0 +1,38 @@
+[package]
+name = "openhems-api"
+description = "HTTP API, WebSocket stream, authentication, MQTT bridge with Home Assistant discovery and metrics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-tariff.workspace = true
+openhems-planner.workspace = true
+openhems-control.workspace = true
+openhems-grid.workspace = true
+openhems-store.workspace = true
+openhems-driver.workspace = true
+axum.workspace = true
+tower-http.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+tracing.workspace = true
+argon2.workspace = true
+rand.workspace = true
+base64.workspace = true
+rumqttc.workspace = true
+futures.workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[lints]
+workspace = true
