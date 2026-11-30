@@ -1,5 +1,5 @@
 FROM rust:1-alpine AS build
-RUN apk add --no-cache musl-dev pkgconf eudev-dev
+RUN apk add --no-cache musl-dev
 WORKDIR /src
 COPY . .
 RUN cargo build --release -p openhems
