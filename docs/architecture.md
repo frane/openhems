@@ -41,7 +41,9 @@ openhems/
 │   │                 meters, generic modbus/http/mqtt) and vendor drivers per device class
 │   ├── store/        SQLite storage: samples, rollups, decisions, plans, config history
 │   ├── api/          HTTP server: REST, WebSocket, auth, MQTT bridge, HA discovery, metrics
-│   ├── ui/           web interface rendered on the server (HTML, inline SVG charts, forms)
+│   ├── ui/           classic web interface rendered on the server (HTML, inline SVG, forms)
+│   ├── app/          the app: Dioxus components (home, devices, stats, plan, activity,
+│   │                 settings), served live over a WebSocket; buildable as desktop/mobile
 │   ├── sim/          simulated devices for every driver kind, scenario runner
 │   └── openhems/     the binary: config, runtime wiring, CLI, learning (heat model),
 │                     diagnostics, what-if analysis, commissioning report, notifications
@@ -244,12 +246,16 @@ differences that drove each decision. The explanation module turns them into rea
 - **Prices**: published day-ahead prices; beyond them, supplier forecasts where offered,
   else a statistical forecast, marked `forecast` (R-8.3). Providers: aWATTar,
   Energy-Charts, ENTSO-E, Nord Pool, Energi Data Service, Elering (spot); Tibber, Octopus,
-  Nomos, smartENERGY, Amber (supplier).
+  Nomos, smartENERGY, Amber (supplier); ESIOS/PVPC (Spain), EKZ and Groupe E (Swiss
+  dynamic tariffs). Any other JSON price feed through a declarative series spec (URL with
+  date placeholders, item path, filter, time and value fields, scale, step).
 - **Anchoring and risk**: the PV forecast for the next hours is scaled towards what the
   roof produces now (fading out over a few hours); `planner.risk` (0–1) plans with a
   lower quantile of PV, so a cloudy surprise costs less.
 - **Carbon**: Energy-Charts, Electricity Maps, Carbon Intensity API (Great Britain,
-  regional), Corrently (Germany, by postcode).
+  regional), Corrently (Germany, by postcode), Energinet (Denmark, 5 min), GreenGridCompass,
+  or any JSON feed through a series spec.
+- **PV services**: Forecast.Solar, Solcast, pvnode, or any JSON feed through a series spec.
 - **Learning**: battery usable capacity and round-trip efficiency from operation;
   findings when they fall below the rating.
 
@@ -371,13 +377,20 @@ compare outcomes (requirements §4.16).
 
 SQLite in WAL mode, one file:
 
-- `samples`: raw channel values (2–10 s), kept 14 days.
-- `rollups`: 1 min, 15 min, 1 h, 1 day aggregates (min/max/avg power, energy deltas),
-  kept forever.
+- `samples`: raw channel values (2–10 s).
+- `rollups`: 1 min, 15 min, 1 h, 1 day aggregates (min/max/avg power, energy deltas).
+- Balance series per cycle (`_pv`, `_consumption`, `_grid_import`, `_grid_export`,
+  `_battery_charge`, `_battery_discharge`) feed the statistics; daily costs in `kv`.
+- `logs`: the program's own log records (level, target, message, fields), written in
+  batches by a tracing layer; the stored level is set at runtime (`[logging] level`).
 - `costs`: per interval and asset, recomputed when prices or data are corrected.
 - `decisions`, `commands`, `limits` (compliance log), `plans`, `events`, `sessions`
   (charging sessions).
 - `config_history`: every configuration version.
+
+Retention per table (`[store.retention]`, days, 0 = forever; defaults samples 14,
+minute rollups 90, logs 30, journal 30, plans 30, events and decisions 365; coarser
+rollups and the compliance log are kept) is applied hourly and editable in the app.
 
 Corrections (late meter data, final prices) trigger recomputation of the affected
 rollups and costs (R-1.5).
@@ -387,10 +400,25 @@ rollups and costs (R-1.5).
 - **HTTP** (axum): REST resources for site, assets, values, plans, decisions, costs,
   config; WebSocket stream of live values and events; session auth (argon2 password
   hashes) and API tokens with scopes; optional TLS.
-- **UI**: HTML rendered on the server in Rust, inline SVG charts, plain forms (POST,
-  redirect, GET); no JavaScript, no build step, works in any browser and on small
-  hardware. Live pages refresh themselves; the WebSocket stream serves other clients.
-  PWA manifest, mobile-first, de/en by the browser's language.
+- **API views** for clients: `/api/overview` (flows, today's totals, money, upcoming,
+  alerts, price hint), `/api/stats?period=day|week|month|year&date=` (energy balance,
+  self-sufficiency, self-consumption, money, buckets, previous period),
+  `/api/activities` (decisions that changed something, events, charging sessions),
+  `/api/logs`, `/api/discovery`, `/api/config/devices|assets`, `/api/settings/storage`;
+  described in `/api/openapi.json` (OpenAPI 3.1).
+- **App** (`app`, at `/`): components written with Dioxus, rendered on the server and
+  patched in the browser over one WebSocket (LiveView), so the device needs no build
+  step and no JavaScript bundle; the same components build as a native desktop or
+  mobile app against the API. Light, warm design: live energy flow, today's
+  self-sufficiency and savings, price outlook, next actions, one-tap modes per device;
+  statistics with drill-down; the plan with its reasons; an activity feed in plain words.
+  **Simple by default**, an **expert mode** (per installation) adds raw readings,
+  drivers, all modes, logs and the configuration editor. Discovery (mDNS, Speedwire,
+  Modbus scan with SunSpec and vendor fingerprints, unconfigured OCPP charge points)
+  suggests devices that are added with one tap; the configuration file keeps its
+  comments.
+- **Classic UI** (`ui`, at `/classic`): HTML rendered on the server, plain forms, no
+  JavaScript; for small hardware and old browsers.
 - **MQTT**: publishes channels and plan, accepts commands; Home Assistant discovery.
 - **Metrics**: Prometheus text format.
 

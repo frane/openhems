@@ -8,18 +8,20 @@ An open-source home energy management system written in Rust. It measures, plans
 - **Knows the grid rules.** §14a EnWG (controllable consumers) and feed-in control via EEBUS (LPC and LPP) from the control box or a relay contact, with heartbeat, failsafe and a compliance log for the grid operator; feed-in caps in steps (e.g. 60/30/0 %), no export at negative prices, peak shaving with the battery.
 - **Talks to your devices.** Modbus (TCP, RTU, UDP), SunSpec, EEBUS (LPC, LPP, OPEV, OSCEV, MPC, MGCP, EVCEM, EVSOC, OHPCF), OCPP 1.6J and 2.0.1, SEMP, KNXnet/IP, SG-Ready, GPIO relays and contacts, smart meter interfaces (SML, DSMR P1, D0, SMA Speedwire), HTTP and MQTT devices, Home Assistant entities, vehicle clouds; more than 85 declarative device profiles.
 - **Charges cars properly.** Solar, min + solar, fast and boost modes; 1/3-phase switching with settle times; welcome charge; cheap-price and clean-grid charging; battery hold or drain for the car; vehicle minimum and limit SoC; circuit and fuse limits for groups of chargers; charging sessions with energy, own-PV share, cost and CO₂ per session (CSV export).
-- **Knows your prices.** Dynamic tariffs from the day-ahead market (aWATTar, Energy-Charts, ENTSO-E, Nord Pool, Energi Data Service, Elering) or from your supplier (Nomos, Tibber, Octopus, smartENERGY, Amber), time-of-use and fixed tariffs, time-variable grid fees, levies, VAT, base fees; costs per day and month with projection; invoices.
+- **Knows your prices.** Dynamic tariffs from the day-ahead market (aWATTar, Energy-Charts, ENTSO-E, Nord Pool, Energi Data Service, Elering, ESIOS) or from your supplier (Nomos, Tibber, Octopus, smartENERGY, Amber, EKZ, Groupe E), any JSON price feed, time-of-use and fixed tariffs, time-variable grid fees, levies, VAT, base fees; costs per day and month with projection; invoices.
 - **Forecasts and learns.** PV from weather (Open-Meteo, DWD) with a physical model that calibrates itself on your roof, or from Forecast.Solar and Solcast, anchored to what the roof produces right now and hedged with a configurable risk; household load from your history; the building's heat demand per degree below its balance point, learned from the heat pump; battery capacity and efficiency learned from operation; grid CO₂ intensity (Energy-Charts, Electricity Maps, Carbon Intensity API, Corrently).
 - **Tells you what it sees.** Diagnostics from the recorded data (short-cycling heat pump, PV below expectation, devices not following commands, battery capacity or efficiency below rating, PV reported with the wrong sign) with evidence and what to check; what the last 30 days would have cost without the battery, without PV, under other tariffs or with another battery size; notifications via ntfy or webhooks.
 - **Keeps the lights on.** During a grid outage (reported by the inverter, a contact or a dead meter) the plan is suspended and the battery keeps a reserve for the house; flexible consumers only get surplus.
-- **Runs anywhere.** One static binary for Linux (x86-64, ARM64, ARMv7) and macOS, ~10 MB, SQLite storage, web interface built in (no JavaScript), REST and WebSocket API, MQTT with Home Assistant discovery, Prometheus metrics.
+- **Is pleasant to use.** A light, friendly app: where the energy flows right now, how self-sufficient today was and what it saved, when power is cheap, what happens next, one tap to change a device's mode. Statistics per day, week, month and year; the plan with its reasons; an activity feed in plain words. Simple by default, with an expert mode for raw readings, logs and the configuration file. Finds devices on the network by itself.
+- **Keeps good records.** Logs, events, decisions and measurements with retention per kind, configurable in the app.
+- **Runs anywhere.** One static binary for Linux (x86-64, ARM64, ARMv7) and macOS, SQLite storage, app built in (also buildable as a native desktop/mobile app), classic no-JavaScript interface, REST and WebSocket API with OpenAPI description, MQTT with Home Assistant discovery, Prometheus metrics.
 
 ## Quick start
 
 ```sh
 # A complete example against the built-in simulated household:
 openhems init                 # writes openhems.toml (simulation)
-openhems run                  # web interface on http://localhost:8080
+openhems run                  # app on http://localhost:8080
 ```
 
 `openhems simulate --start 2026-06-21T04:00:00Z` runs the same household from a given start time. `examples/hemslab.toml` connects to [hemslab](https://github.com/frane/hemslab)'s simulated EEBUS heat pump and wallbox and its simulated hybrid inverter over Modbus TCP.
@@ -33,7 +35,7 @@ Build from source with `cargo build --release -p openhems`.
 | `openhems run` | Run. |
 | `openhems dry-run` | Measure, plan and decide, but never write to a device. |
 | `openhems check` | Validate the configuration; every problem with field and reason. |
-| `openhems discover --subnet 192.168.1.0/24` | Find EEBUS, Shelly and other devices via mDNS and SunSpec/Modbus devices on the subnet. |
+| `openhems discover` | Find devices (mDNS, SMA Speedwire, Modbus scan of the local subnet with SunSpec and vendor detection) and print configuration for them; the app does the same under Settings. |
 | `openhems probe <device>` | Read one configured device once and print what it reports. |
 | `openhems user <name>` / `openhems token <name>` | Create a login or an API token for the configuration. |
 | `openhems backup <file>` | Copy the database while running. |
@@ -139,6 +141,19 @@ refresh_token = "secret:tesla_refresh_token"
 
 [forecast]
 co2 = { provider = "uk_carbon_intensity", postcode = "RG10" }
+```
+
+Logs and retention (days, 0 = forever):
+
+```toml
+[logging]
+level = "info"                   # what is stored; the console follows RUST_LOG
+
+[store.retention]
+samples = 14
+minute_rollups = 90
+logs = 30
+events = 365
 ```
 
 `examples/simulation.toml` is a complete, commented configuration. The web interface edits the same file; every save is validated and versioned.

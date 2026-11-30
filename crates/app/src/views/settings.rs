@@ -1,0 +1,392 @@
+//! Settings: finding and adding devices, data retention and logs, expert mode and the
+//! configuration file.
+
+use dioxus::prelude::*;
+use openhems_api::config_edit::{NewAsset, NewDevice};
+use openhems_api::{Discovery, Storage};
+use openhems_drivers::discovery::{Found, slug};
+use openhems_model::{AssetId, AssetKind};
+use openhems_store::LogLevel;
+
+use super::Ctx;
+use crate::backend::Backend;
+use crate::icons::{Icon, for_kind};
+use crate::text::Locale;
+
+fn kind_name(l: Locale, k: AssetKind) -> String {
+    let (de, en) = match k {
+        AssetKind::Pv => ("PV-Anlage", "PV system"),
+        AssetKind::Inverter => ("Wechselrichter", "Inverter"),
+        AssetKind::Battery => ("Speicher", "Battery"),
+        AssetKind::Grid => ("Netzanschluss", "Grid connection"),
+        AssetKind::Meter => ("Zähler", "Meter"),
+        AssetKind::Wallbox => ("Wallbox", "Wallbox"),
+        AssetKind::Vehicle => ("Fahrzeug", "Vehicle"),
+        AssetKind::HeatPump => ("Wärmepumpe", "Heat pump"),
+        AssetKind::HeatingRod => ("Heizstab", "Heating rod"),
+        AssetKind::Appliance => ("Haushaltsgerät", "Appliance"),
+        AssetKind::Load => ("Verbraucher", "Load"),
+        _ => ("Gerät", "Device"),
+    };
+    if l.de() { de.into() } else { en.into() }
+}
+
+#[component]
+pub fn SettingsPage() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let expert = *ctx.expert.read();
+    rsx! {
+        div { class: "page-head",
+            div {
+                h1 { "{l.t(\"nav_settings\")}" }
+                div { class: "sub", "{l.t(\"settings_sub\")}" }
+            }
+        }
+        div { class: "bento",
+            if be.is_admin() {
+                FindDevices {}
+                YourDevices {}
+            }
+            div { class: "card span-6",
+                h2 { "{l.t(\"expert_mode\")}" }
+                div { class: "row between",
+                    div { class: "muted", style: "max-width:40ch", "{l.t(\"simple_mode_sub\")}" }
+                    div {
+                        class: if expert { "switch on" } else { "switch" },
+                        style: "cursor:pointer",
+                        onclick: move |_| {
+                            let mut e = ctx.expert;
+                            let v = !*e.read();
+                            e.set(v);
+                            let _ = be.set_setting("expert", if v { "true" } else { "false" });
+                        },
+                    }
+                }
+            }
+            div { class: "card span-6",
+                h2 { "{l.t(\"api\")}" }
+                div { class: "muted", "{l.t(\"api_sub\")}" }
+                div { class: "row", style: "margin-top:12px",
+                    a { class: "btn soft small", href: "/api/openapi.json", target: "_blank", "OpenAPI" }
+                    a { class: "btn soft small", href: "/classic", "{l.t(\"classic_view\")}" }
+                }
+            }
+            if use_context::<Backend>().is_admin() {
+                DataLogs {}
+            }
+            if expert && use_context::<Backend>().is_admin() {
+                ConfigEditor {}
+            }
+        }
+    }
+}
+
+#[component]
+fn FindDevices() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut d = use_signal(Discovery::default);
+    let mut added = use_signal(Vec::<String>::new);
+    let be_poll = be.clone();
+    // Follow a running search.
+    use_future(move || {
+        let be = be_poll.clone();
+        async move {
+            loop {
+                let v = be.discovery().await;
+                let running = v.running;
+                d.set(v);
+                tokio::time::sleep(std::time::Duration::from_millis(if running { 700 } else { 3000 })).await;
+            }
+        }
+    });
+    let cur = d.read().clone();
+    let be_scan = be.clone();
+    rsx! {
+        div { class: "card span-12",
+            div { class: "row", style: "gap:18px;align-items:flex-start",
+                div { class: if cur.running { "scan on" } else { "scan" }, Icon { name: "wifi" } }
+                div { style: "flex:1",
+                    div { class: "mid", "{l.t(\"find_devices\")}" }
+                    div { class: "muted", style: "max-width:60ch", "{l.t(\"find_devices_sub\")}" }
+                }
+                button { class: "btn sun", disabled: cur.running,
+                    onclick: move |_| {
+                        let be = be_scan.clone();
+                        spawn(async move { be.start_discovery().await; });
+                    },
+                    Icon { name: "search" }
+                    if cur.running { "{l.t(\"scanning\")}" } else { "{l.t(\"scan\")}" }
+                }
+            }
+            if cur.finished.is_some() && !cur.running {
+                div { style: "height:10px" }
+                if cur.found.is_empty() {
+                    div { class: "notice", "{l.t(\"nothing_found\")}" }
+                } else {
+                    div { class: "faint", style: "margin:8px 0", "{cur.found.len()} {l.t(\"found_n\")}" }
+                    div {
+                        for f in cur.found.iter() {
+                            FoundRow { f: f.clone(), done: added.read().contains(&f.key), on_added: move |k: String| added.write().push(k) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let (icon, bubble) = f.kind.map_or(("plug", "ib-grid"), for_kind);
+    let what = [f.vendor.clone(), f.model.clone()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let can_add = f.driver.is_some() && !done;
+    let f2 = f.clone();
+    rsx! {
+        div { class: "found",
+            div { class: "icon-bubble {bubble}", Icon { name: icon } }
+            div { style: "min-width:0",
+                div { class: "dev-name", "{f.name}" }
+                div { class: "dev-sub", "{what} · {f.address}" }
+                if let Some(n) = &f.note { div { class: "dev-sub", style: "color:var(--warn)", "{n}" } }
+            }
+            div { class: "act",
+                if done {
+                    span { class: "chip leaf", Icon { name: "check" } "{l.t(\"added\")}" }
+                } else if can_add {
+                    button { class: "btn small leaf",
+                        onclick: move |_| {
+                            let be = be.clone();
+                            let f = f2.clone();
+                            spawn(async move {
+                                let Some(driver) = f.driver.clone() else { return };
+                                let mut id = if f.suggested_id.is_empty() { slug(&f.name) } else { f.suggested_id.clone() };
+                                if id.is_empty() { id = "device".into(); }
+                                let dev = NewDevice { id: id.clone(), driver, read_only: false };
+                                match be.add_device(dev).await {
+                                    Ok(()) => {
+                                        ctx.say(format!("{} · {id}", l.t("added")));
+                                        on_added.call(f.key.clone());
+                                    }
+                                    Err(e) => ctx.say(e),
+                                }
+                            });
+                        },
+                        Icon { name: "plus" } "{l.t(\"add\")}"
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Configured devices and the parts they report that are not yet in the house model.
+#[component]
+fn YourDevices() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut assigned = use_signal(Vec::<(String, String)>::new);
+    let be2 = be.clone();
+    let _r = use_resource(move || {
+        let be = be2.clone();
+        let _ = ctx.live.read().devices.len();
+        async move { assigned.set(be.assigned().await) }
+    });
+    let live = ctx.live.read().clone();
+    let site_ids: Vec<String> = live
+        .site
+        .as_ref()
+        .map(|s| s.assets.iter().map(|a| a.id.to_string()).collect())
+        .unwrap_or_default();
+    rsx! {
+        div { class: "card span-12",
+            h2 { "{l.t(\"your_devices\")}" }
+            if live.devices.is_empty() { div { class: "muted", "{l.t(\"no_devices\")}" } }
+            div { class: "list",
+                for dev in live.devices.iter() {
+                    {
+                        let open: Vec<_> = dev.description.assets.iter()
+                            .filter(|a| !assigned.read().iter().any(|(d, k)| d == &dev.id && k == &a.key))
+                            .cloned().collect();
+                        let dev_id = dev.id.clone();
+                        rsx! {
+                            div { class: "li",
+                                div { class: if dev.online { "status-dot" } else { "status-dot off" }, style: "margin-top:7px" }
+                                div { class: "what",
+                                    div { class: "t", "{dev.id}" span { class: "faint", " · {dev.description.vendor} {dev.description.model}" } }
+                                    if let Some(e) = &dev.last_error { div { class: "d", "{e}" } }
+                                    if !open.is_empty() {
+                                        div { class: "row wrap", style: "margin-top:8px;gap:8px",
+                                            span { class: "faint", style: "font-size:13px", "{l.t(\"unassigned\")}:" }
+                                            for a in open {
+                                                {
+                                                    let be = be.clone();
+                                                    let dev_id = dev_id.clone();
+                                                    let base = slug(&format!("{}-{}", dev_id, a.key));
+                                                    let mut id = base.clone();
+                                                    let mut n = 2;
+                                                    while site_ids.contains(&id) { id = format!("{base}-{n}"); n += 1; }
+                                                    let name = kind_name(l, a.kind);
+                                                    rsx! {
+                                                        button { class: "btn small soft",
+                                                            onclick: move |_| {
+                                                                let be = be.clone();
+                                                                let na = NewAsset { id: AssetId::new(id.clone()), name: name.clone(), kind: a.kind, device: Some(dev_id.clone()), key: Some(a.key.clone()), parent: None, params: None };
+                                                                spawn(async move {
+                                                                    match be.add_asset(na).await {
+                                                                        Ok(()) => ctx.say(l.t("added")),
+                                                                        Err(e) => ctx.say(e),
+                                                                    }
+                                                                });
+                                                            },
+                                                            Icon { name: "plus" } "{l.t(\"use_as\")} {kind_name(l, a.kind)} ({a.key})"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn DataLogs() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut s = use_signal(|| None::<Storage>);
+    let be2 = be.clone();
+    let _r = use_resource(move || {
+        let be = be2.clone();
+        async move { s.set(Some(be.storage().await)) }
+    });
+    let Some(cur) = s.read().clone() else {
+        return rsx! { div { class: "card span-12", div { class: "empty", "…" } } };
+    };
+    let r = cur.retention.clone();
+    let bytes = cur
+        .sizes
+        .iter()
+        .find(|(t, _)| t == "bytes")
+        .map_or(0, |(_, n)| *n);
+    let fields: Vec<(&'static str, u64)> = vec![
+        ("r_samples", r.samples),
+        ("r_minute", r.minute_rollups),
+        ("r_logs", r.logs),
+        ("r_events", r.events),
+        ("r_decisions", r.decisions),
+        ("r_journal", r.journal),
+        ("r_plans", r.plans),
+    ];
+    rsx! {
+        div { class: "card span-12",
+            h2 { "{l.t(\"data_logs\")}" span { class: "hint", "{l.t(\"db_size\")} {bytes as f64 / 1_048_576.0:.1} MB" } }
+            div { class: "muted", style: "margin-bottom:14px", "{l.t(\"data_logs_sub\")}" }
+            div { class: "grid-form",
+                for (key, v) in fields {
+                    div { class: "field",
+                        label { "{l.t(key)} ({l.t(\"days\")})" }
+                        input { class: "input num", r#type: "number", min: "0", value: "{v}",
+                            oninput: move |e| {
+                                let n: u64 = e.value().parse().unwrap_or(0);
+                                if let Some(st) = s.write().as_mut() {
+                                    let r = &mut st.retention;
+                                    match key {
+                                        "r_samples" => r.samples = n,
+                                        "r_minute" => r.minute_rollups = n,
+                                        "r_logs" => r.logs = n,
+                                        "r_events" => r.events = n,
+                                        "r_decisions" => r.decisions = n,
+                                        "r_journal" => r.journal = n,
+                                        _ => r.plans = n,
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                div { class: "field",
+                    label { "{l.t(\"log_level\")}" }
+                    select { class: "input",
+                        onchange: move |e| {
+                            let lv = match e.value().as_str() { "error" => LogLevel::Error, "warn" => LogLevel::Warn, "debug" => LogLevel::Debug, "trace" => LogLevel::Trace, _ => LogLevel::Info };
+                            if let Some(st) = s.write().as_mut() { st.log_level = lv; }
+                        },
+                        for (v, t) in [("error", "Error"), ("warn", "Warn"), ("info", "Info"), ("debug", "Debug"), ("trace", "Trace")] {
+                            option { value: v, selected: format!("{:?}", cur.log_level).to_lowercase() == v, "{t}" }
+                        }
+                    }
+                }
+            }
+            div { class: "row between", style: "margin-top:16px",
+                span { class: "faint", "{l.t(\"forever\")}" }
+                button { class: "btn",
+                    onclick: move |_| {
+                        let be = be.clone();
+                        let Some(st) = s.read().clone() else { return };
+                        spawn(async move {
+                            match be.set_storage(&st).await {
+                                Ok(()) => ctx.say(l.t("saved_ok")),
+                                Err(e) => ctx.say(e),
+                            }
+                        });
+                    },
+                    Icon { name: "check" } "{l.t(\"save\")}"
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ConfigEditor() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut text = use_signal(String::new);
+    let be2 = be.clone();
+    let _r = use_resource(move || {
+        let be = be2.clone();
+        async move { text.set(be.config().await) }
+    });
+    rsx! {
+        div { class: "card span-12",
+            h2 { "{l.t(\"configuration\")}" }
+            div { class: "muted", style: "margin-bottom:12px", "{l.t(\"configuration_sub\")}" }
+            textarea { class: "input code", spellcheck: "false", value: "{text}", oninput: move |e| text.set(e.value()) }
+            div { class: "row", style: "justify-content:flex-end;margin-top:12px",
+                button { class: "btn",
+                    onclick: move |_| {
+                        let be = be.clone();
+                        let t = text.read().clone();
+                        spawn(async move {
+                            match be.set_config(t).await {
+                                Ok(()) => ctx.say(l.t("saved_ok")),
+                                Err(e) => ctx.say(e),
+                            }
+                        });
+                    },
+                    Icon { name: "check" } "{l.t(\"save\")}"
+                }
+            }
+        }
+    }
+}

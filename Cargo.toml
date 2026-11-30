@@ -25,6 +25,7 @@ openhems-store = { path = "crates/store" }
 openhems-api = { path = "crates/api" }
 openhems-sim = { path = "crates/sim" }
 openhems-ui = { path = "crates/ui" }
+openhems-app = { path = "crates/app" }
 
 anyhow = "1"
 thiserror = "2"

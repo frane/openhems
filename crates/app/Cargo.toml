@@ -1,0 +1,32 @@
+[package]
+name = "openhems-app"
+description = "The OpenHEMS app: Rust components (Dioxus) served live to the browser; the same components build natively for desktop and mobile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+openhems-units.workspace = true
+openhems-model.workspace = true
+openhems-tariff.workspace = true
+openhems-planner.workspace = true
+openhems-control.workspace = true
+openhems-store.workspace = true
+openhems-api.workspace = true
+openhems-ui.workspace = true
+openhems-drivers.workspace = true
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+toml.workspace = true
+tracing.workspace = true
+dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "liveview"] }
+dioxus-liveview = { version = "=0.7.10", features = ["axum"] }
+
+[lints]
+workspace = true

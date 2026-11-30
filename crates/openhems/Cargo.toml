@@ -28,6 +28,7 @@ openhems-store.workspace = true
 openhems-api.workspace = true
 openhems-sim.workspace = true
 openhems-ui.workspace = true
+openhems-app.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

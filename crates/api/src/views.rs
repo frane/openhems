@@ -228,10 +228,12 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
     let cal = Calendar::named(&site.timezone).unwrap_or_else(|_| Calendar::utc());
     let day = cal.day(now);
     let today = totals(s, Interval::new(day.start, now), now);
+    let price = price_hint(l, now);
+    let fallback = price.as_ref().map_or(0.0, |p| p.mean_24h);
     let today_money = l
         .costs_today
         .as_ref()
-        .map(|c| money(c, &today))
+        .map(|c| money(c, &today, fallback))
         .unwrap_or_default();
     let saved_30d = {
         let actual = l.comparisons.first().map(|c| c.cost.total.amount());
@@ -240,9 +242,8 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
             .iter()
             .find(|c| c.label.contains("without PV"))
             .map(|c| c.cost.total.amount());
-        actual.zip(baseline).map(|(a, b)| b - a)
+        actual.zip(baseline).map(|(a, b)| b - a).filter(|v| *v > 0.005)
     };
-    let price = price_hint(l, now);
     let co2 = None;
     let mut upcoming: Vec<Upcoming> = l
         .plan
@@ -322,8 +323,8 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
     }
 }
 
-fn money(c: &CostSummary, t: &EnergyTotals) -> Money {
-    let avg = c.all_in_price().map_or(0.0, |p| p.as_per_kwh());
+fn money(c: &CostSummary, t: &EnergyTotals, fallback_price: f64) -> Money {
+    let avg = c.all_in_price().map_or(fallback_price, |p| p.as_per_kwh());
     let own = (t.consumption - t.import).max(0.0);
     Money {
         cost: c.total.amount(),
@@ -487,6 +488,23 @@ pub fn stats(s: &AppState, l: &Live, period: Period, date: Option<Date>) -> Stat
     }
     // Daily money from the stored day summaries.
     let mut money_total = Money::default();
+    // Days without a known average price use the period's.
+    let mut fallback = 0.0;
+    {
+        let (mut cost, mut kwh) = (0.0, 0.0);
+        let mut d = cal.date(iv.start);
+        while cal.day_start(d) < iv.end {
+            if let Ok(Some(c)) = s.store.get::<CostSummary>(&format!("cost:{d}")) {
+                cost += (c.import_cost + c.fees).amount();
+                kwh += (c.import - c.unpriced_import).as_kwh();
+            }
+            let Ok(n) = d.tomorrow() else { break };
+            d = n;
+        }
+        if kwh > 0.01 {
+            fallback = cost / kwh;
+        }
+    }
     let mut d = cal.date(iv.start);
     while cal.day_start(d) < iv.end {
         if let Ok(Some(c)) = s.store.get::<CostSummary>(&format!("cost:{d}")) {
@@ -495,7 +513,7 @@ pub fn stats(s: &AppState, l: &Live, period: Period, date: Option<Date>) -> Stat
             for b in bars.iter().filter(|b| day.contains(b.interval.start)) {
                 e.add(&b.energy);
             }
-            let m = money(&c, &e);
+            let m = money(&c, &e, fallback);
             money_total.cost += m.cost;
             money_total.export_revenue += m.export_revenue;
             money_total.saved += m.saved;
@@ -608,7 +626,8 @@ pub fn activities(s: &AppState, w: Interval, limit: usize) -> Vec<Activity> {
 fn event_activity(e: &Event) -> Activity {
     let v = serde_json::to_value(&e.kind).unwrap_or_default();
     let code = v
-        .get("kind")
+        .get("type")
+        .or_else(|| v.get("kind"))
         .and_then(|k| k.as_str())
         .map(str::to_owned)
         .or_else(|| v.as_str().map(str::to_owned))
@@ -618,7 +637,7 @@ fn event_activity(e: &Event) -> Activity {
         .as_object()
         .map(|o| {
             o.iter()
-                .filter(|(k, _)| *k != "kind")
+                .filter(|(k, _)| *k != "kind" && *k != "type" && *k != "at" && *k != "severity")
                 .map(|(k, v)| (k.clone(), v.as_str().map_or_else(|| v.to_string(), str::to_owned)))
                 .collect()
         })

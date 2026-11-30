@@ -27,7 +27,7 @@ const MANIFEST: &str = r##"{"name":"OpenHEMS","short_name":"OpenHEMS","start_url
 
 pub fn router(state: AppState) -> Router {
     Router::new()
-        .route("/", get(overview))
+        .route("/classic", get(overview))
         .route("/plan", get(plan))
         .route("/devices", get(devices))
         .route("/history", get(history))
@@ -159,7 +159,7 @@ fn page(c: &Ctx, active: &str, title: &str, refresh: Option<u32>, body: &str) ->
         ))
     );
     for (href, key) in [
-        ("/", "overview"),
+        ("/classic", "overview"),
         ("/plan", "plan"),
         ("/devices", "devices"),
         ("/history", "history"),

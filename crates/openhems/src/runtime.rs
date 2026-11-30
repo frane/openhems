@@ -1867,7 +1867,7 @@ pub async fn run(
         .parse()
         .with_context(|| format!("listen address {listen}"))?;
     let (stop_api_tx, stop_api_rx) = oneshot::channel::<()>();
-    let ui = openhems_ui::router(app.clone());
+    let ui = openhems_ui::router(app.clone()).merge(openhems_app::router(app.clone()));
     tokio::spawn(async move {
         if let Err(e) = openhems_api::serve(addr, app, ui, async {
             let _ = stop_api_rx.await;
