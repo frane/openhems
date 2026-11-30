@@ -191,6 +191,7 @@ pub struct HttpDriver {
     /// Last request per control, for `refresh`.
     last: BTreeMap<(String, Control), (Call, f64, Option<String>)>,
     last_refresh: Option<jiff::Timestamp>,
+    params: BTreeMap<String, String>,
 }
 
 impl HttpDriver {
@@ -213,7 +214,35 @@ impl HttpDriver {
             client,
             last: BTreeMap::new(),
             last_refresh: None,
+            params: BTreeMap::new(),
         }
+    }
+
+    /// Values for `{name}` placeholders in paths and bodies.
+    pub fn with_params(mut self, params: BTreeMap<String, String>) -> Self {
+        self.params = params;
+        self
+    }
+
+    fn subst(&self, t: &str) -> String {
+        let mut t = t.to_owned();
+        for (k, v) in &self.params {
+            t = t.replace(&format!("{{{k}}}"), v);
+        }
+        t
+    }
+
+    /// A read whose path names a parameter that is not configured is left out.
+    fn unresolved(&self, path: &str) -> bool {
+        let p = self.subst(path);
+        p.split('{').skip(1).any(|rest| {
+            rest.split_once('}')
+                .is_some_and(|(name, _)| {
+                    !["secret", "value", "int", "bool", "onoff", "ONOFF"].contains(&name)
+                        && !name.is_empty()
+                        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                })
+        })
     }
 
     fn asset_of(&self, k: &Option<String>) -> String {
@@ -221,7 +250,7 @@ impl HttpDriver {
     }
 
     fn request(&self, method: &str, path: &str) -> Request {
-        let path = path.replace("{secret}", self.secret.as_deref().unwrap_or(""));
+        let path = self.subst(path).replace("{secret}", self.secret.as_deref().unwrap_or(""));
         let url = format!("{}{}", self.base, path);
         let mut r = match method.to_ascii_uppercase().as_str() {
             "POST" => Request::post(url),
@@ -256,7 +285,7 @@ impl HttpDriver {
     async fn call(&self, cx: &DriverCx, c: &Call, raw: f64, text: Option<&str>) -> Result<()> {
         let mut req = self.request(&c.method, &fill_text(&c.path, raw, text));
         if let Some(b) = &c.body {
-            req.body = Some(fill_text(b, raw, text).into_bytes());
+            req.body = Some(fill_text(&self.subst(b), raw, text).into_bytes());
             req = req.header("Content-Type", &self.profile.content_type);
         }
         self.send(cx, req).await?.check()?;
@@ -361,13 +390,17 @@ impl Driver for HttpDriver {
                         .profile
                         .read
                         .iter()
-                        .filter(|r| self.asset_of(&r.asset) == a.key)
+                        .filter(|r| self.asset_of(&r.asset) == a.key && !self.unresolved(&r.path))
                         .map(|r| Capability::Reads(r.channel))
                         .chain(
                             self.profile
                                 .control
                                 .iter()
-                                .filter(|c| self.asset_of(&c.asset) == a.key)
+                                .filter(|c| {
+                                    self.asset_of(&c.asset) == a.key
+                                        && !self.unresolved(&c.path)
+                                        && !c.body.as_deref().is_some_and(|b| self.unresolved(b))
+                                })
                                 .map(|c| Capability::Accepts(c.control)),
                         )
                         .collect(),
@@ -382,7 +415,7 @@ impl Driver for HttpDriver {
 
     async fn connect(&mut self, cx: &DriverCx) -> Result<()> {
         // Reachability check with the first read path.
-        if let Some(r) = self.profile.read.first() {
+        if let Some(r) = self.profile.read.iter().find(|r| !self.unresolved(&r.path)) {
             self.fetch(cx, &r.path.clone()).await?;
         }
         Ok(())
@@ -396,6 +429,7 @@ impl Driver for HttpDriver {
         for r in self.profile.read.clone() {
             if r.every
                 .is_some_and(|n| n > 1 && !(self.polls - 1).is_multiple_of(u64::from(n)))
+                || self.unresolved(&r.path)
             {
                 continue;
             }

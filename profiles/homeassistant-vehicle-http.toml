@@ -1,0 +1,48 @@
+# A vehicle through its Home Assistant entities (params: soc, range, plugged, tracker, climate).
+id = "homeassistant-vehicle"
+vendor = "Home Assistant"
+model = "Vehicle entities"
+description = "Vehicle state from any Home Assistant integration: SoC, range, plugged in, at home, climate"
+poll = "60s"
+quirks = [
+  "Base URL: http://<home assistant>:8123. A long-lived access token goes into `secret`.",
+  "Entity ids are set with `params`; reads whose entity is not given are left out.",
+  "`range` is expected in km.",
+  "`tracker` is a device tracker or a binary sensor whose state is \"home\" or \"on\" at home.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+path = "/api/states/{soc}"
+pointer = "/state"
+
+[[read]]
+channel = "range"
+path = "/api/states/{range}"
+pointer = "/state"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+path = "/api/states/{plugged}"
+pointer = "/state"
+true_when_text = ["on", "true", "plugged", "connected", "charging"]
+
+[[read]]
+channel = "at_home"
+path = "/api/states/{tracker}"
+pointer = "/state"
+true_when_text = ["home", "on"]
+
+[[read]]
+channel = "climate"
+path = "/api/states/{climate}"
+pointer = "/state"
+true_when_text = ["on", "heat", "cool", "heat_cool", "auto"]

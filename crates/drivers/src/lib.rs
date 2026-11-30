@@ -95,6 +95,9 @@ pub const HTTP_PROFILES: &[(&str, &str)] = &[
     ("ahoydtu", include_str!("../../../profiles/ahoydtu-http.toml")),
     ("apsystems-ez1", include_str!("../../../profiles/apsystems-ez1-http.toml")),
     ("enphase-envoy", include_str!("../../../profiles/enphase-envoy-http.toml")),
+    ("homeassistant-meter", include_str!("../../../profiles/homeassistant-meter-http.toml")),
+    ("homeassistant-switch", include_str!("../../../profiles/homeassistant-switch-http.toml")),
+    ("homeassistant-vehicle", include_str!("../../../profiles/homeassistant-vehicle-http.toml")),
     ("homewizard-kwh", include_str!("../../../profiles/homewizard-kwh-http.toml")),
     ("homewizard-p1", include_str!("../../../profiles/homewizard-p1-http.toml")),
     ("kostal-piko", include_str!("../../../profiles/kostal-piko-http.toml")),
@@ -112,6 +115,7 @@ pub const HTTP_PROFILES: &[(&str, &str)] = &[
 /// MQTT profiles shipped with OpenHEMS.
 pub const MQTT_PROFILES: &[(&str, &str)] = &[
     ("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml")),
+    ("teslamate", include_str!("../../../profiles/teslamate-mqtt.toml")),
 ];
 
 fn lookup(list: &[(&str, &str)], name: &str, dir: Option<&Path>) -> Result<String, String> {
@@ -194,6 +198,10 @@ pub enum DriverConfig {
         password: Option<String>,
         #[serde(default)]
         secret: Option<String>,
+        /// Values for `{name}` placeholders in the profile's paths and bodies (e.g. the
+        /// entity ids of a Home Assistant profile).
+        #[serde(default)]
+        params: std::collections::BTreeMap<String, String>,
     },
     Mqtt {
         profile: String,
@@ -312,11 +320,12 @@ pub fn build_with(
             username,
             password,
             secret,
+            params,
         } => {
             let p =
                 HttpProfile::parse(&lookup(HTTP_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             let auth = username.clone().zip(password.clone());
-            Box::new(HttpDriver::new(p, base_url, auth, secret.clone()))
+            Box::new(HttpDriver::new(p, base_url, auth, secret.clone()).with_params(params.clone()))
         }
         DriverConfig::Mqtt {
             profile,
@@ -385,7 +394,7 @@ mod tests {
         use openhems_model::{Control, Value};
         use openhems_units::{Current, Power};
         let http = std::sync::Arc::new(ScriptedHttp::new());
-        for _ in 0..4 {
+        for _ in 0..5 {
             http.on("", Response::ok("{}"));
         }
         let cx = openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
@@ -408,6 +417,15 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(http.sent()[3].url, "http://192.0.2.10/settings?mode=1&override_current=100");
+        // Parameters fill entity ids; reads without a configured entity are left out.
+        let mut ha = HttpDriver::new(get("homeassistant-switch"), "http://192.0.2.11:8123", None, Some("tok".into()))
+            .with_params([("switch".to_string(), "switch.boiler".to_string())].into());
+        let caps = &ha.describe().assets[0].capabilities;
+        assert_eq!(caps.len(), 2, "{caps:?}");
+        ha.apply(&cx, "load", Control::Switch, &Value::Bool(true)).await.unwrap();
+        let last = http.sent().pop().unwrap();
+        assert_eq!(last.url, "http://192.0.2.11:8123/api/services/homeassistant/turn_on");
+        assert_eq!(last.body.as_deref(), Some(br#"{"entity_id":"switch.boiler"}"#.as_slice()));
     }
 
     #[test]

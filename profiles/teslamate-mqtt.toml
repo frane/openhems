@@ -1,0 +1,26 @@
+# Tesla vehicles through a TeslaMate instance; `prefix` is the car id (1 for the first car).
+id = "teslamate"
+vendor = "TeslaMate"
+model = "Tesla vehicle"
+prefix_placeholder = "%car%"
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+topic = "teslamate/cars/%car%/battery_level"
+
+[[read]]
+channel = "range"
+topic = "teslamate/cars/%car%/est_battery_range_km"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+topic = "teslamate/cars/%car%/plugged_in"
+
+[[read]]
+channel = "climate"
+topic = "teslamate/cars/%car%/is_climate_on"

@@ -1,0 +1,53 @@
+# A meter through Home Assistant sensors (params: power, energy_in, energy_out, l1, l2, l3).
+id = "homeassistant-meter"
+vendor = "Home Assistant"
+model = "Meter entities"
+description = "Power and energy of any Home Assistant sensor"
+poll = "5s"
+quirks = [
+  "Base URL: http://<home assistant>:8123. A long-lived access token goes into `secret`.",
+  "Entity ids are set with `params`; reads whose entity is not given are left out.",
+  "Power in W (positive = import), energy in kWh.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/states/{power}"
+pointer = "/state"
+
+[[read]]
+channel = "energy_in"
+path = "/api/states/{energy_in}"
+pointer = "/state"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/api/states/{energy_out}"
+pointer = "/state"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/states/{l1}"
+pointer = "/state"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/states/{l2}"
+pointer = "/state"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/states/{l3}"
+pointer = "/state"

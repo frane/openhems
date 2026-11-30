@@ -1,0 +1,36 @@
+# A switchable load through Home Assistant (params: switch, power).
+id = "homeassistant-switch"
+vendor = "Home Assistant"
+model = "Switch entity"
+description = "Any switchable Home Assistant entity with an optional power sensor"
+poll = "5s"
+quirks = [
+  "Base URL: http://<home assistant>:8123. A long-lived access token goes into `secret`.",
+  "Entity ids are set with `params`; reads whose entity is not given are left out.",
+  "Switching calls the generic homeassistant.turn_on / turn_off services, so lights, switches and input booleans all work.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[read]]
+channel = "switch_state"
+path = "/api/states/{switch}"
+pointer = "/state"
+true_when_text = ["on"]
+
+[[read]]
+channel = "power"
+path = "/api/states/{power}"
+pointer = "/state"
+
+[[control]]
+control = "switch"
+path = "/api/services/homeassistant/turn_{onoff}"
+method = "POST"
+body = "{\"entity_id\":\"{switch}\"}"
+release = 0.0
