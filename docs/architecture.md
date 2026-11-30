@@ -184,8 +184,12 @@ differences that drove each decision. The explanation module turns them into rea
 
 ## 7. Forecasts (`forecast`)
 
-- **Weather**: hourly irradiance (GHI, DNI, DHI), temperature, cloud cover from a public
-  weather API; cached; last known forecast reused offline.
+- **Sources**: pluggable providers for prices, weather/solar, carbon intensity, metering
+  data, vehicles and invoices (requirements §4.14); credentials in `secrets.toml`; each
+  provider declares its resolution, horizon, update times and rate limits.
+- **Weather**: irradiance (GHI, DNI, DHI), temperature, cloud cover from several
+  providers; cached; last known forecast reused offline; providers blended by their
+  measured accuracy per site.
 - **PV**: per array (tilt, azimuth, kWp, losses): plane-of-array irradiance, temperature
   derating, inverter clipping. **Self-calibration**: a per-hour-of-day correction learned
   from measured production (shading, soiling, misconfigured orientation).
@@ -211,8 +215,12 @@ pub trait Driver: Send {
 }
 ```
 
-- **Transports**: Modbus TCP, Modbus RTU (serial), Modbus RTU over TCP, HTTP(S), MQTT,
-  WebSocket server (OCPP), EEBUS (SHIP/SPINE via the `eebus` crate).
+- **Transports**: Modbus TCP, Modbus RTU (serial), Modbus RTU over TCP, Modbus UDP,
+  HTTP(S), MQTT, WebSocket server (OCPP), EEBUS (SHIP/SPINE via the `eebus` crate),
+  mDNS, and an authenticated cloud client (OAuth2, API keys, token refresh, rate
+  limiting, backoff).
+- **Local and cloud paths** for one device are two transports of the same driver; the
+  driver prefers the local one and marks each value with the path it came from.
 - **Declarative profiles** (`profiles/*.toml`) describe register maps: address, type,
   scale, sign, unit, read interval, write policy (flash-backed, minimum interval). The
   generic Modbus driver executes them; first-class drivers use them too where it fits.

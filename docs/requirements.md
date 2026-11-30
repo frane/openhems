@@ -15,9 +15,10 @@ describes how.
 2. **Plan, then act, and show both.** OpenHEMS plans ahead (prices, weather, needs),
    executes the plan in real time against what actually happens, and explains every
    decision in plain words.
-3. **Local first.** All measuring, planning and control runs in the home without the
-   internet. Cloud data (tariffs, weather) improves plans; its absence degrades them
-   gracefully, never breaks control.
+3. **Local first, cloud where it helps.** Measuring, planning and control run in the
+   home. Cloud APIs are used where they are the best or only way to reach a device or
+   a data source (vendor clouds, vehicles, tariffs, weather); losing them degrades plans
+   gracefully and never breaks local control.
 4. **Safe by construction.** Devices are never left in a forced state. Grid operator
    limits, fuses and device limits always win.
 5. **Correct money.** Costs and savings match the invoice, including fixed fees, grid
@@ -39,7 +40,7 @@ turns into requirements below (referenced as L1 … L24).
 | L5 | Setpoints written every second to registers stored in flash, wearing out the device. | Write only on change, deadband, minimum interval per register, write budget (§4.7). |
 | L6 | After a crash or restart, devices stay forced (battery force-charging, car stopped, heat pump blocked). | Watchdog and failsafe values on the device, timed commands, clean release on shutdown (§4.7). |
 | L7 | Interoperability bugs between vendors (a firmware ignores a limit with a duration, accepts a write but does not apply it); vendors blame each other. | Read-back verification of every write, per-device quirks, capture and replay of protocol traffic (§4.3, §4.13). |
-| L8 | Core functions depend on a vendor cloud or a subscription; offline means no control. | Everything essential local; cloud sources optional (§5). |
+| L8 | Core functions depend on a vendor cloud or a subscription; offline means no control. | Local paths first; cloud paths where appropriate, never as a single point of failure for control (§4.3, §4.14, §5). |
 | L9 | Features gated behind license tokens or paid tiers. | No gating. All features for everyone. |
 | L10 | Either hundreds of lines of hand-written configuration, or a closed UI with no export. | Discovery and a setup wizard that write a readable, versioned TOML file (§4.12). |
 | L11 | Heavy runtimes (JVM, Python environments, mandatory containers) on small home hardware. | One static binary, low memory, optional container (§5). |
@@ -125,6 +126,14 @@ turns into requirements below (referenced as L1 … L24).
   - EEBUS: as Controllable System toward the grid operator's control box (LPC, LPP)
     and as energy manager toward wallboxes and heat pumps (LPC, MPC, EV charging,
     heat pump flexibility).
+- R-3.1a Transports: Modbus TCP, Modbus RTU (RS-485, USB adapters), Modbus RTU over TCP,
+  Modbus UDP, SunSpec, EEBUS (SHIP/SPINE), OCPP-J, HTTP/REST, WebSocket, MQTT, mDNS,
+  Wi-Fi devices on the home network, and vendor cloud APIs.
+- R-3.1b Cloud drivers where they are the best or only path: vendor clouds of heat pumps,
+  wallboxes and inverters, and vehicle APIs for state of charge, charge limit and
+  location (home or away). Credentials or API keys entered by the user; tokens refreshed
+  automatically; rate limits respected; the asset shows whether a value came over the
+  local or the cloud path. (L8)
 - R-3.2 Discovery: mDNS/DNS-SD (Shelly, EEBUS, others), Modbus TCP scan of the local
   subnet for SunSpec and known register signatures, OCPP connection, MQTT topics.
 - R-3.3 Every write is read back and verified; a write the device ignores is reported
@@ -286,13 +295,38 @@ turns into requirements below (referenced as L1 … L24).
   need only a declarative profile. (L22)
 - R-13.5 Simulator for every driver kind; scenario tests with a virtual clock. (L22)
 
+### 4.14 Data sources
+
+Every good source is supported; where a source needs an account or API key, the user
+enters it in the setup and OpenHEMS uses it. Sources are pluggable, can be combined and
+are compared against measurements so the best one wins per site.
+
+- R-14.1 **Prices**: supplier APIs (Nomos-based tariffs, Tibber, Octopus, others as
+  they appear), aWATTar, day-ahead market prices (ENTSO-E transparency platform with API
+  key, EPEX-based public feeds), with a configurable formula to turn market prices into
+  the end-customer price; price forecasts beyond the published day where available.
+- R-14.2 **Weather and solar**: Open-Meteo (several models), DWD (MOSMIX/ICON), Solcast,
+  Forecast.Solar, and others; irradiance, temperature, cloud cover; multiple sources
+  blended by measured accuracy.
+- R-14.3 **Grid and carbon**: CO₂ intensity of the grid (e.g. Electricity Maps with API
+  key, national open data), for a carbon-aware objective as an option.
+- R-14.4 **Metering**: utility meter readings and interval data from the supplier or
+  metering operator where offered (late and preliminary values handled per R-1.5).
+- R-14.5 **Vehicles**: manufacturer APIs for state of charge, target, range, plugged-in
+  and location.
+- R-14.6 **Invoices and contract**: supplier APIs for invoices, fixed fees, grid fee
+  reductions.
+- R-14.7 Every source records its own accuracy (forecast vs. actual) and freshness,
+  visible in the UI.
+
 ## 5. Non-functional requirements
 
 - **Footprint**: one static binary; idle memory below 50 MB with ten devices; runs on a
   Raspberry Pi 3 or newer, NAS, x86 mini PC, macOS. Optional container image. (L11)
 - **Platforms**: Linux x86_64, aarch64, armv7 (musl, static); macOS aarch64/x86_64.
-- **Offline**: all control and measurement without internet; planning continues with
-  the last known prices and a persistence forecast. (L8)
+- **Offline**: local control and measurement without internet; cloud-only devices go
+  `unavailable` and are planned around; planning continues with the last known prices
+  and a persistence forecast. (L8)
 - **Reliability**: restart in under 5 s with state restored; no history loss on power
   failure (WAL); watchdog-friendly (systemd notify).
 - **Security**: login with sessions, optional TLS, API tokens with scopes, EEBUS trust
