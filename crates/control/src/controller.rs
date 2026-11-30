@@ -36,6 +36,15 @@ pub struct ControlConfig {
     /// Off grid, the battery keeps at least this much for the house: flexible consumers
     /// only get what the battery would otherwise store above it.
     pub off_grid_reserve: Soc,
+    /// Above this SoC the home battery may hold a surplus-charging car at its minimum
+    /// instead of stopping it.
+    pub buffer_soc: Option<Soc>,
+    /// At or above this SoC charging may start from the home battery alone.
+    pub buffer_start_soc: Option<Soc>,
+    /// Boost charging drains the home battery down to this SoC.
+    pub boost_floor: Soc,
+    /// Keep grid import below this with the battery (peak shaving), if set.
+    pub peak_limit: Option<Power>,
 }
 
 impl Default for ControlConfig {
@@ -49,6 +58,10 @@ impl Default for ControlConfig {
             hot_water_normal: None,
             idle_w: 100.0,
             off_grid_reserve: Soc::percent(60.0),
+            buffer_soc: None,
+            buffer_start_soc: None,
+            boost_floor: Soc::percent(20.0),
+            peak_limit: None,
         }
     }
 }
@@ -85,6 +98,85 @@ pub struct Input<'a> {
     pub now: Timestamp,
     /// Whether a goal of the asset is reached (vehicle full or target SoC reached).
     pub goal_reached: &'a BTreeSet<AssetId>,
+    /// Prices and CO₂ intensity now.
+    pub signals: Signals,
+}
+
+/// What the market says now.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Signals {
+    /// Import price per kWh, all-in.
+    pub import: Option<f64>,
+    /// Export price per kWh.
+    pub export: Option<f64>,
+    /// Grid CO₂ intensity, g/kWh.
+    pub co2: Option<f64>,
+}
+
+/// Capacity-weighted SoC and summed power of the home batteries.
+fn home_battery(site: &Site, st: &SiteState) -> Option<(Soc, Power, Power)> {
+    let mut weighted = 0.0;
+    let mut cap = 0.0;
+    let mut power = Power::ZERO;
+    let mut max_dis = Power::ZERO;
+    for a in site.assets_of(AssetKind::Battery) {
+        let Some(soc) = st.asset(&a.id).and_then(|s| s.soc()) else {
+            continue;
+        };
+        let c = a.battery().map_or(1.0, |b| b.capacity.as_wh().max(1.0));
+        weighted += soc.as_fraction() * c;
+        cap += c;
+        power += power_of(st, &a.id);
+        max_dis += a.battery().map_or(Power::ZERO, |b| b.max_discharge);
+    }
+    (cap > 0.0).then(|| (Soc::fraction(weighted / cap), power, max_dis))
+}
+
+/// Remaining power headroom per circuit (nested circuits count against their parents).
+fn circuit_headroom(site: &Site, st: &SiteState) -> BTreeMap<String, Power> {
+    let mut out = BTreeMap::new();
+    for c in &site.circuits {
+        let fuse_w = Power::from_current(c.fuse, openhems_units::Voltage::NOMINAL_EU, 3);
+        let limit = c.max_power.map_or(fuse_w, |p| p.min(fuse_w));
+        // Everything in this circuit and its descendants.
+        let mut ids: Vec<&String> = vec![&c.id];
+        let mut i = 0;
+        while i < ids.len() {
+            let cur = ids[i].clone();
+            ids.extend(
+                site.circuits
+                    .iter()
+                    .filter(|x| x.parent.as_deref() == Some(cur.as_str()))
+                    .map(|x| &x.id),
+            );
+            i += 1;
+        }
+        let load: Power = site
+            .circuits
+            .iter()
+            .filter(|x| ids.contains(&&x.id))
+            .flat_map(|x| x.assets.iter())
+            .map(|a| power_of(st, a).max(Power::ZERO))
+            .sum();
+        out.insert(c.id.clone(), limit - load);
+    }
+    out
+}
+
+/// The tightest headroom along an asset's circuit path.
+fn asset_headroom(site: &Site, heads: &BTreeMap<String, Power>, id: &AssetId) -> Option<Power> {
+    let mut circuit = site.circuits.iter().find(|c| c.assets.contains(id));
+    let mut best: Option<Power> = None;
+    while let Some(c) = circuit {
+        if let Some(h) = heads.get(&c.id) {
+            best = Some(best.map_or(*h, |b: Power| b.min(*h)));
+        }
+        circuit = c
+            .parent
+            .as_ref()
+            .and_then(|p| site.circuits.iter().find(|x| &x.id == p));
+    }
+    best
 }
 
 #[derive(Default)]
@@ -308,6 +400,31 @@ impl Controller {
         let mut pool = (-out.balance.grid) + flexible_now + yielding;
         out.balance.surplus = pool.max(Power::ZERO);
 
+        // ---- Load management: circuits. ----
+        let heads = circuit_headroom(site, st);
+        for a in site.assets.iter().filter(|a| controllable(a)) {
+            let Some(h) = asset_headroom(site, &heads, &a.id) else {
+                continue;
+            };
+            let cap = (power_of(st, &a.id).max(Power::ZERO) + h).max(Power::ZERO);
+            if a.kind == AssetKind::Wallbox {
+                let e = ev_caps.entry(a.id.clone()).or_insert(cap);
+                *e = e.min(cap);
+            } else if accepts(a, Control::PowerLimit(Direction::In)) && h.w() < 0.0 {
+                caps.push(Cap {
+                    asset: a.id.clone(),
+                    control: Control::PowerLimit(Direction::In),
+                    max: cap.w(),
+                    origin: Origin::Safety,
+                    reason: Reason::new("circuit_limit"),
+                });
+            }
+        }
+
+        let battery = home_battery(site, st);
+        let consumption_limited = st.grid_limit(Direction::In, now).is_some();
+        let production_limited = st.grid_limit(Direction::Out, now).is_some();
+
         // ---- Batteries. ----
         for a in site.assets_of(AssetKind::Battery).filter(|a| controllable(a)) {
             let mode = inp.modes.battery(&a.id, now);
@@ -349,7 +466,16 @@ impl Controller {
                 BatteryMode::Auto => match step.and_then(|s| s.devices.get(&a.id).map(|d| (s, d))) {
                     Some((s, d)) => {
                         let p = d.power_w;
-                        if p > self.cfg.idle_w && s.import_w > s.base_load_w + self.cfg.idle_w {
+                        if p > self.cfg.idle_w
+                            && s.import_w > s.base_load_w + self.cfg.idle_w
+                            && consumption_limited
+                        {
+                            // Charging the battery from the grid while the grid operator
+                            // limits consumption would defeat the limit.
+                            Some(hold(Reason::new("grid_limit_no_grid_charge")).until(step_end))
+                        } else if p < -self.cfg.idle_w && s.export_w > self.cfg.idle_w && production_limited {
+                            Some(self_consumption(Reason::new("grid_limit_no_export")).until(step_end))
+                        } else if p > self.cfg.idle_w && s.import_w > s.base_load_w + self.cfg.idle_w {
                             Some(
                                 setpoint(p, Reason::new("plan_grid_charge").with("w", format!("{p:.0}")))
                                     .until(step_end),
@@ -420,6 +546,59 @@ impl Controller {
             }
         }
 
+        // ---- Peak shaving: the battery covers import above the limit (per site or, for the
+        // fuse, per phase), overriding a planned hold. ----
+        let over_phase = site.grid_meter().and_then(|m| st.asset(&m.id)).is_some_and(|ms| {
+            Phase::ALL.iter().any(|p| {
+                ms.get(Channel::PhaseCurrent(*p))
+                    .and_then(|r| r.value.as_current())
+                    .is_some_and(|c| c.a() > site.grid.max_phase_current().a())
+            })
+        });
+        let over_peak = self.cfg.peak_limit.is_some_and(|l| out.balance.grid > l);
+        if over_peak || over_phase {
+            for a in site.assets_of(AssetKind::Battery).filter(|a| controllable(a)) {
+                let soc_ok = st
+                    .asset(&a.id)
+                    .and_then(|s| s.soc())
+                    .zip(a.battery())
+                    .is_some_and(|(s, b)| s > b.min_soc);
+                if !soc_ok || !accepts(a, Control::PowerLimit(Direction::Out)) {
+                    continue;
+                }
+                let max = a.battery().map_or(0.0, |b| b.max_discharge.w());
+                let why = Reason::new(if over_phase {
+                    "fuse_peak_shaving"
+                } else {
+                    "peak_shaving"
+                });
+                cmds.push(
+                    Command::new(
+                        a.id.clone(),
+                        Control::PowerLimit(Direction::Out),
+                        Value::Power(Power::watts(max)),
+                        Origin::Safety,
+                        why.clone(),
+                    )
+                    .until(until),
+                );
+                if accepts(a, Control::Mode) {
+                    cmds.push(
+                        Command::new(
+                            a.id.clone(),
+                            Control::Mode,
+                            Value::Text("self_consumption".into()),
+                            Origin::Safety,
+                            why,
+                        )
+                        .until(until),
+                    );
+                }
+                out.notes
+                    .push(Reason::new("peak_shaving").with("grid_w", format!("{:.0}", out.balance.grid.w())));
+            }
+        }
+
         // ---- Consumers in priority order. ----
         let mut consumers: Vec<&Asset> = site
             .assets
@@ -460,24 +639,105 @@ impl Controller {
                             ..EvConfig::default()
                         }
                     });
-                    let connected = st
-                        .asset(&a.id)
+                    let mut cfg = cfg;
+                    let cs = st.asset(&a.id);
+                    let connected = cs
                         .and_then(|s| s.flag(Channel::VehicleConnected))
                         .unwrap_or(false);
                     let mode = inp.modes.charge(&a.id, now);
-                    let full = inp.goal_reached.contains(&a.id)
-                        && mode == ChargeMode::Plan
-                        && plan_w < self.cfg.idle_w;
+                    // The vehicle behind this charger, if modelled.
+                    let vehicle = site
+                        .assets
+                        .iter()
+                        .find(|v| v.kind == AssetKind::Vehicle && v.parent.as_ref() == Some(&a.id));
+                    let vp = vehicle.and_then(|v| v.vehicle());
+                    let vs = vehicle.and_then(|v| st.asset(&v.id));
+                    let vsoc = vs.and_then(|s| s.soc());
+                    let charger = a.charger();
+                    if let Some(c) = charger {
+                        cfg.solar_share = c.solar_share;
+                        cfg.enable_delay = c.enable_delay;
+                        cfg.disable_delay = c.disable_delay;
+                        cfg.current_step = c.current_step;
+                        cfg.welcome_charge = c.welcome_charge;
+                    }
+                    if let Some(v) = vp {
+                        cfg.welcome_charge |= v.welcome_charge;
+                        if v.coarse_current {
+                            cfg.current_step = cfg.current_step.max(1.0);
+                        }
+                        if let Some(m) = v.max_current {
+                            cfg.max_current = cfg.max_current.min(m);
+                        }
+                    }
+                    let below_min = vsoc.zip(vp.and_then(|v| v.min_soc)).is_some_and(|(s, m)| s < m);
+                    let at_limit = vsoc
+                        .zip(vp.and_then(|v| v.limit_soc))
+                        .is_some_and(|(s, m)| s >= m);
+                    let cheap = charger.is_some_and(|c| {
+                        c.cheap_below.zip(inp.signals.import).is_some_and(|(l, p)| p <= l)
+                            || c.clean_below.zip(inp.signals.co2).is_some_and(|(l, g)| g <= l)
+                    });
+                    let export_priority = charger
+                        .and_then(|c| c.export_above)
+                        .zip(inp.signals.export)
+                        .is_some_and(|(l, p)| p >= l);
+                    let full = at_limit
+                        || (inp.goal_reached.contains(&a.id)
+                            && mode == ChargeMode::Plan
+                            && plan_w < self.cfg.idle_w);
+                    // Home battery: hold, start or boost.
+                    let (b_hold, b_start, b_boost) = match battery {
+                        Some((soc, bpow, max_dis)) => {
+                            let hold = self.cfg.buffer_soc.is_some_and(|b| soc > b);
+                            let start = self.cfg.buffer_start_soc.is_some_and(|b| soc >= b);
+                            let boost = if mode == ChargeMode::Boost && soc > self.cfg.boost_floor {
+                                // What the battery can still give on top of what it does now.
+                                (max_dis + bpow).max(Power::ZERO)
+                            } else {
+                                Power::ZERO
+                            };
+                            (hold, start, boost)
+                        }
+                        None => (false, false, Power::ZERO),
+                    };
+                    let measured_phases = cs.map(|s| {
+                        Phase::ALL
+                            .iter()
+                            .filter(|p| {
+                                s.get(Channel::PhaseCurrent(**p))
+                                    .and_then(|r| r.value.as_current())
+                                    .is_some_and(|c| c.a() > 1.0)
+                            })
+                            .count() as u8
+                    });
+                    let climate = vs.and_then(|s| s.flag(Channel::Climate)).unwrap_or(false);
                     let es = self.ev.entry(a.id.clone()).or_default();
+                    // Vehicles that draw less than offered: leave room up to 2 A so the
+                    // offer does not ratchet down.
+                    let headroom = match es.last {
+                        Some(l) if l.enabled && draw.w() > 0.0 => {
+                            let room = (l.power - draw).max(Power::ZERO);
+                            room.min(Power::from_current(Current::amps(2.0), cfg.voltage, l.phases))
+                        }
+                        _ => Power::ZERO,
+                    };
                     let t = es.step(
                         &cfg,
                         &ev::Inputs {
                             mode,
                             connected,
                             plan: Power::watts(plan_w),
-                            surplus: pool.max(Power::ZERO),
+                            surplus: (pool + b_boost).max(Power::ZERO),
                             cap: ev_caps.get(&a.id).copied(),
                             full,
+                            fast: below_min || (cheap && mode != ChargeMode::Now),
+                            export_priority,
+                            battery_hold: b_hold,
+                            battery_start: b_start,
+                            climate,
+                            measured_phases: measured_phases.filter(|n| *n > 0),
+                            headroom,
                         },
                         now,
                     );

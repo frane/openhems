@@ -81,6 +81,7 @@ fn solar_surplus_feeds_the_car_then_the_pump() {
         modes: &modes,
         now: t(0),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     assert!((o.balance.surplus.w() - 6000.0).abs() < 1.0);
     // Enable delay running: car waits; the pump (800 W) gets surplus.
@@ -96,6 +97,7 @@ fn solar_surplus_feeds_the_car_then_the_pump() {
         modes: &modes,
         now: t(61),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     // The heat pump has higher priority than the car: it was offered surplus first and
     // reserves about 1.2 kW more than it draws; the car gets the rest (4.8 kW → 6 A).
@@ -153,6 +155,7 @@ fn fuse_protection_caps_the_charger() {
         modes: &modes,
         now: t(0),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     let cmd = find(&o, "wb", Control::CurrentLimit).unwrap();
     assert_eq!(cmd.origin, Origin::Safety);
@@ -216,6 +219,7 @@ fn plan_drives_battery_and_heat_pump() {
         modes: &modes,
         now: t(0),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     let b = find(&o, "bat", Control::PowerSetpoint).unwrap();
     assert_eq!(b.value, Value::Power(Power::watts(4000.0)));
@@ -254,6 +258,7 @@ fn grid_operator_limit_caps_controllable_devices() {
         modes: &modes,
         now: t(0),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     // Two controllable devices: 8.4 kW guaranteed; the heat pump draws 300 W first
     // (higher priority), so the car may take up to 8.1 kW → 11 A on three phases.
@@ -287,6 +292,7 @@ fn export_limit_curtails_pv() {
         modes: &modes,
         now: t(0),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     let lim = find(&o, "pv", Control::PowerLimit(Direction::Out))
         .unwrap()
@@ -343,6 +349,7 @@ fn off_grid_keeps_the_reserve() {
         modes: &modes,
         now: t(0),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     assert!(o.notes.iter().any(|r| r.code == "off_grid"));
     assert!(o.balance.surplus.w() < 1.0, "{:?}", o.balance);
@@ -354,6 +361,7 @@ fn off_grid_keeps_the_reserve() {
         modes: &modes,
         now: t(1),
         goal_reached: &none,
+        signals: Signals::default(),
     });
     assert!((o.balance.surplus.w() - 4000.0).abs() < 1.0, "{:?}", o.balance);
     // Grid meter without voltage also counts.
@@ -367,4 +375,133 @@ fn off_grid_keeps_the_reserve() {
         );
     }
     assert!(Controller::off_grid(&site, &st));
+}
+
+fn run(c: &mut Controller, site: &Site, st: &SiteState, modes: &Modes, now: Timestamp) -> Output {
+    let none = BTreeSet::new();
+    c.cycle(&Input {
+        site,
+        state: st,
+        plan: None,
+        modes,
+        now,
+        goal_reached: &none,
+        signals: Signals::default(),
+    })
+}
+
+#[test]
+fn circuit_limits_the_charger() {
+    let mut site = site();
+    site.circuits.push(Circuit {
+        id: "garage".into(),
+        name: "Garage".into(),
+        fuse: Current::amps(16.0),
+        max_power: Some(Power::watts(5000.0)),
+        parent: None,
+        assets: vec![AssetId::new("wb")],
+    });
+    let mut modes = Modes::default();
+    modes
+        .defaults
+        .insert(AssetId::new("wb"), Mode::Charge(ChargeMode::Now));
+    let mut c = Controller::new(ControlConfig::default());
+    let o = run(&mut c, &site, &state(0.0, t(0)), &modes, t(0));
+    let cur = find(&o, "wb", Control::CurrentLimit)
+        .unwrap()
+        .value
+        .as_current()
+        .unwrap();
+    assert_eq!(cur, Current::amps(7.0), "5 kW on three phases");
+}
+
+#[test]
+fn peak_shaving_lifts_a_hold() {
+    let site = site();
+    let mut modes = Modes::default();
+    modes
+        .defaults
+        .insert(AssetId::new("bat"), Mode::Battery(BatteryMode::Hold));
+    let cfg = ControlConfig {
+        peak_limit: Some(Power::watts(3000.0)),
+        ..ControlConfig::default()
+    };
+    let mut c = Controller::new(cfg);
+    let o = run(&mut c, &site, &state(6000.0, t(0)), &modes, t(0));
+    let cmd = find(&o, "bat", Control::PowerLimit(Direction::Out)).unwrap();
+    assert_eq!(cmd.origin, Origin::Safety);
+    assert!(cmd.value.as_power().unwrap().w() > 0.0);
+    // Below the limit the hold stands.
+    let o = run(&mut c, &site, &state(2000.0, t(1)), &modes, t(1));
+    assert_eq!(
+        find(&o, "bat", Control::PowerLimit(Direction::Out))
+            .unwrap()
+            .value,
+        Value::Power(Power::ZERO)
+    );
+}
+
+#[test]
+fn boost_drains_the_battery_into_the_car() {
+    let site = site();
+    let mut modes = Modes::default();
+    modes
+        .defaults
+        .insert(AssetId::new("wb"), Mode::Charge(ChargeMode::Boost));
+    let mut c = Controller::new(ControlConfig::default());
+    run(&mut c, &site, &state(0.0, t(0)), &modes, t(0));
+    let o = run(&mut c, &site, &state(0.0, t(61)), &modes, t(61));
+    let cur = find(&o, "wb", Control::CurrentLimit)
+        .unwrap()
+        .value
+        .as_current()
+        .unwrap();
+    assert!(cur >= Current::amps(6.0), "{cur:?}");
+    // Below the floor there is nothing to boost with.
+    let mut low = state(0.0, t(62));
+    low.asset_mut(&AssetId::new("bat")).set(
+        Channel::Soc,
+        Value::Soc(Soc::percent(10.0)),
+        t(62),
+        Quality::Measured,
+    );
+    let mut c = Controller::new(ControlConfig::default());
+    run(&mut c, &site, &low, &modes, t(62));
+    let o = run(&mut c, &site, &low, &modes, t(130));
+    assert_eq!(
+        find(&o, "wb", Control::CurrentLimit).unwrap().value,
+        Value::Current(Current::ZERO)
+    );
+}
+
+#[test]
+fn cheap_price_charges_fast_in_solar_mode() {
+    let mut site = site();
+    if let Some(a) = site.assets.iter_mut().find(|a| a.id.as_str() == "wb")
+        && let AssetParams::Charger(c) = &mut a.params
+    {
+        c.cheap_below = Some(0.15);
+    }
+    let mut modes = Modes::default();
+    modes
+        .defaults
+        .insert(AssetId::new("wb"), Mode::Charge(ChargeMode::Solar));
+    let mut c = Controller::new(ControlConfig::default());
+    let none = BTreeSet::new();
+    let o = c.cycle(&Input {
+        site: &site,
+        state: &state(500.0, t(0)),
+        plan: None,
+        modes: &modes,
+        now: t(0),
+        goal_reached: &none,
+        signals: Signals {
+            import: Some(0.12),
+            ..Signals::default()
+        },
+    });
+    assert_eq!(
+        find(&o, "wb", Control::CurrentLimit).unwrap().value,
+        Value::Current(Current::amps(16.0))
+    );
 }

@@ -610,6 +610,22 @@ impl Core {
         }
 
         let reached = self.goal_reached(now);
+        let q = Interval::starting(
+            interval::floor(now, openhems_units::QUARTER_HOUR),
+            openhems_units::QUARTER_HOUR,
+        );
+        let signals = {
+            let (i, e) = self.import_curve(q);
+            openhems_control::Signals {
+                import: i.mean_over(q).map(|p| p.as_per_kwh()),
+                export: e.mean_over(q).map(|p| p.as_per_kwh()),
+                co2: self
+                    .co2
+                    .as_ref()
+                    .and_then(|f| f.mean_over(q))
+                    .map(|c| c.as_grams_per_kwh()),
+            }
+        };
         let out = self.controller.cycle(&openhems_control::Input {
             site: &self.site,
             state: &self.state,
@@ -617,6 +633,7 @@ impl Core {
             modes: &self.modes,
             now,
             goal_reached: &reached,
+            signals,
         });
 
         // House consumption without flexible devices, for the load forecast.
@@ -1392,6 +1409,10 @@ pub async fn run(
     let control_cfg = ControlConfig {
         battery_priority_soc: cfg.control.battery_priority_soc,
         off_grid_reserve: cfg.control.off_grid_reserve,
+        buffer_soc: cfg.control.buffer_soc,
+        buffer_start_soc: cfg.control.buffer_start_soc,
+        boost_floor: cfg.control.boost_floor,
+        peak_limit: cfg.control.peak_limit_w.map(Power::watts),
         consumption_control: consumption,
         ..ControlConfig::default()
     };

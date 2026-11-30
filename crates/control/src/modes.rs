@@ -40,6 +40,8 @@ pub enum ChargeMode {
     /// Lowest cost to reach the goal; surplus on top.
     #[default]
     Plan,
+    /// Surplus plus the home battery, down to the configured floor.
+    Boost,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]

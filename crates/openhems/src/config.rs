@@ -133,6 +133,18 @@ pub struct ControlSettings {
     /// Battery reserve kept for the house during a grid outage.
     #[serde(default = "soc60")]
     pub off_grid_reserve: Soc,
+    /// Above this SoC the home battery may hold a surplus-charging car at its minimum.
+    #[serde(default)]
+    pub buffer_soc: Option<Soc>,
+    /// At or above this SoC surplus charging may start from the home battery alone.
+    #[serde(default)]
+    pub buffer_start_soc: Option<Soc>,
+    /// Boost charging drains the home battery down to this SoC.
+    #[serde(default = "soc20")]
+    pub boost_floor: Soc,
+    /// Keep grid import below this with the battery (peak shaving), in W.
+    #[serde(default)]
+    pub peak_limit_w: Option<f64>,
 }
 
 fn soc60() -> Soc {
@@ -152,6 +164,10 @@ impl Default for ControlSettings {
             battery_priority_soc: soc20(),
             cycle_seconds: 1,
             off_grid_reserve: soc60(),
+            buffer_soc: None,
+            buffer_start_soc: None,
+            boost_floor: soc20(),
+            peak_limit_w: None,
         }
     }
 }

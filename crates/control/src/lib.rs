@@ -9,7 +9,7 @@ pub mod sgready;
 pub mod write_policy;
 
 pub use arbiter::Cap;
-pub use controller::{Balance, ControlConfig, Controller, Input, Output};
+pub use controller::{Balance, ControlConfig, Controller, Input, Output, Signals};
 pub use modes::{BatteryMode, ChargeMode, HeatMode, LoadMode, Mode, Modes, Override};
 pub use write_policy::{Decision, PointPolicy, WritePolicy};
 

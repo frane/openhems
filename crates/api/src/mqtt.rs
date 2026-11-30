@@ -129,6 +129,7 @@ pub async fn run(
                             "now" => Some(Mode::Charge(ChargeMode::Now)),
                             "solar" => Some(Mode::Charge(ChargeMode::Solar)),
                             "min_solar" => Some(Mode::Charge(ChargeMode::MinSolar)),
+                            "boost" => Some(Mode::Charge(ChargeMode::Boost)),
                             "plan" => Some(Mode::Charge(ChargeMode::Plan)),
                             _ => None,
                         };
@@ -202,7 +203,7 @@ pub async fn run(
                         "unique_id": format!("openhems_{key}"),
                         "state_topic": state,
                         "command_topic": format!("{state}/set"),
-                        "options": ["off", "now", "solar", "min_solar", "plan"],
+                        "options": ["off", "now", "solar", "min_solar", "boost", "plan"],
                         "device": device,
                     });
                     let _ = client

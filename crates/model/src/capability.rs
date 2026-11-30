@@ -88,6 +88,8 @@ pub enum Channel {
     /// The site is cut off from the grid and runs from its own sources (backup or island
     /// operation), as reported by an inverter or backup box.
     OffGrid,
+    /// The vehicle is preconditioning (climate running).
+    Climate,
 }
 
 impl fmt::Display for Channel {

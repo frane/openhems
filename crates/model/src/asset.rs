@@ -192,6 +192,44 @@ pub struct ChargerParams {
     pub phase_switch_interval: Duration,
     #[serde(default = "default_voltage")]
     pub voltage: Voltage,
+    /// Share of the minimum charging power that must come from surplus (1 = all; 0.5 =
+    /// half may come from the grid).
+    #[serde(default = "one_f")]
+    pub solar_share: f64,
+    /// Surplus must last this long before charging starts.
+    #[serde(default = "sixty", with = "humantime_secs")]
+    pub enable_delay: Duration,
+    /// Missing surplus must last this long before charging stops.
+    #[serde(default = "one_eighty", with = "humantime_secs")]
+    pub disable_delay: Duration,
+    /// Smallest current step the charger takes (A).
+    #[serde(default = "one_f")]
+    pub current_step: f64,
+    /// Enable charging for a minute when a vehicle is plugged in (vehicles that otherwise
+    /// go to sleep).
+    #[serde(default)]
+    pub welcome_charge: bool,
+    /// In surplus modes, charge at full power while the import price is at or below this
+    /// (currency per kWh).
+    #[serde(default)]
+    pub cheap_below: Option<f64>,
+    /// … or while the grid's CO₂ intensity is at or below this (g/kWh).
+    #[serde(default)]
+    pub clean_below: Option<f64>,
+    /// In surplus modes, pause while the export price is at or above this: feeding in pays
+    /// more.
+    #[serde(default)]
+    pub export_above: Option<f64>,
+}
+
+fn one_f() -> f64 {
+    1.0
+}
+fn sixty() -> Duration {
+    Duration::from_secs(60)
+}
+fn one_eighty() -> Duration {
+    Duration::from_secs(180)
 }
 
 fn default_phase_switch_interval() -> Duration {
@@ -223,6 +261,18 @@ pub struct VehicleParams {
     /// Whether the car can feed energy back (V2H/V2G) through a suitable charger.
     #[serde(default)]
     pub bidirectional: bool,
+    /// Below this SoC the car charges at full power whatever the mode.
+    #[serde(default)]
+    pub min_soc: Option<Soc>,
+    /// Stop at this SoC in every mode.
+    #[serde(default)]
+    pub limit_soc: Option<Soc>,
+    /// The car sleeps unless charging is enabled when it is plugged in.
+    #[serde(default)]
+    pub welcome_charge: bool,
+    /// The car only follows whole amperes.
+    #[serde(default)]
+    pub coarse_current: bool,
 }
 
 fn default_charge_efficiency() -> f64 {
@@ -548,6 +598,14 @@ mod tests {
             phase_switching: true,
             phase_switch_interval: Duration::from_secs(600),
             voltage: Voltage::NOMINAL_EU,
+            solar_share: 1.0,
+            enable_delay: Duration::from_secs(60),
+            disable_delay: Duration::from_secs(180),
+            current_step: 1.0,
+            welcome_charge: false,
+            cheap_below: None,
+            clean_below: None,
+            export_above: None,
         };
         assert_eq!(c.min_power(1), Power::watts(1380.0));
         assert_eq!(c.max_power(3), Power::watts(11040.0));

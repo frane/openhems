@@ -436,6 +436,9 @@ impl Co2Intensity {
     pub const fn grams_per_kwh(v: f64) -> Self {
         Self(v)
     }
+    pub const fn as_grams_per_kwh(self) -> f64 {
+        self.0
+    }
 }
 
 impl Mul<Co2Intensity> for Energy {

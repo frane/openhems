@@ -636,6 +636,14 @@ fn mode_options(kind: AssetKind, lang: Lang) -> Vec<(&'static str, &'static str)
                 if de { "Minimum + PV" } else { "Minimum + solar" },
             ),
             (
+                "charge:boost",
+                if de {
+                    "PV + Hausspeicher"
+                } else {
+                    "Solar + home battery"
+                },
+            ),
+            (
                 "charge:now",
                 if de {
                     "Sofort, volle Leistung"
@@ -739,6 +747,7 @@ fn parse_mode(s: &str) -> Option<Mode> {
         ("charge", "plan") => Mode::Charge(ChargeMode::Plan),
         ("charge", "solar") => Mode::Charge(ChargeMode::Solar),
         ("charge", "min_solar") => Mode::Charge(ChargeMode::MinSolar),
+        ("charge", "boost") => Mode::Charge(ChargeMode::Boost),
         ("charge", "now") => Mode::Charge(ChargeMode::Now),
         ("charge", "off") => Mode::Charge(ChargeMode::Off),
         ("battery", "auto") => Mode::Battery(BatteryMode::Auto),

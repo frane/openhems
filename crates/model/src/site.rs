@@ -70,6 +70,9 @@ pub struct Circuit {
     pub id: String,
     pub name: String,
     pub fuse: Current,
+    /// Power limit of the circuit (e.g. a contractual or cable limit), if lower than the fuse.
+    #[serde(default)]
+    pub max_power: Option<Power>,
     /// Parent circuit, if nested.
     #[serde(default)]
     pub parent: Option<String>,
