@@ -111,21 +111,26 @@ turns into requirements below (referenced as L1 … L24).
 
 ### 4.3 Devices and protocols
 
-- R-3.1 First-class drivers:
-  - Sigenergy hybrid inverter and battery (Modbus TCP: plant and inverter registers,
-    remote EMS control modes).
-  - Elli Charger 2 / Charger Pro 2 (Modbus TCP current control with watchdog and
-    failsafe current; EEBUS LPC, MPC, EV charging use cases).
-  - LG Therma V heat pumps (Modbus RTU directly or through an RTU-TCP gateway; SG-Ready
-    via relays).
-  - Shelly devices (Pro 3EM, Pro/Plus relays and plugs, EM) over their local RPC API.
-  - SunSpec inverters, meters and batteries (Modbus TCP, model discovery).
-  - Generic Modbus devices described by a declarative register map.
-  - Generic HTTP/JSON and MQTT sources and targets.
-  - OCPP 1.6J and 2.0.1: OpenHEMS acts as the central system for wallboxes.
-  - EEBUS: as Controllable System toward the grid operator's control box (LPC, LPP)
-    and as energy manager toward wallboxes and heat pumps (LPC, MPC, EV charging,
-    heat pump flexibility).
+- R-3.1 Device support is organised by **device class** and **protocol**, never around a
+  particular installation:
+  - **Protocol drivers** that work with any compliant device: SunSpec (inverters,
+    meters, batteries), EEBUS (wallboxes, heat pumps, inverters, control boxes), OCPP
+    (wallboxes), SG-Ready (heat pumps), Matter and SEMP (appliances), meter protocols
+    (SML, DLMS, DSMR, M-Bus, D0), generic Modbus, HTTP/JSON and MQTT.
+  - **Vendor drivers** where a vendor's own interface is the better or only way: a
+    library covering the major manufacturers of each class (hybrid inverters and
+    batteries, PV inverters and microinverter gateways, wallboxes, heat pumps, energy
+    meters, smart plugs and relays, vehicles). Simple ones are declarative profiles;
+    complex ones (remote battery control modes, watchdogs, quirks) are Rust drivers.
+  - **Device class contracts**: every driver maps to the class contract (what a battery,
+    a wallbox, a heat pump must expose and accept), so the core and the planner never
+    see a vendor.
+- R-3.1c **Relays and digital I/O** are first-class actuators and inputs: smart relays
+  and plugs, Modbus relay and I/O modules, KNX actuators, the host's GPIO, ESPHome and
+  similar firmware. Uses: switching loads and heating rods, SG-Ready (two contacts, four
+  states), heat pump utility blocking, reading control box and ripple-control contacts,
+  pulse (S0) meters. Relays have switching-cycle limits and minimum on/off times like
+  any other control (R-7.3).
 - R-3.1a Every relevant protocol of the home energy domain (full list in §4.15), local
   over Ethernet, Wi-Fi, serial and radio gateways, and vendor cloud APIs.
 - R-3.1b Cloud drivers where they are the best or only path: vendor clouds of heat pumps,
@@ -133,7 +138,7 @@ turns into requirements below (referenced as L1 … L24).
   location (home or away). Credentials or API keys entered by the user; tokens refreshed
   automatically; rate limits respected; the asset shows whether a value came over the
   local or the cloud path. (L8)
-- R-3.2 Discovery: mDNS/DNS-SD (Shelly, EEBUS, others), Modbus TCP scan of the local
+- R-3.2 Discovery: mDNS/DNS-SD (EEBUS, IoT devices), Modbus TCP scan of the local
   subnet for SunSpec and known register signatures, OCPP connection, MQTT topics.
 - R-3.3 Every write is read back and verified; a write the device ignores is reported
   as such, with the device's answer. (L7)
@@ -331,7 +336,7 @@ are compared against measurements so the best one wins per site.
 | Grid operator | §14a and EEG signals via EEBUS (LPC/LPP) from the control box, via relay or digital input (FNN control box, ripple control receiver), smart meter gateway CLS channel |
 | Metering | SML (smart meter optical/RS-485 interface), IEC 62056-21 (D0 optical), DLMS/COSEM, DSMR/P1, M-Bus and wireless M-Bus, S0 pulse inputs, OBIS codes |
 | Home and building | KNX (KNXnet/IP tunnelling and routing), BACnet/IP, eBUS and EMS heating buses through their network gateways, Zigbee and Z-Wave through their MQTT gateways, Thread/Matter, BLE where devices offer nothing else |
-| IP / IoT | HTTP/REST/JSON, WebSocket, MQTT 3.1.1 and 5, CoAP, mDNS/DNS-SD, UPnP/SSDP, vendor local APIs (Shelly RPC, inverter and battery local APIs), ESPHome native API |
+| IP / IoT | HTTP/REST/JSON, WebSocket, MQTT 3.1.1 and 5, CoAP, mDNS/DNS-SD, UPnP/SSDP, vendor local APIs of smart relays, inverters and batteries, ESPHome native API |
 | Demand response | OpenADR 2.0b and 3.0, IEEE 2030.5 |
 | Cloud | vendor REST/MQTT clouds for heat pumps, wallboxes, inverters, batteries and vehicles; OAuth2, API keys, token refresh, rate limits |
 | Integration out | REST, WebSocket, MQTT (Home Assistant discovery), Prometheus, Modbus TCP server (OpenHEMS as a meter/controller for other systems), EEBUS (OpenHEMS as energy manager) |

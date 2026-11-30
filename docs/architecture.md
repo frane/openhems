@@ -36,8 +36,8 @@ openhems/
 │   ├── grid/         §14a and EEG rules: limits, minimum power, compliance log
 │   ├── driver/       driver SDK: traits, transports (Modbus TCP/RTU, HTTP, MQTT, WebSocket),
 │   │                 declarative profiles, quirks, capture and replay
-│   ├── drivers/      device drivers: sigenergy, elli, lg-therma-v, shelly, sunspec,
-│   │                 generic-modbus, http, mqtt, ocpp (1.6J, 2.0.1), eebus (CS and CEM roles)
+│   ├── drivers/      protocol drivers (sunspec, eebus CS/CEM, ocpp, sg-ready, matter, semp,
+│   │                 meters, generic modbus/http/mqtt) and vendor drivers per device class
 │   ├── store/        SQLite storage: samples, rollups, decisions, plans, config history
 │   ├── api/          HTTP server: REST, WebSocket, auth, MQTT bridge, HA discovery, metrics
 │   ├── ui/           web app (Rust → WebAssembly), embedded into the binary
@@ -137,7 +137,7 @@ minimum on/off times. Modes per asset (R-4.1, R-4.12) select which of these rule
 ### 5.4 Grid operator limits (`grid`)
 
 - EEBUS LPC/LPP through the Controllable System role; relay input through a GPIO, Modbus
-  digital input or a Shelly input.
+  digital input or any relay/IO module input.
 - A consumption limit is applied to the sum of controllable consumers (EMS mode): the
   controller allocates the allowed power by priority, never below each device's legal
   minimum; non-controllable load is measured and accounted for.
@@ -228,18 +228,26 @@ pub trait Driver: Send {
   duration are ignored; write without duration and refresh").
 - **Capture/replay**: transports can tee traffic to a file; `sim` replays it.
 
-### 8.1 First drivers and how they control
+### 8.1 Device class contracts
 
-| Device | Read | Control | Safety net |
+Each class defines what a driver must provide and how control is applied safely,
+independent of the vendor.
+
+| Class | Must read | May control | Safety net the driver must use |
 |---|---|---|---|
-| Sigenergy | plant registers (grid, PV, battery power, SoC, limits) | remote EMS mode + charge/discharge/export/import limits | release remote EMS on shutdown; limits re-asserted with lifetime |
-| Elli Charger 2 | Modbus: state, currents, voltages, power, energy | Modbus max current; EEBUS LPC | Modbus watchdog + failsafe current; EEBUS failsafe |
-| LG Therma V | Modbus: temperatures, flow, mode, errors | operating mode, setpoints, hot water; SG-Ready via relays | no setpoint spam; release to device schedule |
-| Shelly Pro 3EM | per-phase power, energy | — | — |
-| Shelly relays/plugs | power, state | switch | auto-off timers on the device |
-| SunSpec | common, inverter, meter, storage models | storage and DER controls where present | revert timeouts in the models |
-| OCPP | meter values, status, transactions | charging profiles | profile validity |
-| EEBUS | MPC, EV data, heat pump data | LPC/LPP, OHPCF | heartbeat, failsafe |
+| Grid meter | power per phase, energy import/export | — | — |
+| PV inverter | power, energy, state | power limit (%, W), curtailment | revert timeout of the limit |
+| Hybrid inverter + battery | grid, PV, battery power, SoC, limits | battery power setpoint or charge/discharge limits, export/import limits, remote mode | release remote mode on shutdown; limits re-asserted within their lifetime |
+| Wallbox | state, current/power per phase, energy, vehicle connected | max current, phases, start/stop | device watchdog + failsafe current; profile validity |
+| Vehicle | SoC, target, plugged in, location | target SoC, start/stop (cloud) | rate limits; never wake the car needlessly |
+| Heat pump | mode, temperatures (flow, return, tank, outdoor), power or energy, faults | SG-Ready state, setpoints, operating mode, power limit (EEBUS) | no setpoint spam; release to the device's own schedule |
+| Heating rod | power, temperature | stepped or continuous power, switch | thermostat stays hardware-side |
+| Relay / plug | state, power | switch | minimum on/off, switching-cycle budget, device auto-off |
+| Appliance | state, power, program | start, delay (SEMP, Matter, vendor API, relay) | never interrupt a running program |
+| Control box input | contact state or EEBUS limit | — | failsafe on signal loss |
+
+Vendor knowledge (register maps, control modes, quirks) lives in the driver or profile;
+the class contract is all the controller and planner see.
 
 ## 8a. Input journal and replay
 
