@@ -1,0 +1,169 @@
+//! Price sources: day-ahead markets and supplier APIs.
+//!
+//! Each provider builds requests and parses responses as plain functions, so parsing is
+//! tested against recorded payloads; fetching goes through [`openhems_http::Http`].
+
+use core::time::Duration;
+
+use async_trait::async_trait;
+use jiff::Timestamp;
+use openhems_http::Http;
+use openhems_units::Interval;
+use serde::{Deserialize, Serialize};
+
+use crate::curve::{PriceCurve, PricePoint};
+use crate::invoice::Invoice;
+
+pub mod awattar;
+pub mod energy_charts;
+pub mod entsoe;
+pub mod nomos;
+pub mod octopus;
+pub mod tibber;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Http(#[from] openhems_http::Error),
+    #[error("unexpected response: {0}")]
+    Parse(String),
+    #[error("configuration: {0}")]
+    Config(String),
+}
+
+impl Error {
+    pub fn parse(e: impl core::fmt::Display) -> Self {
+        Error::Parse(e.to_string())
+    }
+}
+
+/// What a provider's prices contain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PriceKind {
+    /// Wholesale day-ahead price, net of VAT, without grid fees and levies.
+    Spot,
+    /// Complete end-customer price (gross).
+    AllIn,
+}
+
+#[async_trait]
+pub trait PriceProvider: Send + Sync {
+    fn id(&self) -> &str;
+    fn kind(&self) -> PriceKind;
+    /// Prices covering `w` as far as published.
+    async fn fetch(&self, http: &dyn Http, w: Interval) -> Result<PriceCurve, Error>;
+    /// Invoices, for providers that are also the supplier.
+    async fn invoices(&self, _http: &dyn Http) -> Result<Vec<Invoice>, Error> {
+        Ok(Vec::new())
+    }
+    /// Suggested refresh interval.
+    fn refresh(&self) -> Duration {
+        Duration::from_secs(3600)
+    }
+}
+
+/// Provider configuration (one entry in the config file).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "snake_case")]
+pub enum ProviderConfig {
+    Awattar {
+        #[serde(default = "de")]
+        country: String,
+    },
+    EnergyCharts {
+        #[serde(default = "de_lu")]
+        zone: String,
+    },
+    Entsoe {
+        token: String,
+        #[serde(default = "de_lu")]
+        zone: String,
+    },
+    Tibber {
+        token: String,
+        #[serde(default)]
+        home: Option<String>,
+    },
+    Octopus {
+        product: String,
+        tariff: String,
+    },
+    Nomos {
+        client_id: String,
+        client_secret: String,
+        subscription: String,
+        /// Also use the supplier's day-ahead forecast beyond published prices.
+        #[serde(default)]
+        forecast: bool,
+    },
+}
+
+fn de() -> String {
+    "de".into()
+}
+fn de_lu() -> String {
+    "DE-LU".into()
+}
+
+impl ProviderConfig {
+    pub fn build(&self) -> Result<Box<dyn PriceProvider>, Error> {
+        Ok(match self {
+            Self::Awattar { country } => Box::new(awattar::Awattar::new(country)?),
+            Self::EnergyCharts { zone } => Box::new(energy_charts::EnergyCharts::new(zone)),
+            Self::Entsoe { token, zone } => Box::new(entsoe::Entsoe::new(token, zone)?),
+            Self::Tibber { token, home } => Box::new(tibber::Tibber::new(token, home.clone())),
+            Self::Octopus { product, tariff } => Box::new(octopus::Octopus::new(product, tariff)),
+            Self::Nomos { client_id, client_secret, subscription, forecast } => {
+                Box::new(nomos::Nomos::new(client_id, client_secret, subscription, *forecast))
+            }
+        })
+    }
+}
+
+/// Builds intervals from start instants: each ends where the next starts; the last one gets
+/// the most common step (or `fallback`).
+pub(crate) fn intervals_from_starts(starts: &[Timestamp], fallback: Duration) -> Vec<Interval> {
+    let mut steps: Vec<i64> = starts.windows(2).map(|w| w[1].as_second() - w[0].as_second()).filter(|d| *d > 0).collect();
+    steps.sort_unstable();
+    let typical = steps.get(steps.len() / 2).map_or(fallback, |s| Duration::from_secs(*s as u64));
+    starts
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let end = starts.get(i + 1).copied().filter(|n| n > s && {
+                let d = Duration::from_secs((n.as_second() - s.as_second()) as u64);
+                d <= typical * 2
+            });
+            Interval::new(*s, end.unwrap_or_else(|| openhems_units::interval::add(*s, typical)))
+        })
+        .collect()
+}
+
+/// Keeps the points overlapping `w`.
+pub(crate) fn clip(points: Vec<PricePoint>, w: Interval) -> PriceCurve {
+    PriceCurve::new(points.into_iter().filter(|p| p.interval.overlaps(&w)).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interval_inference() {
+        let s: Vec<Timestamp> = ["2026-01-01T00:00:00Z", "2026-01-01T00:15:00Z", "2026-01-01T00:30:00Z"]
+            .iter()
+            .map(|x| x.parse().unwrap())
+            .collect();
+        let i = intervals_from_starts(&s, Duration::from_secs(3600));
+        assert_eq!(i[2].end, "2026-01-01T00:45:00Z".parse::<Timestamp>().unwrap());
+    }
+
+    #[test]
+    fn config_builds() {
+        let c: ProviderConfig = serde_json::from_str(r#"{"provider":"entsoe","token":"x","zone":"AT"}"#).unwrap();
+        assert_eq!(c.build().unwrap().kind(), PriceKind::Spot);
+        let c: ProviderConfig = serde_json::from_str(r#"{"provider":"entsoe","token":"x","zone":"XX"}"#).unwrap();
+        assert!(c.build().is_err());
+    }
+}

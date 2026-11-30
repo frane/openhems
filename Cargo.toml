@@ -13,6 +13,7 @@ repository = "https://github.com/frane/openhems"
 [workspace.dependencies]
 openhems-units = { path = "crates/units" }
 openhems-model = { path = "crates/model" }
+openhems-http = { path = "crates/http" }
 openhems-tariff = { path = "crates/tariff" }
 openhems-forecast = { path = "crates/forecast" }
 openhems-planner = { path = "crates/planner" }
@@ -52,6 +53,8 @@ base64 = "0.22"
 bytes = "1"
 hex = "0.4"
 tempfile = "3"
+quick-xml = { version = "0.37", features = ["serialize"] }
+url = "2"
 
 [profile.release]
 strip = true

@@ -82,9 +82,10 @@ impl AssetKind {
 
 /// Static parameters of an asset, by kind. Values the device reports itself override these
 /// at runtime.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum AssetParams {
+    #[default]
     None,
     Battery(BatteryParams),
     Pv(PvParams),
@@ -96,11 +97,6 @@ pub enum AssetParams {
     Load(LoadParams),
 }
 
-impl Default for AssetParams {
-    fn default() -> Self {
-        Self::None
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BatteryParams {
