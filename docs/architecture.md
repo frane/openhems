@@ -294,6 +294,9 @@ rollups and costs (R-1.5).
 - Unit tests on every sans-I/O core with a virtual clock.
 - Driver tests against simulators speaking the real protocol (Modbus server, HTTP mock,
   OCPP client, EEBUS peer) and against captured traffic.
+- hemslab as the test bench: its simulated heat pumps, inverters, batteries and
+  wallboxes (EEBUS, Modbus/SunSpec, OCPP) run next to OpenHEMS in CI and in local
+  development; `openhems simulate` can start a hemslab site from a scenario file.
 - Scenario tests: a simulated home over a day (sun, clouds, prices, car arrival, limit
   from the grid operator) asserting costs, goals met and limits honoured.
 - Planner property tests: plans respect every constraint; cost never worse than the

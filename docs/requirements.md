@@ -126,9 +126,8 @@ turns into requirements below (referenced as L1 … L24).
   - EEBUS: as Controllable System toward the grid operator's control box (LPC, LPP)
     and as energy manager toward wallboxes and heat pumps (LPC, MPC, EV charging,
     heat pump flexibility).
-- R-3.1a Transports: Modbus TCP, Modbus RTU (RS-485, USB adapters), Modbus RTU over TCP,
-  Modbus UDP, SunSpec, EEBUS (SHIP/SPINE), OCPP-J, HTTP/REST, WebSocket, MQTT, mDNS,
-  Wi-Fi devices on the home network, and vendor cloud APIs.
+- R-3.1a Every relevant protocol of the home energy domain (full list in §4.15), local
+  over Ethernet, Wi-Fi, serial and radio gateways, and vendor cloud APIs.
 - R-3.1b Cloud drivers where they are the best or only path: vendor clouds of heat pumps,
   wallboxes and inverters, and vehicle APIs for state of charge, charge limit and
   location (home or away). Credentials or API keys entered by the user; tokens refreshed
@@ -294,6 +293,9 @@ turns into requirements below (referenced as L1 … L24).
 - R-13.4 Driver SDK: a driver is a Rust type implementing a small trait; simple devices
   need only a declarative profile. (L22)
 - R-13.5 Simulator for every driver kind; scenario tests with a virtual clock. (L22)
+- R-13.6 hemslab (simulated EEBUS, Modbus/SunSpec and OCPP devices with real behaviour)
+  is the reference test bench: OpenHEMS runs against it in CI, and devices OpenHEMS
+  needs are added to hemslab.
 
 ### 4.14 Data sources
 
@@ -318,6 +320,23 @@ are compared against measurements so the best one wins per site.
   reductions.
 - R-14.7 Every source records its own accuracy (forecast vs. actual) and freshness,
   visible in the UI.
+
+### 4.15 Protocols
+
+| Area | Protocols |
+|---|---|
+| Fieldbus | Modbus TCP, Modbus RTU and ASCII (RS-485, USB adapters), Modbus RTU over TCP, Modbus UDP; SunSpec on top of Modbus |
+| Energy device interop | EEBUS (SHIP/SPINE; LPC, LPP, MPC, MGCP, e-mobility, HVAC and heat pump use cases), SG-Ready (relay contacts and Modbus), SEMP (appliance energy management over UPnP/HTTP), Matter (electrical power/energy measurement, device energy management) |
+| E-mobility | OCPP 1.6J, 2.0.1, 2.1 (OpenHEMS as central system); ISO 15118 data where the charger passes it on; vendor local APIs (HTTP, UDP); vehicle cloud APIs (OAuth2) |
+| Grid operator | §14a and EEG signals via EEBUS (LPC/LPP) from the control box, via relay or digital input (FNN control box, ripple control receiver), smart meter gateway CLS channel |
+| Metering | SML (smart meter optical/RS-485 interface), IEC 62056-21 (D0 optical), DLMS/COSEM, DSMR/P1, M-Bus and wireless M-Bus, S0 pulse inputs, OBIS codes |
+| Home and building | KNX (KNXnet/IP tunnelling and routing), BACnet/IP, eBUS and EMS heating buses through their network gateways, Zigbee and Z-Wave through their MQTT gateways, Thread/Matter, BLE where devices offer nothing else |
+| IP / IoT | HTTP/REST/JSON, WebSocket, MQTT 3.1.1 and 5, CoAP, mDNS/DNS-SD, UPnP/SSDP, vendor local APIs (Shelly RPC, inverter and battery local APIs), ESPHome native API |
+| Demand response | OpenADR 2.0b and 3.0, IEEE 2030.5 |
+| Cloud | vendor REST/MQTT clouds for heat pumps, wallboxes, inverters, batteries and vehicles; OAuth2, API keys, token refresh, rate limits |
+| Integration out | REST, WebSocket, MQTT (Home Assistant discovery), Prometheus, Modbus TCP server (OpenHEMS as a meter/controller for other systems), EEBUS (OpenHEMS as energy manager) |
+
+Each protocol has a transport crate with a sans-I/O core and a simulator (§R-13.5).
 
 ## 5. Non-functional requirements
 
