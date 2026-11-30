@@ -1,0 +1,108 @@
+# Inepro PRO380 (Modbus RTU or TCP).
+id = "inepro-pro380"
+vendor = "Inepro"
+model = "PRO380"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Holding registers, IEEE-754 floats; power in kW, energy in kWh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x5012
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 0x5014
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 0x5016
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 0x5018
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x5002
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 0x5004
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 0x5006
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x500C
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 0x500E
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 0x5010
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x600C
+type = "f32"
+scale = 1000
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 0x6018
+type = "f32"
+scale = 1000
+every = 10

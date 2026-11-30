@@ -1,0 +1,103 @@
+# B+G e-tech DS100 (Modbus RTU or TCP).
+id = "bg-ds100"
+vendor = "B+G e-tech"
+model = "DS100"
+description = "Three-phase meter: power, per-phase values and import energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Holding registers; voltage and current in thousandths, energy in 0.01 kWh.",
+  "Only import energy is mapped; check the export counter against your meter before relying on it.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x0420
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 0x041A
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 0x041C
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 0x041E
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0400
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 0x0402
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 0x0404
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0410
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 0x0412
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 0x0414
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x010E
+type = "u32"
+scale = 10
+every = 10

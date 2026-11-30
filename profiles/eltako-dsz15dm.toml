@@ -1,0 +1,110 @@
+# Eltako DSZ15DM (Modbus RTU or TCP).
+id = "eltako-dsz15dm"
+vendor = "Eltako"
+model = "DSZ15DM"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Input registers; voltage and current in hundredths, energy in 0.01 kWh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 0x0034
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 0x000C
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 0x000E
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 0x0010
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0x0000
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 0x0002
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 0x0004
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 0x0006
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 0x0008
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 0x000A
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 0x0048
+type = "u32"
+scale = 10
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 0x004A
+type = "u32"
+scale = 10
+every = 10

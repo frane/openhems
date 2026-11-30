@@ -1,0 +1,106 @@
+# Schneider Electric iEM3x50 / iEM3x55 (Modbus RTU or TCP).
+id = "schneider-iem3000"
+vendor = "Schneider Electric"
+model = "iEM3x50 / iEM3x55"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Holding registers; power as floats in kW, energy as 64-bit integers in Wh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x0BF3
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 0x0BED
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 0x0BEF
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 0x0BF1
+type = "f32"
+scale = 1000
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0BD3
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 0x0BD5
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 0x0BD7
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0BB7
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 0x0BB9
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 0x0BBB
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x0C83
+type = "i64"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 0x0C87
+type = "i64"
+every = 10

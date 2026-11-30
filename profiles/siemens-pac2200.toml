@@ -1,0 +1,102 @@
+# Siemens SENTRON PAC2200 (Modbus RTU or TCP).
+id = "siemens-pac2200"
+vendor = "Siemens"
+model = "SENTRON PAC2200"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Input registers, IEEE-754 floats; energy counters are 64-bit floats in Wh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 0x0041
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 0x0019
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 0x001B
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 0x001D
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0x0001
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 0x0003
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 0x0005
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 0x000D
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 0x000F
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 0x0011
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 0x0321
+type = "f64"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 0x0329
+type = "f64"
+every = 10

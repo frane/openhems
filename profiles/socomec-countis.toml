@@ -1,0 +1,114 @@
+# Socomec COUNTIS E / DIRIS (Modbus RTU or TCP).
+id = "socomec-countis"
+vendor = "Socomec"
+model = "COUNTIS E / DIRIS"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Holding registers; power in 10 W steps, voltage in 0.01 V, current in mA, energy in kWh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0xC568
+type = "i32"
+scale = 10
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 0xC570
+type = "i32"
+scale = 10
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 0xC572
+type = "i32"
+scale = 10
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 0xC574
+type = "i32"
+scale = 10
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0xC558
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 0xC55A
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 0xC55C
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0xC560
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 0xC562
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 0xC564
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0xC652
+type = "u32"
+scale = 1000
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 0xC658
+type = "u32"
+scale = 1000
+every = 10

@@ -1,0 +1,102 @@
+# Finder 7M.38 (Modbus RTU or TCP).
+id = "finder-7m38"
+vendor = "Finder"
+model = "7M.38"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Input registers, IEEE-754 floats; energy in Wh.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 0x09E8
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 0x09E2
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 0x09E4
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 0x09E6
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0x09C4
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 0x09C6
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 0x09C8
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 0x09D4
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 0x09D6
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 0x09D8
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 0x0AC0
+type = "f32"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 0x0AC4
+type = "f32"
+every = 10
