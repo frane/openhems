@@ -549,6 +549,11 @@
 "sev_notice" = "Uwagi"
 "sev_warning" = "Ostrzeżenia"
 "sev_error" = "Tylko błędy"
+"help" = "Pomoc"
+"help_sub" = "Przewodniki po konfiguracji i dla Twojego kraju oraz miejsce zgłaszania problemów."
+"help_start" = "Pierwsze kroki"
+"help_countries" = "Twój kraj"
+"help_issue" = "Zgłoś problem"
 
 [code]
 "solar" = "nadwyżka słoneczna"

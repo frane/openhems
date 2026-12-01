@@ -549,6 +549,11 @@
 "sev_notice" = "Merknader"
 "sev_warning" = "Advarsler"
 "sev_error" = "Bare feil"
+"help" = "Hjelp"
+"help_sub" = "Veiledninger for oppsettet og for landet ditt, og hvor du melder det som ikke virker."
+"help_start" = "Kom i gang"
+"help_countries" = "Landet ditt"
+"help_issue" = "Meld et problem"
 
 [code]
 "solar" = "soloverskudd"

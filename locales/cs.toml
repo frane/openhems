@@ -549,6 +549,11 @@
 "sev_notice" = "Upozornění"
 "sev_warning" = "Varování"
 "sev_error" = "Jen chyby"
+"help" = "Nápověda"
+"help_sub" = "Návody k nastavení a pro vaši zemi, a kde nahlásit, co nefunguje."
+"help_start" = "První kroky"
+"help_countries" = "Vaše země"
+"help_issue" = "Nahlásit problém"
 
 [code]
 "solar" = "solární přebytek"

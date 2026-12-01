@@ -549,6 +549,11 @@
 "sev_notice" = "Avisos"
 "sev_warning" = "Advertencias"
 "sev_error" = "Solo errores"
+"help" = "Ayuda"
+"help_sub" = "Guías para la configuración y para tu país, y dónde avisar de lo que no funciona."
+"help_start" = "Primeros pasos"
+"help_countries" = "Tu país"
+"help_issue" = "Informar de un problema"
 
 [code]
 "solar" = "excedente solar"

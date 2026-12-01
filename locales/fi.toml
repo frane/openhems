@@ -549,6 +549,11 @@
 "sev_notice" = "Huomautukset"
 "sev_warning" = "Varoitukset"
 "sev_error" = "Vain virheet"
+"help" = "Ohje"
+"help_sub" = "Ohjeet käyttöönottoon ja omaan maahasi sekä paikka ilmoittaa, mikä ei toimi."
+"help_start" = "Aloitus"
+"help_countries" = "Oma maasi"
+"help_issue" = "Ilmoita ongelmasta"
 
 [code]
 "solar" = "aurinkoylijäämä"

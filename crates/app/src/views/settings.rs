@@ -96,6 +96,28 @@ pub fn SettingsPage() -> Element {
                 }
             }
             div { class: "card span-6",
+                h2 { "{l.t(\"help\")}" }
+                div { class: "muted", style: "max-width:60ch", "{l.t(\"help_sub\")}" }
+                div { class: "row", style: "margin-top:12px; flex-wrap:wrap",
+                    a { class: "btn soft small", target: "_blank", rel: "noopener",
+                        href: "https://github.com/frane/openhems/blob/main/docs/getting-started.md",
+                        "{l.t(\"help_start\")}"
+                    }
+                    a { class: "btn soft small", target: "_blank", rel: "noopener",
+                        href: if l.lang() == Lang::En {
+                            "https://github.com/frane/openhems/blob/main/docs/countries.md".to_string()
+                        } else {
+                            format!("https://github.com/frane/openhems/blob/main/docs/countries.{}.md", l.lang().code())
+                        },
+                        "{l.t(\"help_countries\")}"
+                    }
+                    a { class: "btn soft small", target: "_blank", rel: "noopener",
+                        href: "https://github.com/frane/openhems/issues",
+                        "{l.t(\"help_issue\")}"
+                    }
+                }
+            }
+            div { class: "card span-6",
                 h2 { "{l.t(\"api\")}" }
                 div { class: "muted", "{l.t(\"api_sub\")}" }
                 div { class: "row", style: "margin-top:12px",

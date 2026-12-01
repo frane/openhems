@@ -549,6 +549,11 @@
 "sev_notice" = "Meldingen"
 "sev_warning" = "Waarschuwingen"
 "sev_error" = "Alleen fouten"
+"help" = "Hulp"
+"help_sub" = "Handleidingen voor de installatie en voor je land, en waar je meldt wat niet werkt."
+"help_start" = "Aan de slag"
+"help_countries" = "Jouw land"
+"help_issue" = "Probleem melden"
 
 [code]
 "solar" = "zonne-overschot"
