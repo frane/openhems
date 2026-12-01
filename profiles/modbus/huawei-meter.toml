@@ -2,7 +2,7 @@
 id = "huawei-meter"
 vendor = "Huawei"
 model = "DTSU666-H"
-description = "Grid meter, PV, meter: power, per-phase values, energy"
+description = "One meter, to use as grid, PV or load meter: power, per-phase values, energy"
 unit = 11
 products = [
   "Huawei DTSU666-H",
@@ -18,7 +18,7 @@ key = "pv"
 kind = "pv"
 
 [[assets]]
-key = "charge"
+key = "meter"
 kind = "meter"
 
 [[read]]
@@ -122,8 +122,6 @@ channel = "power"
 table = "holding"
 address = 2126
 type = "f32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -135,7 +133,7 @@ scale = 1000.0
 
 [[read]]
 asset = "pv"
-channel = "energy_out"
+channel = "energy_in"
 table = "holding"
 address = 2166
 type = "f32"
@@ -148,7 +146,6 @@ of = "l1"
 table = "holding"
 address = 2102
 type = "f32"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -157,7 +154,6 @@ of = "l2"
 table = "holding"
 address = 2104
 type = "f32"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -166,7 +162,6 @@ of = "l3"
 table = "holding"
 address = 2106
 type = "f32"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -199,8 +194,6 @@ of = "l1"
 table = "holding"
 address = 2128
 type = "f32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -209,8 +202,6 @@ of = "l2"
 table = "holding"
 address = 2130
 type = "f32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -219,18 +210,16 @@ of = "l3"
 table = "holding"
 address = 2132
 type = "f32"
-scale = -1.0
-negate = true
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "power"
 table = "holding"
 address = 2126
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_in"
 table = "holding"
 address = 2166
@@ -238,7 +227,7 @@ type = "f32"
 scale = 1000.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_out"
 table = "holding"
 address = 2174
@@ -246,7 +235,7 @@ type = "f32"
 scale = 1000.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l1"
 table = "holding"
@@ -254,7 +243,7 @@ address = 2102
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l2"
 table = "holding"
@@ -262,7 +251,7 @@ address = 2104
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l3"
 table = "holding"
@@ -270,7 +259,7 @@ address = 2106
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l1"
 table = "holding"
@@ -278,7 +267,7 @@ address = 2110
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l2"
 table = "holding"
@@ -286,7 +275,7 @@ address = 2112
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l3"
 table = "holding"
@@ -294,7 +283,7 @@ address = 2114
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l1"
 table = "holding"
@@ -302,7 +291,7 @@ address = 2128
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l2"
 table = "holding"
@@ -310,7 +299,7 @@ address = 2130
 type = "f32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l3"
 table = "holding"

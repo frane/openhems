@@ -118,8 +118,6 @@ channel = "power"
 table = "holding"
 address = 39237
 type = "i32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "battery"

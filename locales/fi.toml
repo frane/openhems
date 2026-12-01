@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "Auto säätää latausvirtansa itse: käytä sitä lat
 vehicle_as_charger_done = "Auto lasketaan nyt latauspisteeksi, kun se on kotona."
 "p_battery" = "Akun numero (1 tai 2)"
 "p_code" = "Vahvistuskoodi sähköpostista"
+"p_series" = "Sarjan nimi"
+"p_tokenid" = "Tunnuksen ID"
 
 [code]
 "solar" = "aurinkoylijäämä"

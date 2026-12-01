@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "Auto si samo nastavuje nabíjecí proud: použij ho ja
 vehicle_as_charger_done = "Auto se teď počítá jako nabíječka, dokud je doma."
 "p_battery" = "Číslo baterie (1 nebo 2)"
 "p_code" = "Ověřovací kód z e-mailu"
+"p_series" = "Název řady"
+"p_tokenid" = "ID tokenu"
 
 [code]
 "solar" = "solární přebytek"

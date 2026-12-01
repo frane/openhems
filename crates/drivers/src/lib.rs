@@ -1528,6 +1528,15 @@ pub fn catalog() -> &'static [CatalogEntry] {
 #[cfg(test)]
 mod catalog_tests {
     #[test]
+    fn placeholders_use_braces() {
+        // `<name>` is not a placeholder: it would reach the device as it stands.
+        let re = regex::Regex::new(r#"(?m)^(path|url|topic|pointer) = "[^"]*<[a-z_]+>"#).unwrap();
+        for (id, text) in super::HTTP_PROFILES.iter().chain(super::MQTT_PROFILES) {
+            assert!(!re.is_match(text), "{id}");
+        }
+    }
+
+    #[test]
     fn catalog_lists_profiles() {
         let c = super::catalog();
         assert!(c.len() > 100, "{}", c.len());

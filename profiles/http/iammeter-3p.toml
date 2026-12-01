@@ -2,7 +2,7 @@
 id = "iammeter-3p"
 vendor = "IAMMETER"
 model = "WEM3080T"
-description = "Grid meter, PV, meter: power, per-phase values, energy"
+description = "One meter, to use as grid, PV or load meter: power, per-phase values, energy"
 products = [
   "IAMMETER WEM3080T",
   "IAMMETER WEM3046T",
@@ -18,7 +18,7 @@ key = "pv"
 kind = "pv"
 
 [[assets]]
-key = "charge"
+key = "meter"
 kind = "meter"
 
 [[read]]
@@ -109,8 +109,6 @@ asset = "pv"
 channel = "power"
 path = "/api/monitorjson"
 pointer = "/Datas/3/2"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -121,7 +119,7 @@ scale = 1000.0
 
 [[read]]
 asset = "pv"
-channel = "energy_out"
+channel = "energy_in"
 path = "/api/monitorjson"
 pointer = "/Datas/3/3"
 scale = 1000.0
@@ -132,8 +130,6 @@ channel = "phase_power"
 of = "l1"
 path = "/api/monitorjson"
 pointer = "/Datas/0/2"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -141,8 +137,6 @@ channel = "phase_power"
 of = "l2"
 path = "/api/monitorjson"
 pointer = "/Datas/1/2"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -150,8 +144,6 @@ channel = "phase_power"
 of = "l3"
 path = "/api/monitorjson"
 pointer = "/Datas/2/2"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -159,7 +151,6 @@ channel = "phase_current"
 of = "l1"
 path = "/api/monitorjson"
 pointer = "/Datas/0/1"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -167,7 +158,6 @@ channel = "phase_current"
 of = "l2"
 path = "/api/monitorjson"
 pointer = "/Datas/1/1"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -175,7 +165,6 @@ channel = "phase_current"
 of = "l3"
 path = "/api/monitorjson"
 pointer = "/Datas/2/1"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -199,83 +188,83 @@ path = "/api/monitorjson"
 pointer = "/Datas/2/0"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "power"
 path = "/api/monitorjson"
 pointer = "/Datas/3/2"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_in"
 path = "/api/monitorjson"
 pointer = "/Datas/3/3"
 scale = 1000.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_out"
 path = "/api/monitorjson"
 pointer = "/Datas/3/4"
 scale = 1000.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l1"
 path = "/api/monitorjson"
 pointer = "/Datas/0/2"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l2"
 path = "/api/monitorjson"
 pointer = "/Datas/1/2"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l3"
 path = "/api/monitorjson"
 pointer = "/Datas/2/2"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l1"
 path = "/api/monitorjson"
 pointer = "/Datas/0/1"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l2"
 path = "/api/monitorjson"
 pointer = "/Datas/1/1"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l3"
 path = "/api/monitorjson"
 pointer = "/Datas/2/1"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l1"
 path = "/api/monitorjson"
 pointer = "/Datas/0/0"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l2"
 path = "/api/monitorjson"
 pointer = "/Datas/1/0"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l3"
 path = "/api/monitorjson"

@@ -32,6 +32,10 @@ pub struct Register {
     /// (devices whose register groups have different widths per circuit).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stride: Option<u16>,
+    /// Modbus unit of this register, overriding the device's (systems whose converter
+    /// and battery management answer on units of their own).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<u8>,
 }
 
 fn holding() -> Table {
@@ -717,7 +721,10 @@ impl ProfileDriver {
     }
 
     async fn read_reg(&mut self, r: &Register) -> Result<Option<f64>> {
-        let w = self.bus.read(self.unit, r.table, r.address, r.ty.words()).await?;
+        let w = self
+            .bus
+            .read(r.unit.unwrap_or(self.unit), r.table, r.address, r.ty.words())
+            .await?;
         if r.ty.is_unimplemented(&w) {
             return Ok(None);
         }
@@ -876,6 +883,7 @@ impl Driver for ProfileDriver {
         if self.profile.block > 0 {
             let mut spans: Vec<(Table, u16, u16)> = reads
                 .iter()
+                .filter(|r| r.reg.unit.is_none())
                 .map(|r| (r.reg.table, r.reg.address, r.reg.address + r.reg.ty.words()))
                 .collect();
             spans.sort();
@@ -903,16 +911,24 @@ impl Driver for ProfileDriver {
         }
         for r in &reads {
             let n = r.reg.ty.words();
-            let cached: Option<Vec<u16>> = (0..n)
-                .map(|i| words.get(&(r.reg.table, r.reg.address + i)).copied())
-                .collect();
+            let cached: Option<Vec<u16>> = if r.reg.unit.is_some() {
+                None
+            } else {
+                (0..n)
+                    .map(|i| words.get(&(r.reg.table, r.reg.address + i)).copied())
+                    .collect()
+            };
             if matches!(
                 r.reg.ty,
                 RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)
             ) {
                 let w = match cached {
                     Some(w) => w,
-                    None => match self.bus.read(self.unit, r.reg.table, r.reg.address, n).await {
+                    None => match self
+                        .bus
+                        .read(r.reg.unit.unwrap_or(self.unit), r.reg.table, r.reg.address, n)
+                        .await
+                    {
                         Ok(w) => w,
                         Err(Error::Device(_)) => {
                             self.unsupported
@@ -1506,6 +1522,7 @@ value = 0
             word_order: None,
             write: None,
             stride: None,
+            unit: None,
         });
         bank.set(1, Table::Holding, 300, &[60]);
         let mut drv = ProfileDriver::new(p2, Box::new(bank.client()), None);
@@ -1560,6 +1577,42 @@ control = "power_limit"
 of = "out"
 register = { table = "holding", address = 200, type = "u32" }
 "#;
+
+    #[tokio::test]
+    async fn registers_on_units_of_their_own() {
+        let p = Profile::parse(
+            r#"
+id = "two-units"
+vendor = "x"
+model = "y"
+block = 20
+[[assets]]
+key = "battery"
+kind = "battery"
+[[read]]
+channel = "power"
+table = "input"
+address = 10
+type = "i16"
+unit = 2
+[[read]]
+channel = "soc"
+table = "input"
+address = 4
+unit = 34
+"#,
+        )
+        .unwrap();
+        let bank = Bank::new();
+        bank.set(2, Table::Input, 10, &[1500]);
+        bank.set(34, Table::Input, 4, &[57]);
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        let cx = cx();
+        drv.connect(&cx).await.unwrap();
+        let u = drv.poll(&cx).await.unwrap();
+        assert_eq!(u.len(), 2, "{u:?}");
+        assert_eq!(u[0].value, Value::Power(Power::watts(1500.0)));
+    }
 
     #[tokio::test]
     async fn blocks_exceptions_firmware_standby_single_writes() {

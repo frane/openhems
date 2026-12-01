@@ -73,8 +73,7 @@ channel = "power"
 table = "holding"
 address = 30037
 type = "u16"
-scale = -0.1
-negate = true
+scale = 0.1
 add = true
 
 [[read]]
@@ -83,8 +82,7 @@ channel = "power"
 table = "holding"
 address = 30038
 type = "u16"
-scale = -0.1
-negate = true
+scale = 0.1
 add = true
 
 [[read]]
@@ -93,8 +91,7 @@ channel = "power"
 table = "holding"
 address = 30039
 type = "u16"
-scale = -0.1
-negate = true
+scale = 0.1
 add = true
 
 [[read]]
@@ -103,8 +100,7 @@ channel = "power"
 table = "holding"
 address = 30040
 type = "u16"
-scale = -0.1
-negate = true
+scale = 0.1
 add = true
 
 [[read]]

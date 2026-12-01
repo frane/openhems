@@ -209,7 +209,7 @@ pointer = "/result/metrics/total_energy/reverse"
 
 [[read]]
 asset = "pv"
-channel = "energy_out"
+channel = "energy_in"
 path = "/rpc/EnergyMeter.GetStatus?id=0"
 pointer = "/result/metrics/total_energy/forward"
 
@@ -244,7 +244,6 @@ of = "l1"
 path = "/rpc/EnergyMeter.GetStatus?id=0"
 pointer = "/result/metrics/phase_a/current"
 scale = 0.01
-negate = true
 
 [[read]]
 asset = "pv"
@@ -253,7 +252,6 @@ of = "l2"
 path = "/rpc/EnergyMeter.GetStatus?id=0"
 pointer = "/result/metrics/phase_b/current"
 scale = 0.01
-negate = true
 
 [[read]]
 asset = "pv"
@@ -262,7 +260,6 @@ of = "l3"
 path = "/rpc/EnergyMeter.GetStatus?id=0"
 pointer = "/result/metrics/phase_c/current"
 scale = 0.01
-negate = true
 
 [[read]]
 asset = "pv"

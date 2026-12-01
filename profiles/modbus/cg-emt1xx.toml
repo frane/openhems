@@ -22,8 +22,7 @@ channel = "power"
 table = "input"
 address = 4
 type = "i32"
-scale = -0.1
-negate = true
+scale = 0.1
 
 [[read]]
 asset = "pv"

@@ -3,6 +3,10 @@ id = "roche-energy-rel261"
 vendor = "Roche Energy"
 model = "REL261"
 description = "Battery: power, state of charge"
+quirks = ["The power converter answers on Modbus unit 2, the battery management on unit 34."]
+
+[defaults]
+port = 502
 
 [[assets]]
 key = "battery"
@@ -14,6 +18,7 @@ channel = "power"
 table = "input"
 address = 30135
 type = "i32"
+unit = 2
 scale = 100.0
 negate = true
 
@@ -23,4 +28,5 @@ channel = "soc"
 table = "input"
 address = 30004
 type = "u16"
+unit = 34
 scale = 0.01

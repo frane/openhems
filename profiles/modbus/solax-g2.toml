@@ -65,7 +65,6 @@ table = "input"
 address = 1034
 type = "u16"
 scale = 0.1
-negate = true
 
 [[read]]
 asset = "pv"
@@ -75,7 +74,6 @@ table = "input"
 address = 1035
 type = "u16"
 scale = 0.1
-negate = true
 
 [[read]]
 asset = "pv"
@@ -85,7 +83,6 @@ table = "input"
 address = 1036
 type = "u16"
 scale = 0.1
-negate = true
 
 [[read]]
 asset = "pv"

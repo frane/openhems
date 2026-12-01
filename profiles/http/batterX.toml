@@ -43,8 +43,6 @@ asset = "battery"
 channel = "power"
 path = "/api.php?get=currentstate"
 pointer = "/1121/1"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "battery"

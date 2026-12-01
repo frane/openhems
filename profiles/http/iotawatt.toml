@@ -10,10 +10,10 @@ kind = "meter"
 
 [[read]]
 channel = "power"
-path = "/query?select=%5B<series>.watts%5D&begin=s-10s&end=s&group=all"
+path = "/query?select=%5B{series}.watts%5D&begin=s-10s&end=s&group=all"
 pointer = "/0/0"
 
 [[read]]
 channel = "energy_in"
-path = "/query?select=%5B<series>.wh%5D&begin=y-10y&end=s&group=all"
+path = "/query?select=%5B{series}.wh%5D&begin=y-10y&end=s&group=all"
 pointer = "/0/0"

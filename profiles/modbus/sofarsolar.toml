@@ -92,8 +92,7 @@ channel = "power"
 table = "holding"
 address = 525
 type = "i16"
-scale = -10.0
-negate = true
+scale = 10.0
 
 [[read]]
 asset = "battery"

@@ -107,8 +107,7 @@ channel = "power"
 table = "input"
 address = 3180
 type = "u32"
-scale = -0.1
-negate = true
+scale = 0.1
 add = true
 
 [[read]]

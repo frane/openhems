@@ -71,8 +71,6 @@ channel = "power"
 table = "holding"
 address = 3
 type = "u16"
-scale = -1.0
-negate = true
 add = true
 
 [[read]]
@@ -81,8 +79,6 @@ channel = "power"
 table = "holding"
 address = 6
 type = "u16"
-scale = -1.0
-negate = true
 add = true
 
 [[read]]
@@ -91,8 +87,6 @@ channel = "power"
 table = "holding"
 address = 9
 type = "u16"
-scale = -1.0
-negate = true
 add = true
 
 [[read]]
@@ -101,6 +95,4 @@ channel = "power"
 table = "holding"
 address = 12
 type = "u16"
-scale = -1.0
-negate = true
 add = true

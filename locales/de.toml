@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "Das Auto stellt seinen Ladestrom selbst ein: Nutze es 
 vehicle_as_charger_done = "Das Auto gilt jetzt als Ladepunkt, solange es zu Hause ist."
 "p_battery" = "Speichernummer (1 oder 2)"
 "p_code" = "Bestätigungscode aus der E-Mail"
+"p_series" = "Name der Messreihe"
+"p_tokenid" = "Token-ID"
 
 [code]
 "solar" = "Sonnenüberschuss"

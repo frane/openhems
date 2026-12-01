@@ -1,25 +1,29 @@
 # Growatt MIN 3000TL-XE (and similar MIN series).
 id = "growatt-min-tlxe"
 vendor = "Growatt"
-model = "MIN 3000TL-XE (and similar MIN series)"
-description = "Meter: power, energy"
+model = "MIN TL-XE"
+description = "PV inverter: power, energy"
+products = ["Growatt MIN 2500TL-XE", "Growatt MIN 3000TL-XE", "Growatt MIN 3600TL-XE", "Growatt MIN 4200TL-XE", "Growatt MIN 5000TL-XE", "Growatt MIN 6000TL-XE"]
 
 [defaults]
 port = 502
 
 [[assets]]
-key = "meter"
-kind = "meter"
+key = "pv"
+kind = "pv"
 
+# Output power, 0.1 W.
 [[read]]
 channel = "power"
 table = "input"
 address = 35
 type = "i32"
 scale = 0.1
+negate = true
 
+# Energy fed in since commissioning, 0.1 kWh.
 [[read]]
-channel = "energy_in"
+channel = "energy_out"
 table = "input"
 address = 55
 type = "u32"

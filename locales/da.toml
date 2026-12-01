@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "Bilen styrer selv sin ladestrøm: brug den som lader, 
 vehicle_as_charger_done = "Bilen tæller nu som lader, mens den er hjemme."
 "p_battery" = "Batterinummer (1 eller 2)"
 "p_code" = "Bekræftelseskode fra e-mailen"
+"p_series" = "Serienavn"
+"p_tokenid" = "Token-id"
 
 [code]
 "solar" = "solcelleoverskud"

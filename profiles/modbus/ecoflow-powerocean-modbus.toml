@@ -61,8 +61,6 @@ table = "holding"
 address = 40525
 type = "f32"
 word_order = "little"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "battery"

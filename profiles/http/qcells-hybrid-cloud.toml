@@ -20,21 +20,21 @@ kind = "battery"
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={tokenid}&sn={serial}"
 pointer = "/result/feedinpower"
 scale = -1.0
 
 [[read]]
 asset = "pv"
 channel = "power"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={tokenid}&sn={serial}"
 pointer = "/result/powerdc1"
 negate = true
 
 [[read]]
 asset = "pv"
 channel = "power"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={tokenid}&sn={serial}"
 pointer = "/result/powerdc2"
 negate = true
 add = true
@@ -42,13 +42,11 @@ add = true
 [[read]]
 asset = "battery"
 channel = "power"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={tokenid}&sn={serial}"
 pointer = "/result/batPower"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "battery"
 channel = "soc"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={tokenid}&sn={serial}"
 pointer = "/result/soc"

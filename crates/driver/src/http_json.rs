@@ -1251,6 +1251,7 @@ impl Driver for HttpDriver {
                     word_order: None,
                     write: None,
                     stride: None,
+                    unit: None,
                 },
                 scale: 1.0,
                 offset: 0.0,

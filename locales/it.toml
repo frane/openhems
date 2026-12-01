@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "L’auto imposta da sé la corrente di carica: usala c
 vehicle_as_charger_done = "L’auto ora conta come wallbox mentre è a casa."
 "p_battery" = "Numero della batteria (1 o 2)"
 "p_code" = "Codice di verifica dell'e-mail"
+"p_series" = "Nome della serie"
+"p_tokenid" = "ID del token"
 
 [code]
 "solar" = "eccedenza solare"

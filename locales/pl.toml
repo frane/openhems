@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "Samochód sam ustawia prąd ładowania: użyj go jako 
 vehicle_as_charger_done = "Samochód liczy się teraz jako ładowarka, gdy jest w domu."
 "p_battery" = "Numer baterii (1 lub 2)"
 "p_code" = "Kod weryfikacyjny z e-maila"
+"p_series" = "Nazwa serii"
+"p_tokenid" = "Identyfikator tokenu"
 
 [code]
 "solar" = "nadwyżka słoneczna"

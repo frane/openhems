@@ -21,27 +21,27 @@ kind = "battery"
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/getdevdata.cgi?device=3&sn=<serial>"
+path = "/getdevdata.cgi?device=3&sn={serial}"
 pointer = "/pac"
 
 [[read]]
 asset = "pv"
 channel = "power"
-path = "/getdevdata.cgi?device=4&sn=<serial>"
+path = "/getdevdata.cgi?device=4&sn={serial}"
 pointer = "/ppv"
 negate = true
 
 [[read]]
 asset = "battery"
 channel = "power"
-path = "/getdevdata.cgi?device=4&sn=<serial>"
+path = "/getdevdata.cgi?device=4&sn={serial}"
 pointer = "/pb"
 negate = true
 
 [[read]]
 asset = "battery"
 channel = "soc"
-path = "/getdevdata.cgi?device=4&sn=<serial>"
+path = "/getdevdata.cgi?device=4&sn={serial}"
 pointer = "/soc"
 
 # Battery working mode and setpoint as Modbus frames through the dongle's debug

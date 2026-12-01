@@ -2,7 +2,7 @@
 id = "sessy-p1"
 vendor = "Sessy"
 model = "Sessy P1"
-description = "Grid meter: power, per-phase values, energy"
+description = "Grid meter: power, per-phase values, energy in both directions"
 
 [headers]
 "content-type" = "application/json"
@@ -32,18 +32,15 @@ add = true
 
 [[read]]
 asset = "grid"
-channel = "energy_in"
+channel = "energy_out"
 path = "/api/v2/p1/details"
 pointer = "/power_produced_tariff1"
-scale = -1.0
-add = true
 
 [[read]]
 asset = "grid"
-channel = "energy_in"
+channel = "energy_out"
 path = "/api/v2/p1/details"
 pointer = "/power_produced_tariff2"
-scale = -1.0
 add = true
 
 [[read]]

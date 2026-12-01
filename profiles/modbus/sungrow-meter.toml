@@ -2,7 +2,7 @@
 id = "sungrow-meter"
 vendor = "Sungrow"
 model = "DTSU666 (80 A)"
-description = "Grid meter, PV, meter: power, per-phase values, energy"
+description = "One meter, to use as grid, PV or load meter: power, per-phase values, energy"
 unit = 254
 products = [
   "Sungrow DTSU666 (80 A)",
@@ -18,7 +18,7 @@ key = "pv"
 kind = "pv"
 
 [[assets]]
-key = "charge"
+key = "meter"
 kind = "meter"
 
 [[read]]
@@ -128,8 +128,6 @@ channel = "power"
 table = "holding"
 address = 362
 type = "i32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -141,7 +139,7 @@ scale = 10.0
 
 [[read]]
 asset = "pv"
-channel = "energy_out"
+channel = "energy_in"
 table = "holding"
 address = 10
 type = "u32"
@@ -155,7 +153,6 @@ table = "holding"
 address = 100
 type = "u16"
 scale = 0.01
-negate = true
 
 [[read]]
 asset = "pv"
@@ -165,7 +162,6 @@ table = "holding"
 address = 101
 type = "u16"
 scale = 0.01
-negate = true
 
 [[read]]
 asset = "pv"
@@ -175,7 +171,6 @@ table = "holding"
 address = 102
 type = "u16"
 scale = 0.01
-negate = true
 
 [[read]]
 asset = "pv"
@@ -211,8 +206,6 @@ of = "l1"
 table = "holding"
 address = 356
 type = "i32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -221,8 +214,6 @@ of = "l2"
 table = "holding"
 address = 358
 type = "i32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -231,18 +222,16 @@ of = "l3"
 table = "holding"
 address = 360
 type = "i32"
-scale = -1.0
-negate = true
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "power"
 table = "holding"
 address = 362
 type = "i32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_in"
 table = "holding"
 address = 10
@@ -250,7 +239,7 @@ type = "u32"
 scale = 10.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_out"
 table = "holding"
 address = 20
@@ -258,7 +247,7 @@ type = "u32"
 scale = 10.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l1"
 table = "holding"
@@ -267,7 +256,7 @@ type = "u16"
 scale = 0.01
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l2"
 table = "holding"
@@ -276,7 +265,7 @@ type = "u16"
 scale = 0.01
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l3"
 table = "holding"
@@ -285,7 +274,7 @@ type = "u16"
 scale = 0.01
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l1"
 table = "holding"
@@ -294,7 +283,7 @@ type = "u16"
 scale = 0.1
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l2"
 table = "holding"
@@ -303,7 +292,7 @@ type = "u16"
 scale = 0.1
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l3"
 table = "holding"
@@ -312,7 +301,7 @@ type = "u16"
 scale = 0.1
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l1"
 table = "holding"
@@ -320,7 +309,7 @@ address = 356
 type = "i32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l2"
 table = "holding"
@@ -328,7 +317,7 @@ address = 358
 type = "i32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l3"
 table = "holding"

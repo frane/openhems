@@ -2,7 +2,7 @@
 id = "amsleser"
 vendor = "amsleser.no"
 model = "Pow-K"
-description = "Grid meter, PV, meter: power, per-phase values, energy"
+description = "One meter, to use as grid, PV or load meter: power, per-phase values, energy"
 products = [
   "amsleser.no Pow-K",
   "amsleser.no Pow-U",
@@ -18,7 +18,7 @@ key = "pv"
 kind = "pv"
 
 [[assets]]
-key = "charge"
+key = "meter"
 kind = "meter"
 
 [[read]]
@@ -117,7 +117,6 @@ channel = "phase_current"
 of = "l1"
 path = "/data.json"
 pointer = "/l1/i"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -125,7 +124,6 @@ channel = "phase_current"
 of = "l2"
 path = "/data.json"
 pointer = "/l2/i"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -133,7 +131,6 @@ channel = "phase_current"
 of = "l3"
 path = "/data.json"
 pointer = "/l3/i"
-negate = true
 
 [[read]]
 asset = "pv"
@@ -181,76 +178,76 @@ pointer = "/l3/p"
 negate = true
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "power"
 path = "/data.json"
 pointer = "/w"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_in"
 path = "/data.json"
 pointer = "/ic"
 scale = 1000.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l1"
 path = "/data.json"
 pointer = "/l1/i"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l2"
 path = "/data.json"
 pointer = "/l2/i"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_current"
 of = "l3"
 path = "/data.json"
 pointer = "/l3/i"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l1"
 path = "/data.json"
 pointer = "/l1/u"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l2"
 path = "/data.json"
 pointer = "/l2/u"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_voltage"
 of = "l3"
 path = "/data.json"
 pointer = "/l3/u"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l1"
 path = "/data.json"
 pointer = "/l1/p"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l2"
 path = "/data.json"
 pointer = "/l2/p"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "phase_power"
 of = "l3"
 path = "/data.json"

@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "El coche ajusta su corriente de carga: úsalo como car
 vehicle_as_charger_done = "El coche cuenta ahora como cargador mientras está en casa."
 "p_battery" = "Número de batería (1 o 2)"
 "p_code" = "Código de verificación del correo"
+"p_series" = "Nombre de la serie"
+"p_tokenid" = "ID del token"
 
 [code]
 "solar" = "excedente solar"

@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "De auto stelt zelf zijn laadstroom in: gebruik hem als
 vehicle_as_charger_done = "De auto telt nu als laadpunt zolang hij thuis is."
 "p_battery" = "Batterijnummer (1 of 2)"
 "p_code" = "Verificatiecode uit de e-mail"
+"p_series" = "Naam van de reeks"
+"p_tokenid" = "Token-ID"
 
 [code]
 "solar" = "zonne-overschot"

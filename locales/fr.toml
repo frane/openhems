@@ -728,6 +728,8 @@ vehicle_as_charger_sub = "La voiture règle elle-même son courant de charge : u
 vehicle_as_charger_done = "La voiture compte maintenant comme borne tant qu’elle est à la maison."
 "p_battery" = "Numéro de batterie (1 ou 2)"
 "p_code" = "Code de vérification reçu par e-mail"
+"p_series" = "Nom de la série"
+"p_tokenid" = "ID du jeton"
 
 [code]
 "solar" = "surplus solaire"

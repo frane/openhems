@@ -2,7 +2,7 @@
 id = "bgetech-ws100"
 vendor = "B+GE-TECH"
 model = "WS100"
-description = "Grid meter, PV, meter: power, energy"
+description = "One meter, to use as grid, PV or load meter: power, energy"
 
 [defaults]
 baud = 1200
@@ -16,7 +16,7 @@ key = "pv"
 kind = "pv"
 
 [[assets]]
-key = "charge"
+key = "meter"
 kind = "meter"
 
 [[read]]
@@ -40,8 +40,6 @@ channel = "power"
 table = "holding"
 address = 260
 type = "i32"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "pv"
@@ -52,14 +50,14 @@ type = "i32"
 scale = 10.0
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "power"
 table = "holding"
 address = 260
 type = "i32"
 
 [[read]]
-asset = "charge"
+asset = "meter"
 channel = "energy_in"
 table = "holding"
 address = 270
