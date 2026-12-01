@@ -568,6 +568,15 @@
 "f_param_missing" = "Waarde ontbreekt"
 "p_charger" = "Laadpaal-ID"
 "p_connector" = "Aansluiting"
+"p_prefix" = "Topic-prefix"
+"f_broker_host" = "MQTT-broker"
+"p_status" = "Status"
+"p_power" = "Vermogen"
+"p_enable" = "Vrijgave"
+"p_maxcurrent" = "Maximale stroom"
+"p_phases" = "Fasen"
+"optional_hint" = "optioneel"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "zonne-overschot"

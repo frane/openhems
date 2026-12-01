@@ -568,6 +568,15 @@
 "f_param_missing" = "Valeur manquante"
 "p_charger" = "ID de la borne"
 "p_connector" = "Connecteur"
+"p_prefix" = "Préfixe des topics"
+"f_broker_host" = "Broker MQTT"
+"p_status" = "État"
+"p_power" = "Puissance"
+"p_enable" = "Autorisation"
+"p_maxcurrent" = "Courant maximal"
+"p_phases" = "Phases"
+"optional_hint" = "facultatif"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "surplus solaire"

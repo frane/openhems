@@ -1,0 +1,104 @@
+# Zaptec Go / Go 2 through the Zaptec cloud API.
+id = "zaptec"
+vendor = "Zaptec"
+model = "Go / Go 2"
+description = "Wallbox through the Zaptec cloud: status, power, phase currents and voltages, current, pause"
+url = "https://api.zaptec.com"
+poll = "30s"
+products = ["Zaptec Go", "Zaptec Go 2"]
+quirks = [
+  "Needs the Zaptec portal account (user, password) and the charger id from the portal.",
+  "Stand-alone mode must be off in the Zaptec app, otherwise the charger ignores current settings.",
+  "Pausing sends \"stop charging (final)\", resuming sends \"resume charging\".",
+  "The cloud limits request rates; OpenHEMS polls every 30 s.",
+]
+
+[login]
+method = "POST"
+path = "/oauth/token"
+body = "grant_type=password&username={username}&password={password}"
+content_type = "application/x-www-form-urlencoded"
+token = "/access_token"
+bearer = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=710]/ValueAsString"
+labels = { "0" = "unknown", "1" = "A", "2" = "B", "3" = "C", "5" = "B (finished)" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=710]/ValueAsString"
+true_when = [2.0, 3.0, 5.0]
+
+[[read]]
+channel = "active"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=710]/ValueAsString"
+true_when = [3.0]
+
+[[read]]
+channel = "power"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=513]/ValueAsString"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=507]/ValueAsString"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=508]/ValueAsString"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=509]/ValueAsString"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=501]/ValueAsString"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=502]/ValueAsString"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=503]/ValueAsString"
+
+[[read]]
+channel = "current_limit"
+path = "/api/chargers/{charger}/state"
+pointer = "/[StateId=510]/ValueAsString"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/api/chargers/{charger}/update"
+body = "{\"maxChargeCurrent\":{value}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+when_zero = { method = "POST", path = "/api/chargers/{charger}/sendCommand/506" }
+when_positive = [{ method = "POST", path = "/api/chargers/{charger}/sendCommand/507" }]
+release = 32.0
+

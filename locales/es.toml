@@ -568,6 +568,15 @@
 "f_param_missing" = "Falta un valor"
 "p_charger" = "ID del cargador"
 "p_connector" = "Conector"
+"p_prefix" = "Prefijo de los topics"
+"f_broker_host" = "Bróker MQTT"
+"p_status" = "Estado"
+"p_power" = "Potencia"
+"p_enable" = "Habilitación"
+"p_maxcurrent" = "Corriente máxima"
+"p_phases" = "Fases"
+"optional_hint" = "opcional"
+"p_vin" = "VIN (bastidor)"
 
 [code]
 "solar" = "excedente solar"

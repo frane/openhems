@@ -24,6 +24,9 @@ tokio-serial.workspace = true
 rumqttc.workspace = true
 tracing.workspace = true
 futures.workspace = true
+sha2.workspace = true
+md-5.workspace = true
+quick-xml.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

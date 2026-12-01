@@ -1,0 +1,79 @@
+# Wallboxes managed in the Plugchoice cloud (OCPP backend), among them Volt Time chargers.
+id = "plugchoice"
+vendor = "Plugchoice"
+model = "Cloud-managed chargers"
+description = "Wallbox through the Plugchoice cloud: OCPP status, charge limit, power, phase currents"
+url = "https://app.plugchoice.com/api/v3"
+poll = "15s"
+products = [
+  "Plugchoice",
+  "Volt Time Source",
+  "Volt Time Source 2",
+  "Volt Time Source 2s",
+  "Volt Time One",
+]
+quirks = [
+  "Needs a personal access token from the Plugchoice developer settings as secret.",
+  "The charger ID is the charger's UUID in Plugchoice; the connector is 1 on single chargers.",
+  "Pausing sets the charge limit to 0 A.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+"Accept" = "application/json"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/chargers/{charger}"
+pointer = "/data/connectors/[connector_id={connector}]/status"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/chargers/{charger}"
+pointer = "/data/connectors/[connector_id={connector}]/status"
+true_when_text = ["Preparing", "Charging", "SuspendedEV", "SuspendedEVSE", "Finishing"]
+
+[[read]]
+channel = "active"
+path = "/chargers/{charger}"
+pointer = "/data/connectors/[connector_id={connector}]/status"
+true_when_text = ["Charging"]
+
+[[read]]
+channel = "power"
+path = "/chargers/{charger}/connectors/{connector}/power-usage"
+pointer = "/kW"
+scale = 1000.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/chargers/{charger}/connectors/{connector}/power-usage"
+pointer = "/L1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/chargers/{charger}/connectors/{connector}/power-usage"
+pointer = "/L2"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/chargers/{charger}/connectors/{connector}/power-usage"
+pointer = "/L3"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/chargers/{charger}/actions/charge-limit"
+body = "{\"connector_id\":{connector},\"limit\":{int}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+release = 32.0

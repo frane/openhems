@@ -1,0 +1,67 @@
+# Buderus, Bosch and Junkers heat pumps through an EMS-ESP gateway (local HTTP API).
+id = "ems-esp"
+vendor = "EMS-ESP"
+model = "Gateway for Buderus / Bosch / Junkers heat pumps"
+description = "Heat pump: SG Ready through the EMS inputs, power, hot water temperature, PV power limit"
+poll = "10s"
+products = [
+  "Buderus heat pump (SG Ready via EMS-ESP)",
+  "Bosch heat pump (SG Ready via EMS-ESP)",
+  "Junkers heat pump (SG Ready via EMS-ESP)",
+]
+quirks = [
+  "Needs an EMS-ESP gateway (emsesp.org) on the heat pump's EMS bus and an access token from its web interface (Settings, Security) as secret.",
+  "SG Ready runs over the heat pump's input options: input 1 (hpin1opt) for the block and input 4 (hpin4opt) for the boost, the usual wiring. The first character of each option string switches the function, the rest stays as configured.",
+  "Recommended and forced on both send the boost to input 4.",
+  "Power is read from hpcurrpower in W. The PV limit writes pvmaxcomp in steps of 0.1 kW.",
+]
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[read]]
+channel = "power"
+path = "/api/boiler"
+pointer = "/hpcurrpower"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/api/boiler"
+pointer = "/dhw/curtemp"
+
+[[control]]
+control = "sg_ready"
+method = "POST"
+path = "/api/boiler/hpin4opt"
+
+[control.sequences]
+"1" = [
+  { method = "POST", path = "/api/boiler/hpin1opt", body = "{\"value\":\"1xxxxxxxxxxxxxx\"}" },
+  { method = "POST", path = "/api/boiler/hpin4opt", body = "{\"value\":\"0xxxxxxxxxxx\"}" },
+]
+"2" = [
+  { method = "POST", path = "/api/boiler/hpin4opt", body = "{\"value\":\"0xxxxxxxxxxx\"}" },
+  { method = "POST", path = "/api/boiler/hpin1opt", body = "{\"value\":\"0xxxxxxxxxxxxxx\"}" },
+]
+"3" = [
+  { method = "POST", path = "/api/boiler/hpin1opt", body = "{\"value\":\"0xxxxxxxxxxxxxx\"}" },
+  { method = "POST", path = "/api/boiler/hpin4opt", body = "{\"value\":\"1xxxxxxxxxxx\"}" },
+]
+"4" = [
+  { method = "POST", path = "/api/boiler/hpin1opt", body = "{\"value\":\"0xxxxxxxxxxxxxx\"}" },
+  { method = "POST", path = "/api/boiler/hpin4opt", body = "{\"value\":\"1xxxxxxxxxxx\"}" },
+]
+
+[[control]]
+control = "power_limit"
+of = "in"
+method = "POST"
+path = "/api/boiler/pvmaxcomp"
+body = "{\"value\":{value}}"
+scale = 1000.0
+min = 0.0

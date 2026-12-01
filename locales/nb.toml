@@ -568,6 +568,15 @@
 "f_param_missing" = "Verdi mangler"
 "p_charger" = "Lader-ID"
 "p_connector" = "Kontakt"
+"p_prefix" = "Emneprefiks"
+"f_broker_host" = "MQTT-megler"
+"p_status" = "Status"
+"p_power" = "Effekt"
+"p_enable" = "Aktivering"
+"p_maxcurrent" = "Maksimal strøm"
+"p_phases" = "Faser"
+"optional_hint" = "valgfritt"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "soloverskudd"

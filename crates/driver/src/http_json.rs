@@ -185,6 +185,10 @@ pub struct HttpProfile {
     /// Session login (devices without basic authentication).
     #[serde(default)]
     pub login: Option<Login>,
+    /// Placeholders the household may leave empty; reads and controls that use them are
+    /// then left out.
+    #[serde(default)]
+    pub optional: Vec<String>,
     /// Sent on every refresh, whether or not a control was set (devices that need a sign of
     /// life from their energy manager).
     #[serde(default)]
@@ -356,6 +360,29 @@ impl HttpDriver {
     }
 
     async fn send(&self, cx: &DriverCx, req: Request) -> Result<openhems_http::Response> {
+        let retry = req.clone();
+        let resp = self.send_once(cx, req).await?;
+        // Devices with digest authentication answer the basic attempt with a challenge.
+        if resp.status == 401
+            && let Some((u, p)) = &self.auth
+            && let Some(c) = resp.header("www-authenticate").and_then(crate::digest::parse)
+        {
+            let path = url_path(&retry.url);
+            let method = format!("{:?}", retry.method).to_ascii_uppercase();
+            let cnonce = format!("{:016x}", jiff::Timestamp::now().as_nanosecond() as u64);
+            let mut r = retry;
+            r.headers
+                .retain(|(k, _)| !k.eq_ignore_ascii_case("authorization"));
+            let r = r.header(
+                "Authorization",
+                crate::digest::authorization(&c, &method, &path, u, p, &cnonce),
+            );
+            return self.send_once(cx, r).await;
+        }
+        Ok(resp)
+    }
+
+    async fn send_once(&self, cx: &DriverCx, req: Request) -> Result<openhems_http::Response> {
         Ok(match &self.client {
             Some(c) => c.send(req).await?,
             None => cx.http.send(req).await?,
@@ -421,7 +448,18 @@ impl HttpDriver {
                 self.session = None;
                 continue;
             }
-            return resp.json().map_err(Error::from);
+            resp.check()?;
+            // Plain-text answers (a bare state or number) become a JSON string or number,
+            // read with the empty pointer.
+            return Ok(serde_json::from_slice(&resp.body).unwrap_or_else(|_| {
+                let t = resp.text();
+                let t = t.trim();
+                if t.starts_with('<') {
+                    xml_to_json(t).unwrap_or_else(|| serde_json::Value::String(t.to_owned()))
+                } else {
+                    serde_json::Value::String(t.to_owned())
+                }
+            }));
         }
         Err(Error::Protocol("not authorised".into()))
     }
@@ -438,6 +476,84 @@ impl HttpDriver {
         self.send(cx, req).await?.check()?;
         Ok(())
     }
+}
+
+/// An XML document as JSON: each element becomes an object of its children keyed by
+/// name (attributes as `@name`), an element with only text becomes that text, and
+/// repeated names become arrays. Read with the same JSON pointers.
+pub fn xml_to_json(xml: &str) -> Option<serde_json::Value> {
+    use quick_xml::events::Event;
+    use serde_json::{Map, Value};
+    fn insert(m: &mut Map<String, Value>, k: String, v: Value) {
+        match m.get_mut(&k) {
+            Some(Value::Array(a)) => a.push(v),
+            Some(old) => {
+                let prev = old.take();
+                *old = Value::Array(vec![prev, v]);
+            }
+            None => {
+                m.insert(k, v);
+            }
+        }
+    }
+    let mut r = quick_xml::Reader::from_str(xml);
+    r.config_mut().trim_text(true);
+    // Stack of (name, children, text).
+    let mut stack: Vec<(String, Map<String, Value>, String)> =
+        vec![(String::new(), Map::new(), String::new())];
+    loop {
+        match r.read_event().ok()? {
+            Event::Start(e) => {
+                let name = String::from_utf8_lossy(e.name().as_ref()).into_owned();
+                let mut m = Map::new();
+                for a in e.attributes().flatten() {
+                    let k = format!("@{}", String::from_utf8_lossy(a.key.as_ref()));
+                    m.insert(k, Value::String(String::from_utf8_lossy(&a.value).into_owned()));
+                }
+                stack.push((name, m, String::new()));
+            }
+            Event::Empty(e) => {
+                let name = String::from_utf8_lossy(e.name().as_ref()).into_owned();
+                let mut m = Map::new();
+                for a in e.attributes().flatten() {
+                    let k = format!("@{}", String::from_utf8_lossy(a.key.as_ref()));
+                    m.insert(k, Value::String(String::from_utf8_lossy(&a.value).into_owned()));
+                }
+                let v = if m.is_empty() {
+                    Value::String(String::new())
+                } else {
+                    Value::Object(m)
+                };
+                insert(&mut stack.last_mut()?.1, name, v);
+            }
+            Event::Text(t) => {
+                let s = t.unescape().ok()?.into_owned();
+                stack.last_mut()?.2.push_str(&s);
+            }
+            Event::CData(t) => stack.last_mut()?.2.push_str(&String::from_utf8_lossy(&t)),
+            Event::End(_) => {
+                let (name, m, text) = stack.pop()?;
+                let v = if m.is_empty() {
+                    Value::String(text)
+                } else {
+                    Value::Object(m)
+                };
+                insert(&mut stack.last_mut()?.1, name, v);
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    let (_, root, _) = stack.pop()?;
+    Some(Value::Object(root))
+}
+
+/// Path and query of a URL, as digest authentication signs it.
+fn url_path(url: &str) -> String {
+    let after = url.split_once("://").map_or(url, |(_, r)| r);
+    after
+        .find('/')
+        .map_or_else(|| "/".to_owned(), |i| after[i..].to_owned())
 }
 
 /// Resolves a JSON pointer; negative array indices count from the end.
@@ -493,8 +609,14 @@ pub fn pointer_number(v: &serde_json::Value, pointer: &str) -> Option<f64> {
     x.as_f64()
         .or_else(|| x.as_bool().map(|b| f64::from(u8::from(b))))
         .or_else(|| {
-            x.as_str()
-                .and_then(|s| typed_hex(s).or_else(|| leading_number(s)))
+            // A lone dash stands for "nothing" (no power while idle).
+            x.as_str().and_then(|s| {
+                if s.trim() == "-" {
+                    Some(0.0)
+                } else {
+                    typed_hex(s).or_else(|| leading_number(s))
+                }
+            })
         })
 }
 
@@ -721,6 +843,9 @@ impl Driver for HttpDriver {
             .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
             .cloned()
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
+        if self.unresolved(&def.path) {
+            return Err(Error::Unsupported(format!("{asset}: {control} (not configured)")));
+        }
         if !def.before.is_empty() && self.prepared.insert((asset.to_owned(), control)) {
             for c in &def.before {
                 self.call(cx, c, 0.0, None).await?;
@@ -865,6 +990,26 @@ pub fn method(m: &str) -> Method {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn xml_reads_like_json() {
+        let x = r#"<?xml version="1.0" encoding="UTF8"?><SMARTPLUG id="edimax"><CMD id="get"><Device.System.Power.State>ON</Device.System.Power.State><NOW_POWER><Device.System.Power.NowPower>12.5</Device.System.Power.NowPower></NOW_POWER></CMD></SMARTPLUG>"#;
+        let v = super::xml_to_json(x).unwrap();
+        assert_eq!(
+            super::pointer_number(&v, "/SMARTPLUG/CMD/NOW_POWER/Device.System.Power.NowPower"),
+            Some(12.5)
+        );
+        assert_eq!(
+            super::pointer_text(&v, "/SMARTPLUG/CMD/Device.System.Power.State").as_deref(),
+            Some("ON")
+        );
+        assert_eq!(
+            super::pointer_text(&v, "/SMARTPLUG/@id").as_deref(),
+            Some("edimax")
+        );
+        let v = super::xml_to_json("<a><b>1</b><b>2</b></a>").unwrap();
+        assert_eq!(super::pointer_number(&v, "/a/b/1"), Some(2.0));
+    }
+
     use super::*;
     use openhems_http::{Response, ScriptedHttp};
     use std::sync::Arc;

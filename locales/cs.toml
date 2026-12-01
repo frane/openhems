@@ -568,6 +568,15 @@
 "f_param_missing" = "Chybí hodnota"
 "p_charger" = "ID nabíječky"
 "p_connector" = "Konektor"
+"p_prefix" = "Předpona témat"
+"f_broker_host" = "MQTT broker"
+"p_status" = "Stav"
+"p_power" = "Výkon"
+"p_enable" = "Povolení"
+"p_maxcurrent" = "Maximální proud"
+"p_phases" = "Fáze"
+"optional_hint" = "volitelné"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "solární přebytek"

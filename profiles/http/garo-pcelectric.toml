@@ -1,0 +1,105 @@
+# PC Electric Garo wallboxes (local servlet REST API, port 8080).
+id = "garo-pcelectric"
+vendor = "PC Electric"
+model = "Garo GLB / GTB / LS4"
+description = "Wallbox: on/off, current, status, energy and phase currents from the built-in meter"
+url = "http://{host}:8080/servlet/rest/chargebox"
+poll = "10s"
+products = [
+  "PC Electric Garo",
+  "Garo GLB",
+  "Garo GTB",
+]
+quirks = [
+  "Control the main charger; secondary chargers follow it.",
+  "The current is set through a reduced-current schedule covering the whole week. In an installation with load balancing the charger sets its own limits; there the profile only switches on and off.",
+  "Meter values come from the central meter CENTRAL100 and only on the main charger.",
+  "Power is the sum of the phase currents times 230 V.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/status"
+pointer = "/chargeStatus"
+labels = { "0" = "A", "16" = "A", "48" = "B", "64" = "C", "66" = "B (paused)", "80" = "B (finished)", "96" = "B (cancelled)", "144" = "B (disabled)" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/status"
+pointer = "/chargeStatus"
+true_when = [48.0, 64.0, 66.0, 80.0, 96.0, 144.0]
+
+[[read]]
+channel = "active"
+path = "/status"
+pointer = "/chargeStatus"
+true_when = [64.0]
+
+[[read]]
+channel = "current_limit"
+path = "/status"
+pointer = "/currentLimit"
+
+[[read]]
+channel = "energy_in"
+path = "/meterinfo/CENTRAL100"
+pointer = "/accEnergy"
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/meterinfo/CENTRAL100"
+pointer = "/phase1Current"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/meterinfo/CENTRAL100"
+pointer = "/phase2Current"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/meterinfo/CENTRAL100"
+pointer = "/phase3Current"
+scale = 0.1
+
+[[read]]
+channel = "power"
+path = "/meterinfo/CENTRAL100"
+pointer = "/phase1Current"
+scale = 23.0
+
+[[read]]
+channel = "power"
+path = "/meterinfo/CENTRAL100"
+pointer = "/phase2Current"
+scale = 23.0
+add = true
+
+[[read]]
+channel = "power"
+path = "/meterinfo/CENTRAL100"
+pointer = "/phase3Current"
+scale = 23.0
+add = true
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/currentlimit"
+body = "{\"reducedIntervalsEnabled\":true,\"reducedCurrentIntervals\":[{\"schemaId\":1,\"start\":\"00:00:00\",\"stop\":\"24:00:00\",\"weekday\":8,\"chargeLimit\":{int}}]}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/mode/ALWAYS_OFF" }
+when_positive = [{ method = "POST", path = "/mode/ALWAYS_ON" }]
+release = 32.0

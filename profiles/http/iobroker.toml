@@ -1,0 +1,59 @@
+# Any wallbox that ioBroker knows, through the states of its REST API adapter.
+id = "iobroker"
+vendor = "ioBroker"
+model = "Charger states (REST API adapter)"
+description = "Wallbox through ioBroker states: status, power, enable, current, phases"
+url = "http://{host}"
+poll = "5s"
+basic_auth = true
+optional = ["power", "maxcurrent", "phases"]
+quirks = [
+  "The host includes the port of the REST API adapter, usually 8093 (host:8093).",
+  "Each parameter is the full id of an ioBroker state (e.g. \"0_userdata.0.wallbox.status\").",
+  "The status state holds A, B or C. The enabled state is true or false.",
+  "Enter user and password only when the adapter requires authentication.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/v1/state/{status}/plain?extraPlain=true"
+pointer = ""
+
+[[read]]
+channel = "vehicle_connected"
+path = "/v1/state/{status}/plain?extraPlain=true"
+pointer = ""
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+path = "/v1/state/{status}/plain?extraPlain=true"
+pointer = ""
+true_when_text = ["C", "D"]
+
+[[read]]
+channel = "power"
+path = "/v1/state/{power}/plain"
+pointer = ""
+
+[[control]]
+control = "current_limit"
+method = "GET"
+path = "/v1/state/{maxcurrent}?value={int}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+when_zero = { method = "GET", path = "/v1/state/{enable}?value=false" }
+when_positive = [{ method = "GET", path = "/v1/state/{enable}?value=true" }]
+release = 16.0
+
+[[control]]
+control = "phases"
+method = "GET"
+path = "/v1/state/{phases}?value={value}"
+values = { "1" = "1", "3" = "3" }

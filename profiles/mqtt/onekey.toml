@@ -1,0 +1,48 @@
+# 1SINQ OneKey heating controller (MQTT): heat pump through SG Ready states.
+id = "onekey"
+vendor = "1SINQ"
+model = "OneKey"
+description = "Heat pump: SG Ready (block, normal, boost), power limit, power, energy, temperatures"
+prefix_placeholder = "%topic%"
+products = ["1SINQ OneKey"]
+quirks = [
+  "The OneKey energy manager has to run in SG Ready mode with the external energy manager as source.",
+  "The topic prefix is the OneKey base topic, usually \"onekey\". When the broker runs on the OneKey itself, its address is the OneKey.",
+  "The OneKey knows three states: 1 block, 2 normal, 3 boost. Recommended and forced on both send 3.",
+  "The OneKey publishes every 30 s.",
+]
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+topic = "%topic%/wp/power"
+
+[[read]]
+channel = "energy_in"
+topic = "%topic%/wp/energy"
+scale = 1000.0
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+topic = "%topic%/wp/temp"
+
+[[read]]
+channel = "sg_ready_state"
+topic = "%topic%/wp/sgmode"
+
+[[control]]
+control = "sg_ready"
+topic = "%topic%/wp/sgmode/set"
+retain = true
+values = { "1" = "1", "2" = "2", "3" = "3", "4" = "3" }
+
+[[control]]
+control = "power_limit"
+of = "in"
+topic = "%topic%/wp/maxpower/set"
+payload = "{int}"
+retain = true

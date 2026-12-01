@@ -1,0 +1,68 @@
+# Schrack i-CHARGE CION and Smartfox Pro Charger (Modbus RTU).
+id = "schrack-icharge-cion"
+vendor = "Schrack"
+model = "i-CHARGE CION"
+description = "Wallbox: release, current in whole amperes, CP state, mains voltage"
+unit = 1
+poll = "5s"
+write = "single"
+products = [
+  "Schrack i-CHARGE CION",
+  "Smartfox Pro Charger",
+]
+quirks = [
+  "RS485 with 57600 baud, 8N1, bus address 1 by default.",
+  "Register 100 releases charging, register 101 sets the current in whole amperes.",
+  "The CP state in register 139 is the ASCII letter (A = 65, B = 66, C = 67).",
+  "The wallbox has no energy or power registers; use a separate meter for those.",
+]
+
+[defaults]
+baud = 57600
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 139
+labels = { "65" = "A", "66" = "B", "67" = "C", "68" = "D", "85" = "undefined" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 139
+true_when = [66, 67, 68]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 139
+true_when = [67, 68]
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 126
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 167
+scale = 0.01
+every = 6
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 101 }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+when_zero = [{ table = "holding", address = 100, value = 0 }]
+when_positive = [{ table = "holding", address = 100, value = 1 }]
+hold_on_zero = true
+release = 16.0

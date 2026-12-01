@@ -568,6 +568,15 @@
 "f_param_missing" = "Wert fehlt"
 "p_charger" = "Ladestation-ID"
 "p_connector" = "Ladepunkt"
+"p_prefix" = "Topic-Präfix"
+"f_broker_host" = "MQTT-Broker"
+"p_status" = "Status"
+"p_power" = "Leistung"
+"p_enable" = "Freigabe"
+"p_maxcurrent" = "Maximaler Strom"
+"p_phases" = "Phasen"
+"optional_hint" = "optional"
+"p_vin" = "FIN (VIN)"
 
 [code]
 "solar" = "Sonnenüberschuss"

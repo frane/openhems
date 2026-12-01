@@ -670,7 +670,7 @@ mod tests {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CatalogEntry {
     pub id: &'static str,
-    /// `modbus` or `http`.
+    /// `modbus`, `http` or `mqtt`.
     pub driver: &'static str,
     pub vendor: String,
     pub model: String,
@@ -686,6 +686,8 @@ pub struct CatalogEntry {
     pub cloud: bool,
     /// Other `{name}` placeholders of the HTTP profile (charger id, entity ids, connector).
     pub params: Vec<String>,
+    /// Those of `params` that may stay empty.
+    pub optional: Vec<String>,
 }
 
 /// Placeholders of a profile text that the household fills in.
@@ -743,6 +745,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     login: false,
                     cloud: false,
                     params: Vec::new(),
+                    optional: Vec::new(),
                 });
             }
         }
@@ -764,6 +767,29 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     login,
                     cloud,
                     params,
+                    optional: p.optional,
+                });
+            }
+        }
+        for (id, text) in MQTT_PROFILES {
+            if let Ok(p) = toml::from_str::<MqttProfile>(text) {
+                v.push(CatalogEntry {
+                    id,
+                    driver: "mqtt",
+                    vendor: p.vendor,
+                    model: p.model,
+                    products: p.products,
+                    unit: 1,
+                    defaults: [("port".to_owned(), toml::Value::Integer(1883))].into(),
+                    secret: false,
+                    login: true,
+                    cloud: false,
+                    params: if p.prefix_placeholder.is_some() {
+                        vec!["prefix".to_owned()]
+                    } else {
+                        Vec::new()
+                    },
+                    optional: Vec::new(),
                 });
             }
         }

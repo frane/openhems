@@ -1,0 +1,89 @@
+# NexBlue Edge wallboxes through the NexBlue third-party cloud API.
+id = "nexblue"
+vendor = "NexBlue"
+model = "Edge 2"
+description = "Wallbox through the NexBlue cloud: status, power, energy, current, start and stop"
+url = "https://api.nexblue.com/third_party/openapi"
+poll = "15s"
+products = ["NexBlue Edge 2"]
+quirks = [
+  "Needs the NexBlue app account (user, password) and the charger's serial number as charger ID.",
+  "Charging state: 0 idle, 1 connected, 2 charging, 3 finished, 5 load balancing, 6 delayed, 7 waiting for the vehicle.",
+]
+
+[login]
+method = "POST"
+path = "/account/login"
+body = "{\"username\":\"{username}\",\"password\":\"{password}\",\"account_type\":0}"
+token = "/access_token"
+bearer = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/charging_state"
+labels = { "0" = "A", "1" = "B", "2" = "C", "3" = "B (finished)", "5" = "C (load balancing)", "6" = "B (delayed)", "7" = "B (waiting for vehicle)" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/charging_state"
+true_when = [1.0, 2.0, 3.0, 5.0, 6.0, 7.0]
+
+[[read]]
+channel = "active"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/charging_state"
+true_when = [2.0, 5.0]
+
+[[read]]
+channel = "power"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/power"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/lifetime_energy"
+scale = 1000.0
+
+[[read]]
+channel = "current_limit"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/current_limit"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/voltage_list/0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/voltage_list/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/chargers/{charger}/cmd/status"
+pointer = "/voltage_list/2"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/chargers/{charger}/cmd/set_current_limit"
+body = "{\"current_limit\":{int}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/chargers/{charger}/cmd/stop_charging" }
+when_positive = [{ method = "POST", path = "/chargers/{charger}/cmd/start_charging" }]
+release = 16.0

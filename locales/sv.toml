@@ -568,6 +568,15 @@
 "f_param_missing" = "Värde saknas"
 "p_charger" = "Laddar-ID"
 "p_connector" = "Uttag"
+"p_prefix" = "Ämnesprefix"
+"f_broker_host" = "MQTT-broker"
+"p_status" = "Status"
+"p_power" = "Effekt"
+"p_enable" = "Aktivering"
+"p_maxcurrent" = "Maximal ström"
+"p_phases" = "Faser"
+"optional_hint" = "valfritt"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "solöverskott"

@@ -568,6 +568,15 @@
 "f_param_missing" = "Brak wartości"
 "p_charger" = "ID ładowarki"
 "p_connector" = "Złącze"
+"p_prefix" = "Prefiks tematów"
+"f_broker_host" = "Broker MQTT"
+"p_status" = "Stan"
+"p_power" = "Moc"
+"p_enable" = "Zezwolenie"
+"p_maxcurrent" = "Prąd maksymalny"
+"p_phases" = "Fazy"
+"optional_hint" = "opcjonalnie"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "nadwyżka słoneczna"

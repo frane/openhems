@@ -1,0 +1,68 @@
+# NRGkick with the Connect module (first generation; local API of the Connect app server).
+id = "nrgkick-connect"
+vendor = "DiniTech"
+model = "NRGkick Connect (first generation)"
+description = "Mobile charger: start and stop, current, power, energy, phase currents"
+poll = "5s"
+products = ["NRGkick Connect"]
+quirks = [
+  "The address is the one of the NRGkick Connect app server in the home network. The MAC address of the NRGkick goes into the charger ID, its password into the password field (user stays empty).",
+  "The second generation (NRGkick Gen2) has its own Modbus profile.",
+  "There is no separate plugged-in signal: the charger reports charging or not.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "active"
+path = "/api/settings/{charger}"
+pointer = "/Values/ChargingStatus/Charging"
+
+[[read]]
+channel = "current_limit"
+path = "/api/settings/{charger}"
+pointer = "/Values/ChargingCurrent/Value"
+
+[[read]]
+channel = "power"
+path = "/api/measurements/{charger}"
+pointer = "/ChargingPower"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/api/measurements/{charger}"
+pointer = "/ChargingEnergyOverAll"
+scale = 1000.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/measurements/{charger}"
+pointer = "/ChargingCurrentPhase/0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/measurements/{charger}"
+pointer = "/ChargingCurrentPhase/1"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/measurements/{charger}"
+pointer = "/ChargingCurrentPhase/2"
+
+[[control]]
+control = "current_limit"
+method = "PUT"
+path = "/api/settings/{charger}"
+body = "{\"Values\":{\"ChargingStatus\":{\"Charging\":true},\"ChargingCurrent\":{\"Value\":{int}},\"DeviceMetadata\":{\"Password\":\"{password}\"}}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+when_zero = { method = "PUT", path = "/api/settings/{charger}", body = "{\"Values\":{\"ChargingStatus\":{\"Charging\":false},\"DeviceMetadata\":{\"Password\":\"{password}\"}}}" }
+release = 16.0

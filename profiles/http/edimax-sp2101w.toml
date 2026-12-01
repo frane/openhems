@@ -1,0 +1,42 @@
+# Edimax SP-2101W smart plugs (local XML API on port 10000).
+id = "edimax-sp2101w"
+vendor = "Edimax"
+model = "SP-2101W (V1, V2, V3)"
+description = "Smart plug: power and switching"
+url = "http://{host}:10000/smartplug.cgi"
+poll = "5s"
+basic_auth = true
+content_type = "application/xml"
+products = [
+  "Edimax SP-2101W",
+  "Edimax SP-2101W V2",
+  "Edimax SP-2101W V3",
+]
+quirks = [
+  "The plug's factory login is user admin with password 1234. Older firmware uses basic, newer firmware digest authentication; both work.",
+]
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "power"
+path = ""
+method = "POST"
+body = "<?xml version=\"1.0\" encoding=\"UTF8\"?><SMARTPLUG id=\"edimax\"><CMD id=\"get\"><Device.System.Power.State></Device.System.Power.State><NOW_POWER><Device.System.Power.NowPower></Device.System.Power.NowPower></NOW_POWER></CMD></SMARTPLUG>"
+pointer = "/SMARTPLUG/CMD/NOW_POWER/Device.System.Power.NowPower"
+
+[[read]]
+channel = "switch_state"
+path = ""
+method = "POST"
+body = "<?xml version=\"1.0\" encoding=\"UTF8\"?><SMARTPLUG id=\"edimax\"><CMD id=\"get\"><Device.System.Power.State></Device.System.Power.State><NOW_POWER><Device.System.Power.NowPower></Device.System.Power.NowPower></NOW_POWER></CMD></SMARTPLUG>"
+pointer = "/SMARTPLUG/CMD/Device.System.Power.State"
+true_when_text = ["ON", "on"]
+
+[[control]]
+control = "switch"
+method = "POST"
+path = ""
+body = "<?xml version=\"1.0\" encoding=\"UTF8\"?><SMARTPLUG id=\"edimax\"><CMD id=\"setup\"><Device.System.Power.State>{ONOFF}</Device.System.Power.State></CMD></SMARTPLUG>"

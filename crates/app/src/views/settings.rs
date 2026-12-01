@@ -306,14 +306,30 @@ fn AddDevice() -> Element {
         let e = &catalog()[i];
         let be = be.clone();
         let mut cfg = serde_json::json!({ "driver": e.driver, "profile": e.id });
-        if e.driver == "http" {
+        if e.driver == "mqtt" {
+            let mut broker = serde_json::json!({
+                "host": host().trim(),
+                "port": port().trim().parse::<u16>().unwrap_or(1883),
+            });
+            if !username().trim().is_empty() {
+                broker["username"] = username().trim().into();
+                broker["password"] = password().into();
+            }
+            cfg["broker"] = broker;
+            if e.params.iter().any(|k| k == "prefix") {
+                match params().get("prefix").map(|v| v.trim().to_owned()) {
+                    Some(v) if !v.is_empty() => cfg["prefix"] = v.into(),
+                    _ => return ctx.say(format!("{}: prefix", l.t("f_param_missing"))),
+                }
+            }
+        } else if e.driver == "http" {
             if !e.cloud {
                 cfg["host"] = host().trim().into();
             }
             if !secret().trim().is_empty() {
                 cfg["secret"] = secret().trim().into();
             }
-            if e.login && !username().trim().is_empty() {
+            if e.login && !(username().trim().is_empty() && password().is_empty()) {
                 cfg["username"] = username().trim().into();
                 cfg["password"] = password().into();
             }
@@ -322,7 +338,11 @@ fn AddDevice() -> Element {
                 .filter(|(k, v)| e.params.contains(k) && !v.trim().is_empty())
                 .map(|(k, v)| (k, v.trim().into()))
                 .collect();
-            if let Some(missing) = e.params.iter().find(|k| !ps.contains_key(*k)) {
+            if let Some(missing) = e
+                .params
+                .iter()
+                .find(|k| !ps.contains_key(*k) && !e.optional.contains(k))
+            {
                 return ctx.say(format!("{}: {missing}", l.t("f_param_missing")));
             }
             if !ps.is_empty() {
@@ -436,10 +456,10 @@ fn AddDevice() -> Element {
                         }
                     } else if !e.cloud {
                         div { class: "field",
-                            label { "{l.t(\"f_host\")}" }
+                            label { if e.driver == "mqtt" { "{l.t(\"f_broker_host\")}" } else { "{l.t(\"f_host\")}" } }
                             input { class: "input", value: "{host}", placeholder: "192.168.1.50", oninput: move |e| host.set(e.value()) }
                         }
-                        if e.driver == "modbus" {
+                        if e.driver == "modbus" || e.driver == "mqtt" {
                             div { class: "field",
                                 label { "{l.t(\"f_port\")}" }
                                 input { class: "input num", r#type: "number", value: "{port}", oninput: move |e| port.set(e.value()) }
@@ -470,7 +490,10 @@ fn AddDevice() -> Element {
                     }
                     for k in e.params.iter().cloned() {
                         div { class: "field", key: "{k}",
-                            label { "{param_label(l, &k)}" }
+                            label {
+                                "{param_label(l, &k)}"
+                                if e.optional.contains(&k) { span { class: "faint", " · {l.t(\"optional_hint\")}" } }
+                            }
                             input { class: "input", value: "{params().get(&k).cloned().unwrap_or_default()}",
                                 oninput: move |ev| { params.write().insert(k.clone(), ev.value()); } }
                         }

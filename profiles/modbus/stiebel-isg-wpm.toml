@@ -6,10 +6,16 @@ description = "Heat pump: SG-Ready via Modbus, power, temperatures"
 unit = 1
 poll = "5s"
 write = "single"
+products = [
+  "Stiebel Eltron WPM heat pumps",
+  "Stiebel Eltron LWA / LWZ ventilation units",
+  "Tecalor THZ",
+]
 quirks = [
   "Needs the ISG \"SG Ready\" / EMI extension licence.",
   "SG-Ready inputs are registers 4001 and 4002; 4000 switches SG-Ready on.",
   "Power is the inverter input power in 0.1 kW (not available on every model).",
+  "LWA / LWZ and Tecalor THZ units use the same SG Ready registers; their hot water temperature is input register 15 in 0.1 °C.",
 ]
 
 [defaults]

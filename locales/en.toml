@@ -568,6 +568,15 @@
 "f_param_missing" = "Missing value"
 "p_charger" = "Charger ID"
 "p_connector" = "Connector"
+"p_prefix" = "Topic prefix"
+"f_broker_host" = "MQTT broker"
+"p_status" = "Status"
+"p_power" = "Power"
+"p_enable" = "Enable"
+"p_maxcurrent" = "Maximum current"
+"p_phases" = "Phases"
+"optional_hint" = "optional"
+"p_vin" = "VIN"
 
 [code]
 "solar" = "solar surplus"

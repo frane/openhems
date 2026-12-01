@@ -1,8 +1,18 @@
-# Weishaupt WPM (SG Ready).
+# Weishaupt heat pumps with WPM controller (Modbus TCP): SG Ready and PV power setpoint.
 id = "weishaupt-wpm"
 vendor = "Weishaupt"
-model = "WPM (SG Ready)"
-description = "Heat pump: SG Ready"
+model = "WPM (SG Ready, PV setpoint)"
+description = "Heat pump: SG Ready, PV power setpoint in W, temperatures"
+products = [
+  "Weishaupt AEROBLOCK",
+  "Weishaupt BIBLOCK",
+  "Weishaupt SPLITBLOCK",
+  "Weishaupt GEOBLOCK",
+]
+quirks = [
+  "The PV setpoint (register 40002) tells the heat pump how much surplus it may use, in W; 0 switches the PV mode off. The heat pump needs it repeated; OpenHEMS writes it every 30 s.",
+  "Temperatures are input registers in 0.1 °C; implausible values (outside -50 to 500 °C) are left out.",
+]
 
 [defaults]
 port = 502
@@ -26,3 +36,51 @@ sequences.1 = [
   { table = "holding", address = 45101, type = "u16", value = 0.0 },
   { table = "holding", address = 45102, type = "u16", value = 1.0 },
 ]
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 40002, write = "single" }
+min = 0.0
+max = 65535.0
+tolerance = 10.0
+release = 0.0
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 30001
+type = "i16"
+scale = 0.1
+max_raw = 5000
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 32102
+type = "i16"
+scale = 0.1
+max_raw = 5000
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 33104
+type = "i16"
+scale = 0.1
+max_raw = 5000
+
+[[read]]
+channel = "temperature"
+of = "buffer"
+table = "input"
+address = 33108
+type = "i16"
+scale = 0.1
+max_raw = 5000
+
+[keepalive]
+every = "30s"
+repeat = true

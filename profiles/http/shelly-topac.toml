@@ -1,0 +1,117 @@
+# Shelly Top AC portable EV charger (local Gen2 RPC).
+id = "shelly-topac"
+vendor = "Shelly"
+model = "Top AC portable EV charger"
+description = "Mobile charger: start and stop, current, status, power, energy, per-phase values"
+url = "http://{host}/rpc"
+poll = "5s"
+basic_auth = true
+products = ["Shelly Top AC Portable EV Charger"]
+quirks = [
+  "Enter user (admin) and password only when authentication is switched on in the Shelly app; Shelly uses digest authentication.",
+  "Work states: charger_free (nothing plugged in), charger_insert, charger_wait, charger_pause, charger_complete, charger_end (plugged in), charger_charging.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Enum.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"work_state\"}}"
+pointer = "/result/value"
+
+[[read]]
+channel = "vehicle_connected"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Enum.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"work_state\"}}"
+pointer = "/result/value"
+true_when_text = ["charger_insert", "charger_wait", "charger_pause", "charger_complete", "charger_end", "charger_charging"]
+
+[[read]]
+channel = "active"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Enum.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"work_state\"}}"
+pointer = "/result/value"
+true_when_text = ["charger_charging"]
+
+[[read]]
+channel = "power"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/total_power"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/total_act_energy"
+scale = 1000.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/phase_a/current"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/phase_b/current"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/phase_c/current"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/phase_a/voltage"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/phase_b/voltage"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = ""
+method = "POST"
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Object.GetStatus\",\"params\":{\"owner\":\"service:0\",\"role\":\"phase_info\"}}"
+pointer = "/result/value/phase_c/voltage"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = ""
+body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Number.Set\",\"params\":{\"owner\":\"service:0\",\"role\":\"current_limit\",\"value\":{value}}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+when_zero = { method = "POST", path = "", body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Boolean.Set\",\"params\":{\"owner\":\"service:0\",\"role\":\"start_charging\",\"value\":false}}" }
+when_positive = [{ method = "POST", path = "", body = "{\"id\":0,\"src\":\"openhems\",\"method\":\"Boolean.Set\",\"params\":{\"owner\":\"service:0\",\"role\":\"start_charging\",\"value\":true}}" }]
+release = 16.0

@@ -1,0 +1,65 @@
+# Tesla vehicles through Tessie, as the charger: the car's own charge current on a plain socket or wallbox.
+id = "tessie"
+vendor = "Tessie"
+model = "Tesla charging through Tessie"
+description = "Vehicle as charger through the Tessie cloud: charge current, start and stop, power, state of charge"
+url = "https://api.tessie.com"
+poll = "60s"
+products = ["Tessie (Tesla vehicles)"]
+quirks = [
+  "Needs a Tessie API token as secret and the vehicle's VIN as parameter.",
+  "Use it for a Tesla on a socket or a wallbox without its own control: the car sets its charge current.",
+  "Commands wait up to 40 s for the car to wake. On stop the charge current is set back to 32 A.",
+  "The charge port being open counts as connected.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/{vin}/state?values=charge_state"
+pointer = "/charge_state/charging_state"
+
+[[read]]
+channel = "active"
+path = "/{vin}/state?values=charge_state"
+pointer = "/charge_state/charging_state"
+true_when_text = ["Charging"]
+
+[[read]]
+channel = "vehicle_connected"
+path = "/{vin}/state?values=charge_state"
+pointer = "/charge_state/charge_port_door_open"
+
+[[read]]
+channel = "power"
+path = "/{vin}/state?values=charge_state"
+pointer = "/charge_state/charger_power"
+scale = 1000.0
+
+[[read]]
+channel = "soc"
+path = "/{vin}/state?values=charge_state"
+pointer = "/charge_state/battery_level"
+
+[[read]]
+channel = "current_limit"
+path = "/{vin}/state?values=charge_state"
+pointer = "/charge_state/charge_current_request"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/{vin}/command/set_charging_amps?retry_duration=40&wait_for_completion=true&amps={int}"
+min = 0.0
+max = 32.0
+zero_below = 5.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/{vin}/command/stop_charging?retry_duration=40&wait_for_completion=true" }
+when_positive = [{ method = "POST", path = "/{vin}/command/start_charging?retry_duration=40&wait_for_completion=true" }]
+release = 32.0

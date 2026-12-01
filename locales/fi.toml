@@ -568,6 +568,15 @@
 "f_param_missing" = "Arvo puuttuu"
 "p_charger" = "Laturin tunnus"
 "p_connector" = "Liitin"
+"p_prefix" = "Aiheen etuliite"
+"f_broker_host" = "MQTT-välittäjä"
+"p_status" = "Tila"
+"p_power" = "Teho"
+"p_enable" = "Käyttöönotto"
+"p_maxcurrent" = "Enimmäisvirta"
+"p_phases" = "Vaiheet"
+"optional_hint" = "valinnainen"
+"p_vin" = "VIN (valmistenumero)"
 
 [code]
 "solar" = "aurinkoylijäämä"

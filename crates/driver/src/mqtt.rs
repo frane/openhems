@@ -139,6 +139,10 @@ pub struct TopicControl {
     pub retain: bool,
     #[serde(default)]
     pub release: Option<f64>,
+    /// Payloads for enumerated values (SG Ready states, modes), keyed like the HTTP
+    /// profiles' `values`; other values use `payload`.
+    #[serde(default)]
+    pub values: std::collections::BTreeMap<String, String>,
 }
 
 fn value_t() -> String {
@@ -311,12 +315,24 @@ impl Driver for MqttDriver {
             .iter()
             .find(|c| c.control == control && self.asset_of(&c.asset) == asset)
             .ok_or_else(|| Error::Unsupported(format!("{asset}: {control}")))?;
-        let x = match value {
-            Value::Soc(s) => Some(s.as_percent()),
-            v => v.as_f64(),
-        }
-        .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
-        let payload = crate::http_json::fill(&def.payload, x / def.scale);
+        let key = match value {
+            Value::Text(t) => Some(t.clone()),
+            Value::Bool(b) => Some(b.to_string()),
+            Value::SgReady(s) => Some(s.number().to_string()),
+            Value::Number(n) if n.fract() == 0.0 => Some(format!("{}", *n as i64)),
+            _ => None,
+        };
+        let payload = match key.and_then(|k| def.values.get(&k)) {
+            Some(p) => p.clone(),
+            None => {
+                let x = match value {
+                    Value::Soc(s) => Some(s.as_percent()),
+                    v => v.as_f64(),
+                }
+                .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+                crate::http_json::fill(&def.payload, x / def.scale)
+            }
+        };
         conn.client
             .publish(
                 self.topic(&def.topic),
