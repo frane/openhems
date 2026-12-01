@@ -24,7 +24,10 @@ pub mod json;
 pub mod nomos;
 pub mod nordpool;
 pub mod octopus;
+pub mod ostrom;
+pub mod pun;
 pub mod smartenergy;
+pub mod stekker;
 pub mod tibber;
 
 #[derive(Debug, thiserror::Error)]
@@ -134,6 +137,28 @@ pub enum ProviderConfig {
     /// Groupe E dynamic tariff (Switzerland).
     GroupeE,
     /// Any JSON API: URL, item array, start/end/value pointers, unit.
+    /// Stekker market prices and forecast (EPEX zones, e.g. NL, BE, DE-LU).
+    Stekker {
+        #[serde(default = "nl_upper")]
+        region: String,
+    },
+    /// Italian day-ahead market: PUN or a zone (NORD, CNOR, CSUD, SUD, CALA, SICI, SARD).
+    Pun {
+        #[serde(default = "pun_zone")]
+        zone: String,
+    },
+    /// Ostrom (DE) dynamic tariff: client credentials from the developer portal.
+    Ostrom {
+        client_id: String,
+        client_secret: String,
+        #[serde(default)]
+        contract: Option<String>,
+    },
+    /// Frank Energie (NL); `market` for the market price instead of the all-in price.
+    FrankEnergie {
+        #[serde(default)]
+        market: bool,
+    },
     /// EWS Schönau Ökostrom dynamisch (API key).
     Ews {
         token: String,
@@ -243,6 +268,12 @@ pub enum ProviderConfig {
     },
 }
 
+fn nl_upper() -> String {
+    "NL".into()
+}
+fn pun_zone() -> String {
+    "PUN".into()
+}
 fn spotty_type() -> String {
     "energy".into()
 }
@@ -305,6 +336,14 @@ impl ProviderConfig {
                 "https://api.tariffs.groupe-e.ch/v2/tariffs?start_timestamp={hour}&end_timestamp={in_48h}"
                     .into(),
             )),
+            Self::Stekker { region } => Box::new(stekker::Stekker::new(region)),
+            Self::Pun { zone } => Box::new(pun::Pun::new(zone)),
+            Self::Ostrom {
+                client_id,
+                client_secret,
+                contract,
+            } => Box::new(ostrom::Ostrom::new(client_id, client_secret, contract.as_deref())),
+            Self::FrankEnergie { market } => Box::new(json::JsonPrices::frank_energie(*market)),
             Self::Ews { token } => Box::new(json::JsonPrices::ews(token)),
             Self::Primeo { tariff } => Box::new(json::JsonPrices::swiss(
                 "primeo",

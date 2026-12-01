@@ -619,6 +619,7 @@
 "f_client_id" = "Klient-ID"
 "f_client_secret" = "Klienthemlighet"
 "f_subscription" = "Abonnemang"
+"f_market_price" = "Marknadspris (utan elhandlarens kostnader)"
 
 [code]
 "solar" = "solöverskott"

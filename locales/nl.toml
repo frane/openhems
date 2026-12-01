@@ -619,6 +619,7 @@
 "f_client_id" = "Client-ID"
 "f_client_secret" = "Client-secret"
 "f_subscription" = "Abonnement"
+"f_market_price" = "Marktprijs (zonder leverancierskosten)"
 
 [code]
 "solar" = "zonne-overschot"

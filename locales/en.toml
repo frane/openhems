@@ -619,6 +619,7 @@
 "f_client_id" = "Client ID"
 "f_client_secret" = "Client secret"
 "f_subscription" = "Subscription"
+"f_market_price" = "Market price (without supplier costs)"
 
 [code]
 "solar" = "solar surplus"

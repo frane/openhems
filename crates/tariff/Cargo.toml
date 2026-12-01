@@ -18,6 +18,8 @@ thiserror.workspace = true
 async-trait.workspace = true
 quick-xml.workspace = true
 tracing.workspace = true
+tokio.workspace = true
+flate2.workspace = true
 
 [dev-dependencies]
 tokio.workspace = true

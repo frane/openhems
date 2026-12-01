@@ -603,10 +603,14 @@ pub fn price_fields() -> Vec<Field> {
                 ("ckw", "CKW (CH)"),
                 ("bkw", "BKW feed-in (CH)"),
                 ("ews", "EWS Schönau (DE)"),
+                ("ostrom", "Ostrom (DE)"),
                 ("energy_forecast", "energyforecast.de (DE)"),
                 ("spotty", "Spotty Energie (AT)"),
                 ("epexprijzen", "epexprijzen (NL/BE)"),
                 ("enever", "Enever (NL)"),
+                ("frank_energie", "Frank Energie (NL)"),
+                ("stekker", "Stekker (NL/BE, with forecast)"),
+                ("pun", "GME PUN / zonal (IT)"),
                 ("lekker", "lekker Energie (NL)"),
                 ("all_in_power", "All in Power (NL)"),
                 (
@@ -666,6 +670,8 @@ pub fn price_fields() -> Vec<Field> {
         Field::new("prices.0.quarterly", "f_quarterly", Kind::Bool)
             .show_if("prices.0.provider", &["epexprijzen", "enever"]),
         Field::new("prices.0.prosumer", "f_prosumer", Kind::Bool).show_if("prices.0.provider", &["pstryk"]),
+        Field::new("prices.0.market", "f_market_price", Kind::Bool)
+            .show_if("prices.0.provider", &["frank_energie"]),
         Field::new("prices.0.final_price", "f_final_price", Kind::Bool)
             .show_if("prices.0.provider", &["spotovyradar"]),
         Field::new("prices.0.token", "f_token", Kind::Secret).show_if(

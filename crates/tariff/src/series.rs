@@ -50,6 +50,12 @@ pub struct SeriesSpec {
     /// Times and values in two parallel arrays instead of items: pointers to both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub columns: Option<(String, String)>,
+    /// A JSON body to POST (GraphQL and similar); date placeholders are filled in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// Further bodies posted to the same address (tomorrow's query).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_bodies: Vec<String>,
 }
 
 impl Default for SeriesSpec {
@@ -68,6 +74,8 @@ impl Default for SeriesSpec {
             more_items: Vec::new(),
             more_urls: Vec::new(),
             columns: None,
+            body: None,
+            more_bodies: Vec::new(),
         }
     }
 }
@@ -253,8 +261,19 @@ pub async fn fetch(
     now: Timestamp,
 ) -> Result<Vec<(Interval, f64)>, Error> {
     let mut out = Vec::new();
-    for (i, url) in std::iter::once(&spec.url).chain(&spec.more_urls).enumerate() {
-        let mut req = Request::get(fill_url(url, now));
+    let calls: Vec<(&String, Option<&String>)> = std::iter::once((&spec.url, spec.body.as_ref()))
+        .chain(spec.more_urls.iter().map(|u| (u, spec.body.as_ref())))
+        .chain(spec.more_bodies.iter().map(|b| (&spec.url, Some(b))))
+        .collect();
+    for (i, (url, body)) in calls.into_iter().enumerate() {
+        let mut req = match body {
+            Some(b) => {
+                let mut r = Request::post(fill_url(url, now)).header("Content-Type", "application/json");
+                r.body = Some(fill_url(b, now).into_bytes());
+                r
+            }
+            None => Request::get(fill_url(url, now)),
+        };
         for (k, v) in &spec.headers {
             req = req.header(k, v);
         }

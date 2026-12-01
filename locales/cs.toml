@@ -619,6 +619,7 @@
 "f_client_id" = "ID klienta"
 "f_client_secret" = "Tajný klíč klienta"
 "f_subscription" = "Předplatné"
+"f_market_price" = "Tržní cena (bez nákladů dodavatele)"
 
 [code]
 "solar" = "solární přebytek"

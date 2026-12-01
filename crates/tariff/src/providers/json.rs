@@ -395,6 +395,31 @@ impl JsonPrices {
         .with_header("Authorization", format!("Bearer {token}"))
     }
 
+    /// Frank Energie (NL), GraphQL: all-in price, or the market price for export.
+    pub fn frank_energie(market: bool) -> Self {
+        let q = |day: &str| {
+            serde_json::json!({
+                "query": "query MarketPrices($date: String!, $resolution: PriceResolution!) { marketPrices(date: $date, resolution: $resolution) { electricityPrices { from till marketPrice allInPrice } } }",
+                "variables": { "date": day, "resolution": "PT15M" }
+            })
+            .to_string()
+        };
+        let mut p = Self::simple(
+            "frank_energie",
+            "https://graphql.frankenergie.nl/".into(),
+            "/data/marketPrices/electricityPrices",
+            "/from",
+            Some("/till"),
+            if market { "/marketPrice" } else { "/allInPrice" },
+            15,
+            PriceUnit::PerKwh,
+            if market { PriceKind::Spot } else { PriceKind::AllIn },
+        );
+        p.spec.body = Some(q("{today}"));
+        p.spec.more_bodies = vec![q("{tomorrow}")];
+        p
+    }
+
     /// BKW (CH): dynamic feed-in remuneration.
     pub fn bkw() -> Self {
         let mut p = Self::swiss("bkw", "https://api.bkw.ch/api/dyntariffs/v1/tariffs".into());

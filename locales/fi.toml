@@ -619,6 +619,7 @@
 "f_client_id" = "Asiakastunnus"
 "f_client_secret" = "Asiakassalaisuus"
 "f_subscription" = "Tilaus"
+"f_market_price" = "Markkinahinta (ilman myyjän kuluja)"
 
 [code]
 "solar" = "aurinkoylijäämä"

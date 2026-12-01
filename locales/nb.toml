@@ -619,6 +619,7 @@
 "f_client_id" = "Klient-ID"
 "f_client_secret" = "Klienthemmelighet"
 "f_subscription" = "Abonnement"
+"f_market_price" = "Markedspris (uten leverandørkostnader)"
 
 [code]
 "solar" = "soloverskudd"
