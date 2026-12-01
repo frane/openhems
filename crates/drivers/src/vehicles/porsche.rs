@@ -51,6 +51,7 @@ impl Porsche {
 
     /// Follows the sign-in after the password until the callback with the code.
     async fn resume(cx: &mut Cx<'_>, mut uri: Url) -> Result<String> {
+        let re = regex::Regex::new(r#"atob\("([A-Za-z0-9+/=]+)""#).expect("regex");
         for _ in 0..10 {
             if let Some(c) = web::param(&uri, "code") {
                 return Ok(c);
@@ -65,7 +66,6 @@ impl Porsche {
             if r.status == 200 && uri.path().starts_with("/u/passkey-enrollment") {
                 // Decline the offer to set up a passkey.
                 let html = r.text();
-                let re = regex::Regex::new(r#"atob\("([A-Za-z0-9+/=]+)""#).expect("regex");
                 let ctx = re
                     .captures(&html)
                     .and_then(|c| base64::engine::general_purpose::STANDARD.decode(&c[1]).ok())
