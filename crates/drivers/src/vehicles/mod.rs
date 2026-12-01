@@ -8,9 +8,12 @@
 
 pub mod bluelink;
 pub mod cardata;
+pub mod connectedcars;
 pub mod mercedes;
 pub mod myskoda;
 pub mod nissan;
+pub mod niu;
+pub mod octopus;
 pub mod ovms;
 pub mod polestar;
 pub mod psa;
@@ -22,6 +25,7 @@ pub mod volvo;
 pub mod vwgroup;
 pub mod vwid;
 pub mod web;
+pub mod zero;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -551,6 +555,11 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "polestar" => Box::new(polestar::Polestar::default()),
         "nissan" => Box::new(nissan::Nissan::new("v1")),
         "nissan_ariya" => Box::new(nissan::Nissan::new("v3")),
+        "octopus_de" => Box::new(octopus::Octopus::new(false)),
+        "octopus_it" => Box::new(octopus::Octopus::new(true)),
+        "niu" => Box::new(niu::Niu),
+        "zero" => Box::new(zero::Zero::default()),
+        "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
         "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),

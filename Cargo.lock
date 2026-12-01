@@ -2408,6 +2408,7 @@ dependencies = [
  "hmac",
  "jiff",
  "libc",
+ "md-5",
  "mdns-sd 0.13.11",
  "openhems-driver",
  "openhems-grid",
