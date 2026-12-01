@@ -20,6 +20,7 @@ pub mod ovms;
 pub mod polestar;
 pub mod psa;
 pub mod renault;
+pub mod saic;
 pub mod skoda;
 pub mod smarthello;
 pub mod tibber;
@@ -570,6 +571,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "smart_hello" => Box::new(smarthello::SmartHello::default()),
         "toyota" => Box::new(toyota::Toyota::new(false)),
         "lexus" => Box::new(toyota::Toyota::new(true)),
+        "mg" => Box::new(saic::Saic::new(cfg.region.eq_ignore_ascii_case("au"))),
         "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
