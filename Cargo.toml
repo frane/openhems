@@ -56,6 +56,8 @@ base64 = "0.22"
 hmac = "0.12"
 aes = "0.8"
 ctr = "0.9"
+sha1 = "0.10"
+cbc = { version = "0.1", features = ["alloc"] }
 sha2 = "0.10"
 md-5 = "0.10"
 bytes = "1"

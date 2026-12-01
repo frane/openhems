@@ -28,6 +28,7 @@ pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sunspec;
+pub mod tapo;
 pub mod tesla;
 pub mod wattpilot;
 
@@ -103,6 +104,8 @@ pub enum DriverConfig {
     GoE {
         host: String,
     },
+    /// TP-Link Tapo plugs over the local KLAP protocol.
+    Tapo(tapo::TapoConfig),
     /// Fronius Wattpilot over its WebSocket API.
     Wattpilot {
         host: String,
@@ -262,6 +265,7 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::Tapo(c) => Box::new(tapo::Tapo::new(c.clone())),
         DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
         DriverConfig::Tesla(c) => Box::new(tesla::Tesla::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
@@ -772,6 +776,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Wattpilot",
         &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
         &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "tapo",
+        "TP-Link",
+        "Tapo smart plugs (KLAP)",
+        &[
+            "TP-Link Tapo P100",
+            "TP-Link Tapo P110",
+            "TP-Link Tapo P115",
+            "TP-Link Tapo P300",
+        ],
+        &[
+            HOST,
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
     ),
     (
         "kasa",
