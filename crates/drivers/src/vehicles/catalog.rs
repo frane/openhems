@@ -275,6 +275,32 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         USER_PW,
     ),
     (
+        "carwings",
+        "Nissan",
+        "NissanConnect EV (Leaf up to 2018)",
+        &["Nissan Leaf (2011 to 2018)", "Nissan e-NV200 (up to 2018)"],
+        &[
+            USER,
+            PASSWORD,
+            VIN,
+            f("region", "text", false, Some("NE")),
+            INTERVAL,
+        ],
+    ),
+    (
+        "mazda",
+        "Mazda",
+        "Mazda app (6e, CX-6e)",
+        &["Mazda 6e", "Mazda CX-6e"],
+        &[
+            USER,
+            PASSWORD,
+            VIN,
+            f("code", "text", false, None),
+            f("interval_min", "number", false, Some("15")),
+        ],
+    ),
+    (
         "nissan_ariya",
         "Nissan",
         "NissanConnect (Ariya, Micra)",

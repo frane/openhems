@@ -28,7 +28,8 @@ Ein Auto, das seinen Ladestrom selbst einstellt (Tesla über die Fleet API mit B
 | smart #1, #3, #5 | E-Mail und Passwort der Hello-smart-App. |
 | Volvo | Eine Anwendung im Volvo-Entwicklerportal: Client-ID, Client-Secret, VCC-API-Schlüssel und ihre Weiterleitungsadresse. **Beim Konto anmelden**, dann die Adresse, auf der der Browser endet, ins Formular kopieren. |
 | Polestar | Client-ID, Client-Secret und Konto-ID eines Polestar-Data-Portal-Clients. |
-| Nissan | E-Mail und Passwort von NissanConnect. Leaf ab 2019 sowie Ariya oder Micra sind getrennte Einträge. |
+| Nissan | E-Mail und Passwort von NissanConnect. Leaf ab 2019 sowie Ariya oder Micra sind getrennte Einträge. Ein Leaf oder e-NV200 bis 2018 nutzt den Eintrag NissanConnect EV, mit Region `NE` (Europa), `NNA` (USA), `NCI` (Kanada), `NMA` (Australien) oder `NML` (Japan). Ist der letzte Bericht älter als 15 Minuten, fordert openHEMS beim Auto einen neuen an; das Auto antwortet innerhalb weniger Minuten. Laden lässt sich starten, aber nicht beenden. |
+| Mazda 6e, CX-6e | E-Mail und Passwort der Mazda-App. Bei der ersten Anmeldung schickt Mazda einen Bestätigungscode per E-Mail. Trage ihn innerhalb von zehn Minuten unter **Einstellungen → Deine Geräte → Bearbeiten** als Bestätigungscode ein. Die Anmeldung kann die App auf dem Handy abmelden, daher eignet sich ein zweites Mazda-Konto, für das das Auto freigegeben ist. |
 | Toyota, Lexus | E-Mail und Passwort von MyToyota oder Lexus Link (Europa). |
 | Ford | Eine Anwendung für FordConnect Query: Client-ID, Client-Secret, Weiterleitungsadresse, dann **Beim Konto anmelden**. |
 | MG | E-Mail, Passwort und FIN der iSMART-App; Region `au` für Australien. |

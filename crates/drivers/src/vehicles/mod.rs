@@ -9,6 +9,7 @@
 pub mod aiways;
 pub mod bluelink;
 pub mod cardata;
+pub mod carwings;
 pub mod catalog;
 pub mod connectedcars;
 pub mod fiat;
@@ -16,6 +17,7 @@ pub mod ford;
 pub mod hyundai_us;
 pub mod jlr;
 pub mod livewire;
+pub mod mazda;
 pub mod mercedes;
 pub mod myskoda;
 pub mod nissan;
@@ -91,6 +93,9 @@ pub struct VehicleConfig {
     /// Redirect address of the household's own API application (OAuth sign-in).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub redirect_uri: String,
+    /// Verification code the brand sent by e-mail to confirm a new device (Mazda).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub code: String,
     /// Minutes between reads.
     #[serde(default = "five")]
     pub interval_min: u64,
@@ -630,6 +635,8 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "ovms" => Box::new(ovms::Ovms::default()),
         "polestar" => Box::new(polestar::Polestar::default()),
         "nissan" => Box::new(nissan::Nissan::new("v1")),
+        "carwings" => Box::new(carwings::Carwings::default()),
+        "mazda" => Box::new(mazda::Mazda::default()),
         "nissan_ariya" => Box::new(nissan::Nissan::new("v3")),
         "octopus_de" => Box::new(octopus::Octopus::new(false)),
         "octopus_it" => Box::new(octopus::Octopus::new(true)),

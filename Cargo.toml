@@ -55,6 +55,7 @@ regex = { version = "1", default-features = false, features = ["std", "unicode-p
 mdns-sd = "0.13"
 argon2 = "0.5"
 rand = "0.8"
+rsa = "0.9"
 base64 = "0.22"
 hmac = "0.12"
 aes = "0.8"

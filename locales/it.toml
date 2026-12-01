@@ -727,6 +727,7 @@ vehicle_as_charger = "Usa come wallbox"
 vehicle_as_charger_sub = "L’auto imposta da sé la corrente di carica: usala come wallbox se ricarica da una presa o da una wallbox senza interfaccia."
 vehicle_as_charger_done = "L’auto ora conta come wallbox mentre è a casa."
 "p_battery" = "Numero della batteria (1 o 2)"
+"p_code" = "Codice di verifica dell'e-mail"
 
 [code]
 "solar" = "eccedenza solare"

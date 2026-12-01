@@ -727,6 +727,7 @@ vehicle_as_charger = "Utiliser comme borne"
 vehicle_as_charger_sub = "La voiture règle elle-même son courant de charge : utilisez-la comme borne si elle charge sur une prise ou une borne sans interface."
 vehicle_as_charger_done = "La voiture compte maintenant comme borne tant qu’elle est à la maison."
 "p_battery" = "Numéro de batterie (1 ou 2)"
+"p_code" = "Code de vérification reçu par e-mail"
 
 [code]
 "solar" = "surplus solaire"

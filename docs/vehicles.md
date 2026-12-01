@@ -28,7 +28,8 @@ A car that sets its own charge current (Tesla through the Fleet API with a comma
 | smart #1, #3, #5 | E-mail and password of the Hello smart app. |
 | Volvo | An application on the Volvo developer portal: client id, client secret, VCC API key and its redirect address. **Sign in to the account**, then copy the address the browser ends on back into the form. |
 | Polestar | Client id, client secret and account id of a Polestar Data Portal client. |
-| Nissan | E-mail and password of NissanConnect. Leaf from 2019 and Ariya or Micra are separate entries. |
+| Nissan | E-mail and password of NissanConnect. Leaf from 2019 and Ariya or Micra are separate entries. A Leaf or e-NV200 up to 2018 uses the entry NissanConnect EV, with region `NE` (Europe), `NNA` (USA), `NCI` (Canada), `NMA` (Australia) or `NML` (Japan). When its last report is older than 15 minutes, openHEMS asks the car for a fresh one; the car answers within a few minutes. Charging can be started but not stopped. |
+| Mazda 6e, CX-6e | E-mail and password of the Mazda app. The first sign-in makes Mazda send a verification code by e-mail. Under **Settings → Your devices → Edit**, enter it as the verification code within ten minutes. The sign-in may sign out the app on the phone, so a second Mazda account shared with the car works best. |
 | Toyota, Lexus | E-mail and password of MyToyota or Lexus Link (Europe). |
 | Ford | An application for FordConnect Query: client id, client secret, redirect address, then **Sign in to the account**. |
 | MG | E-mail, password and VIN of the iSMART app; region `au` for Australia. |

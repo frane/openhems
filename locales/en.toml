@@ -727,6 +727,7 @@ vehicle_as_charger = "Use as charger"
 vehicle_as_charger_sub = "The car sets its own charge current: use it as the charger when it charges from a plain socket or a wallbox without interface."
 vehicle_as_charger_done = "The car now counts as the charger, while it is at home."
 "p_battery" = "Battery number (1 or 2)"
+"p_code" = "Verification code from the e-mail"
 
 [code]
 "solar" = "solar surplus"

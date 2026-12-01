@@ -727,6 +727,7 @@ vehicle_as_charger = "Als Ladepunkt nutzen"
 vehicle_as_charger_sub = "Das Auto stellt seinen Ladestrom selbst ein: Nutze es als Ladepunkt, wenn es an einer Steckdose oder einer Wallbox ohne Schnittstelle lädt."
 vehicle_as_charger_done = "Das Auto gilt jetzt als Ladepunkt, solange es zu Hause ist."
 "p_battery" = "Speichernummer (1 oder 2)"
+"p_code" = "Bestätigungscode aus der E-Mail"
 
 [code]
 "solar" = "Sonnenüberschuss"

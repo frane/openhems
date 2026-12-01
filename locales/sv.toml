@@ -727,6 +727,7 @@ vehicle_as_charger = "Använd som laddare"
 vehicle_as_charger_sub = "Bilen styr själv sin laddström: använd den som laddare när den laddar från ett vägguttag eller en laddbox utan gränssnitt."
 vehicle_as_charger_done = "Bilen räknas nu som laddare medan den är hemma."
 "p_battery" = "Batterinummer (1 eller 2)"
+"p_code" = "Verifieringskod från e-postmeddelandet"
 
 [code]
 "solar" = "solöverskott"
