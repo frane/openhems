@@ -110,9 +110,9 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .hero-num { font-size: 92px; line-height: 1.05; font-weight: 300; letter-spacing: -0.045em; font-stretch: 95%; }
 .hero-num span { font-size: 0.32em; font-weight: 450; letter-spacing: -0.01em; margin-left: 0.12em; }
 .hero-cap { font-size: 14px; color: var(--ink-2); margin-top: 16px; }
-.hero.night { color: #f2f4fb; }
-.hero.night .greet, .hero.night .hero-cap { color: rgba(242, 244, 251, 0.72); }
-.hero.night .status { background: rgba(255, 255, 255, 0.14); color: #f2f4fb; }
+.hero.night { color: #faf7ef; }
+.hero.night .greet, .hero.night .hero-cap { color: rgba(250, 247, 239, 0.72); }
+.hero.night .status { background: rgba(250, 247, 239, 0.14); color: #faf7ef; }
 .scene { position: relative; align-self: end; margin: 8px 8px -6px 0; }
 .scene .house { display: block; width: 100%; height: auto; }
 .scene .cable { fill: none; stroke: #1c2340; stroke-opacity: 0.16; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -131,7 +131,7 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .chip-v { font-size: 15px; font-weight: 620; letter-spacing: -0.01em; color: var(--ink); line-height: 1.2; }
 .chip-v span { font-size: 11.5px; font-weight: 520; color: var(--ink-2); }
 .scene.night .chip-at { background: rgba(24, 30, 56, 0.62); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 18px -8px rgba(0, 0, 0, 0.5); }
-.scene.night .chip-v { color: #f2f4fb; } .scene.night .chip-l, .scene.night .chip-v span { color: rgba(242, 244, 251, 0.7); }
+.scene.night .chip-v { color: #faf7ef; } .scene.night .chip-l, .scene.night .chip-v span { color: rgba(250, 247, 239, 0.7); }
 /* Time scrubber along the bottom of the hero */
 .scrub { grid-column: 1 / -1; position: relative; margin: 0 30px 18px; padding-top: 22px; height: 96px; }
 .scrub-chart { display: block; width: 100%; height: 56px; }
@@ -148,7 +148,7 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .scrub-hours span { position: absolute; transform: translateX(-50%); }
 .scrub-hours span:first-child { transform: none; } .scrub-hours span:last-child { transform: translateX(-100%); }
 .hero.night .scrub-knob { background: #fff; } .hero.night .scrub-knob::after { box-shadow: 0 0 0 2px #fff; background: var(--ink); }
-.hero.night .scrub-knob span { background: #fff; color: var(--ink); } .hero.night .scrub-hours { color: rgba(242, 244, 251, 0.7); }
+.hero.night .scrub-knob span { background: #fff; color: var(--ink); } .hero.night .scrub-hours { color: rgba(250, 247, 239, 0.7); }
 .status.when { cursor: pointer; background: var(--ink); color: #fff; }
 .status.when span { opacity: 0.7; font-weight: 500; }
 .status.when .ic { width: 12px; height: 12px; margin-left: 2px; }

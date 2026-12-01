@@ -134,7 +134,7 @@ pub fn Home() -> Element {
         .as_ref()
         .map_or_else(|| o.vehicles.clone(), |m| vehicles_at(&o.vehicles, m));
     let f = &shown_flows;
-    let night = super::house::daylight(o.sky.elevation) < 0.45;
+    let night = super::house::dark_sky(o.sky.elevation);
     let (sky_top, sky_bottom) = super::house::sky(o.sky.elevation);
     let (pv_v, pv_u) = fmt::power(l, f.pv_w.max(0.0));
     let (use_v, use_u) = fmt::power(l, f.consumption_w.max(0.0));

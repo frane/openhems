@@ -577,7 +577,7 @@ pub fn HouseScene(flows: Flows, vehicles: Vec<VehicleView>, elevation: f64, lang
     } else {
         "#c9ced6"
     };
-    let night_text = night > 0.55;
+    let night_text = dark_sky(elevation);
     rsx! {
         div { class: if night_text { "scene night" } else { "scene" },
             svg { class: "house", view_box: "0 0 {W} {H}", role: "img",
@@ -739,22 +739,28 @@ fn dim_hex(hex: &str, day: f64) -> String {
     format!("#{:02x}{:02x}{:02x}", m(p(0), 34.0), m(p(2), 44.0), m(p(4), 84.0))
 }
 
-/// Sky behind the scene (top, bottom) for a sun elevation: clear by day, warm at the
-/// horizon, deep blue at night.
+/// Whether the sky is dark enough for light text (the sky turns ultramarine below 1.5°).
+pub fn dark_sky(elevation: f64) -> bool {
+    elevation < 1.5
+}
+
+/// Sky behind the scene (top, bottom) for a sun elevation, in the colours of the brand:
+/// ivory under a faint ultramarine by day, a trace of planning yellow at sunrise and
+/// sunset, deep ultramarine at night.
 pub fn sky(elevation: f64) -> (String, String) {
     let stops_top: [(f64, (f64, f64, f64)); 5] = [
-        (-12.0, (22.0, 30.0, 58.0)),
-        (-4.0, (52.0, 58.0, 104.0)),
-        (2.0, (236.0, 190.0, 160.0)),
-        (10.0, (176.0, 210.0, 240.0)),
-        (35.0, (150.0, 198.0, 242.0)),
+        (-12.0, (11.0, 10.0, 74.0)),
+        (0.0, (40.0, 36.0, 150.0)),
+        (3.0, (240.0, 236.0, 238.0)),
+        (10.0, (230.0, 229.0, 246.0)),
+        (35.0, (221.0, 220.0, 246.0)),
     ];
     let stops_bottom: [(f64, (f64, f64, f64)); 5] = [
-        (-12.0, (44.0, 56.0, 96.0)),
-        (-4.0, (120.0, 104.0, 140.0)),
-        (2.0, (252.0, 228.0, 204.0)),
-        (10.0, (234.0, 242.0, 250.0)),
-        (35.0, (230.0, 241.0, 252.0)),
+        (-12.0, (25.0, 20.0, 120.0)),
+        (0.0, (96.0, 86.0, 186.0)),
+        (3.0, (250.0, 233.0, 186.0)),
+        (10.0, (250.0, 245.0, 232.0)),
+        (35.0, (250.0, 247.0, 239.0)),
     ];
     let pick = |stops: &[(f64, (f64, f64, f64))]| -> String {
         let e = elevation;
