@@ -1,0 +1,107 @@
+# NRGkick Gen2.
+id = "nrgkick-gen2"
+vendor = "NRGkick"
+model = "Gen2"
+description = "Mobile wallbox: status, power, energy, per-phase values, current in 0.1 A and phase switching"
+unit = 1
+poll = "5s"
+quirks = [
+  "Enable Modbus TCP in the NRGkick app.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 251
+labels = { 1 = "A", 2 = "B", 3 = "C", 6 = "fault", 7 = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 251
+true_when = [2, 3, 7]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 251
+true_when = [3]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 210
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 199
+type = "u64"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 217
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 218
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 219
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 220
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 221
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 222
+scale = 0.001
+
+[[control]]
+control = "current_limit"
+scale = 0.1
+register = { table = "holding", address = 194, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 195, value = 0, write = "single" }]
+when_zero = [{ table = "holding", address = 195, value = 1, write = "single" }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 198, write = "single" }
+min = 1.0
+max = 3.0
