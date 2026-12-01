@@ -416,4 +416,4 @@ What a home energy system can do once it measures everything and plans ahead:
 - **Observability**: structured logs, metrics, decision log.
 - **Internationalisation**: German and English from day one; units and number formats
   per locale.
-- **Licence**: MIT OR Apache-2.0. All code is written for this project in Rust.
+- **Licence**: Apache License 2.0. All code is written for this project in Rust.

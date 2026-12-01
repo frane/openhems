@@ -195,4 +195,4 @@ The structure is complete, but the project is early. All layers run end to end a
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.
+[Apache License 2.0](LICENSE).

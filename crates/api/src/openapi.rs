@@ -264,7 +264,7 @@ pub fn document() -> Value {
             "title": "OpenHEMS API",
             "version": env!("CARGO_PKG_VERSION"),
             "description": "Measure, plan and control a home's energy. Authenticate with a session cookie (POST /api/login) or `Authorization: Bearer <token>`. Viewers read, operators control, admins configure.",
-            "license": { "name": "MIT OR Apache-2.0" }
+            "license": { "name": "Apache-2.0", "identifier": "Apache-2.0" }
         },
         "components": {
             "securitySchemes": {
