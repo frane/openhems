@@ -527,6 +527,8 @@
 "user_removed" = "Uživatel odebrán"
 "pw_short" = "Heslo musí mít alespoň 8 znaků"
 "last_admin" = "Alespoň jeden uživatel musí moci měnit nastavení"
+"f_cap_when" = "Jen v tyto časy (prázdné = vždy)"
+"f_cap_second" = "Druhý blok"
 
 [code]
 "solar" = "solární přebytek"

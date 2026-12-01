@@ -139,9 +139,25 @@ pub fn set(cfg: &str, path: &str, v: &serde_json::Value) -> Result<String, Strin
     if v.is_null() && get(cfg, path).is_null() {
         return Ok(cfg.to_owned());
     }
-    let mut d = doc(cfg)?;
     let parts: Vec<&str> = path.split('.').filter(|p| !p.is_empty()).collect();
     let (last, parents) = parts.split_last().ok_or("empty path")?;
+    // `list.N` removed: the list is rewritten without that entry.
+    if v.is_null()
+        && let Ok(n) = last.parse::<usize>()
+    {
+        let list_path = parents.join(".");
+        let mut list = get(cfg, &list_path).as_array().cloned().unwrap_or_default();
+        if n < list.len() {
+            list.remove(n);
+        }
+        let next = if list.is_empty() {
+            serde_json::Value::Null
+        } else {
+            serde_json::Value::Array(list)
+        };
+        return set(cfg, &list_path, &next);
+    }
+    let mut d = doc(cfg)?;
     let mut t: &mut dyn toml_edit::TableLike = d.as_table_mut();
     let mut i = 0;
     while i < parents.len() {
@@ -151,14 +167,24 @@ pub fn set(cfg: &str, path: &str, v: &serde_json::Value) -> Result<String, Strin
             if t.get(p).is_none() {
                 t.insert(p, Item::ArrayOfTables(ArrayOfTables::new()));
             }
-            let a = t
-                .get_mut(p)
-                .and_then(Item::as_array_of_tables_mut)
-                .ok_or_else(|| format!("`{p}` is not a list"))?;
-            if n == a.len() {
-                a.push(Table::new());
-            }
-            t = a.get_mut(n).ok_or_else(|| format!("`{p}` has no entry {n}"))?;
+            t = match t.get_mut(p) {
+                Some(Item::ArrayOfTables(a)) => {
+                    if n == a.len() {
+                        a.push(Table::new());
+                    }
+                    a.get_mut(n).ok_or_else(|| format!("`{p}` has no entry {n}"))?
+                }
+                // An inline list of tables (`capacity = [{ … }]`).
+                Some(Item::Value(toml_edit::Value::Array(a))) => {
+                    if n == a.len() {
+                        a.push(toml_edit::InlineTable::new());
+                    }
+                    a.get_mut(n)
+                        .and_then(toml_edit::Value::as_inline_table_mut)
+                        .ok_or_else(|| format!("`{p}` has no entry {n}"))?
+                }
+                _ => return Err(format!("`{p}` is not a list")),
+            };
             i += 2;
             continue;
         }
@@ -394,6 +420,30 @@ mod list_in_table_tests {
         let c = set(&c, "tariff.capacity.0.price", &serde_json::json!(48.0)).unwrap();
         let c = set(&c, "tariff.export.fee", &serde_json::json!(0.01)).unwrap();
         let steps = serde_json::json!([{ "up_to_kw": 2.0, "amount": 120.0 }, { "amount": 420.0 }]);
+        // An inline list (as country templates write it) is edited in place too.
+        let inline = set(
+            "[tariff]\nvat = 0.2\n",
+            "tariff.capacity",
+            &serde_json::json!([{ "type": "peak", "price": 0.0 }]),
+        )
+        .unwrap();
+        let inline = set(&inline, "tariff.capacity.0.price", &serde_json::json!(48.0)).unwrap();
+        let inline = set(
+            &inline,
+            "tariff.capacity.1.type",
+            &serde_json::json!("contracted"),
+        )
+        .unwrap();
+        let iv: toml::Value = toml::from_str(&inline).unwrap_or_else(|e| panic!("{e}\n{inline}"));
+        assert_eq!(iv["tariff"]["capacity"][0]["price"].as_float(), Some(48.0));
+        assert_eq!(iv["tariff"]["capacity"][1]["type"].as_str(), Some("contracted"));
+        let inline = set(&inline, "tariff.capacity.0", &serde_json::Value::Null).unwrap();
+        let iv: toml::Value = toml::from_str(&inline).unwrap();
+        assert_eq!(
+            iv["tariff"]["capacity"].as_array().map(Vec::len),
+            Some(1),
+            "{inline}"
+        );
         let c = set(&c, "tariff.capacity.0.steps", &steps).unwrap();
         let v: toml::Value = toml::from_str(&c).unwrap_or_else(|e| panic!("{e}\n{c}"));
         assert_eq!(v["tariff"]["capacity"][0]["type"].as_str(), Some("peak"));

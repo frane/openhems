@@ -527,6 +527,8 @@
 "user_removed" = "Utilisateur retiré"
 "pw_short" = "Le mot de passe doit faire au moins 8 caractères"
 "last_admin" = "Au moins un utilisateur doit pouvoir modifier les réglages"
+"f_cap_when" = "Seulement à ces heures (vide = toujours)"
+"f_cap_second" = "Deuxième plage"
 
 [code]
 "solar" = "surplus solaire"

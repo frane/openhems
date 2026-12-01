@@ -527,6 +527,8 @@
 "user_removed" = "Bruker fjernet"
 "pw_short" = "Passordet trenger minst 8 tegn"
 "last_admin" = "Minst én bruker må kunne endre innstillinger"
+"f_cap_when" = "Bare på disse tidene (tomt = alltid)"
+"f_cap_second" = "Andre blokk"
 
 [code]
 "solar" = "soloverskudd"

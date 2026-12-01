@@ -28,6 +28,8 @@ pub enum Kind {
     Windows,
     /// Asset ids, written comma-separated.
     Ids,
+    /// Time windows without a price (when peaks count, when a contracted block applies).
+    When,
 }
 
 #[derive(Clone, PartialEq)]
@@ -287,7 +289,13 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
         Kind::Windows => rsx! {
             div { class: "field", style: "grid-column:1/-1",
                 label { "{label}" }
-                WindowsInput { value: value.clone(), on_change }
+                WindowsInput { value: value.clone(), on_change, priced: true }
+            }
+        },
+        Kind::When => rsx! {
+            div { class: "field", style: "grid-column:1/-1",
+                label { "{label}" }
+                WindowsInput { value: value.clone(), on_change, priced: false }
             }
         },
         Kind::Steps => rsx! {
@@ -337,7 +345,7 @@ fn list_u8(v: &Json) -> Vec<u8> {
 /// Rows of `from`–`to` = price, on all days, weekdays or weekends, all year, in winter or in
 /// summer. The first matching row wins; outside all rows the default price applies.
 #[component]
-fn WindowsInput(value: Json, on_change: EventHandler<Json>) -> Element {
+fn WindowsInput(value: Json, on_change: EventHandler<Json>, priced: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let l = ctx.l;
     let rows: Vec<Json> = value.as_array().cloned().unwrap_or_default();
@@ -377,9 +385,11 @@ fn WindowsInput(value: Json, on_change: EventHandler<Json>) -> Element {
                             span { class: "faint", "–" }
                             input { class: "input", r#type: "time", value: "{as_text(&w[\"to\"])}",
                                 oninput: move |e| edit(rows_b.clone(), "to", json!(e.value())) }
+                            if priced {
                             input { class: "input num", r#type: "number", step: "any", value: "{num_text(&w[\"price\"])}",
                                 aria_label: "{l.t(\"f_price_kwh\")}",
                                 oninput: move |e| edit(rows_e.clone(), "price", e.value().trim().parse::<f64>().map_or(Json::Null, |n| json!(n))) }
+                            }
                             button { class: "btn soft small", aria_label: "{l.t(\"remove\")}",
                                 onclick: move |_| {
                                     let mut r = rows_f.clone();
@@ -415,7 +425,11 @@ fn WindowsInput(value: Json, on_change: EventHandler<Json>) -> Element {
                     let rows = rows.clone();
                     move |_| {
                         let mut r = rows.clone();
-                        r.push(json!({ "from": "22:00", "to": "06:00", "price": 0.0 }));
+                        r.push(if priced {
+                            json!({ "from": "22:00", "to": "06:00", "price": 0.0 })
+                        } else {
+                            json!({ "from": "07:00", "to": "21:00" })
+                        });
                         set(r);
                     }
                 },
@@ -631,6 +645,29 @@ pub fn capacity_fields() -> Vec<Field> {
             .show_if("tariff.capacity.0.type", MEASURED),
         Field::new("tariff.capacity.0.min_kw", "f_cap_min", Kind::Number("kW"))
             .show_if("tariff.capacity.0.type", MEASURED),
+        Field::new("tariff.capacity.0.when", "f_cap_when", Kind::When)
+            .show_if("tariff.capacity.0.type", &["peak", "steps", "contracted"]),
+        // A second contracted block (another power in other hours).
+        Field::new(
+            "tariff.capacity.1.type",
+            "f_cap_second",
+            Kind::Select(vec![("", "cap_none"), ("contracted", "cap_contracted")]),
+        )
+        .clears("tariff.capacity.1")
+        .show_if("tariff.capacity.0.type", &["contracted"]),
+        Field::new("tariff.capacity.1.kw", "f_cap_kw", Kind::Number("kW"))
+            .show_if("tariff.capacity.1.type", &["contracted"]),
+        Field::new("tariff.capacity.1.price", "f_cap_price", Kind::Number("/kW"))
+            .show_if("tariff.capacity.1.type", &["contracted"]),
+        Field::new(
+            "tariff.capacity.1.per",
+            "f_cap_per",
+            Kind::Select(vec![("month", "per_month"), ("year", "per_year")]),
+        )
+        .default(json!("year"))
+        .show_if("tariff.capacity.1.type", &["contracted"]),
+        Field::new("tariff.capacity.1.when", "f_cap_when", Kind::When)
+            .show_if("tariff.capacity.1.type", &["contracted"]),
     ]
 }
 

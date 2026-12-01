@@ -527,6 +527,8 @@
 "user_removed" = "User removed"
 "pw_short" = "The password needs at least 8 characters"
 "last_admin" = "At least one user must be able to change settings"
+"f_cap_when" = "Only at these times (empty = always)"
+"f_cap_second" = "Second block"
 
 [code]
 "solar" = "solar surplus"

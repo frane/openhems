@@ -527,6 +527,8 @@
 "user_removed" = "Användare borttagen"
 "pw_short" = "Lösenordet behöver minst 8 tecken"
 "last_admin" = "Minst en användare måste kunna ändra inställningar"
+"f_cap_when" = "Bara dessa tider (tomt = alltid)"
+"f_cap_second" = "Andra blocket"
 
 [code]
 "solar" = "solöverskott"

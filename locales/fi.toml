@@ -527,6 +527,8 @@
 "user_removed" = "Käyttäjä poistettu"
 "pw_short" = "Salasanassa on oltava vähintään 8 merkkiä"
 "last_admin" = "Vähintään yhden käyttäjän on voitava muuttaa asetuksia"
+"f_cap_when" = "Vain näinä aikoina (tyhjä = aina)"
+"f_cap_second" = "Toinen jakso"
 
 [code]
 "solar" = "aurinkoylijäämä"

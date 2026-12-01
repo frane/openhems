@@ -527,6 +527,8 @@
 "user_removed" = "Gebruiker verwijderd"
 "pw_short" = "Het wachtwoord heeft minstens 8 tekens nodig"
 "last_admin" = "Minstens één gebruiker moet instellingen kunnen wijzigen"
+"f_cap_when" = "Alleen op deze tijden (leeg = altijd)"
+"f_cap_second" = "Tweede blok"
 
 [code]
 "solar" = "zonne-overschot"
