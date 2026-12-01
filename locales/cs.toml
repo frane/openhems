@@ -589,6 +589,18 @@
 "yes" = "Ano"
 "no" = "Ne"
 "p_phases1p3p" = "Osazené relé přepínání fází"
+"p_country" = "Země (kód ISO, např. CZ)"
+"p_normal" = "Normální teplota (°C)"
+"p_boost" = "Zvýšená teplota (°C)"
+"oauth_account" = "Účet"
+"oauth_signed_in" = "Přihlášeno"
+"oauth_start" = "Přihlásit se k účtu"
+"oauth_steps" = "1. Otevřete přihlašovací stránku a přihlaste se. 2. Poskytovatel přesměruje prohlížeč na adresu, která se možná nenačte; zkopírujte celou adresu z adresního řádku a vložte ji sem."
+"oauth_open" = "Otevřít přihlašovací stránku"
+"oauth_finish" = "Použít tuto adresu"
+"p_client_id" = "ID klienta"
+"p_installation_id" = "ID instalace"
+"p_gateway_serial" = "Sériové číslo brány"
 
 [code]
 "solar" = "solární přebytek"

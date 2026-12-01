@@ -589,6 +589,18 @@
 "yes" = "Oui"
 "no" = "Non"
 "p_phases1p3p" = "Relais de commutation de phases installé"
+"p_country" = "Pays (code ISO, p. ex. FR)"
+"p_normal" = "Température normale (°C)"
+"p_boost" = "Température boost (°C)"
+"oauth_account" = "Compte"
+"oauth_signed_in" = "Connecté"
+"oauth_start" = "Se connecter au compte"
+"oauth_steps" = "1. Ouvrez la page de connexion et connectez-vous. 2. Le fournisseur renvoie le navigateur vers une adresse qui ne se charge peut-être pas ; copiez cette adresse complète depuis la barre d'adresse et collez-la ici."
+"oauth_open" = "Ouvrir la page de connexion"
+"oauth_finish" = "Utiliser cette adresse"
+"p_client_id" = "ID client"
+"p_installation_id" = "ID de l'installation"
+"p_gateway_serial" = "Numéro de série de la passerelle"
 
 [code]
 "solar" = "surplus solaire"

@@ -280,6 +280,10 @@ fn AddDevice() -> Element {
     let mut baud = use_signal(String::new);
     let mut logger = use_signal(String::new);
     let mut secret = use_signal(String::new);
+    // OAuth sign-in: the address to open, the PKCE verifier, the address pasted back.
+    let mut oauth_url = use_signal(String::new);
+    let mut oauth_verifier = use_signal(String::new);
+    let mut oauth_back = use_signal(String::new);
     let mut username = use_signal(String::new);
     let mut password = use_signal(String::new);
     let mut params = use_signal(std::collections::BTreeMap::<String, String>::new);
@@ -540,6 +544,52 @@ fn AddDevice() -> Element {
                         div { class: "field",
                             label { "{l.t(\"f_logger_serial\")}" }
                             input { class: "input num", r#type: "number", value: "{logger}", oninput: move |e| logger.set(e.value()) }
+                        }
+                    }
+                    if e.oauth {
+                        div { class: "field", style: "grid-column: 1 / -1; display: grid; gap: 8px",
+                            label { "{l.t(\"oauth_account\")}" }
+                            if !secret().is_empty() {
+                                div { class: "notice ok", "{l.t(\"oauth_signed_in\")}" }
+                            } else if oauth_url().is_empty() {
+                                button { class: "btn soft",
+                                    onclick: move |_| {
+                                        let Some(i) = chosen() else { return };
+                                        let e = &catalog()[i];
+                                        match openhems_drivers::oauth_start(e.id, &params()) {
+                                            Ok((u, v)) => {
+                                                oauth_url.set(u);
+                                                oauth_verifier.set(v);
+                                            }
+                                            Err(err) => ctx.say(err),
+                                        }
+                                    },
+                                    "{l.t(\"oauth_start\")}"
+                                }
+                            } else {
+                                div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps\")}" }
+                                a { class: "btn soft", href: "{oauth_url}", target: "_blank", rel: "noopener", "{l.t(\"oauth_open\")}" }
+                                input { class: "input", placeholder: "https://…?code=…", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
+                                button { class: "btn",
+                                    onclick: move |_| {
+                                        let Some(i) = chosen() else { return };
+                                        let id = catalog()[i].id;
+                                        let ps = params();
+                                        let back = oauth_back();
+                                        let v = oauth_verifier();
+                                        spawn(async move {
+                                            match openhems_drivers::oauth_finish(id, &ps, &back, &v).await {
+                                                Ok(t) => {
+                                                    secret.set(t);
+                                                    oauth_url.set(String::new());
+                                                }
+                                                Err(err) => ctx.say(err),
+                                            }
+                                        });
+                                    },
+                                    "{l.t(\"oauth_finish\")}"
+                                }
+                            }
                         }
                     }
                     if e.secret {

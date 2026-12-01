@@ -589,6 +589,18 @@
 "yes" = "Kyllä"
 "no" = "Ei"
 "p_phases1p3p" = "Vaiheenvaihtorele asennettu"
+"p_country" = "Maa (ISO-koodi, esim. FI)"
+"p_normal" = "Normaali lämpötila (°C)"
+"p_boost" = "Tehostuslämpötila (°C)"
+"oauth_account" = "Tili"
+"oauth_signed_in" = "Kirjautunut"
+"oauth_start" = "Kirjaudu tilille"
+"oauth_steps" = "1. Avaa kirjautumissivu ja kirjaudu. 2. Palveluntarjoaja ohjaa selaimen osoitteeseen, joka ei ehkä lataudu; kopioi koko osoite osoiteriviltä ja liitä se tähän."
+"oauth_open" = "Avaa kirjautumissivu"
+"oauth_finish" = "Käytä tätä osoitetta"
+"p_client_id" = "Asiakastunnus"
+"p_installation_id" = "Asennuksen tunnus"
+"p_gateway_serial" = "Yhdyskäytävän sarjanumero"
 
 [code]
 "solar" = "aurinkoylijäämä"

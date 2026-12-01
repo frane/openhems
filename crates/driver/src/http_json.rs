@@ -72,6 +72,138 @@ pub struct Login {
     pub bearer: bool,
 }
 
+/// OAuth 2 endpoints of a cloud API.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OAuth {
+    /// Authorization endpoint (opened in the browser).
+    pub authorize: String,
+    /// Token endpoint.
+    pub token: String,
+    /// Client id, fixed or a `{placeholder}`.
+    pub client_id: String,
+    #[serde(default)]
+    pub client_secret: Option<String>,
+    /// Where the provider sends the browser back; the page there may not load, its address
+    /// carries the code.
+    pub redirect_uri: String,
+    #[serde(default)]
+    pub scope: String,
+    #[serde(default = "yes")]
+    pub pkce: bool,
+    /// Further parameters of the authorization request.
+    #[serde(default)]
+    pub extra: BTreeMap<String, String>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn fill_params(t: &str, params: &BTreeMap<String, String>) -> String {
+    let mut t = t.to_owned();
+    for (k, v) in params {
+        t = t.replace(&format!("{{{k}}}"), v);
+    }
+    t
+}
+
+fn form_encode(pairs: &[(&str, &str)]) -> String {
+    url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(pairs)
+        .finish()
+}
+
+/// A PKCE verifier and its S256 challenge.
+pub fn pkce() -> (String, String) {
+    use base64::Engine;
+    use sha2::Digest;
+    let raw: [u8; 32] = rand::random();
+    let verifier = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw);
+    let challenge =
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(sha2::Sha256::digest(verifier.as_bytes()));
+    (verifier, challenge)
+}
+
+impl OAuth {
+    /// The address to open for signing in.
+    pub fn authorize_url(&self, params: &BTreeMap<String, String>, state: &str, challenge: &str) -> String {
+        let client_id = fill_params(&self.client_id, params);
+        let redirect = fill_params(&self.redirect_uri, params);
+        let scope = fill_params(&self.scope, params);
+        let mut q: Vec<(&str, String)> = vec![
+            ("response_type", "code".into()),
+            ("client_id", client_id),
+            ("redirect_uri", redirect),
+            ("state", state.into()),
+        ];
+        if !scope.is_empty() {
+            q.push(("scope", scope));
+        }
+        if self.pkce {
+            q.push(("code_challenge", challenge.into()));
+            q.push(("code_challenge_method", "S256".into()));
+        }
+        for (k, v) in &self.extra {
+            q.push((k.as_str(), fill_params(v, params)));
+        }
+        let pairs: Vec<(&str, &str)> = q.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let base = fill_params(&self.authorize, params);
+        let sep = if base.contains('?') { '&' } else { '?' };
+        format!("{base}{sep}{}", form_encode(&pairs))
+    }
+
+    fn token_request(&self, params: &BTreeMap<String, String>, mut pairs: Vec<(&str, String)>) -> Request {
+        let client_id = fill_params(&self.client_id, params);
+        pairs.push(("client_id", client_id));
+        if let Some(s) = &self.client_secret {
+            pairs.push(("client_secret", fill_params(s, params)));
+        }
+        let p: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let mut r = Request::post(fill_params(&self.token, params))
+            .header("Content-Type", "application/x-www-form-urlencoded");
+        r.body = Some(form_encode(&p).into_bytes());
+        r
+    }
+
+    /// Exchanges the code from the address the browser was sent back to (or the bare code)
+    /// for tokens; returns the refresh token.
+    pub async fn exchange(
+        &self,
+        http: &dyn openhems_http::Http,
+        params: &BTreeMap<String, String>,
+        returned: &str,
+        verifier: &str,
+    ) -> Result<String> {
+        let code = code_from(returned).ok_or_else(|| Error::Config("no code in the address".into()))?;
+        let mut pairs = vec![
+            ("grant_type", "authorization_code".to_owned()),
+            ("code", code),
+            ("redirect_uri", fill_params(&self.redirect_uri, params)),
+        ];
+        if self.pkce {
+            pairs.push(("code_verifier", verifier.to_owned()));
+        }
+        let v: serde_json::Value = http.send(self.token_request(params, pairs)).await?.json()?;
+        v.get("refresh_token")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| Error::Protocol("the provider sent no refresh token".into()))
+    }
+}
+
+/// The `code` parameter of a URL (or the text itself when it is a bare code).
+pub fn code_from(s: &str) -> Option<String> {
+    let s = s.trim();
+    if !s.contains('=') && !s.contains('/') && !s.is_empty() {
+        return Some(s.to_owned());
+    }
+    let q = s.split_once('?').map_or(s, |(_, q)| q);
+    let q = q.split('#').next().unwrap_or(q);
+    url::form_urlencoded::parse(q.as_bytes())
+        .find(|(k, _)| k == "code")
+        .map(|(_, v)| v.into_owned())
+}
+
 /// One HTTP request of a control.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Call {
@@ -185,6 +317,10 @@ pub struct HttpProfile {
     /// Session login (devices without basic authentication).
     #[serde(default)]
     pub login: Option<Login>,
+    /// Sign-in through OAuth 2 (authorization code with PKCE, then refresh tokens): the
+    /// secret holds the refresh token obtained once in the settings.
+    #[serde(default)]
+    pub oauth: Option<OAuth>,
     /// Placeholders the household may leave empty; reads and controls that use them are
     /// then left out.
     #[serde(default)]
@@ -249,6 +385,8 @@ pub struct HttpDriver {
     last_refresh: Option<jiff::Timestamp>,
     params: BTreeMap<String, String>,
     session: Option<(Option<String>, Vec<String>)>,
+    /// Where a rotated OAuth refresh token is kept.
+    token_file: Option<std::path::PathBuf>,
 }
 
 impl HttpDriver {
@@ -274,7 +412,64 @@ impl HttpDriver {
             last_refresh: None,
             params: BTreeMap::new(),
             session: None,
+            token_file: None,
         }
+    }
+
+    /// File for the OAuth refresh token the provider hands out on each refresh.
+    pub fn with_token_file(mut self, f: Option<std::path::PathBuf>) -> Self {
+        self.token_file = f;
+        self
+    }
+
+    fn refresh_token(&self) -> Option<String> {
+        self.token_file
+            .as_ref()
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .map(|t| t.trim().to_owned())
+            .filter(|t| !t.is_empty())
+            .or_else(|| self.secret.clone())
+    }
+
+    fn keep_refresh_token(&self, t: &str) {
+        if let Some(f) = &self.token_file {
+            if let Some(d) = f.parent() {
+                let _ = std::fs::create_dir_all(d);
+            }
+            if std::fs::write(f, t).is_ok() {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ = std::fs::set_permissions(f, std::fs::Permissions::from_mode(0o600));
+                }
+            }
+        }
+    }
+
+    async fn oauth_refresh(&mut self, cx: &DriverCx, o: &OAuth) -> Result<()> {
+        let rt = self
+            .refresh_token()
+            .ok_or_else(|| Error::Config("sign in to the account first (settings)".into()))?;
+        let req = o.token_request(
+            &self.params,
+            vec![("grant_type", "refresh_token".into()), ("refresh_token", rt)],
+        );
+        let resp = self.send_once(cx, req).await?;
+        if resp.status == 400 || resp.status == 401 {
+            return Err(Error::Config(
+                "the account sign-in expired: sign in again in the settings".into(),
+            ));
+        }
+        let v: serde_json::Value = resp.json().map_err(Error::from)?;
+        let at = v
+            .get("access_token")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| Error::Protocol("no access token".into()))?;
+        if let Some(new) = v.get("refresh_token").and_then(serde_json::Value::as_str) {
+            self.keep_refresh_token(new);
+        }
+        self.session = Some((Some(at.to_owned()), Vec::new()));
+        Ok(())
     }
 
     /// Replaces the driver's own client (for devices with self-signed certificates); `None`
@@ -337,6 +532,19 @@ impl HttpDriver {
                 r
             }
         };
+        if self.profile.oauth.is_some() {
+            if let Some((Some(t), _)) = &self.session {
+                r = r.bearer(t);
+            }
+            for (k, v) in &self.profile.headers {
+                r = r.header(
+                    k,
+                    self.subst(v)
+                        .replace("{secret}", self.secret.as_deref().unwrap_or("")),
+                );
+            }
+            return r;
+        }
         match (&self.profile.login, &self.auth) {
             (None, Some((u, p))) => r = r.basic(u, p),
             (Some(l), _) => {
@@ -354,7 +562,11 @@ impl HttpDriver {
             _ => {}
         }
         for (k, v) in &self.profile.headers {
-            r = r.header(k, v.replace("{secret}", self.secret.as_deref().unwrap_or("")));
+            r = r.header(
+                k,
+                self.subst(v)
+                    .replace("{secret}", self.secret.as_deref().unwrap_or("")),
+            );
         }
         r
     }
@@ -395,6 +607,9 @@ impl HttpDriver {
     }
 
     async fn login(&mut self, cx: &DriverCx) -> Result<()> {
+        if let Some(o) = self.profile.oauth.clone() {
+            return self.oauth_refresh(cx, &o).await;
+        }
         let Some(l) = self.profile.login.clone() else {
             return Ok(());
         };
@@ -435,7 +650,8 @@ impl HttpDriver {
     /// A read request (GET, or a POST with a query body); logs in again once on 401.
     async fn read_doc(&mut self, cx: &DriverCx, r: &JsonRead) -> Result<serde_json::Value> {
         for attempt in 0..2 {
-            if self.profile.login.is_some() && self.session.is_none() {
+            let signs_in = self.profile.login.is_some() || self.profile.oauth.is_some();
+            if signs_in && self.session.is_none() {
                 self.login(cx).await?;
             }
             let mut req = self.request(&r.method, &r.path);
@@ -444,7 +660,7 @@ impl HttpDriver {
                 req = req.header("Content-Type", &self.profile.content_type);
             }
             let resp = self.send(cx, req).await?;
-            if (resp.status == 401 || resp.status == 403) && self.profile.login.is_some() && attempt == 0 {
+            if (resp.status == 401 || resp.status == 403) && signs_in && attempt == 0 {
                 self.session = None;
                 continue;
             }
@@ -995,6 +1211,31 @@ pub fn method(m: &str) -> Method {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn oauth_addresses_and_codes() {
+        let o = super::OAuth {
+            authorize: "https://id.example/authorize".into(),
+            token: "https://id.example/token".into(),
+            client_id: "{client_id}".into(),
+            client_secret: None,
+            redirect_uri: "http://localhost:4200/".into(),
+            scope: "IoT User offline_access".into(),
+            pkce: true,
+            extra: Default::default(),
+        };
+        let params: BTreeMap<String, String> = [("client_id".to_owned(), "abc".to_owned())].into();
+        let (v, c) = super::pkce();
+        assert!(v.len() >= 43 && c.len() == 43);
+        let u = o.authorize_url(&params, "st", &c);
+        assert!(u.starts_with("https://id.example/authorize?response_type=code&client_id=abc&redirect_uri=http%3A%2F%2Flocalhost%3A4200%2F"));
+        assert!(u.contains("scope=IoT+User+offline_access") && u.contains("code_challenge_method=S256"));
+        assert_eq!(
+            super::code_from("http://localhost:4200/?code=xyz&state=st").as_deref(),
+            Some("xyz")
+        );
+        assert_eq!(super::code_from("  xyz ").as_deref(), Some("xyz"));
+    }
+
     #[test]
     fn xml_rpc_members_by_name() {
         let x = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><methodResponse><params><param><value><struct><member><name>POWER</name><value><double>123.4</double></value></member><member><name>ENERGY_COUNTER</name><value><double>5000.0</double></value></member></struct></value></param></params></methodResponse>";

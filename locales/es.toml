@@ -589,6 +589,18 @@
 "yes" = "Sí"
 "no" = "No"
 "p_phases1p3p" = "Relé de conmutación de fases instalado"
+"p_country" = "País (código ISO, p. ej. ES)"
+"p_normal" = "Temperatura normal (°C)"
+"p_boost" = "Temperatura de refuerzo (°C)"
+"oauth_account" = "Cuenta"
+"oauth_signed_in" = "Sesión iniciada"
+"oauth_start" = "Iniciar sesión en la cuenta"
+"oauth_steps" = "1. Abre la página de inicio de sesión e inicia sesión. 2. El proveedor devuelve el navegador a una dirección que quizá no cargue; copia esa dirección completa de la barra y pégala aquí."
+"oauth_open" = "Abrir la página de inicio de sesión"
+"oauth_finish" = "Usar esta dirección"
+"p_client_id" = "ID de cliente"
+"p_installation_id" = "ID de la instalación"
+"p_gateway_serial" = "Número de serie de la pasarela"
 
 [code]
 "solar" = "excedente solar"

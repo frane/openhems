@@ -589,6 +589,18 @@
 "yes" = "Ja"
 "no" = "Nej"
 "p_phases1p3p" = "Relæ til faseskift monteret"
+"p_country" = "Land (ISO-kode, f.eks. DK)"
+"p_normal" = "Normaltemperatur (°C)"
+"p_boost" = "Boosttemperatur (°C)"
+"oauth_account" = "Konto"
+"oauth_signed_in" = "Logget ind"
+"oauth_start" = "Log ind på kontoen"
+"oauth_steps" = "1. Åbn login-siden og log ind. 2. Udbyderen sender browseren tilbage til en adresse, som måske ikke indlæses; kopiér hele adressen fra adresselinjen og indsæt den her."
+"oauth_open" = "Åbn login-siden"
+"oauth_finish" = "Brug denne adresse"
+"p_client_id" = "Klient-ID"
+"p_installation_id" = "Installations-ID"
+"p_gateway_serial" = "Gatewayens serienummer"
 
 [code]
 "solar" = "solcelleoverskud"

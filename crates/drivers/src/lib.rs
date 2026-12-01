@@ -8,6 +8,7 @@ use openhems_driver::modbus::{Endpoint, open};
 use openhems_driver::mqtt::{Broker, MqttDriver, MqttProfile};
 use openhems_driver::profile::{Profile, ProfileDriver};
 use serde::{Deserialize, Serialize};
+use sha2::Digest;
 
 pub mod composite;
 pub mod discovery;
@@ -321,7 +322,25 @@ pub fn build_with(
                 },
             };
             let auth = username.clone().zip(password.clone());
-            Box::new(HttpDriver::new(p, &base, auth, secret.clone()).with_params(params.clone()))
+            // A rotated OAuth refresh token lives next to the state; a new sign-in (new
+            // secret) starts a new file.
+            let token_file = (p.oauth.is_some())
+                .then(|| {
+                    let tag: String = sha2::Sha256::digest(secret.as_deref().unwrap_or("").as_bytes())[..4]
+                        .iter()
+                        .map(|b| format!("{b:02x}"))
+                        .collect();
+                    shared
+                        .state_dir
+                        .as_ref()
+                        .map(|d| d.join(format!("oauth-{profile}-{tag}.token")))
+                })
+                .flatten();
+            Box::new(
+                HttpDriver::new(p, &base, auth, secret.clone())
+                    .with_params(params.clone())
+                    .with_token_file(token_file),
+            )
         }
         DriverConfig::Mqtt {
             profile,
@@ -726,6 +745,9 @@ pub struct CatalogEntry {
     pub params: Vec<String>,
     /// Those of `params` that may stay empty.
     pub optional: Vec<String>,
+    /// The HTTP profile signs in through OAuth: the form offers "Sign in" and keeps the
+    /// refresh token as secret.
+    pub oauth: bool,
     /// For built-in drivers: the settings the form asks for, written as they are into
     /// the driver configuration.
     pub fields: Vec<NativeField>,
@@ -937,6 +959,38 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
 ];
 
+/// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
+/// [`oauth_finish`].
+pub fn oauth_start(
+    profile: &str,
+    params: &std::collections::BTreeMap<String, String>,
+) -> Result<(String, String), String> {
+    let p = HttpProfile::parse(&lookup(HTTP_PROFILES, profile, None)?).map_err(|e| e.to_string())?;
+    let o = p
+        .oauth
+        .ok_or_else(|| format!("{profile} does not sign in with OAuth"))?;
+    let (verifier, challenge) = openhems_driver::http_json::pkce();
+    let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
+    Ok((o.authorize_url(params, &state, &challenge), verifier))
+}
+
+/// Exchanges the address the provider sent the browser back to for a refresh token.
+pub async fn oauth_finish(
+    profile: &str,
+    params: &std::collections::BTreeMap<String, String>,
+    returned: &str,
+    verifier: &str,
+) -> Result<String, String> {
+    let p = HttpProfile::parse(&lookup(HTTP_PROFILES, profile, None)?).map_err(|e| e.to_string())?;
+    let o = p
+        .oauth
+        .ok_or_else(|| format!("{profile} does not sign in with OAuth"))?;
+    let http = openhems_http::Client::new();
+    o.exchange(&http, params, returned, verifier)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Placeholders of a profile text that the household fills in.
 pub fn profile_params(text: &str) -> Vec<String> {
     const BUILTIN: &[&str] = &[
@@ -991,6 +1045,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     secret: false,
                     login: false,
                     cloud: false,
+                    oauth: false,
                     params: Vec::new(),
                     optional: Vec::new(),
                     fields: Vec::new(),
@@ -1002,6 +1057,8 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 let secret = text.contains("{secret}");
                 let login = text.contains("{username}") || text.contains("{password}") || p.basic_auth;
                 let cloud = p.url.as_deref().is_some_and(|u| !u.contains("{host}"));
+                let oauth = p.oauth.is_some();
+                let secret = secret && !oauth;
                 let params = profile_params(text);
                 v.push(CatalogEntry {
                     id,
@@ -1014,6 +1071,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     secret,
                     login,
                     cloud,
+                    oauth,
                     params,
                     optional: p.optional,
                     fields: Vec::new(),
@@ -1033,6 +1091,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     secret: false,
                     login: true,
                     cloud: false,
+                    oauth: false,
                     params: if p.prefix_placeholder.is_some() {
                         vec!["prefix".to_owned()]
                     } else {
@@ -1060,6 +1119,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 secret: false,
                 login: false,
                 cloud: false,
+                oauth: false,
                 params: Vec::new(),
                 optional: Vec::new(),
                 fields: fields.to_vec(),

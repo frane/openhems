@@ -589,6 +589,18 @@
 "yes" = "Yes"
 "no" = "No"
 "p_phases1p3p" = "Phase switching relay fitted"
+"p_country" = "Country (ISO code, e.g. DE)"
+"p_normal" = "Normal temperature (°C)"
+"p_boost" = "Boost temperature (°C)"
+"oauth_account" = "Account"
+"oauth_signed_in" = "Signed in"
+"oauth_start" = "Sign in to the account"
+"oauth_steps" = "1. Open the sign-in page and log in. 2. The provider sends the browser back to an address that may not load; copy that whole address from the address bar and paste it here."
+"oauth_open" = "Open the sign-in page"
+"oauth_finish" = "Use this address"
+"p_client_id" = "Client ID"
+"p_installation_id" = "Installation ID"
+"p_gateway_serial" = "Gateway serial"
 
 [code]
 "solar" = "solar surplus"

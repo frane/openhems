@@ -1,0 +1,56 @@
+# Viessmann heat pumps through the Viessmann API (ViCare cloud): hot water boost as SG Ready.
+id = "viessmann"
+vendor = "Viessmann"
+model = "Heat pumps (ViCare API)"
+description = "Heat pump through the Viessmann cloud: one-time hot water charge as boost, power, hot water temperature"
+url = "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/{installation_id}/gateways/{gateway_serial}/devices/{device_id}"
+poll = "60s"
+products = [
+  "Viessmann Vitocal (ViCare)",
+  "Viessmann Vitocal 150-A",
+  "Viessmann Vitocal 250-A",
+]
+quirks = [
+  "Register a client in the Viessmann developer portal (app.developer.viessmann-climatesolutions.com) with the redirect address http://localhost:4200/ and enter its client ID; then sign in here.",
+  "Installation ID, gateway serial and device ID (usually 0) are in the developer portal and the API's installation list.",
+  "SG Ready normal ends the one-time hot water charge, recommended and forced on start it. Blocking is not available through the API.",
+  "The API allows a limited number of requests a day, shared with the ViCare app; OpenHEMS reads all values with one request a minute.",
+]
+
+[oauth]
+authorize = "https://iam.viessmann-climatesolutions.com/idp/v3/authorize"
+token = "https://iam.viessmann-climatesolutions.com/idp/v3/token"
+client_id = "{client_id}"
+redirect_uri = "http://localhost:4200/"
+scope = "IoT User offline_access"
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+path = "/features"
+pointer = "/data/[feature=heating.power.consumption.current]/properties/value/value"
+scale = 1000.0
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/features"
+pointer = "/data/[feature=heating.dhw.sensors.temperature.dhwCylinder]/properties/value/value"
+
+[[read]]
+channel = "active"
+path = "/features"
+pointer = "/data/[feature=heating.dhw.oneTimeCharge]/properties/active/value"
+
+[[control]]
+control = "sg_ready"
+method = "POST"
+path = "/features/heating.dhw.oneTimeCharge/commands/deactivate"
+
+[control.sequences]
+"2" = [{ method = "POST", path = "/features/heating.dhw.oneTimeCharge/commands/deactivate", body = "{}" }]
+"3" = [{ method = "POST", path = "/features/heating.dhw.oneTimeCharge/commands/activate", body = "{}" }]
+"4" = [{ method = "POST", path = "/features/heating.dhw.oneTimeCharge/commands/activate", body = "{}" }]

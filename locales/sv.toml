@@ -589,6 +589,18 @@
 "yes" = "Ja"
 "no" = "Nej"
 "p_phases1p3p" = "Relä för fasomkoppling monterat"
+"p_country" = "Land (ISO-kod, t.ex. SE)"
+"p_normal" = "Normaltemperatur (°C)"
+"p_boost" = "Boosttemperatur (°C)"
+"oauth_account" = "Konto"
+"oauth_signed_in" = "Inloggad"
+"oauth_start" = "Logga in på kontot"
+"oauth_steps" = "1. Öppna inloggningssidan och logga in. 2. Leverantören skickar tillbaka webbläsaren till en adress som kanske inte laddas; kopiera hela adressen från adressfältet och klistra in den här."
+"oauth_open" = "Öppna inloggningssidan"
+"oauth_finish" = "Använd den här adressen"
+"p_client_id" = "Klient-ID"
+"p_installation_id" = "Installations-ID"
+"p_gateway_serial" = "Gatewayns serienummer"
 
 [code]
 "solar" = "solöverskott"

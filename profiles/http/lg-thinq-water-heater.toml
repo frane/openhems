@@ -1,0 +1,51 @@
+# LG heat pump water heaters through the LG ThinQ Connect API (Europe).
+id = "lg-thinq-water-heater"
+vendor = "LG"
+model = "Heat pump water heater (ThinQ Connect)"
+description = "Hot water heat pump: hot water temperature, target temperature, boost through SG Ready"
+url = "https://api-eic.lgthinq.com"
+poll = "60s"
+products = ["LG heat pump water heater"]
+quirks = [
+  "Needs a personal access token from the LG ThinQ developer site (thinq.developer.lge.com) as secret.",
+  "The device ID is shown by the API's device list (/devices) for the device type DEVICE_WATER_HEATER.",
+  "SG Ready normal sets the normal temperature, recommended and forced on set the boost temperature; blocking is not available.",
+  "The API's request limits allow one poll a minute.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+"x-api-key" = "v6GFvkweNo7DK7yD3ylIZ9w52aKBU0eJ7wLXkSR3"
+"x-client-id" = "openhems"
+"x-country" = "{country}"
+"x-message-id" = "openhems-request"
+"x-service-phase" = "OP"
+
+[[assets]]
+key = "water_heater"
+kind = "heat_pump"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/devices/{device}/state"
+pointer = "/response/temperatureInUnits/[unit=C]/currentTemperature"
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+method = "POST"
+path = "/devices/{device}/control"
+body = "{\"temperatureInUnits\":{\"targetTemperature\":{value},\"unit\":\"C\"}}"
+min = 30.0
+max = 75.0
+
+[[control]]
+control = "sg_ready"
+method = "POST"
+path = "/devices/{device}/control"
+
+[control.sequences]
+"2" = [{ method = "POST", path = "/devices/{device}/control", body = "{\"temperatureInUnits\":{\"targetTemperature\":{normal},\"unit\":\"C\"}}" }]
+"3" = [{ method = "POST", path = "/devices/{device}/control", body = "{\"temperatureInUnits\":{\"targetTemperature\":{boost},\"unit\":\"C\"}}" }]
+"4" = [{ method = "POST", path = "/devices/{device}/control", body = "{\"temperatureInUnits\":{\"targetTemperature\":{boost},\"unit\":\"C\"}}" }]

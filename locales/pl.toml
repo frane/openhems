@@ -589,6 +589,18 @@
 "yes" = "Tak"
 "no" = "Nie"
 "p_phases1p3p" = "Zamontowany przekaźnik przełączania faz"
+"p_country" = "Kraj (kod ISO, np. PL)"
+"p_normal" = "Temperatura normalna (°C)"
+"p_boost" = "Temperatura podwyższona (°C)"
+"oauth_account" = "Konto"
+"oauth_signed_in" = "Zalogowano"
+"oauth_start" = "Zaloguj się do konta"
+"oauth_steps" = "1. Otwórz stronę logowania i zaloguj się. 2. Dostawca przekieruje przeglądarkę na adres, który może się nie wczytać; skopiuj cały adres z paska i wklej go tutaj."
+"oauth_open" = "Otwórz stronę logowania"
+"oauth_finish" = "Użyj tego adresu"
+"p_client_id" = "ID klienta"
+"p_installation_id" = "ID instalacji"
+"p_gateway_serial" = "Numer seryjny bramki"
 
 [code]
 "solar" = "nadwyżka słoneczna"

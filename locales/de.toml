@@ -589,6 +589,18 @@
 "yes" = "Ja"
 "no" = "Nein"
 "p_phases1p3p" = "Relais für Phasenumschaltung eingebaut"
+"p_country" = "Land (ISO-Code, z. B. DE)"
+"p_normal" = "Normaltemperatur (°C)"
+"p_boost" = "Boost-Temperatur (°C)"
+"oauth_account" = "Konto"
+"oauth_signed_in" = "Angemeldet"
+"oauth_start" = "Beim Konto anmelden"
+"oauth_steps" = "1. Anmeldeseite öffnen und anmelden. 2. Der Anbieter leitet den Browser auf eine Adresse weiter, die vielleicht nicht lädt. Diese ganze Adresse aus der Adresszeile kopieren und hier einfügen."
+"oauth_open" = "Anmeldeseite öffnen"
+"oauth_finish" = "Adresse übernehmen"
+"p_client_id" = "Client-ID"
+"p_installation_id" = "Installations-ID"
+"p_gateway_serial" = "Gateway-Seriennummer"
 
 [code]
 "solar" = "Sonnenüberschuss"

@@ -589,6 +589,18 @@
 "yes" = "Sì"
 "no" = "No"
 "p_phases1p3p" = "Relè di commutazione fasi installato"
+"p_country" = "Paese (codice ISO, ad es. IT)"
+"p_normal" = "Temperatura normale (°C)"
+"p_boost" = "Temperatura boost (°C)"
+"oauth_account" = "Account"
+"oauth_signed_in" = "Accesso eseguito"
+"oauth_start" = "Accedi all'account"
+"oauth_steps" = "1. Apri la pagina di accesso ed effettua l'accesso. 2. Il fornitore rimanda il browser a un indirizzo che potrebbe non caricarsi; copia l'intero indirizzo dalla barra e incollalo qui."
+"oauth_open" = "Apri la pagina di accesso"
+"oauth_finish" = "Usa questo indirizzo"
+"p_client_id" = "ID client"
+"p_installation_id" = "ID impianto"
+"p_gateway_serial" = "Numero di serie del gateway"
 
 [code]
 "solar" = "eccedenza solare"

@@ -589,6 +589,18 @@
 "yes" = "Ja"
 "no" = "Nei"
 "p_phases1p3p" = "Relé for faseomkobling montert"
+"p_country" = "Land (ISO-kode, f.eks. NO)"
+"p_normal" = "Normaltemperatur (°C)"
+"p_boost" = "Boosttemperatur (°C)"
+"oauth_account" = "Konto"
+"oauth_signed_in" = "Logget inn"
+"oauth_start" = "Logg inn på kontoen"
+"oauth_steps" = "1. Åpne innloggingssiden og logg inn. 2. Leverandøren sender nettleseren tilbake til en adresse som kanskje ikke lastes; kopier hele adressen fra adressefeltet og lim den inn her."
+"oauth_open" = "Åpne innloggingssiden"
+"oauth_finish" = "Bruk denne adressen"
+"p_client_id" = "Klient-ID"
+"p_installation_id" = "Installasjons-ID"
+"p_gateway_serial" = "Gatewayens serienummer"
 
 [code]
 "solar" = "soloverskudd"

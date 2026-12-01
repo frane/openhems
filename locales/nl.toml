@@ -589,6 +589,18 @@
 "yes" = "Ja"
 "no" = "Nee"
 "p_phases1p3p" = "Relais voor fasewisseling ingebouwd"
+"p_country" = "Land (ISO-code, bijv. NL)"
+"p_normal" = "Normale temperatuur (°C)"
+"p_boost" = "Boosttemperatuur (°C)"
+"oauth_account" = "Account"
+"oauth_signed_in" = "Aangemeld"
+"oauth_start" = "Aanmelden bij het account"
+"oauth_steps" = "1. Open de aanmeldpagina en log in. 2. De aanbieder stuurt de browser naar een adres dat misschien niet laadt; kopieer dat volledige adres uit de adresbalk en plak het hier."
+"oauth_open" = "Aanmeldpagina openen"
+"oauth_finish" = "Dit adres gebruiken"
+"p_client_id" = "Client-ID"
+"p_installation_id" = "Installatie-ID"
+"p_gateway_serial" = "Gateway-serienummer"
 
 [code]
 "solar" = "zonne-overschot"
