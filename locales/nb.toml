@@ -676,6 +676,7 @@
 "f_ws_address" = "Adresse (vert eller ws://vert/sti)"
 "p_uuid" = "Kanal-UUID"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
+"p_dc" = "DC-effekt (hybridvekselrettere)"
 
 [code]
 "solar" = "soloverskudd"

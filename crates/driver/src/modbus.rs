@@ -1084,7 +1084,10 @@ mod tests {
     fn aa55_answers() {
         let ans = [0xAA, 0x55, 0x7F, 0x03, 0x04, 0x00, 0x01, 0x00, 0x02, 0x12, 0x34];
         let p = super::aa55_pdu(&ans).unwrap();
-        assert_eq!(super::parse_read(super::Table::Holding, 2, p).unwrap(), vec![1, 2]);
+        assert_eq!(
+            super::parse_read(super::Table::Holding, 2, p).unwrap(),
+            vec![1, 2]
+        );
         assert!(super::aa55_pdu(&[0xAA, 0x55, 0x7F, 0x83, 0x02, 0, 0]).is_err());
     }
 

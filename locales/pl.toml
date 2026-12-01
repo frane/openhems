@@ -676,6 +676,7 @@
 "f_ws_address" = "Adres (host lub ws://host/ścieżka)"
 "p_uuid" = "UUID kanału"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
+"p_dc" = "Moc DC (falowniki hybrydowe)"
 
 [code]
 "solar" = "nadwyżka słoneczna"

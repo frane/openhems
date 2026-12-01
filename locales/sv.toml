@@ -676,6 +676,7 @@
 "f_ws_address" = "Adress (värd eller ws://värd/sökväg)"
 "p_uuid" = "Kanal-UUID"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
+"p_dc" = "DC-effekt (hybridväxelriktare)"
 
 [code]
 "solar" = "solöverskott"

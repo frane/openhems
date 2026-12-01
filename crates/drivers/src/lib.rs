@@ -36,6 +36,7 @@ pub mod rijndael;
 pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
+pub mod sma_speedwire;
 pub mod sunspec;
 pub mod tapo;
 pub mod tesla;
@@ -142,6 +143,8 @@ pub enum DriverConfig {
     Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
     EvseMaster(evsemaster::EvseMasterConfig),
+    /// SMA inverters over Speedwire (without Modbus).
+    SmaSpeedwire(sma_speedwire::SmaSpeedwireConfig),
     /// Volkszähler push server over WebSocket.
     VolkszaehlerWs(volkszaehler_ws::VolkszaehlerWsConfig),
     /// Tibber Pulse through Tibber's live measurement subscription.
@@ -336,6 +339,7 @@ pub fn build_with(
         }
         DriverConfig::Pulsatrix { host } => Box::new(pulsatrix::Pulsatrix::new(host)),
         DriverConfig::TibberPulse(c) => Box::new(tibber_pulse::TibberPulse::new(c.clone())),
+        DriverConfig::SmaSpeedwire(c) => Box::new(sma_speedwire::SmaSpeedwire::new(c.clone())),
         DriverConfig::VolkszaehlerWs(c) => Box::new(volkszaehler_ws::VolkszaehlerWs::new(c.clone())),
         DriverConfig::NrgkickBle(c) => {
             Box::new(nrgkick_ble::NrgkickBle::new(c.clone()).map_err(|e| e.to_string())?)
@@ -921,6 +925,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("serial", "text", true, None),
             f("password", "password", true, None),
             f("host", "text", false, None),
+        ],
+    ),
+    (
+        "sma_speedwire",
+        "SMA",
+        "Inverter over Speedwire (without Modbus)",
+        &[
+            "SMA Inverter (Speedwire)",
+            "SMA Sunny Boy (Speedwire)",
+            "SMA Sunny Tripower (Speedwire)",
+            "SMA Smart Energy Hybrid Inverter (Speedwire)",
+        ],
+        &[
+            HOST,
+            f("password", "password", false, Some("0000")),
+            f("dc", "bool", false, Some("false")),
         ],
     ),
     (

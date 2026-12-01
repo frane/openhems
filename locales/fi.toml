@@ -676,6 +676,7 @@
 "f_ws_address" = "Osoite (palvelin tai ws://palvelin/polku)"
 "p_uuid" = "Kanavan UUID"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
+"p_dc" = "DC-teho (hybridivaihtosuuntaajat)"
 
 [code]
 "solar" = "aurinkoylijäämä"

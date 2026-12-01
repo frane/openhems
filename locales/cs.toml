@@ -676,6 +676,7 @@
 "f_ws_address" = "Adresa (host nebo ws://host/cesta)"
 "p_uuid" = "UUID kanálu"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
+"p_dc" = "Výkon DC (hybridní střídače)"
 
 [code]
 "solar" = "solární přebytek"

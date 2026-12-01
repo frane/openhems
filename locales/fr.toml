@@ -676,6 +676,7 @@
 "f_ws_address" = "Adresse (hôte ou ws://hôte/chemin)"
 "p_uuid" = "UUID du canal"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
+"p_dc" = "Puissance DC (onduleurs hybrides)"
 
 [code]
 "solar" = "surplus solaire"

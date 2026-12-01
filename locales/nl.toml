@@ -676,6 +676,7 @@
 "f_ws_address" = "Adres (host of ws://host/pad)"
 "p_uuid" = "Kanaal-UUID"
 "transport_aa55" = "GoodWe wifi (UDP 8899)"
+"p_dc" = "DC-vermogen (hybride omvormers)"
 
 [code]
 "solar" = "zonne-overschot"
