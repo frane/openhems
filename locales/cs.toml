@@ -511,6 +511,9 @@
 "season_all" = "Celý rok"
 "season_winter" = "říj–bře"
 "season_summer" = "dub–zář"
+"f_block_signal" = "Blokovací signál (kontaktní vstup, HDO)"
+"f_block_devices" = "Zařízení, která mezitím zůstanou vypnutá"
+"f_block_inverted" = "Aktivní při rozepnutém kontaktu"
 
 [code]
 "solar" = "solární přebytek"

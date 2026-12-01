@@ -511,6 +511,9 @@
 "season_all" = "All year"
 "season_winter" = "Oct–Mar"
 "season_summer" = "Apr–Sep"
+"f_block_signal" = "Blocking signal (contact input)"
+"f_block_devices" = "Devices kept off while it is active"
+"f_block_inverted" = "Active when the contact is open"
 
 [code]
 "solar" = "solar surplus"

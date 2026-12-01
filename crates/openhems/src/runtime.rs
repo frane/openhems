@@ -875,11 +875,38 @@ impl Core {
                     .map(|c| c.as_grams_per_kwh()),
             }
         };
+        // Blocking signals hold their devices off for as long as they are active.
+        let blocked = self.blocked_assets();
+        let blocked_modes;
+        let modes = if blocked.is_empty() {
+            &self.modes
+        } else {
+            let mut m = self.modes.clone();
+            for id in &blocked {
+                let mode = match self.site.asset(id).map(|a| a.kind) {
+                    Some(AssetKind::HeatPump | AssetKind::HeatingRod) => {
+                        openhems_control::Mode::Heat(openhems_control::HeatMode::Off)
+                    }
+                    Some(AssetKind::Wallbox) => {
+                        openhems_control::Mode::Charge(openhems_control::ChargeMode::Off)
+                    }
+                    _ => openhems_control::Mode::Load(openhems_control::LoadMode::Off),
+                };
+                m.set_override(openhems_control::Override {
+                    asset: id.clone(),
+                    mode,
+                    until: None,
+                    temperature: None,
+                });
+            }
+            blocked_modes = m;
+            &blocked_modes
+        };
         let out = self.controller.cycle(&openhems_control::Input {
             site: &self.site,
             state: &self.state,
             plan: self.plan.as_ref(),
-            modes: &self.modes,
+            modes,
             now,
             goal_reached: &reached,
             signals,
@@ -1286,6 +1313,22 @@ impl Core {
                 let i = Interval::starting(p.at, Duration::from_secs(900));
                 Flow::net(i, Energy::wh(p.value * 0.25))
             })
+            .collect()
+    }
+
+    /// Devices held off by an active blocking signal.
+    fn blocked_assets(&self) -> BTreeSet<AssetId> {
+        self.cfg
+            .grid
+            .blocks
+            .iter()
+            .filter(|b| {
+                self.state
+                    .asset(&b.asset)
+                    .and_then(|s| s.flag(Channel::Contact))
+                    .is_some_and(|closed| closed != b.inverted)
+            })
+            .flat_map(|b| b.devices.iter().cloned())
             .collect()
     }
 

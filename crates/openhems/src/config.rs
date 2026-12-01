@@ -101,6 +101,22 @@ pub struct GridConfig {
     /// control input: closed while a limit is in force.
     #[serde(default)]
     pub passthrough: Vec<AssetId>,
+    /// Blocking signals from a ripple control receiver or a utility relay (Switzerland,
+    /// Austria, Czechia and others): while active, the listed devices stay off.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocks: Vec<BlockSignal>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BlockSignal {
+    /// Asset with a `contact` channel.
+    pub asset: AssetId,
+    /// Devices held off while the signal is active.
+    #[serde(default)]
+    pub devices: Vec<AssetId>,
+    /// Active when the contact is open instead of closed.
+    #[serde(default)]
+    pub inverted: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -418,6 +434,13 @@ impl Config {
             }
             if g.time().is_none() {
                 errs.push(format!("goal `{}`: time `{}` is not HH:MM", g.id, g.at));
+            }
+        }
+        for b in &self.grid.blocks {
+            for id in std::iter::once(&b.asset).chain(&b.devices) {
+                if !self.assets.iter().any(|a| &a.asset.id == id) {
+                    errs.push(format!("blocking signal: asset `{id}` does not exist"));
+                }
             }
         }
         errs.extend(self.tariff.validate());

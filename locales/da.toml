@@ -511,6 +511,9 @@
 "season_all" = "Hele året"
 "season_winter" = "okt–mar"
 "season_summer" = "apr–sep"
+"f_block_signal" = "Spærresignal (kontaktindgang)"
+"f_block_devices" = "Enheder der holdes slukket imens"
+"f_block_inverted" = "Aktiv når kontakten er åben"
 
 [code]
 "solar" = "solcelleoverskud"

@@ -511,6 +511,9 @@
 "season_all" = "Koko vuosi"
 "season_winter" = "loka–maalis"
 "season_summer" = "huhti–syys"
+"f_block_signal" = "Estosignaali (kosketintulo)"
+"f_block_devices" = "Laitteet, jotka pidetään sillä aikaa pois päältä"
+"f_block_inverted" = "Aktiivinen, kun kosketin on auki"
 
 [code]
 "solar" = "aurinkoylijäämä"

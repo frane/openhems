@@ -26,6 +26,8 @@ pub enum Kind {
     Steps,
     /// Time windows with a price each (time of use, time-variable grid fees).
     Windows,
+    /// Asset ids, written comma-separated.
+    Ids,
 }
 
 #[derive(Clone, PartialEq)]
@@ -91,6 +93,13 @@ fn num_text(v: &Json) -> String {
         Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
         Some(f) => f.to_string(),
         None => as_text(v),
+    }
+}
+
+fn ids_text(v: &Json) -> String {
+    match v {
+        Json::Array(a) => a.iter().map(as_text).collect::<Vec<_>>().join(", "),
+        v => as_text(v),
     }
 }
 
@@ -250,6 +259,27 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                             Ok(n) => json!(n),
                             Err(_) => Json::String(String::new()),
                         });
+                    },
+                }
+            }
+        },
+        Kind::Ids => rsx! {
+            div { class: "field",
+                label { "{label}" }
+                input {
+                    class: "input",
+                    r#type: "text",
+                    value: "{ids_text(&value)}",
+                    placeholder: "heat-pump, boiler",
+                    oninput: move |e| {
+                        let ids: Vec<Json> = e
+                            .value()
+                            .split(',')
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(|s| json!(s))
+                            .collect();
+                        on_change.call(if ids.is_empty() { Json::Null } else { Json::Array(ids) });
                     },
                 }
             }
@@ -613,6 +643,9 @@ pub fn grid_fields() -> Vec<Field> {
             Kind::Bool,
         ),
         Field::new("grid.contact_limit_w", "f_contact_limit", Kind::Number("W")),
+        Field::new("grid.blocks.0.asset", "f_block_signal", Kind::Text).clears("grid.blocks"),
+        Field::new("grid.blocks.0.devices", "f_block_devices", Kind::Ids),
+        Field::new("grid.blocks.0.inverted", "f_block_inverted", Kind::Bool),
     ]
 }
 

@@ -12,7 +12,7 @@ The building blocks are the same everywhere:
 | Feed-in | Electricity price | Remuneration, no remuneration at negative prices, costs per kWh fed in |
 | Settlement | Electricity price | Every kWh as it flows, net metering (export cancels import at a ratio) or net billing (export earns a credit, capped at the bill, with an optional payout share) |
 | Power charges | Power charges | A price per kW on the monthly peak or on the average of the highest peaks, stepped charges by peak, or contracted power that also caps the import |
-| Grid operator | Grid operator | Feed-in cap, the power allowed while a control signal is active |
+| Grid operator | Grid operator | Feed-in cap, the power allowed while a control signal is active, blocking signals that keep devices off |
 | Meter | Add a meter | P1 (DSMR), HAN/DLMS (plain or encrypted), SML, Linky TIC, D0 |
 
 Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a dynamic tariff) are rows of times with their own price: from, to, every day or only Monday to Friday or weekends, all year or only October to March or April to September. Outside all rows the price at other times applies.
@@ -21,6 +21,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 
 - **Price:** dynamic tariffs follow the AT day-ahead price. Sources: aWATTar (country `at`), smartENERGY, Energy-Charts or ENTSO-E (zone `AT`).
 - **Meter:** the customer interface of the smart meter sends encrypted DLMS data over M-Bus. Ask your grid operator for the key, then add the meter with **HAN / DLMS** and the key.
+- **Ripple control:** a blocking signal for heat pumps or boilers goes under Grid operator as **Blocking signal**.
 - **Grid operator:** feed-in caps from the connection contract go under Grid operator.
 
 ## Belgium
@@ -34,7 +35,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 
 - **Price:** low and high tariff by HDO times. Enter the low-tariff hours of your HDO code as time-of-use windows. Dynamic contracts follow the CZ day-ahead price (Energy-Charts or ENTSO-E, zone `CZ`).
 - **Fixed fees:** the charge for the main breaker size is a fixed monthly fee.
-- **Not yet:** reading the HDO relay as a live tariff signal.
+- **HDO relay:** when the HDO receiver's relay blocks heating outside the low tariff, connect its contact to an input and enter it under Grid operator as **Blocking signal**, with the devices to keep off. The low-tariff hours themselves go in as time windows.
 
 ## Denmark
 
@@ -107,7 +108,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## Switzerland
 
 - **Price:** dynamic tariffs from EKZ (tariff name, e.g. `400D`) and Groupe E.
-- **Not yet:** blocking heat pumps and boilers by ripple control signal.
+- **Ripple control:** utilities can block heat pumps and boilers for a few hours a day. Connect the receiver's contact to an input and enter it under Grid operator as **Blocking signal** with the devices it blocks. OpenHEMS keeps them off while the signal is active.
 
 ## Estonia, Latvia, Lithuania
 

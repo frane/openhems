@@ -511,6 +511,9 @@
 "season_all" = "Hele jaar"
 "season_winter" = "okt–mrt"
 "season_summer" = "apr–sep"
+"f_block_signal" = "Blokkeersignaal (contactingang)"
+"f_block_devices" = "Apparaten die dan uit blijven"
+"f_block_inverted" = "Actief bij open contact"
 
 [code]
 "solar" = "zonne-overschot"

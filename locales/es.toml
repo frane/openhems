@@ -511,6 +511,9 @@
 "season_all" = "Todo el año"
 "season_winter" = "oct–mar"
 "season_summer" = "abr–sep"
+"f_block_signal" = "Señal de bloqueo (entrada de contacto)"
+"f_block_devices" = "Dispositivos que siguen apagados mientras tanto"
+"f_block_inverted" = "Activa con el contacto abierto"
 
 [code]
 "solar" = "excedente solar"

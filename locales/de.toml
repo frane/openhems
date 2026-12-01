@@ -511,6 +511,9 @@
 "season_all" = "Ganzjährig"
 "season_winter" = "Okt–Mär"
 "season_summer" = "Apr–Sep"
+"f_block_signal" = "Sperrsignal (Kontakteingang)"
+"f_block_devices" = "Geräte, die währenddessen aus bleiben"
+"f_block_inverted" = "Aktiv bei offenem Kontakt"
 
 [code]
 "solar" = "Sonnenüberschuss"

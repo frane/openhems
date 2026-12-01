@@ -511,6 +511,9 @@
 "season_all" = "Cały rok"
 "season_winter" = "paź–mar"
 "season_summer" = "kwi–wrz"
+"f_block_signal" = "Sygnał blokady (wejście stykowe)"
+"f_block_devices" = "Urządzenia wyłączone w tym czasie"
+"f_block_inverted" = "Aktywny przy otwartym styku"
 
 [code]
 "solar" = "nadwyżka słoneczna"
