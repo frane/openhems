@@ -162,7 +162,11 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
     let ctx = use_context::<Ctx>();
     let l = ctx.l;
     let text = as_text(&value);
-    let label = l.t(field.label);
+    // Labels are text keys; raw configuration keys (device settings) are shown readable.
+    let label = match l.t(field.label) {
+        "" => field.label.replace('_', " "),
+        t => t.to_owned(),
+    };
     match field.kind.clone() {
         Kind::Bool => rsx! {
             div { class: "field toggle",

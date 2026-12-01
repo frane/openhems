@@ -225,7 +225,10 @@ pub fn YourDevices() -> Element {
                             div { class: "li",
                                 div { class: if dev.online { "status-dot" } else { "status-dot off" }, style: "margin-top:7px" }
                                 div { class: "what",
-                                    div { class: "t", "{dev.id}" span { class: "faint", " · {dev.description.vendor} {dev.description.model}" } }
+                                    div { class: "row between dev-head",
+                                        div { class: "t", "{dev.id}" span { class: "faint", " · {dev.description.vendor} {dev.description.model}" } }
+                                        DeviceActions { id: dev.id.clone() }
+                                    }
                                     if let Some(e) = &dev.last_error { div { class: "d", "{e}" } }
                                     if !open.is_empty() {
                                         div { class: "row wrap", style: "margin-top:8px;gap:8px",
@@ -265,6 +268,122 @@ pub fn YourDevices() -> Element {
                 }
             }
         }
+    }
+}
+
+/// Edit and remove buttons of a configured device, with an inline editor for its
+/// connection settings and the parts it feeds.
+#[component]
+fn DeviceActions(id: String) -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut open = use_signal(|| false);
+    let mut confirm = use_signal(|| false);
+    let be_rm = be.clone();
+    let id_rm = id.clone();
+    rsx! {
+        div { class: "row", style: "gap:6px",
+            button { class: "btn small soft", onclick: move |_| { let v = !*open.read(); open.set(v); }, "{l.t(\"edit\")}" }
+            button {
+                class: if *confirm.read() { "btn small danger" } else { "btn small soft" },
+                onclick: move |_| {
+                    if !*confirm.read() {
+                        confirm.set(true);
+                        return;
+                    }
+                    let be = be_rm.clone();
+                    let id = id_rm.clone();
+                    spawn(async move {
+                        match be.remove_device(&id).await {
+                            Ok(()) => ctx.say(l.t("removed")),
+                            Err(e) => ctx.say(e),
+                        }
+                    });
+                },
+                if *confirm.read() { "{l.t(\"remove_confirm\")}" } else { "{l.t(\"remove\")}" }
+            }
+        }
+        if *open.read() {
+            div { class: "editor-pop", DeviceEditor { id: id.clone() } }
+        }
+    }
+}
+
+/// Plain values of a `[[device]]` entry and of the assets it feeds, as editable fields.
+#[component]
+fn DeviceEditor(id: String) -> Element {
+    let be = use_context::<Backend>();
+    let mut fields = use_signal(Vec::<super::setup::Field>::new);
+    let id2 = id.clone();
+    use_future(move || {
+        let be = be.clone();
+        let id = id2.clone();
+        async move {
+            let mut out = Vec::new();
+            let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+            let scalar = |v: &serde_json::Value| {
+                matches!(
+                    v,
+                    serde_json::Value::String(_) | serde_json::Value::Number(_) | serde_json::Value::Bool(_)
+                )
+            };
+            let kind = |v: &serde_json::Value, k: &str| match v {
+                serde_json::Value::Bool(_) => super::setup::Kind::Bool,
+                serde_json::Value::Number(_) => super::setup::Kind::Number(""),
+                _ if k.contains("password") || k.contains("token") || k.contains("secret") => {
+                    super::setup::Kind::Secret
+                }
+                _ => super::setup::Kind::Text,
+            };
+            let devs = be.get("device").await;
+            if let Some((i, d)) = devs.as_array().and_then(|devs| {
+                devs.iter()
+                    .enumerate()
+                    .find(|(_, d)| d.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+            }) {
+                for (k, v) in d.as_object().into_iter().flatten() {
+                    if k == "id" || k == "driver" || !scalar(v) {
+                        continue;
+                    }
+                    out.push(super::setup::Field::new(
+                        leak(format!("device.{i}.{k}")),
+                        leak(k.clone()),
+                        kind(v, k),
+                    ));
+                }
+            }
+            if let Some(assets) = be.get("asset").await.as_array() {
+                for (i, a) in assets.iter().enumerate() {
+                    if a.get("device").and_then(|v| v.as_str()) != Some(id.as_str()) {
+                        continue;
+                    }
+                    let an = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_owned();
+                    out.push(super::setup::Field::new(
+                        leak(format!("asset.{i}.name")),
+                        leak(format!("{an}: name")),
+                        super::setup::Kind::Text,
+                    ));
+                    for (k, v) in a.get("params").and_then(|p| p.as_object()).into_iter().flatten() {
+                        if k == "type" || !scalar(v) {
+                            continue;
+                        }
+                        out.push(super::setup::Field::new(
+                            leak(format!("asset.{i}.params.{k}")),
+                            leak(format!("{an}: {k}")),
+                            kind(v, k),
+                        ));
+                    }
+                }
+            }
+            fields.set(out);
+        }
+    });
+    if fields.read().is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        super::setup::Form { title: "edit", sub: "", fields: fields.read().clone(), span: "span-12 flat" }
     }
 }
 

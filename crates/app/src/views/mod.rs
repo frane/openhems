@@ -257,11 +257,8 @@ fn Rail() -> Element {
     rsx! {
         aside { class: "rail",
             div { class: "brand",
-                div { class: "brand-mark", span {} }
-                div {
-                    div { "OpenHEMS" }
-                    div { class: "faint", style: "font-size:12px;font-weight:500", "{name}" }
-                }
+                div { class: "wordmark", "Open" span { "HEMS" } }
+                div { class: "faint", style: "font-size:12px;font-weight:500", "{name}" }
             }
             for p in Page::ALL {
                 button {

@@ -138,6 +138,10 @@ fn pair(key: &str) -> (&'static str, &'static str) {
             "OpenHEMS now plans with your devices and prices. Charging targets for the car and hot water preferences are set right at the device.",
         ),
         "w_finish" => ("Los geht's", "Let's go"),
+        "edit" => ("Bearbeiten", "Edit"),
+        "remove" => ("Entfernen", "Remove"),
+        "remove_confirm" => ("Wirklich entfernen?", "Really remove?"),
+        "removed" => ("Entfernt", "Removed"),
         // Navigation
         "nav_home" => ("Jetzt", "Now"),
         "nav_devices" => ("Geräte", "Devices"),
