@@ -1,0 +1,130 @@
+# SMA EV Charger 7.4 / 22 (local web API v1, firmware 1.2.23 or later).
+id = "sma-ev-charger"
+vendor = "SMA"
+model = "EV Charger 7.4 / 22"
+description = "Wallbox: current in 0.01 A, charge stop, status, power, energy, phase currents"
+url = "http://{host}/api/v1"
+poll = "5s"
+products = [
+  "SMA EV Charger 7.4",
+  "SMA EV Charger 22",
+  "SMA eCharger",
+]
+quirks = [
+  "Create a separate user in the charger's web interface; the user \"admin\" is not accepted by the API.",
+  "Firmware 1.2.23 or later.",
+  "On the older hardware (model name without \"-20\") the rotary switch on the front must be in the fast-charge position, otherwise the Sunny Home Manager keeps control.",
+  "Charging is paused with the charge mode \"charge stop\" (4721) and resumed with \"fast charge\" (4718).",
+]
+
+[login]
+method = "POST"
+path = "/token"
+body = "grant_type=password&username={username}&password={password}"
+content_type = "application/x-www-form-urlencoded"
+token = "/access_token"
+bearer = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Operation.EVeh.ChaStt]/values/0/value"
+labels = { "200111" = "A", "200112" = "B", "200113" = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Operation.EVeh.ChaStt]/values/0/value"
+true_when = [200112.0, 200113.0]
+
+[[read]]
+channel = "active"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Operation.EVeh.ChaStt]/values/0/value"
+true_when = [200113.0]
+
+[[read]]
+channel = "power"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Metering.GridMs.TotWIn]/values/0/value"
+
+[[read]]
+channel = "power"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Metering.GridMs.TotWIn.ChaSta]/values/0/value"
+
+[[read]]
+channel = "energy_in"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Metering.GridMs.TotWhIn]/values/0/value"
+
+[[read]]
+channel = "energy_in"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.Metering.GridMs.TotWhIn.ChaSta]/values/0/value"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.GridMs.A.phsA]/values/0/value"
+negate = true
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.GridMs.A.phsB]/values/0/value"
+negate = true
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/measurements/live"
+method = "POST"
+body = "[{\"componentId\":\"IGULD:SELF\"}]"
+pointer = "/[channelId=Measurement.GridMs.A.phsC]/values/0/value"
+negate = true
+
+[[read]]
+channel = "current_limit"
+path = "/parameters/search/"
+method = "POST"
+body = "{\"queryItems\":[{\"componentId\":\"IGULD:SELF\"}]}"
+pointer = "/0/values/[channelId=Parameter.Inverter.AcALim]/value"
+
+[[control]]
+control = "current_limit"
+method = "PUT"
+path = "/parameters/IGULD:SELF/"
+body = "{\"values\":[{\"channelId\":\"Parameter.Inverter.AcALim\",\"value\":\"{value}\"}]}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.05
+before = [{ method = "PUT", path = "/parameters/IGULD:SELF/", body = "{\"values\":[{\"channelId\":\"Parameter.Chrg.ChrgLok\",\"value\":\"1130\"},{\"channelId\":\"Parameter.Chrg.ChrgApv\",\"value\":\"5171\"}]}" }]
+when_zero = { method = "PUT", path = "/parameters/IGULD:SELF/", body = "{\"values\":[{\"channelId\":\"Parameter.Chrg.ActChaMod\",\"value\":\"4721\"}]}" }
+when_positive = [{ method = "PUT", path = "/parameters/IGULD:SELF/", body = "{\"values\":[{\"channelId\":\"Parameter.Chrg.ActChaMod\",\"value\":\"4718\"}]}" }]
+release_call = { method = "PUT", path = "/parameters/IGULD:SELF/", body = "{\"values\":[{\"channelId\":\"Parameter.Chrg.ActChaMod\",\"value\":\"4719\"}]}" }

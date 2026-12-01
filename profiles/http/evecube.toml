@@ -1,0 +1,104 @@
+# EV Expert EVECUBE wallboxes and charging columns (local HTTP API).
+id = "evecube"
+vendor = "EV Expert"
+model = "EVECUBE"
+description = "Wallbox: current per connector, status, power, energy, per-phase values"
+poll = "5s"
+basic_auth = true
+quirks = [
+  "Uses the admin API of the charger; enter the admin user and password.",
+  "Connector 1 to 4. Stations with one connector switch between one and three phases.",
+  "A maximum current of 0 A pauses the connector.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/carConnected"
+
+[[read]]
+channel = "status"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/status"
+
+[[read]]
+channel = "active"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/status"
+true_when_text = ["Charging"]
+
+[[read]]
+channel = "power"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/voltage"
+times = "/connectors/[id={connector}]/current"
+
+[[read]]
+channel = "energy_in"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/energyTotal"
+scale = 1000.0
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/currents/0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/currents/1"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/currents/2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/lastStatusPacket/voltages/0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/lastStatusPacket/voltages/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/admin/status"
+pointer = "/connectors/[id={connector}]/lastStatusPacket/voltages/2"
+
+[[read]]
+channel = "current_limit"
+path = "/api/admin/unitconfig"
+pointer = "/MaxCurrent_{connector}"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/api/admin/unitconfig"
+body = "{\"values\":{\"MaxCurrent_{connector}\":{int}}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+release = 16.0
+
+[[control]]
+control = "phases"
+method = "POST"
+path = "/api/admin/unitconfig"
+body = "{\"values\":{\"ForcePhaseCharging\":{int}}}"
+values = { "1" = "1", "3" = "3" }

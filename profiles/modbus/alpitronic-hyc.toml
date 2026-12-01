@@ -1,0 +1,87 @@
+# Alpitronic hypercharger (Modbus TCP), one connector per circuit.
+id = "alpitronic-hyc"
+vendor = "Alpitronic"
+model = "Hypercharger HYC"
+description = "DC charger: power limit per connector, status, vehicle SoC, energy"
+unit = 1
+poll = "5s"
+products = [
+  "Alpitronic Hypercharger HYC50",
+  "Alpitronic Hypercharger HYC150",
+  "Alpitronic Hypercharger HYC300",
+]
+quirks = [
+  "Each connector is a block of 100 registers: connector 1 at 100, connector 2 at 200. Choose the connector as the circuit.",
+  "The charger is limited by power, not current: OpenHEMS converts the current at three phases and 230 V into watts.",
+  "A limit of 0 W makes the connector unavailable and aborts the session, so a pause writes 1547 W, below what any vehicle accepts.",
+  "Before firmware 3.1 the current register is in 0.01 A and the energy register in 0.01 kWh; from 3.1 they are in A and 0.1 kWh. The total energy counter is the same in all versions.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 4
+stride = 100
+from = 100
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 100
+labels = { "0" = "A", "1" = "A (authorised)", "2" = "B", "3" = "C", "4" = "B (paused by vehicle)", "5" = "B (paused by charger)", "6" = "B (finishing)", "7" = "reserved", "8" = "unavailable", "9" = "firmware update", "10" = "fault", "11" = "unavailable" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 100
+true_when = [2, 3, 4, 5, 6]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 100
+true_when = [3]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 104
+type = "u32"
+
+[[read]]
+channel = "soc"
+table = "input"
+address = 108
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 132
+type = "i64"
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 100
+type = "u32"
+scale = 0.00144927536
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 100, type = "u32", write = "multiple" }
+# 3 × 230 V: watts per ampere.
+scale = 0.00144927536
+min = 0.0
+max = 200.0
+zero_below = 2.25
+tolerance = 0.1
+hold_on_zero = true
+when_zero = [{ table = "holding", address = 100, type = "u32", value = 1547 }]
+release = 63.0

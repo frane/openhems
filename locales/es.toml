@@ -560,9 +560,14 @@
 "no_profile_match" = "Ningún dispositivo coincide"
 "transport_rtu_tcp" = "RTU sobre TCP (pasarela)"
 "transport_solarman" = "Registrador Wi-Fi (Solarman)"
+"transport_ascii" = "Línea serie, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII sobre TCP"
 "f_unit" = "Unidad Modbus"
 "f_logger_serial" = "Número de serie del registrador"
 "f_secret" = "Clave de API o token"
+"f_param_missing" = "Falta un valor"
+"p_charger" = "ID del cargador"
+"p_connector" = "Conector"
 
 [code]
 "solar" = "excedente solar"

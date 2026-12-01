@@ -560,9 +560,14 @@
 "no_profile_match" = "Ei sopivaa laitetta"
 "transport_rtu_tcp" = "RTU TCP:n yli (yhdyskäytävä)"
 "transport_solarman" = "Wi-Fi-loggeri (Solarman)"
+"transport_ascii" = "Sarjalinja, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII TCP:n yli"
 "f_unit" = "Modbus-osoite"
 "f_logger_serial" = "Loggerin sarjanumero"
 "f_secret" = "API-avain tai tunniste"
+"f_param_missing" = "Arvo puuttuu"
+"p_charger" = "Laturin tunnus"
+"p_connector" = "Liitin"
 
 [code]
 "solar" = "aurinkoylijäämä"

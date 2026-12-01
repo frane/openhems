@@ -119,6 +119,21 @@ pub enum Endpoint {
         #[serde(default = "one")]
         stop_bits: u8,
     },
+    /// Modbus ASCII on a serial line (`:`, hex digits, LRC, CR LF), as some older chargers use.
+    Ascii {
+        device: String,
+        #[serde(default = "baud")]
+        baud: u32,
+        #[serde(default = "parity")]
+        parity: String,
+        #[serde(default = "one")]
+        stop_bits: u8,
+    },
+    /// Modbus ASCII through a serial-to-Ethernet adapter in transparent mode.
+    AsciiOverTcp {
+        host: String,
+        port: u16,
+    },
 }
 
 fn port502() -> u16 {
@@ -209,6 +224,9 @@ impl Client {
                 Endpoint::Udp { .. } => return Err(Error::Config("use UdpClient for Modbus UDP".into())),
                 Endpoint::Solarman { .. } => {
                     return Err(Error::Config("use SolarmanClient for Solarman loggers".into()));
+                }
+                Endpoint::Ascii { .. } | Endpoint::AsciiOverTcp { .. } => {
+                    return Err(Error::Config("use AsciiClient for Modbus ASCII".into()));
                 }
             };
             self.ctx = Some(ctx);
@@ -663,6 +681,178 @@ impl Bus for SolarmanClient {
     }
 }
 
+// ---- Modbus ASCII. ----
+
+/// Longitudinal redundancy check: two's complement of the byte sum.
+pub fn lrc(data: &[u8]) -> u8 {
+    data.iter().fold(0u8, |a, b| a.wrapping_add(*b)).wrapping_neg()
+}
+
+/// `:` + unit, PDU and LRC as upper-case hex + CR LF.
+pub fn ascii_frame(unit: u8, pdu: &[u8]) -> Vec<u8> {
+    let mut raw = vec![unit];
+    raw.extend_from_slice(pdu);
+    raw.push(lrc(&raw));
+    let mut out = vec![b':'];
+    for b in raw {
+        out.extend_from_slice(format!("{b:02X}").as_bytes());
+    }
+    out.extend_from_slice(b"\r\n");
+    out
+}
+
+/// The unit and PDU of an ASCII frame, after checking the LRC.
+pub fn parse_ascii(line: &[u8]) -> Result<(u8, Vec<u8>)> {
+    let t = std::str::from_utf8(line).map_err(|_| Error::Device("ASCII frame is not text".into()))?;
+    let t = t
+        .trim()
+        .strip_prefix(':')
+        .ok_or_else(|| Error::Device("ASCII frame without ':'".into()))?;
+    if t.len() < 6 || t.len() % 2 != 0 {
+        return Err(Error::Device(format!("short ASCII frame: {t}")));
+    }
+    let raw = (0..t.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&t[i..i + 2], 16))
+        .collect::<std::result::Result<Vec<u8>, _>>()
+        .map_err(|_| Error::Device(format!("bad hex in ASCII frame: {t}")))?;
+    let (body, l) = raw.split_at(raw.len() - 1);
+    if lrc(body) != l[0] {
+        return Err(Error::Device("LRC mismatch".into()));
+    }
+    Ok((body[0], body[1..].to_vec()))
+}
+
+trait Stream: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send {}
+impl<T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send> Stream for T {}
+
+pub struct AsciiClient {
+    endpoint: Endpoint,
+    stream: Option<tokio::io::BufReader<Box<dyn Stream>>>,
+    pub timeout: Duration,
+}
+
+impl AsciiClient {
+    pub fn new(endpoint: Endpoint) -> Self {
+        Self {
+            endpoint,
+            stream: None,
+            timeout: Duration::from_secs(3),
+        }
+    }
+
+    async fn connect(endpoint: Endpoint, timeout: Duration) -> Result<Box<dyn Stream>> {
+        match &endpoint {
+            Endpoint::AsciiOverTcp { host, port } => {
+                let s = tokio::time::timeout(timeout, tokio::net::TcpStream::connect((host.as_str(), *port)))
+                    .await
+                    .map_err(|_| Error::Timeout)?
+                    .map_err(|e| Error::Connect(e.to_string()))?;
+                Ok(Box::new(s))
+            }
+            Endpoint::Ascii {
+                device,
+                baud,
+                parity,
+                stop_bits,
+            } => {
+                let parity = match parity.as_str() {
+                    "even" => tokio_serial::Parity::Even,
+                    "odd" => tokio_serial::Parity::Odd,
+                    _ => tokio_serial::Parity::None,
+                };
+                let stop = if *stop_bits == 2 {
+                    tokio_serial::StopBits::Two
+                } else {
+                    tokio_serial::StopBits::One
+                };
+                let builder = tokio_serial::new(device, *baud).parity(parity).stop_bits(stop);
+                let port =
+                    tokio_serial::SerialStream::open(&builder).map_err(|e| Error::Connect(e.to_string()))?;
+                Ok(Box::new(port))
+            }
+            _ => Err(Error::Config("not a Modbus ASCII endpoint".into())),
+        }
+    }
+
+    async fn call(&mut self, unit: u8, pdu: Vec<u8>) -> Result<Vec<u8>> {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+        if self.stream.is_none() {
+            let st = Self::connect(self.endpoint.clone(), self.timeout).await?;
+            self.stream = Some(tokio::io::BufReader::new(st));
+        }
+        let req = ascii_frame(unit, &pdu);
+        let s = self.stream.as_mut().expect("set");
+        let r = async {
+            s.get_mut()
+                .write_all(&req)
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
+            loop {
+                let mut line = Vec::new();
+                s.read_until(b'\n', &mut line)
+                    .await
+                    .map_err(|e| Error::Connect(e.to_string()))?;
+                if line.is_empty() {
+                    return Err(Error::Connect("connection closed".into()));
+                }
+                // Skip noise and answers for other units on a shared line.
+                if let Ok((u, p)) = parse_ascii(&line)
+                    && u == unit
+                {
+                    return Ok(p);
+                }
+            }
+        };
+        match tokio::time::timeout(self.timeout, r).await {
+            Ok(Ok(p)) => {
+                if p.first().is_some_and(|f| f & 0x80 != 0) {
+                    return Err(Error::Device(format!(
+                        "Modbus exception {}",
+                        p.get(1).copied().unwrap_or(0)
+                    )));
+                }
+                Ok(p)
+            }
+            Ok(Err(e)) => {
+                self.stream = None;
+                Err(e)
+            }
+            Err(_) => {
+                self.stream = None;
+                Err(Error::Timeout)
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl Bus for AsciiClient {
+    async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
+        let p = self.call(unit, read_pdu(table, addr, count)).await?;
+        parse_read(table, count, &p)
+    }
+    async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        self.call(unit, write_pdu(addr, words)).await.map(|_| ())
+    }
+    async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()> {
+        let mut pdu = vec![5];
+        pdu.extend_from_slice(&addr.to_be_bytes());
+        pdu.extend_from_slice(&(if on { 0xFF00u16 } else { 0 }).to_be_bytes());
+        self.call(unit, pdu).await.map(|_| ())
+    }
+    async fn reset(&mut self) {
+        self.stream = None;
+    }
+    fn describe(&self) -> String {
+        match &self.endpoint {
+            Endpoint::Ascii { device, baud, .. } => format!("modbus-ascii://{device} @ {baud}"),
+            Endpoint::AsciiOverTcp { host, port } => format!("modbus-ascii+tcp://{host}:{port}"),
+            _ => "modbus-ascii".into(),
+        }
+    }
+}
+
 /// Opens the right client for an endpoint.
 pub fn open(endpoint: &Endpoint) -> Box<dyn Bus> {
     match endpoint {
@@ -672,6 +862,7 @@ pub fn open(endpoint: &Endpoint) -> Box<dyn Bus> {
             port,
             logger_serial,
         } => Box::new(SolarmanClient::new(host, *port, *logger_serial)),
+        e @ (Endpoint::Ascii { .. } | Endpoint::AsciiOverTcp { .. }) => Box::new(AsciiClient::new(e.clone())),
         e => Box::new(Client::new(e.clone())),
     }
 }
@@ -807,6 +998,16 @@ pub fn attach_tcp<T: AsyncRead + AsyncWrite + Send + Unpin + std::fmt::Debug + '
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ascii_frame_round_trip() {
+        // Read holding register 0x04 of unit 1: 01 03 0004 0001, LRC F7.
+        let f = super::ascii_frame(1, &[3, 0, 4, 0, 1]);
+        assert_eq!(f, b":010300040001F7\r\n");
+        let (u, p) = super::parse_ascii(b":0103020123D6\r\n").unwrap();
+        assert_eq!((u, p), (1, vec![3, 2, 0x01, 0x23]));
+        assert!(super::parse_ascii(b":0103020123D7\r\n").is_err());
+    }
+
     use super::*;
 
     #[test]

@@ -560,9 +560,14 @@
 "no_profile_match" = "No matching device"
 "transport_rtu_tcp" = "RTU over TCP (gateway)"
 "transport_solarman" = "Wi-Fi logger (Solarman)"
+"transport_ascii" = "Serial line, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII over TCP"
 "f_unit" = "Modbus unit"
 "f_logger_serial" = "Logger serial number"
 "f_secret" = "API key or token"
+"f_param_missing" = "Missing value"
+"p_charger" = "Charger ID"
+"p_connector" = "Connector"
 
 [code]
 "solar" = "solar surplus"

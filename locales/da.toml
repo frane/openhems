@@ -560,9 +560,14 @@
 "no_profile_match" = "Ingen matchende enhed"
 "transport_rtu_tcp" = "RTU over TCP (gateway)"
 "transport_solarman" = "Wi-Fi-logger (Solarman)"
+"transport_ascii" = "Seriel linje, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII over TCP"
 "f_unit" = "Modbus-adresse"
 "f_logger_serial" = "Loggerens serienummer"
 "f_secret" = "API-nøgle eller token"
+"f_param_missing" = "Værdi mangler"
+"p_charger" = "Lader-ID"
+"p_connector" = "Stik"
 
 [code]
 "solar" = "solcelleoverskud"

@@ -1,0 +1,50 @@
+# my-PV HEA•THOR IoT 3.5 kW (Modbus TCP): heating element switched in relay stages.
+id = "mypv-hea-35"
+vendor = "my-PV"
+model = "HEA•THOR IoT 3.5 kW"
+description = "Heating element: 1 relay stage(s) up to 3500 W, water temperature"
+unit = 1
+poll = "10s"
+quirks = [
+  "Enable Modbus TCP control in the web interface.",
+  "The device drops all relays when no request arrives within its power timeout (register 1004). OpenHEMS writes the relay mask again every 20 s; keep the timeout at 60 s or more.",
+  "A request gets the highest relay stage at or below it.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1000
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 1001
+scale = 0.1
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1080
+mask = 1
+true_when = [1]
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 1080, write = "single" }
+stages = [[0, 0], [3500, 1]]
+min = 0.0
+max = 3500.0
+release = 0.0
+
+[keepalive]
+every = "20s"
+repeat = true

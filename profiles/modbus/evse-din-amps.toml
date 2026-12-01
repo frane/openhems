@@ -1,0 +1,57 @@
+# EVSE DIN boards with firmware before 17 (Modbus RTU): current in whole amperes.
+id = "evse-din-amps"
+vendor = "EVSE DIN"
+model = "EVSE DIN (whole amperes)"
+description = "Wallbox controller with firmware before 17: current in whole amperes, status"
+unit = 1
+poll = "5s"
+products = [
+  "EVSE DIN",
+  "Stark in Strom Easy",
+]
+quirks = [
+  "RS485 with 9600 baud, 8N1. Leave at least 200 ms between requests.",
+  "A current of 0 pauses charging.",
+]
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1002
+labels = { "1" = "A", "2" = "B", "3" = "C", "4" = "D" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1002
+true_when = [2, 3, 4]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1002
+true_when = [3, 4]
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1000
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1000, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+release = 16.0
+
+[info]
+firmware = { table = "holding", address = 1005 }

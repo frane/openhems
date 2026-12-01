@@ -1,0 +1,131 @@
+# DaheimLaden Smart / Touch, Smart Pro / Touch Pro and Business (Modbus TCP).
+id = "daheimladen"
+vendor = "DaheimLaden"
+model = "Smart / Touch / Pro / Business"
+description = "Wallbox: current in 0.1 A, status, power, energy, per-phase values, 1/3-phase switching on Pro and Business"
+unit = 255
+poll = "5s"
+products = [
+  "DaheimLaden Smart",
+  "DaheimLaden Touch",
+  "DaheimLaden Smart Pro",
+  "DaheimLaden Touch Pro",
+  "DaheimLaden Business",
+]
+quirks = [
+  "Smart needs firmware 3.21 with \"Nachladen\" enabled, Touch needs firmware 1.24 with \"RSDA\" enabled.",
+  "Smart / Touch Pro need firmware M3W_3.11STP or later and Business M3W_4.03PTB or later for phase switching. Charging pauses for two minutes while the phases change.",
+  "A restart resets the current limit to 0 A, which the charger treats as unlocked autostart. OpenHEMS pauses with 0.1 A instead of 0 A.",
+  "The charger falls back to its safe current when the communication timeout passes without a request; OpenHEMS writes the setpoint again every 20 s.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 0
+labels = { "1" = "A", "2" = "B1", "3" = "B2", "4" = "C", "5" = "B2 (start-up failed)", "6" = "B (ended by charger)", "9" = "firmware update" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 0
+true_when = [2, 3, 4, 5, 6]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 0
+true_when = [4]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 6
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 8
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 10
+scale = 0.1
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 12
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 28
+type = "u32"
+scale = 100.0
+every = 6
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 109
+scale = 0.1
+every = 6
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 111
+scale = 0.1
+every = 6
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 113
+scale = 0.1
+every = 6
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 91
+scale = 0.1
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 91, write = "multiple" }
+scale = 0.1
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.1
+hold_on_zero = true
+when_zero = [{ table = "holding", address = 91, value = 1 }]
+release = 16.0
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 184, write = "multiple" }
+values = { "1" = 1, "3" = 3 }
+
+[keepalive]
+every = "20s"
+repeat = true

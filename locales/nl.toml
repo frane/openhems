@@ -560,9 +560,14 @@
 "no_profile_match" = "Geen passend apparaat"
 "transport_rtu_tcp" = "RTU via TCP (gateway)"
 "transport_solarman" = "Wifi-logger (Solarman)"
+"transport_ascii" = "Seriële lijn, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII via TCP"
 "f_unit" = "Modbus-unit"
 "f_logger_serial" = "Serienummer van de logger"
 "f_secret" = "API-sleutel of token"
+"f_param_missing" = "Waarde ontbreekt"
+"p_charger" = "Laadpaal-ID"
+"p_connector" = "Aansluiting"
 
 [code]
 "solar" = "zonne-overschot"

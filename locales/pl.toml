@@ -560,9 +560,14 @@
 "no_profile_match" = "Brak pasującego urządzenia"
 "transport_rtu_tcp" = "RTU przez TCP (bramka)"
 "transport_solarman" = "Logger Wi-Fi (Solarman)"
+"transport_ascii" = "Łącze szeregowe, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII przez TCP"
 "f_unit" = "Adres Modbus"
 "f_logger_serial" = "Numer seryjny loggera"
 "f_secret" = "Klucz API lub token"
+"f_param_missing" = "Brak wartości"
+"p_charger" = "ID ładowarki"
+"p_connector" = "Złącze"
 
 [code]
 "solar" = "nadwyżka słoneczna"

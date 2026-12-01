@@ -1,0 +1,105 @@
+# Hardy Barth / echarge wallboxes with the Salia controller (local HTTP API).
+id = "hardybarth-salia"
+vendor = "Hardy Barth"
+model = "cPH2 / cPμ2 (Salia, firmware 2.3.64+)"
+description = "Wallbox: current, pause, status, power, energy, phase currents"
+url = "http://{host}"
+poll = "5s"
+basic_auth = true
+refresh = "30s"
+products = [
+  "Hardy Barth cPH2",
+  "Hardy Barth cPμ2",
+  "echarge cPH2",
+  "echarge cPμ2",
+]
+quirks = [
+  "Firmware 2.3.64 or later. Older firmware needs the profile for earlier Salia firmware.",
+  "Enter user and password only when the web interface asks for them.",
+  "The charge mode has to be manual; OpenHEMS sets it before it sets a current.",
+  "The controller expects a heartbeat; OpenHEMS sends one every 30 s.",
+  "Power, energy and currents exist only when a meter is fitted.",
+]
+
+[heartbeat]
+method = "POST"
+path = "/save_mqtt.php"
+body = "{\"salia/heartbeat\":\"alive\"}"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/api"
+pointer = "/secc/port0/ci/charge/cp/status"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/api"
+pointer = "/secc/port0/ci/charge/cp/status"
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+path = "/api"
+pointer = "/secc/port0/ci/charge/cp/status"
+true_when_text = ["C", "D"]
+
+[[read]]
+channel = "power"
+path = "/api"
+pointer = "/secc/port0/metering/power/active_total/actual"
+scale = 0.1
+
+[[read]]
+channel = "energy_in"
+path = "/api"
+pointer = "/secc/port0/metering/energy/active_import/actual"
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api"
+pointer = "/secc/port0/metering/current/ac/l1/actual"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api"
+pointer = "/secc/port0/metering/current/ac/l2/actual"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api"
+pointer = "/secc/port0/metering/current/ac/l3/actual"
+scale = 0.001
+
+[[read]]
+channel = "phases_in_use"
+path = "/api"
+pointer = "/secc/port0/salia/phase_switching/actual"
+
+[[read]]
+channel = "current_limit"
+path = "/api"
+pointer = "/secc/port0/grid_current_limit"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/save_mqtt.php"
+body = "{\"grid_current_limit\":\"{int}\"}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+before = [{ method = "POST", path = "/save_mqtt.php", body = "{\"salia/chargemode\":\"manual\"}" }]
+when_zero = { method = "POST", path = "/save_mqtt.php", body = "{\"salia/pausecharging\":\"1\"}" }
+when_positive = [{ method = "POST", path = "/save_mqtt.php", body = "{\"salia/pausecharging\":\"0\"}" }]
+release = 16.0

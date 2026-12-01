@@ -1,0 +1,49 @@
+# INRO Pantabox (local HTTP API).
+id = "pantabox"
+vendor = "INRO"
+model = "Pantabox"
+description = "Wallbox: current, pause, status, power"
+poll = "5s"
+content_type = "text/plain"
+quirks = [
+  "The API answers numbers as text; enable and current are sent as plain text.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/charger/state"
+pointer = "/state"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/charger/state"
+pointer = "/state"
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+path = "/charger/state"
+pointer = "/state"
+true_when_text = ["C", "D"]
+
+[[read]]
+channel = "power"
+path = "/meter/power"
+pointer = "/power"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/charger/current"
+body = "{int}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/charger/enable", body = "false" }
+when_positive = [{ method = "POST", path = "/charger/enable", body = "true" }]
+release = 16.0

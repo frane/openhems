@@ -243,6 +243,14 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
     }
 }
 
+/// Label of a profile placeholder: a translated one for the common names, else the name.
+fn param_label(l: Locale, k: &str) -> String {
+    match l.t(&format!("p_{k}")) {
+        "" => k.replace('_', " "),
+        t => t.to_owned(),
+    }
+}
+
 /// Any bundled profile, chosen by hand: for devices a search does not find.
 #[component]
 fn AddDevice() -> Element {
@@ -261,6 +269,9 @@ fn AddDevice() -> Element {
     let mut baud = use_signal(String::new);
     let mut logger = use_signal(String::new);
     let mut secret = use_signal(String::new);
+    let mut username = use_signal(String::new);
+    let mut password = use_signal(String::new);
+    let mut params = use_signal(std::collections::BTreeMap::<String, String>::new);
     let hits: Vec<(usize, String)> = if query().trim().len() < 2 {
         Vec::new()
     } else {
@@ -275,12 +286,15 @@ fn AddDevice() -> Element {
     let mut choose = move |i: usize| {
         let e = &catalog()[i];
         chosen.set(Some(i));
+        params.set(Default::default());
         id.set(e.id.to_owned());
         unit.set(e.unit.to_string());
         port.set(e.defaults.get("port").map(|v| v.to_string()).unwrap_or_default());
         baud.set(e.defaults.get("baud").map(|v| v.to_string()).unwrap_or_default());
         transport.set(
-            if e.defaults.contains_key("baud") && !e.defaults.contains_key("port") {
+            if let Some(t) = e.defaults.get("transport").and_then(|v| v.as_str()) {
+                t.into()
+            } else if e.defaults.contains_key("baud") && !e.defaults.contains_key("port") {
                 "rtu".into()
             } else {
                 "tcp".into()
@@ -293,14 +307,31 @@ fn AddDevice() -> Element {
         let be = be.clone();
         let mut cfg = serde_json::json!({ "driver": e.driver, "profile": e.id });
         if e.driver == "http" {
-            cfg["host"] = host().trim().into();
+            if !e.cloud {
+                cfg["host"] = host().trim().into();
+            }
             if !secret().trim().is_empty() {
                 cfg["secret"] = secret().trim().into();
+            }
+            if e.login && !username().trim().is_empty() {
+                cfg["username"] = username().trim().into();
+                cfg["password"] = password().into();
+            }
+            let ps: serde_json::Map<String, serde_json::Value> = params()
+                .into_iter()
+                .filter(|(k, v)| e.params.contains(k) && !v.trim().is_empty())
+                .map(|(k, v)| (k, v.trim().into()))
+                .collect();
+            if let Some(missing) = e.params.iter().find(|k| !ps.contains_key(*k)) {
+                return ctx.say(format!("{}: {missing}", l.t("f_param_missing")));
+            }
+            if !ps.is_empty() {
+                cfg["params"] = ps.into();
             }
         } else {
             cfg["transport"] = transport().into();
             match transport().as_str() {
-                "rtu" => {
+                "rtu" | "ascii" => {
                     cfg["device"] = device().into();
                     if let Ok(b) = baud().trim().parse::<u32>() {
                         cfg["baud"] = b.into();
@@ -313,7 +344,7 @@ fn AddDevice() -> Element {
                     cfg["host"] = host().trim().into();
                     let default_port = match t {
                         "solarman" => 8899,
-                        "rtu_over_tcp" => 8899,
+                        "rtu_over_tcp" | "ascii_over_tcp" => 8899,
                         _ => 502,
                     };
                     cfg["port"] = port().trim().parse::<u16>().unwrap_or(default_port).into();
@@ -384,7 +415,7 @@ fn AddDevice() -> Element {
                                     }
                                     transport.set(t);
                                 },
-                                for (v, k) in [("tcp", "transport_tcp"), ("rtu", "transport_serial"), ("rtu_over_tcp", "transport_rtu_tcp"), ("solarman", "transport_solarman")] {
+                                for (v, k) in [("tcp", "transport_tcp"), ("rtu", "transport_serial"), ("rtu_over_tcp", "transport_rtu_tcp"), ("solarman", "transport_solarman"), ("ascii", "transport_ascii"), ("ascii_over_tcp", "transport_ascii_tcp")] {
                                     option { value: v, selected: transport() == v, "{l.t(k)}" }
                                 }
                             }
@@ -394,7 +425,7 @@ fn AddDevice() -> Element {
                             input { class: "input num", r#type: "number", value: "{unit}", oninput: move |e| unit.set(e.value()) }
                         }
                     }
-                    if e.driver == "modbus" && transport() == "rtu" {
+                    if e.driver == "modbus" && matches!(transport().as_str(), "rtu" | "ascii") {
                         div { class: "field",
                             label { "{l.t(\"f_serial_device\")}" }
                             input { class: "input", value: "{device}", oninput: move |e| device.set(e.value()) }
@@ -403,7 +434,7 @@ fn AddDevice() -> Element {
                             label { "{l.t(\"f_baud\")}" }
                             input { class: "input num", r#type: "number", value: "{baud}", oninput: move |e| baud.set(e.value()) }
                         }
-                    } else {
+                    } else if !e.cloud {
                         div { class: "field",
                             label { "{l.t(\"f_host\")}" }
                             input { class: "input", value: "{host}", placeholder: "192.168.1.50", oninput: move |e| host.set(e.value()) }
@@ -425,6 +456,23 @@ fn AddDevice() -> Element {
                         div { class: "field",
                             label { "{l.t(\"f_secret\")}" }
                             input { class: "input", r#type: "password", autocomplete: "off", value: "{secret}", oninput: move |e| secret.set(e.value()) }
+                        }
+                    }
+                    if e.login {
+                        div { class: "field",
+                            label { "{l.t(\"f_username\")}" }
+                            input { class: "input", autocomplete: "off", value: "{username}", oninput: move |e| username.set(e.value()) }
+                        }
+                        div { class: "field",
+                            label { "{l.t(\"f_password\")}" }
+                            input { class: "input", r#type: "password", autocomplete: "off", value: "{password}", oninput: move |e| password.set(e.value()) }
+                        }
+                    }
+                    for k in e.params.iter().cloned() {
+                        div { class: "field", key: "{k}",
+                            label { "{param_label(l, &k)}" }
+                            input { class: "input", value: "{params().get(&k).cloned().unwrap_or_default()}",
+                                oninput: move |ev| { params.write().insert(k.clone(), ev.value()); } }
                         }
                     }
                 }

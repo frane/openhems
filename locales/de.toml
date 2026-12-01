@@ -560,9 +560,14 @@
 "no_profile_match" = "Kein passendes Gerät"
 "transport_rtu_tcp" = "RTU über TCP (Gateway)"
 "transport_solarman" = "WLAN-Logger (Solarman)"
+"transport_ascii" = "Serielle Leitung, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII über TCP"
 "f_unit" = "Modbus-Unit"
 "f_logger_serial" = "Seriennummer des Loggers"
 "f_secret" = "API-Schlüssel oder Token"
+"f_param_missing" = "Wert fehlt"
+"p_charger" = "Ladestation-ID"
+"p_connector" = "Ladepunkt"
 
 [code]
 "solar" = "Sonnenüberschuss"

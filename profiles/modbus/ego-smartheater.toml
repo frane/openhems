@@ -1,0 +1,73 @@
+# E.G.O. Smart Heater (Modbus TCP, unit 247).
+id = "ego-smartheater"
+vendor = "E.G.O."
+model = "Smart Heater"
+description = "Heating rod: power setpoint in W over three relay stages, hot water temperature"
+unit = 247
+poll = "10s"
+quirks = [
+  "The heater has to be in the local network with Modbus TCP reachable.",
+  "Requests have to be repeated at least every 60 seconds, otherwise the heater switches off for safety. OpenHEMS writes the setpoint again every 30 s.",
+  "A setpoint of -1 hands control back to the heater's own automatic mode; OpenHEMS writes it on release.",
+  "The manufacturer ID register 0x2000 reads 0x14EF on a genuine Smart Heater.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+# Power: the configured power of each relay that is switched on.
+[[read]]
+channel = "power"
+table = "holding"
+address = 5128
+mask = 1
+times = { table = "holding", address = 4096 }
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 5128
+shift = 1
+mask = 1
+times = { table = "holding", address = 4128 }
+add = true
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 5128
+shift = 2
+mask = 1
+times = { table = "holding", address = 4160 }
+add = true
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 5128
+mask = 7
+true_when = [1, 2, 3, 4, 5, 6, 7]
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 5124
+type = "i16"
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 4864, type = "i16", write = "multiple" }
+# -1 is the heater's automatic mode, used only on release.
+min = -1.0
+max = 3500.0
+tolerance = 50.0
+release = -1.0
+
+[keepalive]
+every = "30s"
+repeat = true

@@ -209,13 +209,22 @@ pub struct ControlDef {
     /// it is (devices with a separate enable that reject a zero current).
     #[serde(default)]
     pub hold_on_zero: bool,
+    /// Discrete stages as `[value, raw]` pairs in rising order (relay stages of a heater):
+    /// a request gets the highest stage at or below it.
+    #[serde(default)]
+    pub stages: Vec<[f64; 2]>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Write {
     #[serde(flatten)]
     pub reg: Register,
+    #[serde(default)]
     pub value: f64,
+    /// Read the register and set these bits, leaving the others as they are (configuration
+    /// flags); `value` is then ignored.
+    #[serde(default)]
+    pub set_bits: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -540,11 +549,23 @@ fn to_raw(def: &ControlDef, x: f64) -> f64 {
     {
         x = 0.0;
     }
+    if !def.stages.is_empty() {
+        return def
+            .stages
+            .iter()
+            .rev()
+            .find(|[v, _]| *v <= x + 1e-6)
+            .or(def.stages.first())
+            .map_or(0.0, |s| s[1]);
+    }
     let x = if def.negate { -x } else { x };
     (x - def.offset) / def.scale
 }
 
 fn from_raw(def: &ControlDef, raw: f64) -> f64 {
+    if let Some([v, _]) = def.stages.iter().find(|[_, r]| (*r - raw).abs() < 1e-9) {
+        return *v;
+    }
     let x = raw * def.scale + def.offset;
     if def.negate { -x } else { x }
 }
@@ -663,6 +684,16 @@ impl ProfileDriver {
 
     async fn write_all(&mut self, writes: &[Write]) -> Result<()> {
         for w in writes {
+            if let Some(bits) = w.set_bits {
+                let Some(cur) = self.read_reg(&w.reg).await? else {
+                    continue;
+                };
+                let cur = cur as u64;
+                if cur & bits != bits {
+                    self.write_reg(&w.reg, (cur | bits) as f64).await?;
+                }
+                continue;
+            }
             self.write_reg(&w.reg, w.value).await?;
         }
         Ok(())
@@ -1065,6 +1096,20 @@ impl Driver for ProfileDriver {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn stages_pick_the_highest_at_or_below() {
+        let def: ControlDef = toml::from_str(
+            "control = \"power_setpoint\"\nstages = [[0, 0], [3000, 1], [6000, 3], [9000, 7]]\nmax = 9000.0",
+        )
+        .unwrap();
+        let raw: Vec<f64> = [0.0, 2999.0, 3000.0, 7500.0, 12000.0]
+            .iter()
+            .map(|x| super::to_raw(&def, *x))
+            .collect();
+        assert_eq!(raw, [0.0, 0.0, 1.0, 3.0, 7.0]);
+        assert_eq!(super::from_raw(&def, 3.0), 6000.0);
+    }
+
     use super::*;
     use crate::modbus::Bank;
     use std::sync::Arc;

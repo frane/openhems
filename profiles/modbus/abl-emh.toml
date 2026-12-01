@@ -1,0 +1,91 @@
+# ABL eMH1 / eMH2 and SENEC Wallbox pro (Modbus ASCII on RS485).
+id = "abl-emh"
+vendor = "ABL"
+model = "eMH1 / eMH2"
+description = "Wallbox: current as duty cycle, status, phase currents where a current sensor is fitted"
+unit = 1
+poll = "5s"
+block = 5
+products = [
+  "ABL eMH1",
+  "ABL eMH2",
+  "SENEC Wallbox pro",
+]
+quirks = [
+  "Modbus ASCII on RS485, 38400 baud, 8E1. A transparent RS485-to-Ethernet adapter works with \"Modbus ASCII over TCP\".",
+  "Set the operating mode \"Standalone eMH\" with the ABL Configuration Software. In group mode (\"Controller / Extender\" for the eMS home) the wallbox waits for a release from the group master and stays in state B.",
+  "The current is written as PWM duty cycle in steps of 0.06 A. 1000 (0x03E8) blocks charging.",
+  "State E0 means the outlet is disabled; writing 0xA1A1 to register 5 enables it again.",
+  "Phase currents and power exist only on units with the optional current sensor.",
+]
+
+[defaults]
+transport = "ascii"
+baud = 38400
+parity = "even"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 4
+mask = 255
+labels = { "161" = "A", "177" = "B1", "178" = "B2", "194" = "C2", "195" = "C2 (reduced current, F16/F17)", "196" = "C2 (reduced current, F15)", "224" = "outlet disabled", "225" = "production test", "226" = "setup mode", "227" = "bus idle", "241" = "F1 welded contact", "242" = "F2 internal error", "243" = "F3 DC residual current", "244" = "F4 upstream timeout", "245" = "F5 socket lock failed", "246" = "F6 CS out of range", "247" = "F7 state D requested", "248" = "F8 CP out of range", "249" = "F9 overcurrent", "250" = "F10 temperature" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 4
+shift = 4
+mask = 15
+true_when = [11, 12]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 4
+shift = 4
+mask = 15
+true_when = [12]
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 48
+scale = 0.1
+max_raw = 999
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 49
+scale = 0.1
+max_raw = 999
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 50
+scale = 0.1
+max_raw = 999
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 20, write = "multiple" }
+scale = 0.06
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.06
+hold_on_zero = true
+when_zero = [{ table = "holding", address = 20, value = 1000 }]
+release = 16.0
+
+[info]
+firmware = { table = "holding", address = 1 }

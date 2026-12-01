@@ -1,0 +1,104 @@
+# Hardy Barth / echarge cPH1 with the eCB1 controller (local HTTP API v1).
+id = "hardybarth-ecb1"
+vendor = "Hardy Barth"
+model = "cPH1 (eCB1)"
+description = "Wallbox: current, start/stop, status, power, energy, per-phase values"
+url = "http://{host}/api/v1"
+poll = "5s"
+content_type = "application/x-www-form-urlencoded"
+products = [
+  "Hardy Barth cPH1",
+  "echarge cPH1",
+]
+quirks = [
+  "The connector number picks charge control and meter (1 for single wallboxes).",
+  "OpenHEMS switches the charge control to manual mode before it sets a current.",
+  "Units with the Salia controller (cPH2, cPμ2) need the Salia profile.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/chargecontrols/{connector}"
+pointer = "/chargecontrol/state"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/chargecontrols/{connector}"
+pointer = "/chargecontrol/connected"
+
+[[read]]
+channel = "active"
+path = "/chargecontrols/{connector}"
+pointer = "/chargecontrol/stateid"
+true_when = [5]
+
+[[read]]
+channel = "current_limit"
+path = "/chargecontrols/{connector}"
+pointer = "/chargecontrol/manualmodeamp"
+
+[[read]]
+channel = "power"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:1.4.0"
+
+[[read]]
+channel = "energy_in"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:1.8.0"
+scale = 1000.0
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:31.4.0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:51.4.0"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:71.4.0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:32.4.0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:52.4.0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/meters/{connector}"
+pointer = "/meter/data/1-0:72.4.0"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/chargecontrols/{connector}/mode/manual/ampere"
+body = "manualmodeamp={int}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.5
+before = [{ method = "POST", path = "/chargecontrols/{connector}/mode", body = "mode=manual" }]
+when_zero = { method = "POST", path = "/chargecontrols/{connector}/stop" }
+when_positive = [{ method = "POST", path = "/chargecontrols/{connector}/start" }]
+release = 16.0

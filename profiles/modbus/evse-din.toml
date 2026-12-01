@@ -1,0 +1,65 @@
+# EVSE DIN boards (Modbus RTU), as built into Stark in Strom Easy and many DIY wallboxes.
+id = "evse-din"
+vendor = "EVSE DIN"
+model = "EVSE DIN / Stark in Strom Easy"
+description = "Wallbox controller: current in 0.01 A (firmware 17+), status"
+unit = 1
+poll = "5s"
+products = [
+  "EVSE DIN",
+  "Stark in Strom Easy",
+]
+quirks = [
+  "RS485 with 9600 baud, 8N1. Leave at least 200 ms between requests.",
+  "From firmware 17 the board takes the current in 0.01 A when bit 7 of register 2005 is set; OpenHEMS sets it on start. Older firmware takes whole amperes: choose the profile for whole amperes.",
+  "A current of 0 pauses charging.",
+]
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[init]]
+table = "holding"
+address = 2005
+set_bits = 128
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1002
+labels = { "1" = "A", "2" = "B", "3" = "C", "4" = "D" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 1002
+true_when = [2, 3, 4]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 1002
+true_when = [3, 4]
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 1000
+scale = 0.01
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1000, write = "multiple" }
+scale = 0.01
+min = 0.0
+max = 32.0
+zero_below = 6.0
+tolerance = 0.05
+release = 16.0
+
+[info]
+firmware = { table = "holding", address = 1005 }

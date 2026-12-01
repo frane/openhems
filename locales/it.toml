@@ -560,9 +560,14 @@
 "no_profile_match" = "Nessun dispositivo corrispondente"
 "transport_rtu_tcp" = "RTU su TCP (gateway)"
 "transport_solarman" = "Logger Wi-Fi (Solarman)"
+"transport_ascii" = "Linea seriale, Modbus ASCII"
+"transport_ascii_tcp" = "Modbus ASCII su TCP"
 "f_unit" = "Unità Modbus"
 "f_logger_serial" = "Numero di serie del logger"
 "f_secret" = "Chiave API o token"
+"f_param_missing" = "Valore mancante"
+"p_charger" = "ID del caricatore"
+"p_connector" = "Connettore"
 
 [code]
 "solar" = "eccedenza solare"

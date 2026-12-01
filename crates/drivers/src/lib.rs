@@ -680,6 +680,34 @@ pub struct CatalogEntry {
     pub defaults: std::collections::BTreeMap<String, toml::Value>,
     /// The HTTP profile uses a secret (API key, token).
     pub secret: bool,
+    /// The HTTP profile signs in with a user name and password.
+    pub login: bool,
+    /// The HTTP profile talks to a fixed cloud address: no host to enter.
+    pub cloud: bool,
+    /// Other `{name}` placeholders of the HTTP profile (charger id, entity ids, connector).
+    pub params: Vec<String>,
+}
+
+/// Placeholders of a profile text that the household fills in.
+pub fn profile_params(text: &str) -> Vec<String> {
+    const BUILTIN: &[&str] = &[
+        "secret", "token", "username", "password", "host", "value", "int", "bool", "onoff", "ONOFF",
+    ];
+    let mut out: Vec<String> = Vec::new();
+    for rest in text.split('{').skip(1) {
+        let Some((name, _)) = rest.split_once('}') else {
+            continue;
+        };
+        if !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+            && !BUILTIN.contains(&name)
+            && !out.iter().any(|o| o == name)
+        {
+            out.push(name.to_owned());
+        }
+    }
+    out
 }
 
 impl CatalogEntry {
@@ -712,12 +740,18 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     unit: p.unit,
                     defaults: p.defaults,
                     secret: false,
+                    login: false,
+                    cloud: false,
+                    params: Vec::new(),
                 });
             }
         }
         for (id, text) in HTTP_PROFILES {
             if let Ok(p) = HttpProfile::parse(text) {
                 let secret = text.contains("{secret}");
+                let login = text.contains("{username}") || text.contains("{password}") || p.basic_auth;
+                let cloud = p.url.as_deref().is_some_and(|u| !u.contains("{host}"));
+                let params = profile_params(text);
                 v.push(CatalogEntry {
                     id,
                     driver: "http",
@@ -727,6 +761,9 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     unit: 1,
                     defaults: Default::default(),
                     secret,
+                    login,
+                    cloud,
+                    params,
                 });
             }
         }
@@ -744,5 +781,11 @@ mod catalog_tests {
         assert!(c.len() > 100, "{}", c.len());
         assert!(c.iter().any(|e| e.id == "solarmanager-local" && e.secret));
         assert!(c.iter().any(|e| e.matches("thermondo")));
+        let easee = c.iter().find(|e| e.id == "easee").unwrap();
+        assert!(
+            easee.login && easee.cloud && easee.params == ["charger"],
+            "{:?}",
+            easee.params
+        );
     }
 }

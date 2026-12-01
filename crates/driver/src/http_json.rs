@@ -80,6 +80,10 @@ pub struct Call {
     pub path: String,
     #[serde(default)]
     pub body: Option<String>,
+    /// Content type of this request's body, when it differs from the profile's (a form
+    /// login in front of a JSON API).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_type: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -181,6 +185,14 @@ pub struct HttpProfile {
     /// Session login (devices without basic authentication).
     #[serde(default)]
     pub login: Option<Login>,
+    /// Sent on every refresh, whether or not a control was set (devices that need a sign of
+    /// life from their energy manager).
+    #[serde(default)]
+    pub heartbeat: Option<Call>,
+    /// The device asks for HTTP basic authentication: the form offers user name and
+    /// password.
+    #[serde(default)]
+    pub basic_auth: bool,
 }
 
 mod opt_secs {
@@ -363,7 +375,13 @@ impl HttpDriver {
         let mut req = self.request(&l.call.method, &l.call.path);
         if let Some(b) = &l.call.body {
             req.body = Some(self.fill_auth(b).into_bytes());
-            req = req.header("Content-Type", &self.profile.content_type);
+            req = req.header(
+                "Content-Type",
+                l.call
+                    .content_type
+                    .as_deref()
+                    .unwrap_or(&self.profile.content_type),
+            );
         }
         let resp = self.send(cx, req).await?;
         if resp.status == 401 || resp.status == 403 {
@@ -412,7 +430,10 @@ impl HttpDriver {
         let mut req = self.request(&c.method, &fill_text(&c.path, raw, text));
         if let Some(b) = &c.body {
             req.body = Some(fill_text(&self.fill_auth(b), raw, text).into_bytes());
-            req = req.header("Content-Type", &self.profile.content_type);
+            req = req.header(
+                "Content-Type",
+                c.content_type.as_deref().unwrap_or(&self.profile.content_type),
+            );
         }
         self.send(cx, req).await?.check()?;
         Ok(())
@@ -449,7 +470,13 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
                     })
                 })?
             }
-            serde_json::Value::Object(m) => m.get(&seg)?,
+            // Exact key first, then the same key in another letter case (APIs that
+            // differ between firmware versions in capitalisation).
+            serde_json::Value::Object(m) => m.get(&seg).or_else(|| {
+                m.iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case(&seg))
+                    .map(|(_, v)| v)
+            })?,
             serde_json::Value::Array(a) => {
                 let i: i64 = seg.parse().ok()?;
                 let i = if i < 0 { a.len() as i64 + i } else { i };
@@ -607,9 +634,10 @@ impl Driver for HttpDriver {
             let doc = &cache[&key];
             let asset = self.asset_of(&r.asset);
             // Text: status and identifiers, flags given as words, labelled words.
-            let num = pointer_number(doc, &r.pointer);
+            let pointer = self.subst(&r.pointer);
+            let num = pointer_number(doc, &pointer);
             if text_channel(r.channel) || (num.is_none() && !r.true_when_text.is_empty()) {
-                let Some(t) = pointer_text(doc, &r.pointer) else {
+                let Some(t) = pointer_text(doc, &pointer) else {
                     continue;
                 };
                 let v = if r.true_when_text.is_empty() {
@@ -624,7 +652,9 @@ impl Driver for HttpDriver {
                 continue;
             };
             if let Some(t) = &r.times {
-                let Some(y) = pointer_number(doc, t) else { continue };
+                let Some(y) = pointer_number(doc, &self.subst(t)) else {
+                    continue;
+                };
                 x *= y;
             }
             x = x * r.scale + r.offset;
@@ -744,6 +774,7 @@ impl Driver for HttpDriver {
                 method: def.method.clone(),
                 path: def.path.clone(),
                 body: def.body.clone(),
+                content_type: None,
             },
         };
         let raw = if x < 0.0 && def.when_negative.is_none() {
@@ -785,6 +816,7 @@ impl Driver for HttpDriver {
                     method: def.method.clone(),
                     path: def.path.clone(),
                     body: def.body.clone(),
+                    content_type: None,
                 };
                 self.call(cx, &c, v / def.scale, None).await?;
             }
@@ -810,6 +842,9 @@ impl Driver for HttpDriver {
             return Ok(());
         }
         self.last_refresh = Some(now);
+        if let Some(h) = self.profile.heartbeat.clone() {
+            self.call(cx, &h, 0.0, None).await?;
+        }
         for (c, raw, text) in self.last.values().cloned().collect::<Vec<_>>() {
             self.call(cx, &c, raw, text.as_deref()).await?;
         }
