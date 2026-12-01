@@ -38,6 +38,7 @@ pub mod sunspec;
 pub mod tapo;
 pub mod tesla;
 pub mod tuya;
+pub mod vehicle_charger;
 pub mod wattpilot;
 
 mod generated {
@@ -111,6 +112,15 @@ pub enum DriverConfig {
     },
     GoE {
         host: String,
+    },
+    /// A car that controls its own charging, presented as the charger (plain socket or a
+    /// wallbox without interface).
+    VehicleCharger {
+        /// The car's own driver configuration.
+        vehicle: Box<DriverConfig>,
+        /// Connected only while the car reports being at home.
+        #[serde(default)]
+        home_only: bool,
     },
     /// E3/DC wallboxes over RSCP.
     E3dcRscp(e3dc_rscp::E3dcConfig),
@@ -287,6 +297,9 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::VehicleCharger { vehicle, home_only } => Box::new(
+            vehicle_charger::VehicleCharger::new(build_with(vehicle, profiles, shared)?, *home_only),
+        ),
         DriverConfig::E3dcRscp(c) => Box::new(e3dc_rscp::E3dcWallbox::new(c.clone())),
         DriverConfig::OpenwbNative(c) => Box::new(openwb_native::OpenWbNative::new(
             c.clone(),
