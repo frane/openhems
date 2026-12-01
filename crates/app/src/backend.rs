@@ -169,6 +169,51 @@ impl Backend {
             .unwrap_or_default()
     }
 
+    /// A value of the configuration as JSON (dotted path, e.g. `site.grid`).
+    pub async fn get(&self, path: &str) -> serde_json::Value {
+        let cfg = self.state.config.read().await.clone();
+        openhems_api::config_edit::get(&cfg, path)
+    }
+
+    /// Sets (or with `null` removes) a value of the configuration and applies it.
+    pub async fn set(&self, path: &str, v: serde_json::Value) -> Result<(), String> {
+        let cur = self.state.config.read().await.clone();
+        let next = openhems_api::config_edit::set(&cur, path, &v)?;
+        openhems_api::apply_config(&self.state, next).await
+    }
+
+    /// Several values at once (one save, one restart at most).
+    pub async fn set_many(&self, values: Vec<(String, serde_json::Value)>) -> Result<(), String> {
+        let mut next = self.state.config.read().await.clone();
+        for (p, v) in &values {
+            next = openhems_api::config_edit::set(&next, p, v)?;
+        }
+        openhems_api::apply_config(&self.state, next).await
+    }
+
+    pub async fn update_device(&self, d: NewDevice) -> Result<(), String> {
+        let cur = self.state.config.read().await.clone();
+        let next = openhems_api::config_edit::update_device(&cur, &d)?;
+        openhems_api::apply_config(&self.state, next).await
+    }
+
+    pub async fn remove_device(&self, id: &str) -> Result<(), String> {
+        let cur = self.state.config.read().await.clone();
+        let next = openhems_api::config_edit::remove_device(&cur, id)?;
+        openhems_api::apply_config(&self.state, next).await
+    }
+
+    pub async fn remove_asset(&self, id: &str) -> Result<(), String> {
+        let cur = self.state.config.read().await.clone();
+        let next = openhems_api::config_edit::remove_asset(&cur, id)?;
+        openhems_api::apply_config(&self.state, next).await
+    }
+
+    /// Whether OpenHEMS is restarting to apply settings.
+    pub fn restarting(&self) -> bool {
+        openhems_api::restarting()
+    }
+
     pub async fn config(&self) -> String {
         self.state.config.read().await.clone()
     }

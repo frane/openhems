@@ -21,6 +21,7 @@ pub mod house;
 pub mod plan;
 pub mod scene;
 pub mod settings;
+pub mod setup;
 pub mod stats;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -187,12 +188,27 @@ pub fn App(props: AppProps) -> Element {
             }
         }
     });
+    // First start: the setup wizard until it is finished (admins only).
+    let mut setup = use_signal(|| false);
+    let be3 = be.clone();
+    use_future(move || {
+        let be = be3.clone();
+        async move {
+            if be.is_admin() && be.get("setup.done").await == serde_json::json!(false) {
+                setup.set(true);
+            }
+        }
+    });
     let cur = *ctx.page.read();
     let l = ctx.l;
     rsx! {
         div { class: "shell",
             Rail {}
+            setup::RestartNotice {}
             main { class: "content",
+                if *setup.read() {
+                    setup::Wizard { on_done: move |_| setup.set(false) }
+                } else {
                 match cur {
                     Page::Home => rsx! { home::Home {} },
                     Page::Devices => rsx! { devices::Devices {} },
@@ -200,6 +216,7 @@ pub fn App(props: AppProps) -> Element {
                     Page::Plan => rsx! { plan::PlanPage {} },
                     Page::Activity => rsx! { activity::ActivityPage {} },
                     Page::Settings => rsx! { settings::SettingsPage {} },
+                }
                 }
             }
             nav { class: "tabbar",

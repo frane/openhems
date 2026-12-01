@@ -93,6 +93,27 @@ pub struct RunOptions {
     pub listen: Option<String>,
     /// Start time for simulations (virtual clock); `None` = real time.
     pub start: Option<Timestamp>,
+    /// Where settings changed in the app are saved.
+    pub config_path: Option<std::path::PathBuf>,
+}
+
+/// Replaces the running process with a fresh start of the same command.
+pub fn restart_process() -> ! {
+    let exe = std::env::current_exe().unwrap_or_else(|_| "openhems".into());
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    tracing::info!("restarting to apply settings");
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let e = std::process::Command::new(&exe).args(&args).exec();
+        tracing::error!("restart failed: {e}");
+        std::process::exit(1)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = std::process::Command::new(&exe).args(&args).spawn();
+        std::process::exit(0)
+    }
 }
 
 struct DeviceHandle {
@@ -249,6 +270,7 @@ impl Spawner {
 struct Core {
     spawner: Arc<Spawner>,
     cfg: Config,
+    config_path: Option<std::path::PathBuf>,
     site: Site,
     cal: Calendar,
     clock: Arc<dyn Clock>,
@@ -1394,7 +1416,21 @@ impl Core {
                 let _ = self
                     .store
                     .save_config(now, &toml, Some("saved from the web interface"));
+                if let Some(p) = &self.config_path {
+                    crate::config::save(p, &toml).map_err(|e| format!("{e:#}"))?;
+                }
+                let restart = crate::config::needs_restart(&self.cfg, &c);
                 *config_text.write().await = toml;
+                if restart {
+                    openhems_api::set_restarting();
+                    self.event(EventKind::ConfigReloaded);
+                    tokio::spawn(async {
+                        // Let the answer reach the app first.
+                        tokio::time::sleep(Duration::from_millis(800)).await;
+                        restart_process();
+                    });
+                    return Ok(());
+                }
                 // Settings that take effect without a restart.
                 self.cfg.tariff = c.tariff.clone();
                 self.cfg.goals = c.goals.clone();
@@ -1831,6 +1867,7 @@ pub async fn run(
         events: events.clone(),
         core_tx: core_tx.clone(),
         cfg: cfg.clone(),
+        config_path: opts.config_path.clone(),
     };
     // EEBUS limits (LPC): the implementation guide spaces writes five minutes apart, and
     // the guard holds a change back until then. The write policy follows the same rhythm,
@@ -1899,7 +1936,11 @@ pub async fn run(
         .parse()
         .with_context(|| format!("listen address {listen}"))?;
     let (stop_api_tx, stop_api_rx) = oneshot::channel::<()>();
-    let ui = openhems_ui::router(app.clone()).merge(openhems_app::router(app.clone()));
+    let ui = if cfg.api.ui {
+        openhems_ui::router(app.clone()).merge(openhems_app::router(app.clone()))
+    } else {
+        axum::Router::new()
+    };
     tokio::spawn(async move {
         if let Err(e) = openhems_api::serve(addr, app, ui, async {
             let _ = stop_api_rx.await;

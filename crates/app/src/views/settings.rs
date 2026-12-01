@@ -48,6 +48,7 @@ pub fn SettingsPage() -> Element {
             if be.is_admin() {
                 FindDevices {}
                 YourDevices {}
+                super::setup::SettingsForms {}
             }
             div { class: "card span-6",
                 h2 { "{l.t(\"expert_mode\")}" }
@@ -84,7 +85,7 @@ pub fn SettingsPage() -> Element {
 }
 
 #[component]
-fn FindDevices() -> Element {
+pub fn FindDevices() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -192,7 +193,7 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
 
 /// Configured devices and the parts they report that are not yet in the house model.
 #[component]
-fn YourDevices() -> Element {
+pub fn YourDevices() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;

@@ -150,6 +150,18 @@ pub struct AppState {
     pub discovery: Arc<tokio::sync::Mutex<Discovery>>,
 }
 
+static RESTARTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Marks that OpenHEMS restarts to apply saved settings.
+pub fn set_restarting() {
+    RESTARTING.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Whether a restart is under way (the app shows a notice and reconnects).
+pub fn restarting() -> bool {
+    RESTARTING.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// State of the last discovery run.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Discovery {

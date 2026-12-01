@@ -179,12 +179,21 @@ async fn main() -> Result<()> {
     logging(&cli.log);
     match cli.cmd {
         Cmd::Run { listen } => {
+            if !cli.config.exists() {
+                // First start: a home without devices; the app takes it from here.
+                config::save(&cli.config, config::STARTER)?;
+                tracing::info!(
+                    "no configuration found; wrote {} — open the app to set up your home",
+                    cli.config.display()
+                );
+            }
             let (cfg, text) = config::load(&cli.config, &cli.secrets)?;
             runtime::run(
                 cfg,
                 text,
                 runtime::RunOptions {
                     listen,
+                    config_path: Some(cli.config.clone()),
                     ..Default::default()
                 },
                 ctrl_c(),

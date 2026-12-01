@@ -1,0 +1,17 @@
+# Written by OpenHEMS on first start. Everything here is set in the app under Settings;
+# you do not need to edit this file.
+
+[site]
+name = "Home"
+timezone = "Europe/Berlin"
+location = { latitude = 52.52, longitude = 13.40 }
+currency = "EUR"
+
+[site.grid]
+fuse = 35.0
+
+[tariff]
+energy = { type = "fixed", price = 0.30 }
+
+[setup]
+done = false

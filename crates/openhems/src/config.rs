@@ -199,6 +199,9 @@ impl Default for ControlSettings {
 pub struct ApiConfig {
     #[serde(default = "listen")]
     pub listen: String,
+    /// Serve the web app; off leaves only the API (for devices without a screen).
+    #[serde(default = "yes")]
+    pub ui: bool,
     #[serde(default)]
     pub users: Vec<User>,
     #[serde(default)]
@@ -209,10 +212,24 @@ fn listen() -> String {
     "0.0.0.0:8080".into()
 }
 
+/// Progress of the first-run setup in the app.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SetupConfig {
+    #[serde(default = "yes")]
+    pub done: bool,
+}
+
+impl Default for SetupConfig {
+    fn default() -> Self {
+        Self { done: true }
+    }
+}
+
 impl Default for ApiConfig {
     fn default() -> Self {
         Self {
             listen: listen(),
+            ui: true,
             users: Vec::new(),
             tokens: Vec::new(),
         }
@@ -323,6 +340,8 @@ pub struct Config {
     /// Comparisons on the costs page and in `openhems compare`.
     #[serde(default)]
     pub analysis: crate::analysis::AnalysisConfig,
+    #[serde(default)]
+    pub setup: SetupConfig,
     /// Notifications (ntfy, webhooks).
     #[serde(default, rename = "notify")]
     pub notify: Vec<crate::notify::NotifyConfig>,
@@ -491,12 +510,65 @@ pub fn load(path: &Path, secrets_path: &Path) -> Result<(Config, String)> {
     Ok((c, text))
 }
 
+/// The configuration written on first start: a home without devices, set up in the app.
+pub const STARTER: &str = include_str!("../../../examples/starter.toml");
+
+/// Writes a configuration atomically (temporary file, then rename).
+pub fn save(path: &Path, text: &str) -> Result<()> {
+    let tmp = path.with_extension("toml.tmp");
+    std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| format!("replacing {}", path.display()))?;
+    Ok(())
+}
+
+/// Sections whose changes only take effect after a restart.
+pub fn needs_restart(old: &Config, new: &Config) -> bool {
+    let j = |v: &dyn erased::Ser| v.json();
+    j(&old.site) != j(&new.site)
+        || j(&old.api) != j(&new.api)
+        || j(&old.mqtt) != j(&new.mqtt)
+        || j(&old.eebus) != j(&new.eebus)
+        || j(&old.ocpp) != j(&new.ocpp)
+        || j(&old.grid) != j(&new.grid)
+        || j(&old.control) != j(&new.control)
+        || j(&old.forecast) != j(&new.forecast)
+        || j(&old.prices) != j(&new.prices)
+        || j(&old.profiles) != j(&new.profiles)
+        || j(&old.notify) != j(&new.notify)
+        || j(&old.simulation) != j(&new.simulation)
+        || old.devices.iter().any(|d| {
+            new.devices
+                .iter()
+                .find(|n| n.id == d.id)
+                .is_none_or(|n| j(n) != j(d))
+        })
+}
+
+mod erased {
+    pub trait Ser {
+        fn json(&self) -> serde_json::Value;
+    }
+    impl<T: serde::Serialize> Ser for T {
+        fn json(&self) -> serde_json::Value {
+            serde_json::to_value(self).unwrap_or_default()
+        }
+    }
+}
+
 /// A complete example configuration running against the simulated household.
 pub const EXAMPLE: &str = include_str!("../../../examples/simulation.toml");
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn starter_is_valid() {
+        let c = parse(STARTER, &BTreeMap::new()).unwrap();
+        assert!(c.validate().is_empty());
+        assert!(!c.setup.done);
+        assert!(c.assets.is_empty());
+    }
 
     #[test]
     fn example_is_valid() {

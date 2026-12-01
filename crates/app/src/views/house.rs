@@ -13,9 +13,9 @@ use openhems_model::AssetKind;
 use crate::fmt;
 use crate::text::Locale;
 
-pub const BRAND: &str = "#6e56cf";
+pub const BRAND: &str = "#0e5e63";
 const SOLAR: &str = "#f5a524";
-const BATTERY: &str = "#12a571";
+const BATTERY: &str = "#3baa6e";
 const GRID: &str = "#8792a5";
 
 type P3 = (f64, f64, f64);

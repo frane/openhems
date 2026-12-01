@@ -97,6 +97,162 @@ pub fn add_asset(cfg: &str, a: &NewAsset) -> Result<String, String> {
     Ok(d.to_string())
 }
 
+/// The value at a dotted path (`site`, `site.grid`, `api.listen`) as JSON; `null` when
+/// absent.
+pub fn get(cfg: &str, path: &str) -> serde_json::Value {
+    let v: toml::Value = toml::from_str(cfg).unwrap_or(toml::Value::Table(Default::default()));
+    let mut cur = &v;
+    for p in path.split('.').filter(|p| !p.is_empty()) {
+        let next = match p.parse::<usize>() {
+            Ok(i) => cur.as_array().and_then(|a| a.get(i)),
+            Err(_) => cur.get(p),
+        };
+        match next {
+            Some(x) => cur = x,
+            None => return serde_json::Value::Null,
+        }
+    }
+    serde_json::to_value(cur).unwrap_or(serde_json::Value::Null)
+}
+
+fn json_to_item(v: &serde_json::Value) -> Result<Item, String> {
+    // Through a one-key document so tables become real tables, not inline ones.
+    let t: toml::Value = serde_json::from_value(v.clone()).map_err(|e| e.to_string())?;
+    let mut wrap = toml::map::Map::new();
+    wrap.insert("x".into(), t);
+    let text = toml::to_string(&toml::Value::Table(wrap)).map_err(|e| e.to_string())?;
+    let d = text.parse::<DocumentMut>().map_err(|e| e.to_string())?;
+    Ok(d.get("x").cloned().unwrap_or(Item::None))
+}
+
+/// Sets (or with `null` removes) the value at a dotted path, keeping everything else,
+/// comments included. Tables in between are created as needed.
+pub fn set(cfg: &str, path: &str, v: &serde_json::Value) -> Result<String, String> {
+    if v.is_null() && get(cfg, path).is_null() {
+        return Ok(cfg.to_owned());
+    }
+    let mut d = doc(cfg)?;
+    let parts: Vec<&str> = path.split('.').filter(|p| !p.is_empty()).collect();
+    let (last, parents) = parts.split_last().ok_or("empty path")?;
+    let mut t: &mut dyn toml_edit::TableLike = d.as_table_mut();
+    let mut i = 0;
+    while i < parents.len() {
+        let p = parents[i];
+        // `name.N` addresses the N-th entry of an array of tables (`[[name]]`).
+        if let Some(n) = parents.get(i + 1).and_then(|x| x.parse::<usize>().ok()) {
+            if t.get(p).is_none() {
+                t.insert(p, Item::ArrayOfTables(ArrayOfTables::new()));
+            }
+            let a = t
+                .get_mut(p)
+                .and_then(Item::as_array_of_tables_mut)
+                .ok_or_else(|| format!("`{p}` is not a list"))?;
+            if n == a.len() {
+                a.push(Table::new());
+            }
+            t = a.get_mut(n).ok_or_else(|| format!("`{p}` has no entry {n}"))?;
+            i += 2;
+            continue;
+        }
+        if t.get(p).is_none() {
+            t.insert(p, Item::Table(Table::new()));
+        }
+        // Plain tables and inline tables (`location = { … }`) alike.
+        t = t
+            .get_mut(p)
+            .and_then(Item::as_table_like_mut)
+            .ok_or_else(|| format!("`{p}` is not a table"))?;
+        i += 1;
+    }
+    if v.is_null() {
+        t.remove(last);
+    } else {
+        let item = json_to_item(v)?;
+        // Keep the comment above an existing key.
+        let decor = t.key(last).map(|k| k.leaf_decor().clone());
+        t.insert(last, item);
+        if let (Some(dec), Some(mut k)) = (decor, t.key_mut(last)) {
+            *k.leaf_decor_mut() = dec;
+        }
+    }
+    Ok(d.to_string())
+}
+
+/// Replaces the device with the same id.
+pub fn update_device(cfg: &str, dev: &NewDevice) -> Result<String, String> {
+    let mut d = doc(cfg)?;
+    let new = table(dev)?;
+    let a = d
+        .get_mut("device")
+        .and_then(Item::as_array_of_tables_mut)
+        .ok_or("no devices")?;
+    let t = a
+        .iter_mut()
+        .find(|t| t.get("id").and_then(|v| v.as_str()) == Some(dev.id.as_str()))
+        .ok_or_else(|| format!("no device `{}`", dev.id))?;
+    let decor = t.decor().clone();
+    *t = new;
+    *t.decor_mut() = decor;
+    Ok(d.to_string())
+}
+
+/// Replaces the asset with the same id.
+pub fn update_asset(cfg: &str, asset: &NewAsset) -> Result<String, String> {
+    let mut d = doc(cfg)?;
+    let new = table(asset)?;
+    let a = d
+        .get_mut("asset")
+        .and_then(Item::as_array_of_tables_mut)
+        .ok_or("no assets")?;
+    let t = a
+        .iter_mut()
+        .find(|t| t.get("id").and_then(|v| v.as_str()) == Some(asset.id.as_str()))
+        .ok_or_else(|| format!("no asset `{}`", asset.id))?;
+    let decor = t.decor().clone();
+    *t = new;
+    *t.decor_mut() = decor;
+    Ok(d.to_string())
+}
+
+fn remove_where(d: &mut DocumentMut, array: &str, f: impl Fn(&Table) -> bool) -> usize {
+    let Some(a) = d.get_mut(array).and_then(Item::as_array_of_tables_mut) else {
+        return 0;
+    };
+    let before = a.len();
+    a.retain(|t| !f(t));
+    before - a.len()
+}
+
+/// Removes a device together with the assets that belong to it.
+pub fn remove_device(cfg: &str, id: &str) -> Result<String, String> {
+    let mut d = doc(cfg)?;
+    if remove_where(&mut d, "device", |t| {
+        t.get("id").and_then(|v| v.as_str()) == Some(id)
+    }) == 0
+    {
+        return Err(format!("no device `{id}`"));
+    }
+    remove_where(&mut d, "asset", |t| {
+        t.get("device").and_then(|v| v.as_str()) == Some(id)
+    });
+    Ok(d.to_string())
+}
+
+/// Removes an asset and the goals that refer to it.
+pub fn remove_asset(cfg: &str, id: &str) -> Result<String, String> {
+    let mut d = doc(cfg)?;
+    if remove_where(&mut d, "asset", |t| {
+        t.get("id").and_then(|v| v.as_str()) == Some(id)
+    }) == 0
+    {
+        return Err(format!("no asset `{id}`"));
+    }
+    remove_where(&mut d, "goal", |t| {
+        t.get("asset").and_then(|v| v.as_str()) == Some(id)
+    });
+    Ok(d.to_string())
+}
+
 /// The storage settings in a configuration.
 pub fn storage(cfg: &str) -> (Retention, LogLevel) {
     #[derive(Deserialize, Default)]
@@ -189,6 +345,30 @@ mod tests {
             ..Retention::default()
         };
         let out = set_storage(&out, &r, LogLevel::Debug).unwrap();
+        let out = set(&out, "site.grid.fuse", &serde_json::json!(35.0)).unwrap();
+        let out = set(
+            &out,
+            "site.location",
+            &serde_json::json!({"latitude": 1.0, "longitude": 2.0}),
+        )
+        .unwrap();
+        let inline = "[site]\nlocation = { latitude = 52.5, longitude = 13.4 }\n";
+        let out2 = set(inline, "site.location.latitude", &serde_json::json!(48.1)).unwrap();
+        assert!(out2.contains("latitude = 48.1"), "{out2}");
+        assert!(out.starts_with("# my house"));
+        assert_eq!(get(&out, "site.grid.fuse"), serde_json::json!(35.0));
+        assert_eq!(get(&out, "site.name"), serde_json::json!("Home"));
+        let out = set(&out, "mqtt", &serde_json::json!({"host": "broker", "port": 1883})).unwrap();
+        assert!(out.contains("[mqtt]"), "{out}");
+        let out = set(&out, "mqtt", &serde_json::Value::Null).unwrap();
+        let out = set(&out, "prices.0.provider", &serde_json::json!("energy_charts")).unwrap();
+        let out = set(&out, "prices.0.zone", &serde_json::json!("NL")).unwrap();
+        assert!(out.contains("[[prices]]"), "{out}");
+        assert_eq!(get(&out, "prices.0.zone"), serde_json::json!("NL"));
+        assert!(!out.contains("[mqtt]"));
+        let out = remove_device(&out, "meter").unwrap();
+        assert!(!out.contains("id = \"meter\""));
+        assert!(!out.contains("[[asset]]"), "{out}");
         let (r2, l) = storage(&out);
         assert_eq!(r2.logs, 7);
         assert_eq!(l, LogLevel::Debug);
