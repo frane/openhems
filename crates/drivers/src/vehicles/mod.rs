@@ -6,9 +6,11 @@
 //! keeps tokens in a small file next to the database, and reports the vehicle's
 //! channels.
 
+pub mod aiways;
 pub mod bluelink;
 pub mod cardata;
 pub mod connectedcars;
+pub mod ford;
 pub mod mercedes;
 pub mod myskoda;
 pub mod nissan;
@@ -19,6 +21,7 @@ pub mod polestar;
 pub mod psa;
 pub mod renault;
 pub mod skoda;
+pub mod smarthello;
 pub mod tibber;
 pub mod tronity;
 pub mod volvo;
@@ -560,6 +563,10 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "niu" => Box::new(niu::Niu),
         "zero" => Box::new(zero::Zero::default()),
         "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
+        "aiways" => Box::new(aiways::Aiways::default()),
+        "ford" => Box::new(ford::Ford::new(true)),
+        "ford_connect" => Box::new(ford::Ford::new(false)),
+        "smart_hello" => Box::new(smarthello::SmartHello::default()),
         "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),

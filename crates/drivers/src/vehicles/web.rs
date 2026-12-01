@@ -105,7 +105,15 @@ impl Session {
     pub async fn send(&mut self, mut req: Request) -> Result<Response> {
         let url = Url::parse(&req.url).map_err(|e| Error::Config(format!("{}: {e}", req.url)))?;
         if let Some(c) = self.cookie_header(&url) {
-            req = req.header("Cookie", c);
+            // Cookies the request brings itself come first.
+            match req
+                .headers
+                .iter_mut()
+                .find(|(k, _)| k.eq_ignore_ascii_case("cookie"))
+            {
+                Some((_, v)) => *v = format!("{v}; {c}"),
+                None => req = req.header("Cookie", c),
+            }
         }
         if !req
             .headers
