@@ -8,12 +8,14 @@
 
 pub mod bluelink;
 pub mod cardata;
+pub mod mercedes;
 pub mod myskoda;
 pub mod psa;
 pub mod renault;
 pub mod skoda;
 pub mod tibber;
 pub mod tronity;
+pub mod volvo;
 pub mod vwgroup;
 pub mod vwid;
 pub mod web;
@@ -57,6 +59,10 @@ pub struct VehicleConfig {
     /// fill in). Renewed tokens are kept in the state file.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub refresh_token: String,
+    /// API key of the household's developer application, where the brand asks for one
+    /// besides the OAuth client.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub api_key: String,
     /// Redirect address of the household's own API application (OAuth sign-in).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub redirect_uri: String,
@@ -416,6 +422,107 @@ impl Driver for CloudDriver {
     }
 }
 
+/// An OAuth application with the authorization code flow (with PKCE).
+pub struct OAuthApp {
+    pub auth: &'static str,
+    pub token: &'static str,
+    pub scopes: &'static str,
+    /// Client id and secret as basic authentication instead of form fields.
+    pub basic: bool,
+}
+
+impl OAuthApp {
+    /// The address where the household signs in, and the PKCE verifier.
+    pub fn url(&self, client_id: &str, redirect: &str) -> (String, String) {
+        let (verifier, challenge) = web::pkce();
+        let mut u = url::Url::parse(self.auth).expect("url");
+        u.query_pairs_mut()
+            .append_pair("client_id", client_id)
+            .append_pair("response_type", "code")
+            .append_pair("redirect_uri", redirect)
+            .append_pair("scope", self.scopes)
+            .append_pair("state", &web::random_string(16))
+            .append_pair("code_challenge", &challenge)
+            .append_pair("code_challenge_method", "S256");
+        (u.into(), verifier)
+    }
+
+    fn request(
+        &self,
+        client_id: &str,
+        secret: &str,
+        mut form: Vec<(&str, String)>,
+    ) -> openhems_http::Request {
+        let r = openhems_http::Request::post(self.token);
+        let r = if self.basic {
+            r.basic(client_id, secret)
+        } else {
+            form.push(("client_id", client_id.to_owned()));
+            if !secret.is_empty() {
+                form.push(("client_secret", secret.to_owned()));
+            }
+            r
+        };
+        let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        r.form(&pairs)
+    }
+
+    /// Exchanges the code from the address the browser ended on for a refresh token.
+    pub async fn exchange(
+        &self,
+        http: &dyn openhems_http::Http,
+        client_id: &str,
+        secret: &str,
+        redirect: &str,
+        back: &str,
+        verifier: &str,
+    ) -> Result<String> {
+        let code = url::Url::parse(back.trim())
+            .ok()
+            .and_then(|u| web::param(&u, "code"))
+            .unwrap_or_else(|| back.trim().to_owned());
+        let req = self.request(
+            client_id,
+            secret,
+            vec![
+                ("grant_type", "authorization_code".into()),
+                ("code", code),
+                ("redirect_uri", redirect.into()),
+                ("code_verifier", verifier.into()),
+            ],
+        );
+        let r = http.send(req).await.map_err(|e| Error::Connect(e.to_string()))?;
+        let v: serde_json::Value =
+            serde_json::from_slice(&r.body).map_err(|e| Error::Protocol(e.to_string()))?;
+        v["refresh_token"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| Error::Device(format!("sign-in refused: {}", short(&r.text()))))
+    }
+
+    /// A valid access token, renewed with the stored or configured refresh token.
+    pub async fn access(&self, cx: &mut Cx<'_>, client_id: &str, secret: &str) -> Result<String> {
+        if let Some(t) = cx.state.access_token(cx.now) {
+            return Ok(t);
+        }
+        let refresh = cx
+            .state
+            .str("refresh_token")
+            .map(str::to_owned)
+            .unwrap_or_else(|| cx.cfg.refresh_token.clone());
+        if refresh.is_empty() {
+            return Err(Error::Config("sign in with the browser first".into()));
+        }
+        let req = self.request(
+            client_id,
+            secret,
+            vec![("grant_type", "refresh_token".into()), ("refresh_token", refresh)],
+        );
+        let v = cx.json(req).await?;
+        cx.state.store_tokens(&v, cx.now)
+    }
+}
+
 /// The brand behind a configuration.
 pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
     Ok(match cfg.brand.as_str() {
@@ -430,6 +537,8 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "genesis" => Box::new(bluelink::Bluelink::new(&bluelink::GENESIS)),
         "skoda" => Box::new(skoda::Skoda::default()),
         "bmw" | "mini" => Box::new(cardata::Cardata::default()),
+        "mercedes" | "smart" => Box::new(mercedes::Mercedes::default()),
+        "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
