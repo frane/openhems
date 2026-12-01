@@ -1,0 +1,139 @@
+# TQ Energy Manager EM420, local JSON API with an access token from the web interface.
+#
+# Values are in mW, mWh, mA and mV.
+id = "tq-em420"
+vendor = "TQ"
+model = "Energy Manager EM420"
+description = "Grid meter: power, energy, per-phase values"
+poll = "2s"
+products = ["TQ Energy Manager EM420"]
+
+[headers]
+Authorization = "Bearer {secret}"
+Accept = "application/json"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_+"
+scale = 0.001
+
+[[read]]
+channel = "power"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_-"
+scale = 0.001
+negate = true
+add = true
+
+[[read]]
+channel = "energy_in"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_energy_+"
+scale = 0.001
+
+[[read]]
+channel = "energy_out"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_energy_-"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_+_L1"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_-_L1"
+scale = 0.001
+negate = true
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/current_L1"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/voltage_L1"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_+_L2"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_-_L2"
+scale = 0.001
+negate = true
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/current_L2"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/voltage_L2"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_+_L3"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/active_power_-_L3"
+scale = 0.001
+negate = true
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/current_L3"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/voltage_L3"
+scale = 0.001
+
+[[read]]
+channel = "frequency"
+path = "/api/json/local/values/smart-meter"
+pointer = "/smart-meter/values/supply_frequency"
+scale = 0.001

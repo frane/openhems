@@ -1,0 +1,68 @@
+# LG ESS Home 15, local API of the inverter (HTTPS with a self-signed certificate).
+#
+# Sign in with the user password (usually the device's MAC address in lower case without
+# colons). Power values are magnitudes in 0.1 kW; the direction comes from separate flags.
+id = "lg-ess-home-15"
+model = "ESS Home 15"
+products = ["LG ESS Home 15"]
+vendor = "LG"
+description = "Grid, PV and battery: power and state of charge (read only)"
+url = "https://{host}"
+insecure = true
+poll = "5s"
+
+[login]
+path = "/v1/user/setting/login"
+method = "put"
+body = "{\"password\":\"{password}\"}"
+token = "/auth_key"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v1/user/essinfo/home"
+pointer = "/statistics/grid_power_01kW"
+body = "{\"auth_key\":\"{token}\"}"
+method = "post"
+scale = 100.0
+negate_if = "/direction/is_grid_selling_"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/v1/user/essinfo/home"
+pointer = "/statistics/pv_total_power_01kW"
+body = "{\"auth_key\":\"{token}\"}"
+method = "post"
+scale = 100.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/v1/user/essinfo/home"
+pointer = "/statistics/batt_conv_power_01kW"
+body = "{\"auth_key\":\"{token}\"}"
+method = "post"
+scale = 100.0
+negate_if = "/direction/is_battery_discharging_"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/v1/user/essinfo/home"
+pointer = "/statistics/bat_user_soc"
+body = "{\"auth_key\":\"{token}\"}"
+method = "post"

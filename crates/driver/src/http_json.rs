@@ -57,6 +57,9 @@ pub struct JsonRead {
     /// Read the number after the last occurrence of this text (`"ON|1234.5 W"` with `|`).
     #[serde(default)]
     pub after: Option<String>,
+    /// Flip the sign while the number at this pointer is not zero (direction flags).
+    #[serde(default)]
+    pub negate_if: Option<String>,
     /// Value when the pointer finds nothing (devices that leave out idle values).
     #[serde(default)]
     pub missing: Option<f64>,
@@ -80,6 +83,14 @@ pub struct Login {
     /// Send the token as `Authorization: Bearer` (otherwise only as `{token}`).
     #[serde(default)]
     pub bearer: bool,
+    /// A request before the login (path and pointer); its value is available to the login
+    /// as `{login_value}` (devices that sign in with their own serial number).
+    #[serde(default)]
+    pub before: Option<(String, String)>,
+    /// Pointer that every answer has while signed in; an answer without it means the
+    /// session ended (devices that do not answer 401).
+    #[serde(default)]
+    pub valid: Option<String>,
 }
 
 /// OAuth 2 endpoints of a cloud API.
@@ -628,9 +639,25 @@ impl HttpDriver {
             return Ok(());
         };
         self.session = None;
+        let mut before = String::new();
+        if let Some((path, ptr)) = &l.before {
+            let resp = self.send(cx, self.request("get", path)).await?;
+            resp.check()?;
+            let v: serde_json::Value = resp.json().map_err(Error::from)?;
+            before =
+                pointer_text(&v, ptr).ok_or_else(|| Error::Protocol(format!("login: nothing at {ptr}")))?;
+            // Cookies of the first request belong to the session too.
+            let cookies = resp
+                .headers
+                .iter()
+                .filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie"))
+                .filter_map(|(_, v)| v.split(';').next().map(str::to_owned))
+                .collect();
+            self.session = Some((None, cookies));
+        }
         let mut req = self.request(&l.call.method, &l.call.path);
         if let Some(b) = &l.call.body {
-            req.body = Some(self.fill_auth(b).into_bytes());
+            req.body = Some(self.fill_auth(b).replace("{login_value}", &before).into_bytes());
             req = req.header(
                 "Content-Type",
                 l.call
@@ -651,12 +678,13 @@ impl HttpDriver {
             }
             None => None,
         };
-        let cookies = resp
-            .headers
-            .iter()
-            .filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie"))
-            .filter_map(|(_, v)| v.split(';').next().map(str::to_owned))
-            .collect();
+        let mut cookies: Vec<String> = self.session.take().map(|s| s.1).unwrap_or_default();
+        cookies.extend(
+            resp.headers
+                .iter()
+                .filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie"))
+                .filter_map(|(_, v)| v.split(';').next().map(str::to_owned)),
+        );
         self.session = Some((token, cookies));
         Ok(())
     }
@@ -674,14 +702,15 @@ impl HttpDriver {
                 req = req.header("Content-Type", &self.profile.content_type);
             }
             let resp = self.send(cx, req).await?;
-            if (resp.status == 401 || resp.status == 403) && signs_in && attempt == 0 {
+            // Some devices answer an expired session with 405.
+            if matches!(resp.status, 401 | 403 | 405) && signs_in && attempt == 0 {
                 self.session = None;
                 continue;
             }
             resp.check()?;
             // Plain-text answers (a bare state or number) become a JSON string or number,
             // read with the empty pointer.
-            return Ok(serde_json::from_slice(&resp.body).unwrap_or_else(|_| {
+            let doc = serde_json::from_slice(&resp.body).unwrap_or_else(|_| {
                 let t = resp.text();
                 let t = t.trim();
                 if t.starts_with('<') {
@@ -689,7 +718,21 @@ impl HttpDriver {
                 } else {
                     serde_json::Value::String(t.to_owned())
                 }
-            }));
+            });
+            let ended = self
+                .profile
+                .login
+                .as_ref()
+                .and_then(|l| l.valid.as_deref())
+                .is_some_and(|v| pointer_text(&doc, v).is_none_or(|t| t.is_empty()));
+            if ended {
+                self.session = None;
+                if attempt == 0 {
+                    continue;
+                }
+                return Err(Error::Protocol("not signed in".into()));
+            }
+            return Ok(doc);
         }
         Err(Error::Protocol("not authorised".into()))
     }
@@ -1096,6 +1139,11 @@ impl Driver for HttpDriver {
                 x *= y;
             }
             x = x * r.scale + r.offset;
+            if let Some(f) = &r.negate_if
+                && pointer_number(doc, &self.subst(f)).is_some_and(|v| v != 0.0)
+            {
+                x = -x;
+            }
             if r.negate {
                 x = -x;
             }
