@@ -26,6 +26,7 @@ pub mod meters;
 pub mod niko;
 pub mod ocpp;
 pub mod opendtu;
+pub mod openwb_native;
 pub mod pulsatrix;
 pub mod semp;
 pub mod shelly;
@@ -108,6 +109,8 @@ pub enum DriverConfig {
     GoE {
         host: String,
     },
+    /// openWB series 1/2 hardware driven directly on its Raspberry Pi.
+    OpenwbNative(openwb_native::OpenWbNativeConfig),
     /// Niko Home Control smart plugs through the hub's hobby API.
     Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
@@ -279,6 +282,10 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::OpenwbNative(c) => Box::new(openwb_native::OpenWbNative::new(
+            c.clone(),
+            modbus_profile("evse-din", profiles)?,
+        )),
         DriverConfig::Niko(c) => Box::new(niko::Niko::new(c.clone())),
         DriverConfig::EvseMaster(c) => {
             Box::new(evsemaster::EvseMaster::new(c.clone()).map_err(|e| e.to_string())?)
@@ -727,7 +734,7 @@ pub struct CatalogEntry {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NativeField {
     pub key: &'static str,
-    /// `text`, `password`, `number`, or `fixed` (not asked; `default` is written).
+    /// `text`, `password`, `number`, `bool`, or `fixed` (not asked; `default` is written).
     pub kind: &'static str,
     pub required: bool,
     pub default: Option<&'static str>,
@@ -796,6 +803,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Wattpilot",
         &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
         &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "openwb_native",
+        "openWB",
+        "series 1 / 2 hardware, run on the wallbox itself",
+        &["openWB series 1", "openWB series 2", "openWB Duo"],
+        &[
+            f("connector", "number", true, Some("1")),
+            f("phases1p3p", "bool", false, Some("false")),
+        ],
     ),
     (
         "niko",

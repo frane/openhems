@@ -586,6 +586,9 @@
 "p_meter_channel" = "Měřicí kanál"
 "p_serial" = "Sériové číslo"
 "p_token" = "Token"
+"yes" = "Ano"
+"no" = "Ne"
+"p_phases1p3p" = "Osazené relé přepínání fází"
 
 [code]
 "solar" = "solární přebytek"

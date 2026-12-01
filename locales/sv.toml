@@ -586,6 +586,9 @@
 "p_meter_channel" = "Mätkanal"
 "p_serial" = "Serienummer"
 "p_token" = "Token"
+"yes" = "Ja"
+"no" = "Nej"
+"p_phases1p3p" = "Relä för fasomkoppling monterat"
 
 [code]
 "solar" = "solöverskott"

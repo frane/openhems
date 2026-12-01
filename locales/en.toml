@@ -586,6 +586,9 @@
 "p_meter_channel" = "Meter channel"
 "p_serial" = "Serial number"
 "p_token" = "Token"
+"yes" = "Yes"
+"no" = "No"
+"p_phases1p3p" = "Phase switching relay fitted"
 
 [code]
 "solar" = "solar surplus"

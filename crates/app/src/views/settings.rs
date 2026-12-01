@@ -339,7 +339,9 @@ fn AddDevice() -> Element {
                     }
                     continue;
                 }
-                cfg[f.key] = if f.kind == "number" {
+                cfg[f.key] = if f.kind == "bool" {
+                    (v == "true").into()
+                } else if f.kind == "number" {
                     match v.parse::<f64>() {
                         Ok(n) if n.fract() == 0.0 => serde_json::json!(n as i64),
                         Ok(n) => serde_json::json!(n),
@@ -472,12 +474,20 @@ fn AddDevice() -> Element {
                                 "{field_label(l, nf.key)}"
                                 if !nf.required { span { class: "faint", " · {l.t(\"optional_hint\")}" } }
                             }
+                            if nf.kind == "bool" {
+                                select { class: "input",
+                                    onchange: move |ev| { params.write().insert(nf.key.to_owned(), ev.value()); },
+                                    option { value: "false", selected: params().get(nf.key).is_none_or(|v| v != "true"), "{l.t(\"no\")}" }
+                                    option { value: "true", selected: params().get(nf.key).is_some_and(|v| v == "true"), "{l.t(\"yes\")}" }
+                                }
+                            } else {
                             input {
                                 class: if nf.kind == "number" { "input num" } else { "input" },
                                 r#type: match nf.kind { "password" => "password", "number" => "number", _ => "text" },
                                 autocomplete: "off",
                                 value: "{params().get(nf.key).cloned().unwrap_or_default()}",
                                 oninput: move |ev| { params.write().insert(nf.key.to_owned(), ev.value()); }
+                            }
                             }
                         }
                     }

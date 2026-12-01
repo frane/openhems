@@ -586,6 +586,9 @@
 "p_meter_channel" = "Mittauskanava"
 "p_serial" = "Sarjanumero"
 "p_token" = "Tunniste (token)"
+"yes" = "Kyllä"
+"no" = "Ei"
+"p_phases1p3p" = "Vaiheenvaihtorele asennettu"
 
 [code]
 "solar" = "aurinkoylijäämä"

@@ -586,6 +586,9 @@
 "p_meter_channel" = "Canal de medição"
 "p_serial" = "Número de série"
 "p_token" = "Token"
+"yes" = "Sim"
+"no" = "Não"
+"p_phases1p3p" = "Relé de comutação de fases instalado"
 
 [code]
 "solar" = "excedente solar"

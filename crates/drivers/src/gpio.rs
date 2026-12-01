@@ -215,7 +215,7 @@ impl Driver for Gpio {
 }
 
 #[cfg(target_os = "linux")]
-mod sys {
+pub(crate) mod sys {
     //! GPIO uAPI v2 (linux/gpio.h).
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
@@ -397,7 +397,7 @@ mod sys {
 }
 
 #[cfg(not(target_os = "linux"))]
-mod sys {
+pub(crate) mod sys {
     use openhems_driver::{Error, Result};
 
     pub struct Lines;

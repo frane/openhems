@@ -586,6 +586,9 @@
 "p_meter_channel" = "Kanał pomiarowy"
 "p_serial" = "Numer seryjny"
 "p_token" = "Token"
+"yes" = "Tak"
+"no" = "Nie"
+"p_phases1p3p" = "Zamontowany przekaźnik przełączania faz"
 
 [code]
 "solar" = "nadwyżka słoneczna"

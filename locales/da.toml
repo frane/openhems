@@ -586,6 +586,9 @@
 "p_meter_channel" = "Målekanal"
 "p_serial" = "Serienummer"
 "p_token" = "Token"
+"yes" = "Ja"
+"no" = "Nej"
+"p_phases1p3p" = "Relæ til faseskift monteret"
 
 [code]
 "solar" = "solcelleoverskud"
