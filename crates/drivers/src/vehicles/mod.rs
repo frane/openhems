@@ -13,6 +13,7 @@ pub mod catalog;
 pub mod connectedcars;
 pub mod fiat;
 pub mod ford;
+pub mod hyundai_us;
 pub mod jlr;
 pub mod mercedes;
 pub mod myskoda;
@@ -635,6 +636,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "zero" => Box::new(zero::Zero::default()),
         "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
         "aiways" => Box::new(aiways::Aiways::default()),
+        "hyundai_us" => Box::new(hyundai_us::HyundaiUs::default()),
         "pleos_hyundai" => Box::new(pleos::Pleos::new("hyundai")),
         "pleos_kia" => Box::new(pleos::Pleos::new("kia")),
         "pleos_genesis" => Box::new(pleos::Pleos::new("genesis")),
