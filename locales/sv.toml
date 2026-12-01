@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 spänning"
 "p_site" = "Plats- eller anläggnings-id"
 "p_instance" = "Batteriinstans"
+"p_port" = "Port"
+"p_unit" = "Modbus-adress (unit-id)"
+"p_invert_meter" = "Mätaren räknar export som positiv"
 
 [code]
 "solar" = "solöverskott"

@@ -1,5 +1,6 @@
 //! SunSpec over Modbus: discovers the models a device offers and maps inverters (101–103,
-//! 111–113), meters (201–204, 211–214), storage (124) and controls (120, 123, 124).
+//! 111–113, and the DER measurement model 701 of IEEE 1547 devices), meters (201–204,
+//! 211–214), storage (124) and controls (120, 123, 124).
 
 use std::collections::BTreeMap;
 
@@ -135,7 +136,7 @@ impl SunSpec {
     }
 
     fn has_inverter(&self) -> bool {
-        self.block(&[101, 102, 103, 111, 112, 113]).is_some()
+        self.block(&[101, 102, 103, 111, 112, 113, 701]).is_some()
     }
 }
 
@@ -269,6 +270,44 @@ impl Driver for SunSpec {
                 Channel::Status,
                 w.get(46).map(|s| Value::Number(f64::from(*s))),
             );
+        } else if let Some(b) = self.block(&[701]) {
+            // DER AC measurement: W 8, TotWhInj 17 (u64), per phase from 39 in steps of 23
+            // (W, VA, Var, PF, A, line-line V, V); scale factors A 111, V 112, W 114,
+            // TotWh 118.
+            let w = self.read_block(b).await?;
+            push(
+                "inverter",
+                Channel::Power,
+                scaled(&w, 8, RegType::I16, 114).map(|x| Value::Power(Power::watts(-x))),
+            );
+            push(
+                "inverter",
+                Channel::EnergyOut,
+                scaled(&w, 17, RegType::U64, 118).map(|x| Value::Energy(Energy::wh(x))),
+            );
+            push(
+                "inverter",
+                Channel::Status,
+                w.get(1).map(|s| Value::Number(f64::from(*s))),
+            );
+            for (i, p) in Phase::ALL.iter().enumerate() {
+                let base = 39 + 23 * i;
+                push(
+                    "inverter",
+                    Channel::PhasePower(*p),
+                    scaled(&w, base, RegType::I16, 114).map(|x| Value::Power(Power::watts(-x))),
+                );
+                push(
+                    "inverter",
+                    Channel::PhaseCurrent(*p),
+                    scaled(&w, base + 4, RegType::I16, 111).map(|x| Value::Current(Current::amps(x.abs()))),
+                );
+                push(
+                    "inverter",
+                    Channel::PhaseVoltage(*p),
+                    scaled(&w, base + 6, RegType::U16, 112).map(Value::Number),
+                );
+            }
         }
         let sign = if self.cfg.invert_meter { -1.0 } else { 1.0 };
         if let Some(b) = self.block(&[201, 202, 203, 204]) {

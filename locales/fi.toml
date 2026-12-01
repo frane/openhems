@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 jännite"
 "p_site" = "Kohteen tai järjestelmän tunnus"
 "p_instance" = "Akun instanssi"
+"p_port" = "Portti"
+"p_unit" = "Modbus-osoite (unit ID)"
+"p_invert_meter" = "Mittari laskee myynnin positiiviseksi"
 
 [code]
 "solar" = "aurinkoylijäämä"

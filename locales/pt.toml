@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 tensão"
 "p_site" = "ID do local ou instalação"
 "p_instance" = "Instância da bateria"
+"p_port" = "Porta"
+"p_unit" = "Endereço Modbus (unit ID)"
+"p_invert_meter" = "O contador conta a exportação como positiva"
 
 [code]
 "solar" = "excedente solar"

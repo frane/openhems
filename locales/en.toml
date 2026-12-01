@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 voltage"
 "p_site" = "Site or installation ID"
 "p_instance" = "Battery instance"
+"p_port" = "Port"
+"p_unit" = "Modbus unit ID"
+"p_invert_meter" = "Meter counts export as positive"
 
 [code]
 "solar" = "solar surplus"

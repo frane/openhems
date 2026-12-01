@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 napięcie"
 "p_site" = "ID lokalizacji lub instalacji"
 "p_instance" = "Instancja baterii"
+"p_port" = "Port"
+"p_unit" = "Adres Modbus (unit ID)"
+"p_invert_meter" = "Licznik liczy oddawanie jako dodatnie"
 
 [code]
 "solar" = "nadwyżka słoneczna"

@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 spanning"
 "p_site" = "Site- of installatie-ID"
 "p_instance" = "Batterij-instantie"
+"p_port" = "Poort"
+"p_unit" = "Modbus-adres (unit-ID)"
+"p_invert_meter" = "Meter telt teruglevering positief"
 
 [code]
 "solar" = "zonne-overschot"

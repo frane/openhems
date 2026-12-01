@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 Spannung"
 "p_site" = "Standort- oder Anlagen-ID"
 "p_instance" = "Batterie-Instanz"
+"p_port" = "Port"
+"p_unit" = "Modbus-Geräteadresse (Unit-ID)"
+"p_invert_meter" = "Zähler zählt Einspeisung positiv"
 
 [code]
 "solar" = "Sonnenüberschuss"

@@ -667,6 +667,9 @@
 "p_l3_voltage_uuid" = "UUID: L3 napětí"
 "p_site" = "ID lokality nebo instalace"
 "p_instance" = "Instance baterie"
+"p_port" = "Port"
+"p_unit" = "Adresa Modbus (unit ID)"
+"p_invert_meter" = "Elektroměr počítá dodávku kladně"
 
 [code]
 "solar" = "solární přebytek"
