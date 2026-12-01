@@ -646,6 +646,9 @@
 "f_partner" = "Partner-ID"
 "f_nmi" = "NMI (meteridentificatie)"
 "f_circuit" = "Groep (bv. E1)"
+"p_mac" = "Bluetooth-adres (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "Pincode"
+"p_adapter" = "Bluetooth-adapter"
 
 [code]
 "solar" = "zonne-overschot"

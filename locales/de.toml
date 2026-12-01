@@ -646,6 +646,9 @@
 "f_partner" = "Partner-ID"
 "f_nmi" = "NMI (Zählerkennung)"
 "f_circuit" = "Stromkreis (z. B. E1)"
+"p_mac" = "Bluetooth-Adresse (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "PIN"
+"p_adapter" = "Bluetooth-Adapter"
 
 [code]
 "solar" = "Sonnenüberschuss"

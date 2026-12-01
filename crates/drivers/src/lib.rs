@@ -26,6 +26,7 @@ pub mod keba;
 pub mod knx;
 pub mod meters;
 pub mod niko;
+pub mod nrgkick_ble;
 pub mod ocpp;
 pub mod opendtu;
 pub mod openwb_native;
@@ -130,6 +131,8 @@ pub enum DriverConfig {
     Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
     EvseMaster(evsemaster::EvseMasterConfig),
+    /// NRGkick (first generation) over Bluetooth LE.
+    NrgkickBle(nrgkick_ble::NrgkickBleConfig),
     /// pulsatrix charge controllers over their WebSocket API.
     Pulsatrix {
         host: String,
@@ -310,6 +313,9 @@ pub fn build_with(
             Box::new(evsemaster::EvseMaster::new(c.clone()).map_err(|e| e.to_string())?)
         }
         DriverConfig::Pulsatrix { host } => Box::new(pulsatrix::Pulsatrix::new(host)),
+        DriverConfig::NrgkickBle(c) => {
+            Box::new(nrgkick_ble::NrgkickBle::new(c.clone()).map_err(|e| e.to_string())?)
+        }
         DriverConfig::Tuya(c) => Box::new(tuya::Tuya::new(c.clone())),
         DriverConfig::Tapo(c) => Box::new(tapo::Tapo::new(c.clone())),
         DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
@@ -891,6 +897,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("serial", "text", true, None),
             f("password", "password", true, None),
             f("host", "text", false, None),
+        ],
+    ),
+    (
+        "nrgkick_ble",
+        "NRGkick",
+        "first generation over Bluetooth (Linux with BlueZ)",
+        &["NRGkick 16A", "NRGkick 32A", "NRGkick Bluetooth"],
+        &[
+            f("mac", "text", true, None),
+            f("pin", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
         ],
     ),
     (

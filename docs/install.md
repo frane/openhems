@@ -59,7 +59,7 @@ journalctl -u openhems -f
 
 The app is at `http://<computer>:8080` and starts with the setup. OpenHEMS writes its settings file and database into `/var/lib/openhems`.
 
-Devices on a serial port (Modbus RTU, smart meter readers, eBUS adapters) need the `openhems` user in the `dialout` group: `sudo usermod -aG dialout openhems`. GPIO relays and contacts need the `gpio` group.
+Devices on a serial port (Modbus RTU, smart meter readers, eBUS adapters) need the `openhems` user in the `dialout` group: `sudo usermod -aG dialout openhems`. GPIO relays and contacts need the `gpio` group. Bluetooth chargers go through BlueZ: the `openhems` user needs the `bluetooth` group, and in Docker the host's D-Bus socket is mounted with `-v /run/dbus:/run/dbus:ro`.
 
 ## Network ports
 

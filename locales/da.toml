@@ -646,6 +646,9 @@
 "f_partner" = "Partner-id"
 "f_nmi" = "NMI (måler-id)"
 "f_circuit" = "Kreds (fx E1)"
+"p_mac" = "Bluetooth-adresse (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "Pinkode"
+"p_adapter" = "Bluetooth-adapter"
 
 [code]
 "solar" = "solcelleoverskud"

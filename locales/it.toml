@@ -646,6 +646,9 @@
 "f_partner" = "ID partner"
 "f_nmi" = "NMI (identificativo del contatore)"
 "f_circuit" = "Circuito (es. E1)"
+"p_mac" = "Indirizzo Bluetooth (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "PIN"
+"p_adapter" = "Adattatore Bluetooth"
 
 [code]
 "solar" = "eccedenza solare"

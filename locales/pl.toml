@@ -646,6 +646,9 @@
 "f_partner" = "ID partnera"
 "f_nmi" = "NMI (identyfikator licznika)"
 "f_circuit" = "Obwód (np. E1)"
+"p_mac" = "Adres Bluetooth (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "PIN"
+"p_adapter" = "Adapter Bluetooth"
 
 [code]
 "solar" = "nadwyżka słoneczna"

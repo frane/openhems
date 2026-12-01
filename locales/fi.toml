@@ -646,6 +646,9 @@
 "f_partner" = "Kumppanitunnus"
 "f_nmi" = "NMI (mittarin tunnus)"
 "f_circuit" = "Piiri (esim. E1)"
+"p_mac" = "Bluetooth-osoite (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "PIN-koodi"
+"p_adapter" = "Bluetooth-sovitin"
 
 [code]
 "solar" = "aurinkoylijäämä"

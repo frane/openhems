@@ -646,6 +646,9 @@
 "f_partner" = "ID partnera"
 "f_nmi" = "NMI (identifikátor elektroměru)"
 "f_circuit" = "Okruh (např. E1)"
+"p_mac" = "Adresa Bluetooth (AA:BB:CC:DD:EE:FF)"
+"p_pin" = "PIN"
+"p_adapter" = "Adaptér Bluetooth"
 
 [code]
 "solar" = "solární přebytek"
