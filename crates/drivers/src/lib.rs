@@ -12,9 +12,11 @@ use serde::{Deserialize, Serialize};
 pub mod composite;
 pub mod discovery;
 pub mod eebus;
+pub mod fritz;
 pub mod fronius;
 pub mod goe;
 pub mod gpio;
+pub mod kasa;
 pub mod keba;
 pub mod knx;
 pub mod meters;
@@ -99,6 +101,10 @@ pub enum DriverConfig {
         host: String,
     },
     Shelly(shelly::ShellyConfig),
+    /// AVM FRITZ! smart home devices through the FRITZ!Box.
+    Fritz(fritz::FritzConfig),
+    /// TP-Link Kasa plugs and strips (local protocol).
+    Kasa(kasa::KasaConfig),
     /// SEMP appliances and gateways (HTTP/XML).
     Semp(semp::SempConfig),
     /// KNX group objects over a KNXnet/IP tunnel.
@@ -281,6 +287,8 @@ pub fn build_with(
                 toml::from_str(&lookup(MQTT_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
         }
+        DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
+        DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
         DriverConfig::Meter { protocol, link } => Box::new(meters::MeterDriver::new(*protocol, link.clone())),
         DriverConfig::Eebus { ski, kind } => {
             let service = shared

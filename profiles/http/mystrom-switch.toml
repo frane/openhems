@@ -1,0 +1,32 @@
+# myStrom WiFi Switch.
+id = "mystrom-switch"
+vendor = "myStrom"
+model = "WiFi Switch"
+description = "Smart plug: power, temperature and switching"
+poll = "5s"
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "power"
+path = "/report"
+pointer = "/power"
+
+[[read]]
+channel = "switch_state"
+path = "/report"
+pointer = "/relay"
+
+[[read]]
+channel = "temperature"
+of = "device"
+path = "/report"
+pointer = "/temperature"
+every = 12
+
+[[control]]
+control = "switch"
+method = "GET"
+path = "/relay?state={int}"

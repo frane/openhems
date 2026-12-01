@@ -1,0 +1,42 @@
+# SONOFF MINI-1GSP.
+id = "sonoff-rpc"
+vendor = "SONOFF"
+model = "MINI-1GSP"
+description = "Smart switch: power, energy and switching"
+poll = "5s"
+quirks = [
+  "Power and energy are reported in hundredths (W and 0.01 kWh).",
+]
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "switch_state"
+method = "POST"
+path = "/rpc"
+pointer = "/result/on"
+body = "{\"id\":1,\"src\":\"openhems\",\"method\":\"Switch.GetStatus\",\"params\":{\"id\":0}}"
+
+[[read]]
+channel = "power"
+method = "POST"
+path = "/rpc"
+pointer = "/result/power"
+body = "{\"id\":1,\"src\":\"openhems\",\"method\":\"Meter.GetStatus\",\"params\":{\"id\":0}}"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+method = "POST"
+path = "/rpc"
+pointer = "/result/total_energy"
+body = "{\"id\":1,\"src\":\"openhems\",\"method\":\"Meter.GetStatus\",\"params\":{\"id\":0}}"
+scale = 10.0
+
+[[control]]
+control = "switch"
+method = "POST"
+path = "/rpc"
+body = "{\"id\":1,\"src\":\"openhems\",\"method\":\"Switch.Set\",\"params\":{\"id\":0,\"on\":{bool}}}"
