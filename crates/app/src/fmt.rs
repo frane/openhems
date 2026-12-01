@@ -6,7 +6,11 @@ use jiff::tz::TimeZone;
 use crate::text::Locale;
 
 fn sep(l: Locale, s: String) -> String {
-    if l.de() { s.replace('.', ",") } else { s }
+    if l.lang().decimal_comma() {
+        s.replace('.', ",")
+    } else {
+        s
+    }
 }
 
 /// Power: "820 W", "3,4 kW".
@@ -54,7 +58,7 @@ pub fn money(l: Locale, v: f64, currency: &str) -> String {
         "AUD" => "A$",
         c => c,
     };
-    if l.de() {
+    if l.lang().decimal_comma() {
         format!("{} {sym}", sep(l, format!("{v:.2}")))
     } else {
         format!("{sym}{v:.2}")
@@ -84,95 +88,48 @@ pub fn day_label(l: Locale, t: Timestamp, z: &TimeZone, now: Timestamp) -> Strin
         return l.t("yesterday").into();
     }
     let wd = d.weekday().to_monday_one_offset() as usize - 1;
-    let names_de = [
-        "Montag",
-        "Dienstag",
-        "Mittwoch",
-        "Donnerstag",
-        "Freitag",
-        "Samstag",
-        "Sonntag",
-    ];
-    let names_en = [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-    ];
-    if l.de() {
-        format!("{}, {}.{}.", names_de[wd], d.day(), d.month())
-    } else {
-        format!(
-            "{}, {} {}",
-            names_en[wd],
-            month_short(l, d.month() as u8),
-            d.day()
-        )
-    }
+    openhems_ui::i18n::fill(l.t("fmt_day"), &|k| match k {
+        "weekday" => l.t(WEEKDAYS[wd]).to_owned(),
+        "day" => d.day().to_string(),
+        "month" => d.month().to_string(),
+        "month_short" => month_short(l, d.month() as u8).to_owned(),
+        _ => String::new(),
+    })
+}
+
+const WEEKDAYS: [&str; 7] = ["wd_1", "wd_2", "wd_3", "wd_4", "wd_5", "wd_6", "wd_7"];
+const WEEKDAYS_SHORT: [&str; 7] = ["wds_1", "wds_2", "wds_3", "wds_4", "wds_5", "wds_6", "wds_7"];
+
+/// Short weekday name, Monday = 0.
+pub fn weekday_short(l: Locale, i: usize) -> &'static str {
+    l.t(WEEKDAYS_SHORT[i.min(6)])
 }
 
 pub fn month_short(l: Locale, m: u8) -> &'static str {
-    let de = [
-        "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez",
+    const K: [&str; 12] = [
+        "ms_1", "ms_2", "ms_3", "ms_4", "ms_5", "ms_6", "ms_7", "ms_8", "ms_9", "ms_10", "ms_11", "ms_12",
     ];
-    let en = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let i = usize::from(m.clamp(1, 12) - 1);
-    if l.de() { de[i] } else { en[i] }
+    l.t(K[usize::from(m.clamp(1, 12) - 1)])
 }
 
 pub fn month_long(l: Locale, m: u8) -> &'static str {
-    let de = [
-        "Januar",
-        "Februar",
-        "März",
-        "April",
-        "Mai",
-        "Juni",
-        "Juli",
-        "August",
-        "September",
-        "Oktober",
-        "November",
-        "Dezember",
+    const K: [&str; 12] = [
+        "m_1", "m_2", "m_3", "m_4", "m_5", "m_6", "m_7", "m_8", "m_9", "m_10", "m_11", "m_12",
     ];
-    let en = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    let i = usize::from(m.clamp(1, 12) - 1);
-    if l.de() { de[i] } else { en[i] }
+    l.t(K[usize::from(m.clamp(1, 12) - 1)])
 }
 
 /// "vor 3 Min." / "3 min ago".
 pub fn ago(l: Locale, t: Timestamp, now: Timestamp) -> String {
     let s = (now.as_second() - t.as_second()).max(0);
-    let (n, de, en) = if s < 60 {
+    let (n, key) = if s < 60 {
         return l.t("just_now").into();
     } else if s < 3600 {
-        (s / 60, "Min.", "min")
+        (s / 60, "ago_min")
     } else if s < 86_400 {
-        (s / 3600, "Std.", "h")
+        (s / 3600, "ago_h")
     } else {
-        (s / 86_400, "Tg.", "d")
+        (s / 86_400, "ago_d")
     };
-    if l.de() {
-        format!("vor {n} {de}")
-    } else {
-        format!("{n} {en} ago")
-    }
+    openhems_ui::i18n::fill(l.t(key), &|_| n.to_string())
 }

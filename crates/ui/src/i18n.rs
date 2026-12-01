@@ -1,131 +1,173 @@
-//! German and English texts.
+//! Texts in every supported language. The texts live in `locales/<code>.toml`, one file
+//! per language with sections (`[ui]`, `[app]`, `[code]`, `[reason]`, `[finding]`,
+//! `[comparison]`); a missing text falls back to English.
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use openhems_model::Reason;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Lang {
-    De,
     En,
+    De,
+    Nl,
+    Fr,
+    It,
+    Es,
+    Pt,
+    Pl,
+    Cs,
+    Sv,
+    Nb,
+    Da,
+    Fi,
 }
 
 impl Lang {
-    pub fn from_header(accept: Option<&str>) -> Self {
-        match accept {
-            Some(a) if a.trim_start().to_ascii_lowercase().starts_with("de") => Lang::De,
-            _ => Lang::En,
-        }
-    }
+    pub const ALL: [Lang; 13] = [
+        Lang::En,
+        Lang::De,
+        Lang::Nl,
+        Lang::Fr,
+        Lang::It,
+        Lang::Es,
+        Lang::Pt,
+        Lang::Pl,
+        Lang::Cs,
+        Lang::Sv,
+        Lang::Nb,
+        Lang::Da,
+        Lang::Fi,
+    ];
 
     pub fn code(self) -> &'static str {
         match self {
-            Lang::De => "de",
             Lang::En => "en",
+            Lang::De => "de",
+            Lang::Nl => "nl",
+            Lang::Fr => "fr",
+            Lang::It => "it",
+            Lang::Es => "es",
+            Lang::Pt => "pt",
+            Lang::Pl => "pl",
+            Lang::Cs => "cs",
+            Lang::Sv => "sv",
+            Lang::Nb => "nb",
+            Lang::Da => "da",
+            Lang::Fi => "fi",
         }
+    }
+
+    /// Name of the language in itself, for the language menu.
+    pub fn name(self) -> &'static str {
+        match self {
+            Lang::En => "English",
+            Lang::De => "Deutsch",
+            Lang::Nl => "Nederlands",
+            Lang::Fr => "Français",
+            Lang::It => "Italiano",
+            Lang::Es => "Español",
+            Lang::Pt => "Português",
+            Lang::Pl => "Polski",
+            Lang::Cs => "Čeština",
+            Lang::Sv => "Svenska",
+            Lang::Nb => "Norsk",
+            Lang::Da => "Dansk",
+            Lang::Fi => "Suomi",
+        }
+    }
+
+    pub fn from_code(c: &str) -> Option<Lang> {
+        let c = c.trim().to_ascii_lowercase();
+        let base = c.split(['-', '_']).next().unwrap_or("");
+        // Norwegian Bokmål is also sent as `no`.
+        let base = if base == "no" || base == "nn" { "nb" } else { base };
+        Lang::ALL.into_iter().find(|l| l.code() == base)
+    }
+
+    /// The first supported language of an `Accept-Language` header; English otherwise.
+    pub fn from_header(accept: Option<&str>) -> Self {
+        accept
+            .into_iter()
+            .flat_map(|a| a.split(','))
+            .filter_map(|part| Lang::from_code(part.split(';').next().unwrap_or("")))
+            .next()
+            .unwrap_or(Lang::En)
+    }
+
+    /// The language of a request: the `lang` cookie set by the language menu, then the
+    /// browser's `Accept-Language`.
+    pub fn from_request(cookie: Option<&str>, accept: Option<&str>) -> Self {
+        cookie
+            .into_iter()
+            .flat_map(|c| c.split(';'))
+            .filter_map(|kv| kv.trim().strip_prefix("lang="))
+            .find_map(Lang::from_code)
+            .unwrap_or_else(|| Lang::from_header(accept))
+    }
+
+    /// Decimal comma instead of point.
+    pub fn decimal_comma(self) -> bool {
+        self != Lang::En
     }
 }
 
-pub fn t(l: Lang, key: &str) -> &'static str {
-    let (de, en): (&'static str, &'static str) = match key {
-        "overview" => ("Übersicht", "Overview"),
-        "plan" => ("Plan", "Plan"),
-        "devices" => ("Geräte", "Devices"),
-        "history" => ("Verlauf", "History"),
-        "costs" => ("Kosten", "Costs"),
-        "log" => ("Protokoll", "Log"),
-        "grid_operator" => ("Netzbetreiber", "Grid operator"),
-        "settings" => ("Einstellungen", "Settings"),
-        "login" => ("Anmelden", "Log in"),
-        "logout" => ("Abmelden", "Log out"),
-        "name" => ("Name", "Name"),
-        "password" => ("Passwort", "Password"),
-        "grid" => ("Netz", "Grid"),
-        "pv" => ("PV", "PV"),
-        "battery" => ("Batterie", "Battery"),
-        "house" => ("Haus", "House"),
-        "surplus" => ("Überschuss", "Surplus"),
-        "import" => ("Bezug", "Import"),
-        "export" => ("Einspeisung", "Export"),
-        "charging" => ("lädt", "charging"),
-        "discharging" => ("entlädt", "discharging"),
-        "idle" => ("Ruhe", "idle"),
-        "price_now" => ("Preis jetzt", "Price now"),
-        "today" => ("Heute", "Today"),
-        "this_month" => ("Dieser Monat", "This month"),
-        "compare_30" => ("Letzte 30 Tage: was wäre wenn", "Last 30 days: what if"),
-        "difference" => ("Unterschied", "Difference"),
-        "sessions" => ("Ladevorgänge", "Charging sessions"),
-        "own_share" => ("Eigenanteil", "Own share"),
-        "projected" => ("Hochrechnung", "Projected"),
-        "cost" => ("Kosten", "Cost"),
-        "avg_price" => ("Ø Preis", "Avg. price"),
-        "cheapest" => ("Günstigste Stunden", "Cheapest hours"),
-        "goals" => ("Ziele", "Goals"),
-        "no_goals" => ("Keine Ziele", "No goals"),
-        "warnings" => ("Hinweise", "Notices"),
-        "offline" => ("nicht erreichbar", "offline"),
-        "online" => ("erreichbar", "online"),
-        "mode" => ("Modus", "Mode"),
-        "set" => ("Setzen", "Set"),
-        "until" => ("bis", "until"),
-        "hours" => ("Stunden", "hours"),
-        "override" => ("Vorübergehend", "Temporarily"),
-        "clear" => ("Aufheben", "Clear"),
-        "replan" => ("Neu planen", "Re-plan"),
-        "why" => ("Warum", "Why"),
-        "no_plan" => (
-            "Noch kein Plan (es fehlen Preise oder Messwerte).",
-            "No plan yet (prices or measurements missing).",
-        ),
-        "decisions" => ("Entscheidungen", "Decisions"),
-        "events" => ("Ereignisse", "Events"),
-        "time" => ("Zeit", "Time"),
-        "asset" => ("Anlage", "Asset"),
-        "value" => ("Wert", "Value"),
-        "reason" => ("Grund", "Reason"),
-        "outcome" => ("Ergebnis", "Outcome"),
-        "invoices" => ("Rechnungen", "Invoices"),
-        "period" => ("Zeitraum", "Period"),
-        "energy" => ("Energie", "Energy"),
-        "total" => ("Summe", "Total"),
-        "status" => ("Status", "Status"),
-        "limit" => ("Begrenzung", "Limit"),
-        "no_limit" => ("Keine Begrenzung aktiv", "No limit in force"),
-        "compliance" => ("Nachweis", "Compliance log"),
-        "download_csv" => ("Als CSV herunterladen", "Download CSV"),
-        "test_limit" => ("Begrenzung testen", "Test a limit"),
-        "minutes" => ("Minuten", "minutes"),
-        "release" => ("Freigeben", "Release"),
-        "save" => ("Speichern", "Save"),
-        "config_note" => (
-            "Die Konfiguration wird vor dem Speichern geprüft. Fehler werden mit Feld und Grund gemeldet.",
-            "The configuration is checked before it is saved. Errors are reported with field and reason.",
-        ),
-        "saved" => ("Gespeichert.", "Saved."),
-        "error" => ("Fehler", "Error"),
-        "soc" => ("Ladestand", "State of charge"),
-        "target" => ("Ziel", "Target"),
-        "by" => ("bis", "by"),
-        "add_goal" => ("Ziel hinzufügen", "Add goal"),
-        "delete" => ("Löschen", "Delete"),
-        "power" => ("Leistung", "Power"),
-        "last_24h" => ("Letzte 24 Stunden", "Last 24 hours"),
-        "last_7d" => ("Letzte 7 Tage", "Last 7 days"),
-        "daily_energy" => ("Energie pro Tag", "Energy per day"),
-        "planned" => ("geplant", "planned"),
-        "price" => ("Preis", "Price"),
-        "shortfall" => ("Nicht erreichbar", "Cannot be met"),
-        "read_only" => ("nur lesen", "read-only"),
-        "channels" => ("Messwerte", "Values"),
-        "controls" => ("Steuerung", "Control"),
-        "open_mode" => (
-            "Keine Benutzer eingerichtet: jeder im Netz hat vollen Zugriff. Benutzer mit `openhems user` anlegen.",
-            "No users configured: everyone on the network has full access. Add users with `openhems user`.",
-        ),
-        _ => ("?", "?"),
-    };
+fn source(l: Lang) -> &'static str {
     match l {
-        Lang::De => de,
-        Lang::En => en,
+        Lang::En => include_str!("../../../locales/en.toml"),
+        Lang::De => include_str!("../../../locales/de.toml"),
+        Lang::Nl => include_str!("../../../locales/nl.toml"),
+        Lang::Fr => include_str!("../../../locales/fr.toml"),
+        Lang::It => include_str!("../../../locales/it.toml"),
+        Lang::Es => include_str!("../../../locales/es.toml"),
+        Lang::Pt => include_str!("../../../locales/pt.toml"),
+        Lang::Pl => include_str!("../../../locales/pl.toml"),
+        Lang::Cs => include_str!("../../../locales/cs.toml"),
+        Lang::Sv => include_str!("../../../locales/sv.toml"),
+        Lang::Nb => include_str!("../../../locales/nb.toml"),
+        Lang::Da => include_str!("../../../locales/da.toml"),
+        Lang::Fi => include_str!("../../../locales/fi.toml"),
+    }
+}
+
+type Table = HashMap<String, &'static str>;
+
+static TEXTS: LazyLock<HashMap<Lang, Table>> = LazyLock::new(|| {
+    Lang::ALL
+        .into_iter()
+        .map(|l| {
+            let mut t = Table::new();
+            if let Ok(toml::Value::Table(root)) = source(l).parse::<toml::Value>() {
+                for (section, v) in root {
+                    let toml::Value::Table(entries) = v else { continue };
+                    for (k, v) in entries {
+                        if let toml::Value::String(s) = v {
+                            t.insert(format!("{section}.{k}"), Box::leak(s.into_boxed_str()));
+                        }
+                    }
+                }
+            }
+            (l, t)
+        })
+        .collect()
+});
+
+/// A text by `section.key`, in the language or else in English; `""` when unknown.
+pub fn tr(l: Lang, key: &str) -> &'static str {
+    TEXTS
+        .get(&l)
+        .and_then(|t| t.get(key))
+        .or_else(|| TEXTS.get(&Lang::En).and_then(|t| t.get(key)))
+        .copied()
+        .unwrap_or("")
+}
+
+/// Texts of the classic interface.
+pub fn t(l: Lang, key: &str) -> &'static str {
+    match tr(l, &format!("ui.{key}")) {
+        "" => "?",
+        s => s,
     }
 }
 
@@ -133,273 +175,66 @@ fn p<'a>(r: &'a Reason, k: &str) -> &'a str {
     r.param(k).unwrap_or("")
 }
 
+/// Fills `{name}` placeholders; values of time parameters go through `time`.
+pub fn fill(template: &str, value: &dyn Fn(&str) -> String) -> String {
+    let mut out = String::with_capacity(template.len() + 16);
+    let mut rest = template;
+    while let Some(i) = rest.find('{') {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 1..];
+        match after.find('}') {
+            Some(j) if after[..j].chars().all(|c| c.is_ascii_alphanumeric() || c == '_') => {
+                out.push_str(&value(&after[..j]));
+                rest = &after[j + 1..];
+            }
+            _ => {
+                out.push('{');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+const TIME_PARAMS: [&str; 5] = ["from", "to", "at", "latest_end", "until"];
+
 /// Human text for a reason code.
 pub fn reason(l: Lang, r: &Reason, time: &dyn Fn(&str) -> String) -> String {
-    let de = l == Lang::De;
-    match r.code.as_str() {
-        "vehicle_charging" => {
-            let pv = p(r, "pv_share");
-            if de {
-                format!(
-                    "Laden {}–{}: {} kWh zu Ø {} ct/kWh (Horizont Ø {} ct), {} % aus PV",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "kwh"),
-                    p(r, "avg_ct"),
-                    p(r, "horizon_avg_ct"),
-                    pv
-                )
-            } else {
-                format!(
-                    "Charging {}–{}: {} kWh at avg {} ct/kWh (horizon avg {} ct), {} % from PV",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "kwh"),
-                    p(r, "avg_ct"),
-                    p(r, "horizon_avg_ct"),
-                    pv
-                )
-            }
-        }
-        "battery_grid_charging" => {
-            if de {
-                format!(
-                    "Batterie lädt aus dem Netz {}–{}: {} kWh zu Ø {} ct/kWh",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "kwh"),
-                    p(r, "avg_ct")
-                )
-            } else {
-                format!(
-                    "Battery charges from the grid {}–{}: {} kWh at avg {} ct/kWh",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "kwh"),
-                    p(r, "avg_ct")
-                )
-            }
-        }
-        "battery_holding" => {
-            if de {
-                format!(
-                    "Batterie hält {}–{} ihre Ladung für teurere Zeiten ({} ct/kWh jetzt)",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "price_ct")
-                )
-            } else {
-                format!(
-                    "Battery holds its charge {}–{} for more expensive hours ({} ct/kWh now)",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "price_ct")
-                )
-            }
-        }
-        "heat_on_surplus" | "heat_on_cheap_power" | "heat_to_keep_comfort" => {
-            let why = match (r.code.as_str(), de) {
-                ("heat_on_surplus", true) => "mit PV-Überschuss",
-                ("heat_on_surplus", false) => "on PV surplus",
-                ("heat_on_cheap_power", true) => "mit günstigem Strom",
-                ("heat_on_cheap_power", false) => "on cheap power",
-                (_, true) => "um die Komfortgrenzen zu halten",
-                (_, false) => "to stay within comfort limits",
-            };
-            if de {
-                format!(
-                    "Heizen {}–{} {why}: {} kWh, danach {} °C",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "kwh"),
-                    p(r, "temp")
-                )
-            } else {
-                format!(
-                    "Heating {}–{} {why}: {} kWh, then {} °C",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "kwh"),
-                    p(r, "temp")
-                )
-            }
-        }
-        "appliance_start" => {
-            if de {
-                format!(
-                    "Gerät startet {} ({} kWh, Ø {} ct/kWh), fertig vor {}",
-                    time(p(r, "at")),
-                    p(r, "kwh"),
-                    p(r, "avg_ct"),
-                    time(p(r, "latest_end"))
-                )
-            } else {
-                format!(
-                    "Appliance starts {} ({} kWh, avg {} ct/kWh), done before {}",
-                    time(p(r, "at")),
-                    p(r, "kwh"),
-                    p(r, "avg_ct"),
-                    time(p(r, "latest_end"))
-                )
-            }
-        }
-        "pv_curtailed" => {
-            if de {
-                format!(
-                    "PV wird {}–{} begrenzt: Einspeisung brächte {} ct/kWh",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "export_ct")
-                )
-            } else {
-                format!(
-                    "PV curtailed {}–{}: export would earn {} ct/kWh",
-                    time(p(r, "from")),
-                    time(p(r, "to")),
-                    p(r, "export_ct")
-                )
-            }
-        }
-        "import_limit_binding" => {
-            if de {
-                format!(
-                    "Bezugsgrenze {} W bestimmt {}–{}",
-                    p(r, "limit_w"),
-                    time(p(r, "from")),
-                    time(p(r, "to"))
-                )
-            } else {
-                format!(
-                    "Import limit {} W binds {}–{}",
-                    p(r, "limit_w"),
-                    time(p(r, "from")),
-                    time(p(r, "to"))
-                )
-            }
-        }
-        "goal_unreachable" => {
-            if de {
-                format!(
-                    "{}: Ziel bis zur Frist nicht erreichbar, es fehlen {} kWh",
-                    p(r, "asset"),
-                    p(r, "missing_kwh")
-                )
-            } else {
-                format!(
-                    "{}: goal cannot be met by the deadline, {} kWh missing",
-                    p(r, "asset"),
-                    p(r, "missing_kwh")
-                )
-            }
-        }
-        "off_grid" | "grid_lost" => {
-            if de {
-                "Netzausfall: Haus läuft auf Speicher und PV, Plan ausgesetzt".into()
-            } else {
-                "Grid outage: the house runs on battery and PV, plan suspended".into()
-            }
-        }
-        "grid_restored" => {
-            if de {
-                "Netz wieder da: Plan wird neu berechnet".into()
-            } else {
-                "Grid restored: re-planning".into()
-            }
-        }
-        "finding" => format!(
-            "{}: {} — {}",
-            p(r, "asset"),
-            finding(l, p(r, "code"))
-                .0
-                .replace("Hinweis", p(r, "code"))
-                .replace("Notice", p(r, "code")),
-            p(r, "evidence")
-        ),
-        _ => r.to_string(),
+    let template = tr(l, &format!("reason.{}", r.code));
+    if template.is_empty() {
+        return r.to_string();
     }
+    fill(template, &|k| match k {
+        "title" => {
+            let (title, _) = finding(l, p(r, "code"));
+            if title.is_empty() {
+                p(r, "code").to_owned()
+            } else {
+                title.to_owned()
+            }
+        }
+        k if TIME_PARAMS.contains(&k) => time(p(r, k)),
+        k => p(r, k).to_owned(),
+    })
 }
 
 /// Title and suggested action of a diagnostic finding.
-pub fn finding(lang: Lang, code: &str) -> (&'static str, &'static str) {
-    let (de, en) = match code {
-        "short_cycling" => (
-            (
-                "Taktet häufig",
-                "Heizkurve, Hysterese und Mindestlaufzeit prüfen; ein Puffer oder eine niedrigere Vorlauftemperatur hilft oft.",
-            ),
-            (
-                "Short cycling",
-                "Check the heating curve, the hysteresis and the minimum run time; a buffer or a lower flow temperature often helps.",
-            ),
-        ),
-        "pv_underperformance" => (
-            (
-                "PV liefert weniger als erwartet",
-                "Ausrichtung und Leistung in der Konfiguration, Verschattung, Verschmutzung und Fehler des Wechselrichters prüfen.",
-            ),
-            (
-                "PV below expectation",
-                "Check orientation and peak power in the configuration, shading, soiling and the inverter's errors.",
-            ),
-        ),
-        "writes_not_followed" => (
-            (
-                "Befehle werden nicht befolgt",
-                "Fernsteuerung am Gerät, Firmware und Verbindung prüfen.",
-            ),
-            (
-                "Commands not followed",
-                "Check the device's remote-control setting, its firmware and the connection.",
-            ),
-        ),
-        "pv_sign" => (
-            (
-                "PV-Vorzeichen vertauscht",
-                "Im Geräteprofil `negate = true` für die PV-Leistung setzen oder die Zählrichtung prüfen.",
-            ),
-            (
-                "PV sign reversed",
-                "Set `negate = true` for the PV power in the device profile, or check the meter direction.",
-            ),
-        ),
-        "battery_capacity_low" => (
-            (
-                "Speicher hat weniger Kapazität",
-                "Gesundheitszustand und SoC-Grenzen prüfen; ein Kapazitätstest des Installateurs schafft Klarheit.",
-            ),
-            (
-                "Battery capacity low",
-                "Check the battery's state of health and its SoC limits; a capacity test by the installer settles it.",
-            ),
-        ),
-        "battery_efficiency_low" => (
-            (
-                "Speicher-Wirkungsgrad niedrig",
-                "Hoher Standby-Verbrauch oder viele kleine Zyklen; Standby-Einstellungen des Wechselrichters prüfen.",
-            ),
-            (
-                "Battery efficiency low",
-                "High standby consumption or frequent small cycles; check the inverter's standby settings.",
-            ),
-        ),
-        _ => (("Hinweis", ""), ("Notice", "")),
-    };
-    match lang {
-        Lang::De => de,
-        Lang::En => en,
+pub fn finding(l: Lang, code: &str) -> (&'static str, &'static str) {
+    let title = tr(l, &format!("finding.{code}.title"));
+    if title.is_empty() {
+        return (tr(l, "ui.notice"), "");
     }
+    (title, tr(l, &format!("finding.{code}.body")))
 }
 
 /// Label of a comparison row.
-pub fn comparison(lang: Lang, label: &str) -> String {
-    if lang == Lang::En {
-        return label.to_owned();
-    }
-    match label {
-        "actual" => "Tatsächlich".into(),
-        "without battery" => "Ohne Speicher".into(),
-        "without PV and battery" => "Ohne PV und Speicher".into(),
-        l => l.replace("tariff: ", "Tarif: ").replace("battery ", "Speicher "),
+pub fn comparison(l: Lang, label: &str) -> String {
+    match tr(l, &format!("comparison.{label}")) {
+        "" => label
+            .replace("tariff: ", tr(l, "comparison.tariff: "))
+            .replace("battery ", tr(l, "comparison.battery ")),
+        s => s.to_owned(),
     }
 }
 
@@ -410,12 +245,56 @@ mod tests {
     #[test]
     fn languages() {
         assert_eq!(Lang::from_header(Some("de-DE,de;q=0.9")), Lang::De);
+        assert_eq!(Lang::from_header(Some("xx, nl-BE;q=0.8, en")), Lang::Nl);
+        assert_eq!(Lang::from_header(Some("no")), Lang::Nb);
         assert_eq!(Lang::from_header(None), Lang::En);
+        assert_eq!(Lang::from_request(Some("sid=1; lang=fi"), Some("de")), Lang::Fi);
+        assert_eq!(Lang::from_request(Some("sid=1"), Some("de")), Lang::De);
+        assert_eq!(Lang::from_request(Some("lang=xx"), Some("pl")), Lang::Pl);
         assert_eq!(t(Lang::De, "battery"), "Batterie");
         let r = Reason::new("pv_curtailed")
             .with("from", "a")
             .with("to", "b")
             .with("export_ct", "-1.0");
-        assert!(reason(Lang::En, &r, &|s| s.to_string()).contains("-1.0"));
+        let s = reason(Lang::En, &r, &|s| format!("<{s}>"));
+        assert!(s.contains("-1.0") && s.contains("<a>"), "{s}");
+    }
+
+    #[test]
+    fn every_language_parses_and_covers_english() {
+        let en = &TEXTS[&Lang::En];
+        assert!(en.len() > 400);
+        for l in Lang::ALL {
+            let t = &TEXTS[&l];
+            let mut missing: Vec<&String> = en.keys().filter(|k| !t.contains_key(*k)).collect();
+            missing.sort();
+            assert!(missing.is_empty(), "{} lacks {missing:?}", l.code());
+            for (k, v) in t {
+                assert!(en.contains_key(k), "{}: `{k}` is not an English key", l.code());
+                // Placeholders must match the English text (date formats may order and
+                // choose their parts freely).
+                if k.starts_with("app.fmt_") {
+                    continue;
+                }
+                let ph = |s: &str| {
+                    let mut v: Vec<String> = s
+                        .split('{')
+                        .skip(1)
+                        .filter_map(|x| x.split('}').next().map(str::to_owned))
+                        .collect();
+                    v.sort();
+                    v
+                };
+                assert_eq!(ph(v), ph(en[k]), "{}: placeholders of `{k}`", l.code());
+            }
+        }
+    }
+
+    #[test]
+    fn fill_keeps_unknown_braces() {
+        assert_eq!(
+            fill("a {x} {not valid} }", &|k| k.to_uppercase()),
+            "a X {not valid} }"
+        );
     }
 }

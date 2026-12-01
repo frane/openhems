@@ -74,7 +74,10 @@ pub fn router(state: AppState) -> Router {
 }
 
 fn lang(h: &HeaderMap) -> Lang {
-    Lang::from_header(h.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()))
+    Lang::from_request(
+        h.get(header::COOKIE).and_then(|v| v.to_str().ok()),
+        h.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()),
+    )
 }
 
 async fn page(State(s): State<Server>, h: HeaderMap) -> Response {
@@ -122,8 +125,7 @@ async fn live(
         return StatusCode::UNAUTHORIZED.into_response();
     };
     let lang = match q.lang.as_deref() {
-        Some("de") => Lang::De,
-        Some(_) => Lang::En,
+        Some(c) => Lang::from_code(c).unwrap_or(Lang::En),
         None => lang(&h),
     };
     let props = views::AppProps {

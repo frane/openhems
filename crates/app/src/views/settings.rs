@@ -12,23 +12,24 @@ use super::Ctx;
 use crate::backend::Backend;
 use crate::icons::{Icon, for_kind};
 use crate::text::Locale;
+use openhems_ui::i18n::Lang;
 
 fn kind_name(l: Locale, k: AssetKind) -> String {
-    let (de, en) = match k {
-        AssetKind::Pv => ("PV-Anlage", "PV system"),
-        AssetKind::Inverter => ("Wechselrichter", "Inverter"),
-        AssetKind::Battery => ("Speicher", "Battery"),
-        AssetKind::Grid => ("Netzanschluss", "Grid connection"),
-        AssetKind::Meter => ("Zähler", "Meter"),
-        AssetKind::Wallbox => ("Wallbox", "Wallbox"),
-        AssetKind::Vehicle => ("Fahrzeug", "Vehicle"),
-        AssetKind::HeatPump => ("Wärmepumpe", "Heat pump"),
-        AssetKind::HeatingRod => ("Heizstab", "Heating rod"),
-        AssetKind::Appliance => ("Haushaltsgerät", "Appliance"),
-        AssetKind::Load => ("Verbraucher", "Load"),
-        _ => ("Gerät", "Device"),
+    let key = match k {
+        AssetKind::Pv => "kind_pv",
+        AssetKind::Inverter => "kind_inverter",
+        AssetKind::Battery => "kind_battery",
+        AssetKind::Grid => "kind_grid",
+        AssetKind::Meter => "kind_meter",
+        AssetKind::Wallbox => "kind_wallbox",
+        AssetKind::Vehicle => "kind_vehicle",
+        AssetKind::HeatPump => "kind_heat_pump",
+        AssetKind::HeatingRod => "kind_heating_rod",
+        AssetKind::Appliance => "kind_appliance",
+        AssetKind::Load => "kind_load",
+        _ => "kind_device",
     };
-    if l.de() { de.into() } else { en.into() }
+    l.t(key).into()
 }
 
 #[component]
@@ -63,6 +64,32 @@ pub fn SettingsPage() -> Element {
                             e.set(v);
                             let _ = be.set_setting("expert", if v { "true" } else { "false" });
                         },
+                    }
+                }
+            }
+            div { class: "card span-6",
+                h2 { "{l.t(\"language\")}" }
+                div { class: "row between",
+                    div { class: "muted", style: "max-width:40ch", "{l.t(\"language_sub\")}" }
+                    select {
+                        class: "input",
+                        aria_label: "{l.t(\"language\")}",
+                        onchange: move |e| {
+                            let code = e.value();
+                            if Lang::from_code(&code).is_some() {
+                                let _ = document::eval(&format!(
+                                    "document.cookie='lang={code}; path=/; max-age=31536000; SameSite=Lax';location.reload();"
+                                ));
+                            }
+                        },
+                        for lang in Lang::ALL {
+                            option {
+                                value: "{lang.code()}",
+                                selected: lang == l.lang(),
+                                lang: "{lang.code()}",
+                                "{lang.name()}"
+                            }
+                        }
                     }
                 }
             }

@@ -485,7 +485,7 @@ fn Storage() -> Element {
                 {
                     let band = live.site.as_ref().and_then(|s| s.asset(&d.id)).and_then(|a| a.heat_pump()).and_then(|p| p.hot_water.as_ref()).map(|hw| (hw.min.c(), hw.max.c()));
                     let state = if d.w > 50.0 { format!("{} {}", l.t("heating_with"), fmt::power_str(l, d.w)) } else { l.t("standby").to_string() };
-                    let tval = d.temperature.map(|t| if l.de() { format!("{t:.1} °C").replace('.', ",") } else { format!("{t:.1} °C") });
+                    let tval = d.temperature.map(|t| if l.lang().decimal_comma() { format!("{t:.1} °C").replace('.', ",") } else { format!("{t:.1} °C") });
                     rsx! {
                         div { class: "meter",
                             div { class: "meter-head",

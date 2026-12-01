@@ -73,7 +73,7 @@ fn describe(ctx: &Ctx, l: Locale, a: &Activity) -> (String, String, &'static str
                 "{} kWh · {} % {} · {}",
                 param(a, "kwh").unwrap_or("0"),
                 param(a, "own_pct").unwrap_or("0"),
-                if l.de() { "eigen" } else { "own" },
+                l.t("own_lc"),
                 param(a, "cost").unwrap_or("0")
             );
             (

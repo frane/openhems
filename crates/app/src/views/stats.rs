@@ -24,31 +24,17 @@ fn shift(d: Date, p: Period, n: i64) -> Date {
 
 fn title(l: Locale, p: Period, d: Date) -> String {
     match p {
-        Period::Day => {
-            if l.de() {
-                format!(
-                    "{}. {} {}",
-                    d.day(),
-                    fmt::month_long(l, d.month() as u8),
-                    d.year()
-                )
-            } else {
-                format!(
-                    "{} {}, {}",
-                    fmt::month_long(l, d.month() as u8),
-                    d.day(),
-                    d.year()
-                )
-            }
-        }
-        Period::Week => {
-            let wk = d.iso_week_date().week();
-            if l.de() {
-                format!("KW {wk} · {}", d.year())
-            } else {
-                format!("Week {wk} · {}", d.year())
-            }
-        }
+        Period::Day => openhems_ui::i18n::fill(l.t("fmt_date_long"), &|k| match k {
+            "day" => d.day().to_string(),
+            "month" => fmt::month_long(l, d.month() as u8).to_owned(),
+            "year" => d.year().to_string(),
+            _ => String::new(),
+        }),
+        Period::Week => openhems_ui::i18n::fill(l.t("fmt_week"), &|k| match k {
+            "week" => d.iso_week_date().week().to_string(),
+            "year" => d.year().to_string(),
+            _ => String::new(),
+        }),
         Period::Month => format!("{} {}", fmt::month_long(l, d.month() as u8), d.year()),
         Period::Year => format!("{}", d.year()),
     }

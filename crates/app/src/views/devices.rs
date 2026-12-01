@@ -7,14 +7,14 @@ use super::{Ctx, ModeSwitch};
 use crate::fmt;
 use crate::icons::{Icon, for_kind};
 
-fn group(kind: AssetKind) -> (u8, &'static str, &'static str) {
+fn group(kind: AssetKind) -> (u8, &'static str) {
     match kind {
-        AssetKind::Pv | AssetKind::Inverter => (0, "Erzeugung", "Production"),
-        AssetKind::Battery => (1, "Speicher", "Storage"),
-        AssetKind::Wallbox | AssetKind::Vehicle => (2, "Mobilität", "Mobility"),
-        AssetKind::HeatPump | AssetKind::HeatingRod => (3, "Wärme", "Heat"),
-        AssetKind::Grid | AssetKind::Meter => (5, "Netz & Zähler", "Grid & meters"),
-        _ => (4, "Verbraucher", "Consumers"),
+        AssetKind::Pv | AssetKind::Inverter => (0, "group_production"),
+        AssetKind::Battery => (1, "group_storage"),
+        AssetKind::Wallbox | AssetKind::Vehicle => (2, "group_mobility"),
+        AssetKind::HeatPump | AssetKind::HeatingRod => (3, "group_heat"),
+        AssetKind::Grid | AssetKind::Meter => (5, "group_grid"),
+        _ => (4, "group_consumers"),
     }
 }
 
@@ -54,8 +54,8 @@ pub fn Devices() -> Element {
     assets.sort_by_key(|a| (group(a.kind).0, a.name.clone()));
     let mut groups: Vec<(u8, String, Vec<openhems_model::Asset>)> = Vec::new();
     for a in assets {
-        let (n, de, en) = group(a.kind);
-        let title = if l.de() { de } else { en }.to_string();
+        let (n, key) = group(a.kind);
+        let title = l.t(key).to_string();
         match groups.last_mut() {
             Some(g) if g.0 == n => g.2.push(a),
             _ => groups.push((n, title, vec![a])),

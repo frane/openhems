@@ -565,7 +565,5 @@ pub fn when(l: Locale, t: Timestamp, tz: &TimeZone, now: Timestamp) -> String {
         return format!("{} {hm}", l.t("tomorrow"));
     }
     let wd = d.date().weekday().to_monday_one_offset() as usize - 1;
-    let de = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-    let en = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    format!("{} {hm}", if l.de() { de[wd] } else { en[wd] })
+    format!("{} {hm}", crate::fmt::weekday_short(l, wd))
 }

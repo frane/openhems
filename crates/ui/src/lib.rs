@@ -134,7 +134,10 @@ fn ctx(s: &AppState, h: &HeaderMap) -> Ctx {
         .and_then(|s| jiff::tz::TimeZone::get(&s.timezone).ok())
         .unwrap_or(jiff::tz::TimeZone::UTC);
     Ctx {
-        lang: Lang::from_header(h.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok())),
+        lang: Lang::from_request(
+            h.get(header::COOKIE).and_then(|v| v.to_str().ok()),
+            h.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()),
+        ),
         live,
         tz,
         open: s.auth.is_open(),
@@ -199,15 +202,16 @@ fn kwh(wh: f64) -> String {
 fn money(c: &Ctx, x: f64) -> String {
     let cur = c.live.site.as_ref().map_or("EUR", |s| s.currency.as_str());
     let sym = if cur == "EUR" { "€" } else { cur };
-    match c.lang {
-        Lang::De => format!("{x:.2} {sym}").replace('.', ","),
-        Lang::En => format!("{sym}{x:.2}"),
+    if c.lang.decimal_comma() {
+        format!("{x:.2} {sym}").replace('.', ",")
+    } else {
+        format!("{sym}{x:.2}")
     }
 }
 
 fn ct(c: &Ctx, per_kwh: f64) -> String {
     let s = format!("{:.1} ct/kWh", per_kwh * 100.0);
-    if c.lang == Lang::De {
+    if c.lang.decimal_comma() {
         s.replace('.', ",")
     } else {
         s
@@ -619,91 +623,37 @@ async fn plan(State(s): State<AppState>, h: HeaderMap) -> Response {
 
 /// Mode options per asset kind: (value, label).
 fn mode_options(kind: AssetKind, lang: Lang) -> Vec<(&'static str, &'static str)> {
-    let de = lang == Lang::De;
-    match kind {
-        AssetKind::Wallbox => vec![
-            (
-                "charge:plan",
-                if de {
-                    "Plan (günstigst zum Ziel)"
-                } else {
-                    "Plan (cheapest to the goal)"
-                },
-            ),
-            ("charge:solar", if de { "Nur PV" } else { "Solar only" }),
-            (
-                "charge:min_solar",
-                if de { "Minimum + PV" } else { "Minimum + solar" },
-            ),
-            (
-                "charge:boost",
-                if de {
-                    "PV + Hausspeicher"
-                } else {
-                    "Solar + home battery"
-                },
-            ),
-            (
-                "charge:now",
-                if de {
-                    "Sofort, volle Leistung"
-                } else {
-                    "Now, full power"
-                },
-            ),
-            ("charge:off", if de { "Aus" } else { "Off" }),
+    let opts: &[(&'static str, &str)] = match kind {
+        AssetKind::Wallbox => &[
+            ("charge:plan", "mo_charge_plan"),
+            ("charge:solar", "mo_charge_solar"),
+            ("charge:min_solar", "mo_charge_min_solar"),
+            ("charge:boost", "mo_charge_boost"),
+            ("charge:now", "mo_charge_now"),
+            ("charge:off", "mo_off"),
         ],
-        AssetKind::Battery => vec![
-            (
-                "battery:auto",
-                if de {
-                    "Automatisch (Plan)"
-                } else {
-                    "Automatic (plan)"
-                },
-            ),
-            (
-                "battery:self_consumption",
-                if de { "Eigenverbrauch" } else { "Self-consumption" },
-            ),
-            (
-                "battery:hold",
-                if de {
-                    "Halten (nicht entladen)"
-                } else {
-                    "Hold (no discharge)"
-                },
-            ),
-            ("battery:off", if de { "Aus" } else { "Off" }),
+        AssetKind::Battery => &[
+            ("battery:auto", "mo_battery_auto"),
+            ("battery:self_consumption", "mo_battery_self"),
+            ("battery:hold", "mo_battery_hold"),
+            ("battery:off", "mo_off"),
         ],
-        AssetKind::HeatPump | AssetKind::HeatingRod => vec![
-            (
-                "heat:auto",
-                if de {
-                    "Automatisch (Plan)"
-                } else {
-                    "Automatic (plan)"
-                },
-            ),
-            (
-                "heat:surplus_only",
-                if de { "Nur Überschuss" } else { "Surplus only" },
-            ),
-            (
-                "heat:boost_hot_water",
-                if de { "Warmwasser jetzt" } else { "Boost hot water" },
-            ),
-            ("heat:device", if de { "Gerät selbst" } else { "Device decides" }),
-            ("heat:off", if de { "Aus" } else { "Off" }),
+        AssetKind::HeatPump | AssetKind::HeatingRod => &[
+            ("heat:auto", "mo_heat_auto"),
+            ("heat:surplus_only", "mo_heat_surplus"),
+            ("heat:boost_hot_water", "mo_heat_boost"),
+            ("heat:device", "mo_heat_device"),
+            ("heat:off", "mo_off"),
         ],
-        AssetKind::Load => vec![
-            ("load:auto", if de { "Automatisch" } else { "Automatic" }),
-            ("load:surplus", if de { "Nur Überschuss" } else { "Surplus only" }),
-            ("load:on", if de { "An" } else { "On" }),
-            ("load:off", if de { "Aus" } else { "Off" }),
+        AssetKind::Load => &[
+            ("load:auto", "mo_load_auto"),
+            ("load:surplus", "mo_load_surplus"),
+            ("load:on", "mo_on"),
+            ("load:off", "mo_off"),
         ],
-        _ => vec![],
-    }
+        _ => &[],
+    };
+    opts.iter().map(|&(v, k)| (v, t(lang, k))).collect()
 }
 
 fn mode_value(m: &Mode) -> String {
