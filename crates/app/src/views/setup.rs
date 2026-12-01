@@ -716,6 +716,90 @@ pub fn price_fields() -> Vec<Field> {
     ]
 }
 
+/// Weather, PV and CO2 forecast sources (`[forecast]`).
+pub fn forecast_fields() -> Vec<Field> {
+    const PV: &str = "forecast.pv.0.provider";
+    const CO2: &str = "forecast.co2.provider";
+    vec![
+        Field::new(
+            "forecast.weather.0.provider",
+            "f_weather_source",
+            Kind::Select(vec![
+                ("", "fc_auto"),
+                ("open_meteo", "Open-Meteo"),
+                ("dwd", "DWD MOSMIX (Bright Sky)"),
+            ]),
+        )
+        .clears("forecast.weather"),
+        Field::new("forecast.weather.0.models", "f_models", Kind::Text)
+            .show_if("forecast.weather.0.provider", &["open_meteo"]),
+        Field::new("forecast.weather.0.api_key", "f_token", Kind::Secret)
+            .show_if("forecast.weather.0.provider", &["open_meteo"]),
+        Field::new(
+            PV,
+            "f_pv_source",
+            Kind::Select(vec![
+                ("", "fc_pv_model"),
+                ("forecast_solar", "Forecast.Solar"),
+                ("solcast", "Solcast"),
+                ("pvnode", "pvnode"),
+                ("akkudoktor", "Akkudoktor"),
+                ("solarprognose", "Solarprognose.de"),
+                ("vrm", "Victron VRM"),
+                ("home_assistant", "Home Assistant"),
+            ]),
+        )
+        .clears("forecast.pv"),
+        Field::new("forecast.pv.0.api_key", "f_token", Kind::Secret)
+            .show_if(PV, &["forecast_solar", "solcast", "pvnode"]),
+        Field::new("forecast.pv.0.sites", "f_sites", Kind::Ids).show_if(PV, &["solcast"]),
+        Field::new("forecast.pv.0.site", "f_site", Kind::Text).show_if(PV, &["pvnode", "vrm"]),
+        Field::new("forecast.pv.0.url", "f_ha_url", Kind::Text).show_if(PV, &["home_assistant"]),
+        Field::new("forecast.pv.0.token", "f_token", Kind::Secret)
+            .show_if(PV, &["solarprognose", "vrm", "home_assistant"]),
+        Field::new("forecast.pv.0.item", "f_item", Kind::Text).show_if(PV, &["solarprognose"]),
+        Field::new("forecast.pv.0.id", "f_item_id", Kind::Text).show_if(PV, &["solarprognose"]),
+        Field::new(
+            CO2,
+            "f_co2_source",
+            Kind::Select(vec![
+                ("", "fc_co2_country"),
+                ("energy_charts", "Energy-Charts"),
+                ("electricity_maps", "Electricity Maps"),
+                ("uk_carbon_intensity", "Carbon Intensity (GB)"),
+                ("corrently", "Corrently GrünstromIndex (DE)"),
+                ("energinet", "Energinet (DK)"),
+                ("green_grid_compass", "Green Grid Compass"),
+                ("ned", "NED (NL)"),
+                ("fingrid", "Fingrid (FI)"),
+                ("spotovyradar", "Spotový Radar (CZ)"),
+                ("energy_price_forecast", "energypriceforecast.eu"),
+            ]),
+        )
+        .clears("forecast.co2"),
+        Field::new("forecast.co2.country", "f_country", Kind::Text)
+            .default(json!("de"))
+            .show_if(CO2, &["energy_charts"]),
+        Field::new("forecast.co2.zone", "f_zone", Kind::Text)
+            .show_if(CO2, &["electricity_maps", "green_grid_compass"]),
+        Field::new("forecast.co2.postcode", "f_postcode", Kind::Text).show_if(CO2, &["uk_carbon_intensity"]),
+        Field::new("forecast.co2.zip", "f_postcode", Kind::Text).show_if(CO2, &["corrently"]),
+        Field::new("forecast.co2.area", "f_area", Kind::Text).show_if(CO2, &["energinet"]),
+        Field::new("forecast.co2.region", "f_price_region", Kind::Text)
+            .show_if(CO2, &["energy_price_forecast"]),
+        Field::new("forecast.co2.token", "f_token", Kind::Secret).show_if(
+            CO2,
+            &[
+                "electricity_maps",
+                "ned",
+                "fingrid",
+                "spotovyradar",
+                "energy_price_forecast",
+            ],
+        ),
+    ]
+}
+
 pub fn capacity_fields() -> Vec<Field> {
     const MEASURED: &[&str] = &["peak", "steps"];
     vec![
@@ -934,6 +1018,7 @@ pub fn SettingsForms() -> Element {
         CountryCard { span: "span-6" }
         Form { title: "s_home", sub: "s_home_sub", fields: home_fields(), span: "span-6" }
         PriceForm { span: "span-6" }
+        Form { title: "s_forecast", sub: "s_forecast_sub", fields: forecast_fields(), span: "span-6" }
         Form { title: "s_capacity", sub: "s_capacity_sub", fields: capacity_fields(), span: "span-6" }
         Form { title: "s_grid_operator", sub: "s_grid_operator_sub", fields: grid_fields(), span: "span-6" }
         Form { title: "s_network", sub: "s_network_sub", fields: network_fields(), span: "span-6" }

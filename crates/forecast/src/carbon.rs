@@ -280,6 +280,18 @@ pub enum CarbonConfig {
     /// Green Grid Compass CO₂ intensity forecast (European zones, e.g. "DE", "NL").
     GreenGridCompass { zone: String },
     /// Any JSON API with values in g/kWh.
+    /// NED (NL): emission factor of the Dutch grid with forecast (API key).
+    Ned { token: String },
+    /// Fingrid (FI): current emission factor of consumption (API key).
+    Fingrid { token: String },
+    /// Spotový Radar (CZ): CO2 forecast (API key).
+    Spotovyradar { token: String },
+    /// energypriceforecast.eu / stroomprijsprognose.nl: CO2 forecast by bidding zone.
+    EnergyPriceForecast {
+        region: String,
+        #[serde(default)]
+        token: Option<String>,
+    },
     Json {
         #[serde(flatten)]
         spec: Box<openhems_tariff::series::SeriesSpec>,
@@ -375,6 +387,55 @@ impl CarbonConfig {
                     60,
                 ),
             }),
+            // Emission factor in kg/kWh.
+            Self::Ned { token } => Box::new(JsonCarbon {
+                id: "ned".into(),
+                spec: openhems_tariff::series::SeriesSpec {
+                    url: "https://api.ned.nl/v1/utilizations?point=0&type=27&granularity=4&granularitytimezone=0&classification=1&activity=1&validfrom[strictly_before]={day_after}&validfrom[after]={today}".into(),
+                    headers: [
+                        ("X-AUTH-TOKEN".to_string(), token.clone()),
+                        ("Accept".to_string(), "application/json".to_string()),
+                    ]
+                    .into(),
+                    end: Some("/validto".into()),
+                    scale: 1000.0,
+                    ..series(String::new(), "/hydra:member", "/validfrom", "/emissionfactor", 60)
+                },
+            }),
+            // Dataset 265: emission factor of consumption, gCO2/kWh, every 3 minutes.
+            Self::Fingrid { token } => Box::new(JsonCarbon {
+                id: "fingrid".into(),
+                spec: openhems_tariff::series::SeriesSpec {
+                    url: "https://data.fingrid.fi/api/datasets/265/data/latest".into(),
+                    headers: [("x-api-key".to_string(), token.clone())].into(),
+                    end: Some("/endTime".into()),
+                    ..series(String::new(), "", "/startTime", "/value", 3)
+                },
+            }),
+            Self::Spotovyradar { token } => Box::new(JsonCarbon {
+                id: "spotovyradar_co2".into(),
+                spec: openhems_tariff::series::SeriesSpec {
+                    url: "https://spotovyradar.cz/api/v1/co2?hours=72".into(),
+                    headers: [("Authorization".to_string(), format!("Bearer {token}"))].into(),
+                    end: Some("/end".into()),
+                    ..series(String::new(), "/points", "/start", "/co2", 60)
+                },
+            }),
+            Self::EnergyPriceForecast { region, token } => Box::new(JsonCarbon {
+                id: "energypriceforecast_co2".into(),
+                spec: openhems_tariff::series::SeriesSpec {
+                    url: format!(
+                        "https://api.energypriceforecast.eu/api/v1/evcc/tariff?country={region}&type=co2&hours=120"
+                    ),
+                    headers: token
+                        .iter()
+                        .filter(|t| !t.is_empty())
+                        .map(|t| ("Authorization".to_string(), format!("Bearer {t}")))
+                        .collect(),
+                    end: Some("/end".into()),
+                    ..series(String::new(), "", "/start", "/value", 15)
+                },
+            }),
             Self::Json { spec } => Box::new(JsonCarbon {
                 id: "json_co2".into(),
                 spec: (**spec).clone(),
@@ -404,6 +465,35 @@ mod tests {
             br#"{"unix_seconds":[1796032800,1796033700],"co2eq":[350.0,null],"co2eq_forecast":[null,340.0]}"#;
         let f = parse_energy_charts(ec, now).unwrap();
         assert_eq!(f.points[1].p50, Co2Intensity::grams_per_kwh(340.0));
+    }
+
+    #[test]
+    fn ned_and_fingrid_series() {
+        use openhems_tariff::series::parse;
+        let ned = CarbonConfig::Ned { token: "k".into() };
+        let built = ned.build();
+        assert_eq!(built.id(), "ned");
+        let spec = series(
+            String::new(),
+            "/hydra:member",
+            "/validfrom",
+            "/emissionfactor",
+            60,
+        );
+        let spec = openhems_tariff::series::SeriesSpec {
+            end: Some("/validto".into()),
+            scale: 1000.0,
+            ..spec
+        };
+        let b = br#"{"hydra:member":[{"validfrom":"2026-12-01T10:00:00+00:00","validto":"2026-12-01T11:00:00+00:00","emissionfactor":0.312}]}"#;
+        let r = parse(&spec, b).unwrap();
+        assert!((r[0].1 - 312.0).abs() < 1e-9);
+        let fg = openhems_tariff::series::SeriesSpec {
+            end: Some("/endTime".into()),
+            ..series(String::new(), "", "/startTime", "/value", 3)
+        };
+        let b = br#"{"datasetId":265,"startTime":"2026-12-01T10:00:00.000Z","endTime":"2026-12-01T10:03:00.000Z","value":95.2}"#;
+        assert_eq!(parse(&fg, b).unwrap()[0].1, 95.2);
     }
 
     #[test]

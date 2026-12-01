@@ -19,6 +19,9 @@ jiff.workspace = true
 thiserror.workspace = true
 async-trait.workspace = true
 tracing.workspace = true
+tokio.workspace = true
+futures.workspace = true
+tokio-tungstenite = { workspace = true, features = ["rustls-tls-webpki-roots"] }
 
 [dev-dependencies]
 tokio.workspace = true

@@ -12,9 +12,12 @@ use serde::{Deserialize, Serialize};
 use crate::weather::WeatherForecast;
 use crate::{Error, Forecast};
 
+pub mod akkudoktor;
 pub mod brightsky;
 pub mod forecast_solar;
+pub mod homeassistant;
 pub mod open_meteo;
+pub mod solarprognose;
 pub mod solcast;
 
 /// A weather service; its forecast goes through our PV and heat models.
@@ -66,6 +69,20 @@ pub enum PvConfig {
     /// pvnode (site id and API key); values are averages of the 15 minutes before each
     /// timestamp.
     Pvnode { site: String, api_key: String },
+    /// Akkudoktor (no key; uses the arrays of the PV system).
+    Akkudoktor,
+    /// Solarprognose.de project (access token; item and id select a plant or module).
+    Solarprognose {
+        token: String,
+        #[serde(default)]
+        item: Option<String>,
+        #[serde(default)]
+        id: Option<String>,
+    },
+    /// Victron VRM installation forecast (site id and access token).
+    Vrm { site: String, token: String },
+    /// The solar forecasts of the Home Assistant energy dashboard.
+    HomeAssistant { url: String, token: String },
     /// Any JSON API with PV power in W (use `scale` for kW).
     Json {
         #[serde(flatten)]
@@ -142,6 +159,37 @@ impl PvConfig {
                     time_is_end: true,
                     ..Default::default()
                 },
+            }),
+            Self::Akkudoktor => Box::new(akkudoktor::Akkudoktor {
+                latitude,
+                longitude,
+                arrays: pv.arrays.clone(),
+                inverter_limit: pv.inverter_limit,
+            }),
+            Self::Solarprognose { token, item, id } => Box::new(solarprognose::Solarprognose {
+                token: token.clone(),
+                item: item.clone(),
+                id: id.clone(),
+            }),
+            // Energy per hour in Wh at the hour start, which is the mean power in W.
+            Self::Vrm { site, token } => Box::new(JsonPv {
+                id: "vrm".into(),
+                spec: openhems_tariff::series::SeriesSpec {
+                    url: format!(
+                        "https://vrmapi.victronenergy.com/v2/installations/{site}/stats?start={{hour_unix}}&end={{in_7d_unix}}&interval=hours&type=forecast"
+                    ),
+                    headers: [("X-Authorization".to_string(), format!("Token {token}"))].into(),
+                    items: "/records/solar_yield_forecast".into(),
+                    start: "/0".into(),
+                    value: "/1".into(),
+                    scale: 1.0,
+                    step_minutes: 60,
+                    ..Default::default()
+                },
+            }),
+            Self::HomeAssistant { url, token } => Box::new(homeassistant::HomeAssistant {
+                url: url.clone(),
+                token: token.clone(),
             }),
             Self::Json { spec } => Box::new(JsonPv {
                 id: "json_pv".into(),

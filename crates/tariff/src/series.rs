@@ -15,7 +15,7 @@ use crate::providers::Error;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SeriesSpec {
     /// URL; `{today}`, `{yesterday}`, `{tomorrow}`, `{day_after}` (dates, UTC),
-    /// `{hour}` (this hour, RFC 3339) and `{in_48h}` are filled in.
+    /// `{hour}` (this hour, RFC 3339), `{in_48h}`, `{hour_unix}` and `{in_7d_unix}` are filled in.
     pub url: String,
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
@@ -170,6 +170,8 @@ pub fn fill_url(url: &str, now: Timestamp) -> String {
         .replace("{day_after}", &day(2))
         .replace("{hour}", &hour.strftime("%Y-%m-%dT%H:%M:%SZ").to_string())
         .replace("{in_48h}", &in48.strftime("%Y-%m-%dT%H:%M:%SZ").to_string())
+        .replace("{hour_unix}", &hour.as_second().to_string())
+        .replace("{in_7d_unix}", &(hour.as_second() + 7 * 86_400).to_string())
 }
 
 /// Parses a response into intervals and scaled values, sorted by start.
@@ -197,11 +199,14 @@ pub fn parse(spec: &SeriesSpec, body: &[u8]) -> Result<Vec<(Interval, f64)>, Err
         sp.end = None;
         (zipped.iter().collect::<Vec<_>>(), std::borrow::Cow::Owned(sp))
     } else {
-        let mut all: Vec<&serde_json::Value> = lookup(&doc, &spec.items)
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| Error::Parse(format!("no array at `{}`", spec.items)))?
-            .iter()
-            .collect();
+        // A single object (an API that reports only the latest value) is a list of one.
+        let found =
+            lookup(&doc, &spec.items).ok_or_else(|| Error::Parse(format!("no array at `{}`", spec.items)))?;
+        let mut all: Vec<&serde_json::Value> = match found.as_array() {
+            Some(a) => a.iter().collect(),
+            None if found.is_object() => vec![found],
+            None => return Err(Error::Parse(format!("no array at `{}`", spec.items))),
+        };
         for p in &spec.more_items {
             if let Some(a) = lookup(&doc, p).and_then(|v| v.as_array()) {
                 all.extend(a.iter());
