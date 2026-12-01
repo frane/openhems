@@ -6,6 +6,7 @@
 //! import and export [`PriceCurve`]s the planner optimises against, and [`costs`] turns
 //! measured energy flows into money.
 
+pub mod capacity;
 pub mod costs;
 pub mod curve;
 pub mod invoice;
@@ -13,8 +14,9 @@ pub mod providers;
 pub mod series;
 pub mod tariff;
 
+pub use capacity::{Capacity, CapacityCharge, Measure, PeakCost, Step, When};
 pub use costs::{CostSummary, Flow, Projection, Savings, project, savings, summarize};
 pub use curve::{Components, PriceCurve, PricePoint};
 pub use invoice::{Invoice, InvoiceKind, InvoiceStatus, Reconciliation, reconcile};
 pub use providers::{PriceKind, PriceProvider, ProviderConfig};
-pub use tariff::{EnergyPrice, ExportPrice, ExportTariff, Fee, Period, Schedule, Tariff, Window};
+pub use tariff::{EnergyPrice, ExportPrice, ExportTariff, Fee, Period, Schedule, Settlement, Tariff, Window};

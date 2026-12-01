@@ -122,7 +122,12 @@ fn json_to_item(v: &serde_json::Value) -> Result<Item, String> {
     wrap.insert("x".into(), t);
     let text = toml::to_string(&toml::Value::Table(wrap)).map_err(|e| e.to_string())?;
     let d = text.parse::<DocumentMut>().map_err(|e| e.to_string())?;
-    Ok(d.get("x").cloned().unwrap_or(Item::None))
+    // A list of tables set at a path stays an inline list (`steps = [{ … }, { … }]`): as
+    // `[[…]]` sections it would land after the table it belongs to.
+    Ok(match d.get("x").cloned().unwrap_or(Item::None) {
+        Item::ArrayOfTables(a) => Item::Value(toml_edit::Value::Array(a.into_array())),
+        i => i,
+    })
 }
 
 /// Sets (or with `null` removes) the value at a dotted path, keeping everything else,
@@ -372,5 +377,30 @@ mod tests {
         let (r2, l) = storage(&out);
         assert_eq!(r2.logs, 7);
         assert_eq!(l, LogLevel::Debug);
+    }
+}
+
+#[cfg(test)]
+mod list_in_table_tests {
+    use super::*;
+
+    #[test]
+    fn new_list_inside_a_table_with_later_tables() {
+        let cfg = "[tariff]\nvat = 0.19\nexport = { type = \"fixed\", price = 0.08 }\n\n[[prices]]\nprovider = \"x\"\n\n[forecast]\na = 1\n";
+        let c = set(cfg, "tariff.capacity.0.type", &serde_json::json!("peak")).unwrap();
+        let c = set(&c, "tariff.capacity.0.price", &serde_json::json!(48.0)).unwrap();
+        let c = set(&c, "tariff.export.fee", &serde_json::json!(0.01)).unwrap();
+        let steps = serde_json::json!([{ "up_to_kw": 2.0, "amount": 120.0 }, { "amount": 420.0 }]);
+        let c = set(&c, "tariff.capacity.0.steps", &steps).unwrap();
+        let v: toml::Value = toml::from_str(&c).unwrap_or_else(|e| panic!("{e}\n{c}"));
+        assert_eq!(v["tariff"]["capacity"][0]["type"].as_str(), Some("peak"));
+        assert_eq!(
+            v["tariff"]["capacity"][0]["steps"][1]["amount"].as_float(),
+            Some(420.0)
+        );
+        assert_eq!(v["prices"][0]["provider"].as_str(), Some("x"));
+        let c = set(&c, "tariff.capacity", &serde_json::Value::Null).unwrap();
+        let v: toml::Value = toml::from_str(&c).unwrap();
+        assert!(v["tariff"].get("capacity").is_none(), "{c}");
     }
 }

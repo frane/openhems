@@ -22,6 +22,8 @@ pub enum Kind {
     Number(&'static str),
     Select(Vec<(&'static str, &'static str)>),
     Bool,
+    /// Brackets of a stepped charge, written `2=120; 5=190; =420` (up to kW = amount).
+    Steps,
 }
 
 #[derive(Clone, PartialEq)]
@@ -35,6 +37,8 @@ pub struct Field {
     pub default: Json,
     /// Shown only while another field has one of these values.
     pub show_if: Option<(&'static str, &'static [&'static str])>,
+    /// Emptying this field removes the whole section at this path.
+    pub clears: Option<&'static str>,
 }
 
 impl Field {
@@ -45,7 +49,12 @@ impl Field {
             kind,
             default: Json::Null,
             show_if: None,
+            clears: None,
         }
+    }
+    pub fn clears(mut self, path: &'static str) -> Self {
+        self.clears = Some(path);
+        self
     }
     pub fn default(mut self, v: Json) -> Self {
         self.default = v;
@@ -60,9 +69,26 @@ impl Field {
 fn as_text(v: &Json) -> String {
     match v {
         Json::Null => String::new(),
+        Json::Array(a) if a.iter().all(|x| x.get("amount").is_some()) => a
+            .iter()
+            .map(|x| {
+                let up = x.get("up_to_kw").map(num_text).unwrap_or_default();
+                format!("{up}={}", num_text(&x["amount"]))
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
         Json::String(s) => s.clone(),
         Json::Bool(b) => b.to_string(),
         v => v.to_string(),
+    }
+}
+
+/// A number without a trailing `.0`.
+fn num_text(v: &Json) -> String {
+    match v.as_f64() {
+        Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
+        Some(f) => f.to_string(),
+        None => as_text(v),
     }
 }
 
@@ -115,7 +141,10 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
                             Json::String(s) if s.is_empty() => Json::Null,
                             v => v,
                         };
-                        (f.path.to_owned(), v)
+                        match (f.clears, v.is_null()) {
+                            (Some(section), true) => (section.to_owned(), Json::Null),
+                            _ => (f.path.to_owned(), v),
+                        }
                     })
                     .collect();
                 match be.set_many(out).await {
@@ -215,6 +244,18 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                 }
             }
         },
+        Kind::Steps => rsx! {
+            div { class: "field",
+                label { "{label}" }
+                input {
+                    class: "input",
+                    r#type: "text",
+                    value: "{text}",
+                    placeholder: "2=120; 5=190; =420",
+                    oninput: move |e| on_change.call(parse_steps(&e.value())),
+                }
+            }
+        },
         Kind::Text | Kind::Secret => rsx! {
             div { class: "field",
                 label { "{label}" }
@@ -227,6 +268,33 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                 }
             }
         },
+    }
+}
+
+/// `2=120; 5=190; =420` → brackets of a stepped charge; unreadable input stays text.
+fn parse_steps(s: &str) -> Json {
+    let mut out = Vec::new();
+    for part in s.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+        let Some((up, amount)) = part.split_once('=') else {
+            return Json::String(s.to_owned());
+        };
+        let Ok(amount) = amount.trim().replace(',', ".").parse::<f64>() else {
+            return Json::String(s.to_owned());
+        };
+        let mut o = serde_json::Map::new();
+        if !up.trim().is_empty() {
+            let Ok(kw) = up.trim().replace(',', ".").parse::<f64>() else {
+                return Json::String(s.to_owned());
+            };
+            o.insert("up_to_kw".into(), json!(kw));
+        }
+        o.insert("amount".into(), json!(amount));
+        out.push(Json::Object(o));
+    }
+    if out.is_empty() {
+        Json::Null
+    } else {
+        Json::Array(out)
     }
 }
 
@@ -290,6 +358,28 @@ pub fn price_fields() -> Vec<Field> {
             "f_no_feed_in_negative",
             Kind::Bool,
         ),
+        Field::new("tariff.export.fee", "f_feed_in_fee", Kind::Number("/kWh")),
+        Field::new(
+            "tariff.settlement.type",
+            "f_settlement",
+            Kind::Select(vec![
+                ("instant", "settle_instant"),
+                ("net_metering", "settle_net_metering"),
+                ("net_billing", "settle_net_billing"),
+            ]),
+        )
+        .default(json!("instant")),
+        Field::new(
+            "tariff.settlement.period",
+            "f_settle_period",
+            Kind::Select(vec![("month", "per_month"), ("year", "per_year")]),
+        )
+        .show_if("tariff.settlement.type", &["net_metering", "net_billing"]),
+        Field::new("tariff.settlement.ratio", "f_nm_ratio", Kind::Number("0–1"))
+            .default(json!(1.0))
+            .show_if("tariff.settlement.type", &["net_metering"]),
+        Field::new("tariff.settlement.refund", "f_nb_refund", Kind::Number("0–1"))
+            .show_if("tariff.settlement.type", &["net_billing"]),
         Field::new(
             "prices.0.provider",
             "f_price_source",
@@ -321,6 +411,54 @@ pub fn price_fields() -> Vec<Field> {
             .show_if("prices.0.provider", &["nord_pool", "energi_data_service"]),
         Field::new("prices.0.token", "f_token", Kind::Secret)
             .show_if("prices.0.provider", &["entsoe", "tibber", "amber", "esios"]),
+    ]
+}
+
+pub fn capacity_fields() -> Vec<Field> {
+    const MEASURED: &[&str] = &["peak", "steps"];
+    vec![
+        Field::new(
+            "tariff.capacity.0.type",
+            "f_cap_kind",
+            Kind::Select(vec![
+                ("", "cap_none"),
+                ("peak", "cap_peak"),
+                ("steps", "cap_steps"),
+                ("contracted", "cap_contracted"),
+            ]),
+        )
+        .clears("tariff.capacity"),
+        Field::new("tariff.capacity.0.price", "f_cap_price", Kind::Number("/kW"))
+            .show_if("tariff.capacity.0.type", &["peak", "contracted"]),
+        Field::new(
+            "tariff.capacity.0.per",
+            "f_cap_per",
+            Kind::Select(vec![("month", "per_month"), ("year", "per_year")]),
+        )
+        .default(json!("month"))
+        .show_if("tariff.capacity.0.type", &["peak", "steps", "contracted"]),
+        Field::new("tariff.capacity.0.steps", "f_cap_steps", Kind::Steps)
+            .show_if("tariff.capacity.0.type", &["steps"]),
+        Field::new("tariff.capacity.0.kw", "f_cap_kw", Kind::Number("kW"))
+            .show_if("tariff.capacity.0.type", &["contracted"]),
+        Field::new(
+            "tariff.capacity.0.interval_minutes",
+            "f_cap_interval",
+            Kind::Select(vec![("15", "15 min"), ("30", "30 min"), ("60", "60 min")]),
+        )
+        .default(json!(15))
+        .show_if("tariff.capacity.0.type", MEASURED),
+        Field::new(
+            "tariff.capacity.0.top",
+            "f_cap_top",
+            Kind::Select(vec![("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5")]),
+        )
+        .default(json!(1))
+        .show_if("tariff.capacity.0.type", MEASURED),
+        Field::new("tariff.capacity.0.distinct_days", "f_cap_days", Kind::Bool)
+            .show_if("tariff.capacity.0.type", MEASURED),
+        Field::new("tariff.capacity.0.min_kw", "f_cap_min", Kind::Number("kW"))
+            .show_if("tariff.capacity.0.type", MEASURED),
     ]
 }
 
@@ -362,6 +500,7 @@ pub fn SettingsForms() -> Element {
     rsx! {
         Form { title: "s_home", sub: "s_home_sub", fields: home_fields(), span: "span-6" }
         PriceForm { span: "span-6" }
+        Form { title: "s_capacity", sub: "s_capacity_sub", fields: capacity_fields(), span: "span-6" }
         Form { title: "s_grid_operator", sub: "s_grid_operator_sub", fields: grid_fields(), span: "span-6" }
         Form { title: "s_network", sub: "s_network_sub", fields: network_fields(), span: "span-6" }
         Form { title: "s_mqtt", sub: "s_mqtt_sub", fields: mqtt_fields(), span: "span-6" }

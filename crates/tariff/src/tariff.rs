@@ -28,11 +28,7 @@ pub struct Window {
     pub valid_until: Option<Date>,
 }
 
-fn hhmm(s: &str) -> Option<u16> {
-    let (h, m) = s.trim().split_once(':')?;
-    let (h, m): (u16, u16) = (h.parse().ok()?, m.parse().ok()?);
-    (h <= 24 && m < 60 && h * 60 + m <= 1440).then_some(h * 60 + m)
-}
+use crate::capacity::{CapacityCharge, PeakCost, hhmm, in_window};
 
 impl Window {
     pub fn validate(&self) -> Result<(), String> {
@@ -48,34 +44,11 @@ impl Window {
     }
 
     pub fn applies(&self, t: Timestamp, cal: &Calendar) -> bool {
-        let z = cal.zoned(t);
-        let date = z.date();
+        let date = cal.zoned(t).date();
         if self.valid_from.is_some_and(|d| date < d) || self.valid_until.is_some_and(|d| date > d) {
             return false;
         }
-        if !self.months.is_empty() && !self.months.contains(&(z.month() as u8)) {
-            return false;
-        }
-        let (Some(from), Some(to)) = (hhmm(&self.from), hhmm(&self.to)) else {
-            return false;
-        };
-        let minute = z.hour() as u16 * 60 + z.minute() as u16;
-        let wd = z.weekday().to_monday_one_offset() as u8;
-        let day_ok = |d: u8| self.weekdays.is_empty() || self.weekdays.contains(&d);
-        if from == to || (from == 0 && to == 1440) {
-            return day_ok(wd);
-        }
-        if from < to {
-            day_ok(wd) && from <= minute && minute < to
-        } else if minute >= from {
-            // Evening part belongs to today.
-            day_ok(wd)
-        } else if minute < to {
-            // Morning part belongs to the window that started yesterday.
-            day_ok(if wd == 1 { 7 } else { wd - 1 })
-        } else {
-            false
-        }
+        in_window(&self.from, &self.to, &self.weekdays, &self.months, t, cal)
     }
 }
 
@@ -172,6 +145,42 @@ pub struct ExportTariff {
     /// No remuneration while the market price is negative.
     #[serde(default)]
     pub zero_when_spot_negative: bool,
+    /// What feeding in costs per kWh (supplier or grid charges on export), subtracted from
+    /// the remuneration.
+    #[serde(default)]
+    pub fee: Price,
+}
+
+/// How import and export are settled against each other over a billing period.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Settlement {
+    /// Every kWh is priced when it flows (the default).
+    #[default]
+    Instant,
+    /// Net metering: each exported kWh cancels `ratio` kWh of import within the period at
+    /// the full import price. Export beyond that earns the export price.
+    NetMetering {
+        #[serde(default = "year_period")]
+        period: Period,
+        #[serde(default = "one")]
+        ratio: f64,
+    },
+    /// Net billing: export earns money that is credited against the bill of the period,
+    /// but at most up to the import cost. Of a remaining credit, `refund` is paid out.
+    NetBilling {
+        #[serde(default = "month_period")]
+        period: Period,
+        #[serde(default)]
+        refund: f64,
+    },
+}
+
+fn year_period() -> Period {
+    Period::Year
+}
+fn month_period() -> Period {
+    Period::Month
 }
 
 /// A supply contract.
@@ -198,6 +207,15 @@ pub struct Tariff {
     pub fees: Vec<Fee>,
     #[serde(default)]
     pub export: Option<ExportTariff>,
+    /// Power-based charges: peaks, steps, contracted power.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub capacity: Vec<CapacityCharge>,
+    #[serde(default, skip_serializing_if = "is_instant")]
+    pub settlement: Settlement,
+}
+
+fn is_instant(s: &Settlement) -> bool {
+    *s == Settlement::Instant
 }
 
 fn default_name() -> String {
@@ -222,6 +240,8 @@ impl Tariff {
             levies: None,
             fees: Vec::new(),
             export: None,
+            capacity: Vec::new(),
+            settlement: Settlement::Instant,
         }
     }
 
@@ -238,6 +258,18 @@ impl Tariff {
             if let Err(e) = w.validate() {
                 errs.push(e);
             }
+        }
+        for c in &self.capacity {
+            errs.extend(c.validate());
+        }
+        match &self.settlement {
+            Settlement::NetMetering { ratio, .. } if !(*ratio > 0.0 && *ratio <= 1.0) => {
+                errs.push(format!("net metering ratio {ratio} must be in (0, 1]"));
+            }
+            Settlement::NetBilling { refund, .. } if !(0.0..=1.0).contains(refund) => {
+                errs.push(format!("net billing refund {refund} must be in [0, 1]"));
+            }
+            _ => {}
         }
         errs
     }
@@ -319,12 +351,14 @@ impl Tariff {
     pub fn export_price(&self, spot: Option<Price>) -> Option<Price> {
         let e = self.export.as_ref()?;
         if e.zero_when_spot_negative && spot.is_some_and(|s| s.raw() < 0.0) {
-            return Some(Price::ZERO);
+            return Some(Price::ZERO - e.fee);
         }
-        Some(match &e.price {
-            ExportPrice::Fixed { price } => *price,
-            ExportPrice::Spot { factor, markup } => spot? * *factor + *markup,
-        })
+        Some(
+            match &e.price {
+                ExportPrice::Fixed { price } => *price,
+                ExportPrice::Spot { factor, markup } => spot? * *factor + *markup,
+            } - e.fee,
+        )
     }
 
     /// The import price curve over `w` on a grid of `step`.
@@ -386,23 +420,111 @@ impl Tariff {
 
     /// Fixed fees (gross) attributable to `w`, prorated by calendar day, month or year.
     pub fn fees_for(&self, w: Interval, cal: &Calendar) -> Money {
-        let mut total = Money::ZERO;
-        for f in &self.fees {
-            let amount = self.gross_money(f.amount);
-            let mut t = w.start;
-            while t < w.end {
-                let unit = match f.per {
-                    Period::Day => cal.day(t),
-                    Period::Month => cal.month(t),
-                    Period::Year => cal.year(t),
+        self.fees
+            .iter()
+            .map(|f| prorate(self.gross_money(f.amount), f.per, w, cal))
+            .fold(Money::ZERO, |a, b| a + b)
+    }
+
+    /// Power-based charges (gross) for `w`, given the peak measure of each charge (same
+    /// order as `capacity`; contracted charges ignore it).
+    pub fn capacity_for(&self, measures_kw: &[f64], w: Interval, cal: &Calendar) -> Money {
+        self.capacity
+            .iter()
+            .enumerate()
+            .map(|(i, c)| self.gross_money(c.cost_for(measures_kw.get(i).copied().unwrap_or(0.0), w, cal)))
+            .fold(Money::ZERO, |a, b| a + b)
+    }
+
+    /// The combined marginal cost of raising the running period's peak, for the planner:
+    /// cost per kW (gross) and the floor already reached. With several peak charges the
+    /// costs add up and the lowest floor counts.
+    pub fn peak_cost(&self, measures_kw: &[f64]) -> Option<PeakCost> {
+        self.capacity
+            .iter()
+            .enumerate()
+            .filter_map(|(i, c)| c.peak_cost(measures_kw.get(i).copied().unwrap_or(0.0)))
+            .map(|p| PeakCost {
+                per_kw: self.gross_money(p.per_kw),
+                floor_kw: p.floor_kw,
+            })
+            .reduce(|a, b| PeakCost {
+                per_kw: a.per_kw + b.per_kw,
+                floor_kw: a.floor_kw.min(b.floor_kw),
+            })
+    }
+
+    /// The lowest contracted power in force at `t` (kW), if any.
+    pub fn contracted_limit_kw(&self, t: Timestamp, cal: &Calendar) -> Option<f64> {
+        self.capacity
+            .iter()
+            .filter_map(|c| c.limit_kw(t, cal))
+            .reduce(f64::min)
+    }
+
+    /// What an exported kWh is worth to the household at each point: under net metering
+    /// it cancels import at the import price, otherwise it earns the export price.
+    pub fn export_value_curve(&self, import: &PriceCurve, export: PriceCurve) -> PriceCurve {
+        let Settlement::NetMetering { ratio, .. } = self.settlement else {
+            return export;
+        };
+        PriceCurve::new(
+            import
+                .points()
+                .iter()
+                .map(|p| PricePoint {
+                    price: p.price * ratio,
+                    components: Components::default(),
+                    ..*p
+                })
+                .collect(),
+        )
+    }
+
+    /// Applies net metering or net billing to the costs of one settlement period.
+    pub fn settle(&self, s: &mut crate::costs::CostSummary) {
+        match self.settlement {
+            Settlement::Instant => return,
+            Settlement::NetMetering { ratio, .. } => {
+                let Some(mean) = s.mean_import_price() else {
+                    return;
                 };
-                let part = Interval::new(t, unit.end.min(w.end));
-                total += amount * (part.duration().as_secs_f64() / unit.duration().as_secs_f64());
-                t = part.end;
+                let offset = (s.export * ratio).min(s.import);
+                let used_export = offset * (1.0 / ratio);
+                let surplus_share = if s.export.raw() > 0.0 {
+                    ((s.export - used_export).raw() / s.export.raw()).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                s.import_cost -= offset * mean;
+                s.export_revenue = s.export_revenue * surplus_share;
+            }
+            Settlement::NetBilling { refund, .. } => {
+                let cap = s.import_cost.max(Money::ZERO);
+                if s.export_revenue > cap {
+                    s.export_revenue = cap + (s.export_revenue - cap) * refund;
+                }
             }
         }
-        total
+        s.total = s.import_cost + s.fees - s.export_revenue;
     }
+}
+
+/// `amount` per `per` prorated to `w` by calendar days, months or years.
+pub(crate) fn prorate(amount: Money, per: Period, w: Interval, cal: &Calendar) -> Money {
+    let mut total = Money::ZERO;
+    let mut t = w.start;
+    while t < w.end {
+        let unit = match per {
+            Period::Day => cal.day(t),
+            Period::Month => cal.month(t),
+            Period::Year => cal.year(t),
+        };
+        let part = Interval::new(t, unit.end.min(w.end));
+        total += amount * (part.duration().as_secs_f64() / unit.duration().as_secs_f64());
+        t = part.end;
+    }
+    total
 }
 
 #[cfg(test)]
@@ -493,7 +615,10 @@ mod tests {
                     price: Price::cents_per_kwh(7.94),
                 },
                 zero_when_spot_negative: true,
+                fee: Price::ZERO,
             }),
+            capacity: Vec::new(),
+            settlement: Settlement::Instant,
         };
         let (p, c) = t
             .import_price(
@@ -573,5 +698,95 @@ mod tests {
         .unwrap();
         assert!(t.validate().is_empty());
         assert_eq!(t.grid_fee.unwrap().windows.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod settlement_tests {
+    use super::*;
+    use crate::costs::CostSummary;
+    use openhems_units::Energy;
+
+    fn summary(import_kwh: f64, cost: f64, export_kwh: f64, revenue: f64) -> CostSummary {
+        CostSummary {
+            import: Energy::kwh(import_kwh),
+            import_cost: Money::units(cost),
+            export: Energy::kwh(export_kwh),
+            export_revenue: Money::units(revenue),
+            total: Money::units(cost - revenue),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn net_metering_cancels_import() {
+        let mut t = Tariff::fixed(Price::cents_per_kwh(30.0));
+        t.settlement = Settlement::NetMetering {
+            period: Period::Year,
+            ratio: 0.8,
+        };
+        // 1000 kWh import for 300; 500 kWh export earned 25 at the export price.
+        let mut s = summary(1000.0, 300.0, 500.0, 25.0);
+        t.settle(&mut s);
+        // 500 × 0.8 = 400 kWh cancelled at 0.30; no export left over.
+        assert!((s.import_cost.amount() - 180.0).abs() < 1e-9);
+        assert!(s.export_revenue.amount().abs() < 1e-9);
+        assert!((s.total.amount() - 180.0).abs() < 1e-9);
+        // More export than import: the surplus keeps its export price.
+        let mut s = summary(100.0, 30.0, 500.0, 25.0);
+        t.settle(&mut s);
+        assert!(s.import_cost.amount().abs() < 1e-9);
+        // 125 kWh used to cancel 100 kWh; 375 of 500 remain.
+        assert!((s.export_revenue.amount() - 18.75).abs() < 1e-9);
+    }
+
+    #[test]
+    fn net_billing_caps_credit() {
+        let mut t = Tariff::fixed(Price::cents_per_kwh(30.0));
+        t.settlement = Settlement::NetBilling {
+            period: Period::Month,
+            refund: 0.2,
+        };
+        let mut s = summary(100.0, 30.0, 800.0, 40.0);
+        t.settle(&mut s);
+        // 30 credited, 20 % of the remaining 10 paid out.
+        assert!((s.export_revenue.amount() - 32.0).abs() < 1e-9);
+        assert!((s.total.amount() + 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn export_fee_and_value_curve() {
+        let mut t = Tariff::fixed(Price::cents_per_kwh(30.0));
+        t.export = Some(ExportTariff {
+            price: ExportPrice::Spot {
+                factor: 1.0,
+                markup: Price::ZERO,
+            },
+            zero_when_spot_negative: true,
+            fee: Price::cents_per_kwh(1.5),
+        });
+        let e = t.export_price(Some(Price::cents_per_kwh(8.0))).unwrap();
+        assert!((e.as_cents_per_kwh() - 6.5).abs() < 1e-9);
+        let e = t.export_price(Some(Price::cents_per_kwh(-2.0))).unwrap();
+        assert!((e.as_cents_per_kwh() + 1.5).abs() < 1e-9);
+        let toml_t: Tariff = toml::from_str(
+            r#"
+            [energy]
+            type = "fixed"
+            price = 0.3
+            [settlement]
+            type = "net_metering"
+            [[capacity]]
+            name = "Capaciteitstarief"
+            type = "peak"
+            price = 48.0
+            per = "year"
+            min_kw = 2.5
+            "#,
+        )
+        .unwrap();
+        assert!(toml_t.validate().is_empty(), "{:?}", toml_t.validate());
+        let pc = toml_t.peak_cost(&[3.0]).unwrap();
+        assert!((pc.per_kw.amount() - 4.0).abs() < 1e-9);
     }
 }

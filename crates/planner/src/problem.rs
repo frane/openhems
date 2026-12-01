@@ -140,8 +140,14 @@ pub struct Objective {
     pub co2_per_kg: f64,
     /// Bonus per kWh of self-consumed PV (beyond its money value).
     pub self_consumption_bonus: f64,
-    /// Cost per kW of the highest import in the horizon.
+    /// Cost per kW of the highest import in the horizon above `peak_floor_kw` (power-based
+    /// network charges).
+    #[serde(default)]
     pub peak_per_kw: f64,
+    /// The peak already reached in the running billing period: import up to it costs nothing
+    /// extra.
+    #[serde(default)]
+    pub peak_floor_kw: f64,
 }
 
 impl Default for Objective {
@@ -151,6 +157,7 @@ impl Default for Objective {
             co2_per_kg: 0.0,
             self_consumption_bonus: 0.0,
             peak_per_kw: 0.0,
+            peak_floor_kw: 0.0,
         }
     }
 }
@@ -168,6 +175,9 @@ pub struct Problem {
     pub pv_w: Vec<f64>,
     pub import_limit_w: Vec<f64>,
     pub export_limit_w: Vec<f64>,
+    /// Steps whose import counts for the peak charge; empty = all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub peak_counts: Vec<bool>,
     /// May PV be curtailed (always true when export can be priced negative).
     pub curtailable_pv: bool,
     /// AC output limit of the hybrid inverter (PV plus DC-coupled batteries), W.

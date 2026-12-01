@@ -79,6 +79,8 @@ pub struct Inputs<'a> {
     pub objective: Objective,
     /// Assets excluded from planning (manual mode, read-only, offline).
     pub excluded: &'a [AssetId],
+    /// The supply contract, for contracted power limits and the hours peaks count in.
+    pub tariff: Option<&'a openhems_tariff::Tariff>,
 }
 
 fn price_on(curve: &PriceCurve, s: Interval) -> Option<f64> {
@@ -192,9 +194,32 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                 })
                 .map(|l| l.power.w())
                 .fold(f64::INFINITY, f64::min);
-            max_import.min(op)
+            let contracted = inp
+                .tariff
+                .and_then(|t| t.contracted_limit_kw(s.start, &cal))
+                .map_or(f64::INFINITY, |kw| kw * 1000.0);
+            max_import.min(op).min(contracted)
         })
         .collect();
+    let peak_counts: Vec<bool> = match inp.tariff {
+        Some(t)
+            if t.capacity
+                .iter()
+                .filter_map(|c| c.measure())
+                .any(|m| !m.when.is_empty()) =>
+        {
+            steps
+                .iter()
+                .map(|s| {
+                    t.capacity
+                        .iter()
+                        .filter_map(|c| c.measure())
+                        .any(|m| m.counts_at(s.start, &cal))
+                })
+                .collect()
+        }
+        _ => Vec::new(),
+    };
     let export_limit_w: Vec<f64> = steps
         .iter()
         .map(|s| {
@@ -522,6 +547,7 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
         hybrid_ac_limit_w,
         import_limit_w,
         export_limit_w,
+        peak_counts,
         curtailable_pv,
         co2_g_per_kwh,
         batteries,

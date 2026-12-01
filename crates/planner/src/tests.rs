@@ -30,6 +30,7 @@ fn base_problem(hours: usize) -> Problem {
         pv_w: vec![0.0; hours],
         import_limit_w: vec![20_000.0; hours],
         export_limit_w: vec![20_000.0; hours],
+        peak_counts: vec![],
         curtailable_pv: false,
         hybrid_ac_limit_w: None,
         co2_g_per_kwh: None,
@@ -157,6 +158,25 @@ fn import_limit_is_respected() {
     p.vehicles.push(vehicle(20.0, 7, 24));
     let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
     assert!(plan.steps.iter().all(|s| s.import_w <= 6000.0 + 1.0));
+}
+
+#[test]
+fn peak_charge_spreads_charging() {
+    // A capacity charge makes a new monthly peak expensive: the car charges at low power
+    // over more hours instead of fast in the cheapest ones, up to the peak already reached.
+    let mut p = base_problem(24);
+    p.vehicles.push(vehicle(20.0, 7, 24));
+    p.objective.peak_per_kw = 5.0;
+    p.objective.peak_floor_kw = 5.0;
+    let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
+    let max = plan.steps.iter().map(|s| s.import_w).fold(0.0, f64::max);
+    assert!(max <= 5000.0 + 1.0, "{max}");
+    assert!(plan.shortfalls.is_empty());
+    // Hours that do not count for the peak are free to go higher.
+    p.peak_counts = (0..24).map(|t| t >= 4).collect();
+    let plan = milp::solve(&p, &Settings::default(), t0()).unwrap();
+    let max_counting = plan.steps[4..].iter().map(|s| s.import_w).fold(0.0, f64::max);
+    assert!(max_counting <= 5000.0 + 1.0, "{max_counting}");
 }
 
 #[test]
@@ -424,6 +444,7 @@ mod build {
             export_cap: None,
             objective: Objective::default(),
             excluded: &[],
+            tariff: None,
         };
         let p = build(&inputs).unwrap();
         assert_eq!(p.batteries.len(), 1);

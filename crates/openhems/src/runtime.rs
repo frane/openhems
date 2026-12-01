@@ -549,6 +549,8 @@ impl Core {
             tracing::debug!("no prices yet; planning waits");
             return;
         }
+        // Under net metering an exported kWh is worth what it cancels on the import side.
+        let export = self.cfg.tariff.export_value_curve(&import, export);
         let pv = self.pv_forecast();
         // Base load from the recorded house consumption.
         let hist_w = Interval::new(interval::sub(now, Duration::from_secs(28 * 86_400)), now);
@@ -605,7 +607,12 @@ impl Core {
             None => BTreeMap::new(),
         };
         let co2 = self.co2.clone();
-        let objective = self.cfg.planner.objective.clone();
+        let mut objective = self.cfg.planner.objective.clone();
+        if let Some(pc) = self.cfg.tariff.peak_cost(&self.capacity_measures(now)) {
+            objective.peak_per_kw += pc.per_kw.amount();
+            objective.peak_floor_kw = pc.floor_kw;
+        }
+        let tariff = self.cfg.tariff.clone();
         let export_cap = self.cfg.grid.export.effective_cap(
             site.assets_of(AssetKind::Pv)
                 .filter_map(|a| a.pv())
@@ -642,6 +649,7 @@ impl Core {
                 export_cap,
                 objective,
                 excluded: &excluded,
+                tariff: Some(&tariff),
             };
             let r = openhems_planner::build::build(&inputs)
                 .and_then(|p| openhems_planner::plan(&p, &settings, now));
@@ -652,6 +660,16 @@ impl Core {
     async fn cycle(&mut self) {
         let now = self.clock.now();
         self.refresh_curves(now);
+        // Contracted power (per time block where the contract has them) caps the import.
+        let contracted = self
+            .cfg
+            .tariff
+            .contracted_limit_kw(now, &self.cal)
+            .map(|kw| Power::watts(kw * 1000.0));
+        self.site.grid.import_limit = match (self.cfg.site.grid.import_limit, contracted) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
         // Grid operator interface.
         if let Some(iface) = self.interface.as_mut() {
             if let Some(a) = &self.cfg.grid.contact_asset
@@ -1271,6 +1289,40 @@ impl Core {
             .collect()
     }
 
+    /// The peak measure of each capacity charge for the running month, from the grid
+    /// meter's recorded import.
+    fn capacity_measures(&self, now: Timestamp) -> Vec<f64> {
+        let t = &self.cfg.tariff;
+        if t.capacity.is_empty() {
+            return Vec::new();
+        }
+        let month = Interval::new(self.cal.month(now).start, now);
+        let samples: Vec<(Interval, f64)> = match self.site.grid_meter() {
+            Some(g) => self
+                .store
+                .series(
+                    &g.id,
+                    Channel::Power,
+                    month,
+                    (month.duration().as_secs() / 900).max(1) as usize,
+                )
+                .unwrap_or_default()
+                .into_iter()
+                .map(|p| {
+                    (
+                        Interval::starting(p.at, Duration::from_secs(900)),
+                        p.value / 1000.0,
+                    )
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        t.capacity
+            .iter()
+            .map(|c| c.measure().map_or(0.0, |m| m.of(&samples, &self.cal)))
+            .collect()
+    }
+
     fn update_costs(&mut self, now: Timestamp) {
         let day = self.cal.day(now);
         let month = self.cal.month(now);
@@ -1292,7 +1344,7 @@ impl Core {
             let _ = self.store.put(&format!("cost:{}", self.cal.date(now)), c, now);
         }
         let past = self.flows(Interval::new(month.start, now));
-        self.month = Some(openhems_tariff::project(
+        let mut projection = openhems_tariff::project(
             month,
             now,
             &past,
@@ -1301,7 +1353,28 @@ impl Core {
             Some(&export),
             &self.cfg.tariff,
             &self.cal,
-        ));
+        );
+        // Monthly net billing settles within the month.
+        if matches!(
+            self.cfg.tariff.settlement,
+            openhems_tariff::Settlement::NetBilling {
+                period: openhems_tariff::Period::Month,
+                ..
+            }
+        ) {
+            let before = projection.actual.total;
+            self.cfg.tariff.settle(&mut projection.actual);
+            projection.total += projection.actual.total - before;
+        }
+        // Power-based charges for the month on the peak reached so far.
+        let capacity = self
+            .cfg
+            .tariff
+            .capacity_for(&self.capacity_measures(now), month, &self.cal);
+        projection.actual.fees += capacity;
+        projection.actual.total += capacity;
+        projection.total += capacity;
+        self.month = Some(projection);
     }
 
     fn live(&self) -> Live {

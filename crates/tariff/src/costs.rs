@@ -285,6 +285,7 @@ mod tests {
                 price: Price::per_kwh(0.08),
             },
             zero_when_spot_negative: false,
+            fee: Price::ZERO,
         });
         let w = Interval::new(ts("2026-01-01T00:00:00Z"), ts("2026-01-01T02:00:00Z"));
         let first = Interval::new(w.start, ts("2026-01-01T01:00:00Z"));

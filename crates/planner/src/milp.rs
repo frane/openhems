@@ -106,7 +106,8 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
             }
         })
         .collect();
-    let peak = (p.objective.peak_per_kw > 0.0).then(|| vars.add(variable().min(0.0)));
+    let peak =
+        (p.objective.peak_per_kw > 0.0).then(|| vars.add(variable().min(p.objective.peak_floor_kw.max(0.0))));
 
     for t in 0..n {
         cons.push(constraint!(gi[t] - over_i[t] <= kw(p.import_limit_w[t].max(0.0))));
@@ -125,7 +126,9 @@ pub fn solve(p: &Problem, settings: &Settings, created: jiff::Timestamp) -> Resu
                 obj += p.objective.self_consumption_bonus * h[t] * c;
             }
         }
-        if let Some(pk) = peak {
+        if let Some(pk) = peak
+            && p.peak_counts.get(t).copied().unwrap_or(true)
+        {
             cons.push(constraint!(gi[t] <= pk));
         }
     }
