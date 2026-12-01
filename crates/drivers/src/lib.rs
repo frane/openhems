@@ -351,6 +351,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn solarmanager_local_derives_grid_power() {
+        use openhems_driver::Driver;
+        use openhems_http::{Response, ScriptedHttp};
+        use openhems_model::Channel;
+        let http = std::sync::Arc::new(ScriptedHttp::new());
+        let point = r#"{"bcW":0,"bdW":3930,"cW":3978,"pW":120,"soc":60,"devices":[]}"#;
+        for _ in 0..8 {
+            http.on("/v2/point", Response::ok(point));
+        }
+        let cx =
+            openhems_driver::DriverCx::new(std::sync::Arc::new(openhems_driver::SystemClock), http.clone());
+        let p = HttpProfile::parse(
+            HTTP_PROFILES
+                .iter()
+                .find(|(k, _)| *k == "solarmanager-local")
+                .unwrap()
+                .1,
+        )
+        .unwrap();
+        let mut d = HttpDriver::new(p, "http://192.0.2.7", None, Some("k3y".into()));
+        let ups = d.poll(&cx).await.unwrap();
+        let w = |asset: &str| {
+            ups.iter()
+                .filter(|u| u.asset == asset && u.channel == Channel::Power)
+                .last()
+                .and_then(|u| u.value.as_power())
+                .map(|p| p.w())
+        };
+        // 3978 − 120 − 3930 + 0 = −72 W (a little feed-in).
+        assert_eq!(w("grid"), Some(-72.0));
+        assert_eq!(w("pv"), Some(-120.0));
+        assert_eq!(w("battery"), Some(-3930.0));
+        assert!(
+            http.sent()
+                .iter()
+                .all(|r| r.headers.iter().any(|(k, v)| k == "X-API-Key" && v == "k3y"))
+        );
+    }
+
+    #[tokio::test]
     async fn http_profiles_split_directions_and_pause() {
         use openhems_driver::Driver;
         use openhems_http::{Response, ScriptedHttp};

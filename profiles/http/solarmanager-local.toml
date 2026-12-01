@@ -1,0 +1,89 @@
+# Solar Manager gateway (solarmanager.ch), also sold as thermondo smart: the local API v2.
+# Reads the totals the gateway computes. An API key, if set on the gateway, goes into
+# `secret`.
+id = "solarmanager-local"
+vendor = "Solar Manager"
+model = "Gateway (local API v2)"
+description = "Grid, PV and battery totals of the gateway, state of charge"
+poll = "10s"
+products = [
+  "Solar Manager Gateway",
+  "thermondo smart",
+]
+quirks = [
+  "The gateway gives consumption, production and battery charge and discharge, not the grid power; OpenHEMS derives it as consumption minus production minus discharge plus charge.",
+  "Devices the gateway manages itself (wallbox, heat pump, switches) are not taken over; leave their control to either the gateway or OpenHEMS, not both.",
+]
+
+[headers]
+"X-API-Key" = "{secret}"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+# Grid = consumption − production − battery discharge + battery charge.
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v2/point"
+pointer = "/cW"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v2/point"
+pointer = "/pW"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v2/point"
+pointer = "/bdW"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v2/point"
+pointer = "/bcW"
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/v2/point"
+pointer = "/pW"
+negate = true
+
+# Battery = charge − discharge.
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/v2/point"
+pointer = "/bcW"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/v2/point"
+pointer = "/bdW"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/v2/point"
+pointer = "/soc"
