@@ -274,6 +274,8 @@ struct Core {
     cfg: Config,
     config_path: Option<std::path::PathBuf>,
     secrets_path: Option<std::path::PathBuf>,
+    /// Devices a blocking signal held off in the last cycle.
+    last_blocked: BTreeSet<AssetId>,
     site: Site,
     cal: Calendar,
     clock: Arc<dyn Clock>,
@@ -626,10 +628,12 @@ impl Core {
                 .map(|p| p.peak_power())
                 .sum(),
         );
+        // Devices held off by a blocking signal right now are not planned until it ends.
+        let blocked = self.blocked_assets();
         let excluded: Vec<AssetId> = site
             .assets
             .iter()
-            .filter(|a| self.modes.is_manual(&a.id, now) || a.read_only)
+            .filter(|a| self.modes.is_manual(&a.id, now) || a.read_only || blocked.contains(&a.id))
             .map(|a| a.id.clone())
             .collect();
         let settings = Settings {
@@ -884,6 +888,11 @@ impl Core {
         };
         // Blocking signals hold their devices off for as long as they are active.
         let blocked = self.blocked_assets();
+        if blocked != self.last_blocked {
+            // A block started or ended: plan again with or without those devices.
+            self.replan = true;
+            self.last_blocked = blocked.clone();
+        }
         let blocked_modes;
         let modes = if blocked.is_empty() {
             &self.modes
@@ -2042,6 +2051,7 @@ pub async fn run(
         cfg: cfg.clone(),
         config_path: opts.config_path.clone(),
         secrets_path: opts.secrets_path.clone(),
+        last_blocked: BTreeSet::new(),
     };
     // EEBUS limits (LPC): the implementation guide spaces writes five minutes apart, and
     // the guard holds a change back until then. The write policy follows the same rhythm,

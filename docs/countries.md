@@ -110,7 +110,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## Switzerland
 
 - **Price:** dynamic tariffs from EKZ (tariff name, e.g. `400D`) and Groupe E.
-- **Ripple control:** utilities can block heat pumps and boilers for a few hours a day. Connect the receiver's contact to an input and enter it under Grid operator as **Blocking signal** with the devices it blocks. OpenHEMS keeps them off while the signal is active.
+- **Ripple control:** utilities can block heat pumps and boilers for a few hours a day. Connect the receiver's contact to an input and enter it under Grid operator as **Blocking signal** with the devices it blocks. OpenHEMS keeps them off while the signal is active and plans again when it ends.
 
 ## Estonia, Latvia, Lithuania
 
