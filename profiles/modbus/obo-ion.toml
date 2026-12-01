@@ -1,0 +1,47 @@
+# OBO Bettermann Ion.
+id = "obo-ion"
+vendor = "OBO Bettermann"
+model = "Ion"
+description = "Wallbox: status and current"
+unit = 101
+poll = "5s"
+products = [
+  "OBO Bettermann Ion",
+  "EcoHarmony EVSE EPC 2.0 Plus",
+  "Viridian EV EVSE EPC 2.0 Plus",
+]
+
+[defaults]
+baud = 19200
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 11
+labels = { 0 = "A", 1 = "B", 2 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 11
+true_when = [1, 2]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 11
+true_when = [2]
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 6, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 5, value = 1, write = "single" }]
+when_zero = [{ table = "holding", address = 5, value = 0, write = "single" }]
+hold_on_zero = true

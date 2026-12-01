@@ -1,0 +1,99 @@
+# innogy eBox.
+id = "innogy-ebox"
+vendor = "innogy"
+model = "eBox"
+description = "Wallbox: status, energy, per-phase values and current per phase"
+unit = 1
+poll = "5s"
+products = [
+  "innogy eBox",
+  "E.ON Drive eBox",
+  "Compleo eBox",
+]
+quirks = [
+  "The charger reports no power, only per-phase currents and voltages.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 275
+type = { string = 2 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 275
+type = { string = 2 }
+true_when_text = ["B1", "B2", "C1", "C2"]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 275
+type = { string = 2 }
+true_when_text = ["C2"]
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 307
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 301
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 303
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 305
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 1006
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 1008
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 1010
+type = "f32"
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 1012, type = "f32", write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+mirror = [{ table = "holding", address = 1014, type = "f32", write = "multiple" }, { table = "holding", address = 1016, type = "f32", write = "multiple" }]

@@ -299,9 +299,12 @@ pub struct Profile {
 pub struct Circuits {
     pub count: u16,
     pub stride: u16,
-    /// Registers below this address are shared by all circuits and stay as they are.
+    /// Registers below `from` or at and above `until` are shared by all circuits and stay
+    /// as they are.
     #[serde(default)]
     pub from: u16,
+    #[serde(default)]
+    pub until: Option<u16>,
 }
 
 fn unit1() -> u8 {
@@ -328,8 +331,9 @@ impl Profile {
             )));
         }
         let off = (n - 1) * c.stride;
+        let shared = |a: u16| a < c.from || c.until.is_some_and(|u| a >= u);
         let mv = |r: &mut Register| {
-            if r.address >= c.from {
+            if !shared(r.address) {
                 r.address += off;
             }
         };
@@ -361,7 +365,7 @@ impl Profile {
             d.sequences.values_mut().for_each(&mvw);
             if let Some(cs) = &mut d.contacts {
                 for x in cs {
-                    if x.address >= c.from {
+                    if !shared(x.address) {
                         x.address += off;
                     }
                 }

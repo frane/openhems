@@ -1,0 +1,101 @@
+# Compleo Solo / Duo.
+id = "compleo"
+vendor = "Compleo"
+model = "Solo / Duo"
+description = "Wallbox: status, power, per-phase values and a power limit in 100 W"
+unit = 255
+poll = "5s"
+products = [
+  "Compleo Solo",
+  "Compleo Duo",
+  "Compleo eBox",
+  "Neoom N",
+  "Neoom N+",
+  "SENEC Plus",
+  "SENEC Premium",
+]
+quirks = [
+  "Modbus TCP with unit id 255. The Duo has two connectors; choose the connector as the circuit.",
+  "Charging is limited by power, not current; 0 W pauses charging.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 2
+stride = 16
+from = 256
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 257
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 257
+shift = 1
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 258
+scale = 100.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 259
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 260
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 261
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 269
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 270
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 271
+
+[[control]]
+of = "in"
+control = "power_limit"
+scale = 100.0
+register = { table = "holding", address = 256, write = "single" }
+min = 0.0
+max = 22000.0
+zero_below = 1380.0

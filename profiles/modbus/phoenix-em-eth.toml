@@ -1,0 +1,114 @@
+# Phoenix Contact EM-CP-PP-ETH.
+id = "phoenix-em-eth"
+vendor = "Phoenix Contact"
+model = "EM-CP-PP-ETH"
+description = "Charge controller: status, power, energy, per-phase values and current"
+unit = 180
+poll = "5s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 100
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 100
+type = { string = 1 }
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 100
+type = { string = 1 }
+true_when_text = ["C", "D"]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 120
+type = "i32"
+word_order = "little"
+scale = 10.0
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 128
+type = "u32"
+word_order = "little"
+scale = 10.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 108
+type = "i32"
+word_order = "little"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 110
+type = "i32"
+word_order = "little"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 112
+type = "i32"
+word_order = "little"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 114
+type = "i32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 116
+type = "i32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 118
+type = "i32"
+word_order = "little"
+scale = 0.001
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 300, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "coil", address = 400, value = 1 }]
+when_zero = [{ table = "coil", address = 400, value = 0 }]
+hold_on_zero = true

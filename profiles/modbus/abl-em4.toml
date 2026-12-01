@@ -1,0 +1,119 @@
+# ABL eM4 Single / Twin.
+id = "abl-em4"
+vendor = "ABL"
+model = "eM4 Single / Twin"
+description = "Wallbox: status, power, energy, per-phase values and current in 0.1 A"
+unit = 255
+poll = "5s"
+products = [
+  "ABL eM4 Single",
+  "ABL eM4 Twin",
+]
+quirks = [
+  "The Twin has two connectors; choose the connector as the circuit.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 2
+stride = 256
+from = 12288
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 12337
+shift = 4
+mask = 15
+labels = { 10 = "A", 11 = "B", 12 = "C", 13 = "D", 14 = "E", 15 = "F" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 12337
+shift = 4
+mask = 15
+true_when = [11, 12, 13]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 12337
+shift = 4
+mask = 15
+true_when = [12, 13]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 12301
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 12303
+type = "u32"
+scale = 10.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 12289
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 12291
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 12293
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 12295
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 12297
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 12299
+type = "u32"
+scale = 0.1
+
+[[control]]
+control = "current_limit"
+scale = 0.1
+register = { table = "holding", address = 12338, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0

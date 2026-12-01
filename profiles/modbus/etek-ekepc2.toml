@@ -1,0 +1,58 @@
+# ETEK EKEPC2-C/S.
+id = "etek-ekepc2"
+vendor = "ETEK"
+model = "EKEPC2-C/S"
+description = "Charge controller: status, power, energy and current via PWM duty cycle"
+unit = 255
+poll = "5s"
+quirks = [
+  "Power and energy need the external meter configured on the controller.",
+  "The current is set as PWM duty cycle (167 per ampere).",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 141
+labels = { 1 = "A", 3 = "B", 4 = "B", 5 = "C", 19 = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 141
+true_when = [3, 4, 5, 19]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 141
+true_when = [5]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 163
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 164
+type = "u32"
+
+[[control]]
+control = "current_limit"
+scale = 0.005988023952095809
+register = { table = "holding", address = 109, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 89, value = 1, write = "single" }]
+when_zero = [{ table = "holding", address = 89, value = 2, write = "single" }]
+hold_on_zero = true

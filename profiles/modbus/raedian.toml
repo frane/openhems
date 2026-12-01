@@ -1,0 +1,109 @@
+# RAEDIAN NEO / NEX AC Wallbox.
+id = "raedian"
+vendor = "RAEDIAN"
+model = "NEO / NEX AC Wallbox"
+description = "Wallbox: status, power, per-phase values, current in mA and phase switching"
+unit = 1
+poll = "5s"
+products = [
+  "RAEDIAN NEO AC Wallbox",
+  "RAEDIAN NEX AC Wallbox",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 32781
+shift = 8
+mask = 127
+labels = { 0 = "A", 1 = "B", 2 = "B", 3 = "C", 4 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 32781
+shift = 8
+mask = 127
+true_when = [1, 2, 3, 4]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 32781
+shift = 8
+mask = 127
+true_when = [3, 4]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 32796
+type = "u32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 32784
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 32786
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 32788
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 32790
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 32792
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 32794
+type = "u32"
+scale = 0.1
+
+[[control]]
+control = "current_limit"
+scale = 0.001
+register = { table = "holding", address = 33024, type = "u32", write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 33026, write = "single" }
+values = { 1 = 1, 3 = 2 }

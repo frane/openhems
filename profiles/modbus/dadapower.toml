@@ -1,0 +1,124 @@
+# Dadapower Premium Wallbox.
+id = "dadapower"
+vendor = "Dadapower"
+model = "Premium Wallbox"
+description = "Wallbox: status, power, energy, current 6–32 A in 0.01 A, phase switching"
+unit = 1
+poll = "5s"
+quirks = [
+  "A twin unit uses unit id 2 and circuit 2 for the second connector.",
+  "OpenHEMS sets the failsafe timeout to 5 minutes; without communication the charger stops.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 2
+stride = 1000
+from = 1000
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 1016
+labels = { 10 = "A", 11 = "B", 12 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 1016
+true_when = [11, 12]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 1016
+true_when = [12]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 1009
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 1025
+type = "u64"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 1006
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 1007
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 1008
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 1003
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 1004
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 1005
+scale = 0.01
+
+[[read]]
+channel = "phases_in_use"
+table = "input"
+address = 1002
+every = 6
+
+[[control]]
+control = "current_limit"
+scale = 0.01
+register = { table = "holding", address = 1001, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 1000, value = 1, write = "single" }]
+when_zero = [{ table = "holding", address = 1000, value = 0, write = "single" }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 1002, write = "single" }
+min = 1.0
+max = 3.0
+
+[[init]]
+table = "holding"
+address = 102
+value = 300
+write = "single"

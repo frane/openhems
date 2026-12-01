@@ -1,0 +1,108 @@
+# GoodWe HCA Wallbox (Gen2).
+id = "goodwe-hca"
+vendor = "GoodWe"
+model = "HCA Wallbox (Gen2)"
+description = "Wallbox: status, power, energy, per-phase values and a power limit in 100 W"
+unit = 247
+poll = "5s"
+quirks = [
+  "OpenHEMS sets the charge mode to fast so its own limit applies.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 10017
+labels = { 0 = "A", 1 = "B", 2 = "B", 3 = "C", 4 = "B", 6 = "B", 10 = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 10017
+true_when = [1, 2, 3, 4, 6, 10]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 10017
+true_when = [3]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 10015
+scale = 100.0
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 10065
+type = "u32"
+scale = 100.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 10009
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 10010
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 10011
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 10012
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 10013
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 10014
+scale = 0.1
+
+[[control]]
+of = "in"
+control = "power_limit"
+scale = 100.0
+register = { table = "holding", address = 10029, write = "single" }
+min = 1400.0
+max = 22000.0
+zero_below = 1400.0
+when_positive = [{ table = "holding", address = 10060, value = 2, write = "single" }]
+when_zero = [{ table = "holding", address = 10060, value = 1, write = "single" }]
+hold_on_zero = true
+
+[[init]]
+table = "holding"
+address = 10032
+value = 0
+write = "single"

@@ -1,0 +1,108 @@
+# SolaX X3-HAC (G2).
+id = "solax-x3-hac"
+vendor = "SolaX"
+model = "X3-HAC (G2)"
+description = "Wallbox: status, power, energy, per-phase values, current in 0.01 A and phase switching"
+unit = 70
+poll = "5s"
+products = [
+  "SolaX X3-HAC",
+  "SolaX X1-HAC",
+]
+
+[defaults]
+baud = 9600
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 29
+labels = { 0 = "A", 5 = "unavailable", 1 = "B", 3 = "B", 7 = "B", 8 = "B", 11 = "B", 12 = "B", 13 = "B", 17 = "B", 2 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 29
+true_when = [1, 2, 3, 7, 8, 11, 12, 13, 17]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 29
+true_when = [2]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 11
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 16
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 1
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 2
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 4
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 5
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 6
+scale = 0.01
+
+[[control]]
+control = "current_limit"
+scale = 0.01
+register = { table = "holding", address = 1576, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 1575, value = 4, write = "single" }]
+when_zero = [{ table = "holding", address = 1575, value = 3, write = "single" }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 41221, write = "single" }
+values = { 1 = 1, 3 = 2 }

@@ -1,0 +1,56 @@
+# Victron Energy EV Charging Station (via GX).
+id = "victron-evcs-gx"
+vendor = "Victron Energy"
+model = "EV Charging Station (via GX)"
+description = "Wallbox: status, power and current through the GX device"
+unit = 100
+poll = "5s"
+quirks = [
+  "OpenHEMS switches the charger to manual mode.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 3824
+labels = { 0 = "A", 1 = "B", 2 = "C", 3 = "D", 5 = "B", 6 = "B", 21 = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 3824
+true_when = [1, 2, 3, 5, 6, 21]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 3824
+true_when = [2, 3]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 3821
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 3825, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 3826, value = 1, write = "single" }]
+when_zero = [{ table = "holding", address = 3826, value = 0, write = "single" }]
+hold_on_zero = true
+
+[[init]]
+table = "holding"
+address = 3815
+value = 0
+write = "single"

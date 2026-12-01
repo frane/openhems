@@ -1,0 +1,112 @@
+# ambibox ambiCHARGE Home.
+id = "ambibox"
+vendor = "ambibox"
+model = "ambiCHARGE Home"
+description = "Bidirectional DC charger: status, power, vehicle state of charge, energy and a power target"
+unit = 1
+poll = "5s"
+quirks = [
+  "The charger takes a signed power target; negative means charging. Discharging the car is not used yet.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 4084
+type = "u32"
+true_when = [1]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 4082
+type = "u32"
+true_when = [5]
+
+[[read]]
+channel = "status"
+table = "input"
+address = 4082
+type = "u32"
+labels = { 0 = "session setup", 1 = "authorization", 2 = "parameter discovery", 3 = "cable check", 4 = "pre-charge", 5 = "charging", 6 = "post-charge", 7 = "paused", 8 = "stopped", 9 = "error" }
+
+[[read]]
+channel = "power"
+table = "input"
+address = 4018
+type = "i32"
+
+[[read]]
+channel = "soc"
+table = "input"
+address = 4054
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 4026
+type = "f32"
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 4028
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 4004
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 4006
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 4008
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 4012
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 4014
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 4016
+type = "f32"
+
+[[control]]
+of = "in"
+control = "power_limit"
+scale = -1.0
+register = { table = "holding", address = 3000, type = "i32", write = "multiple" }
+min = 0.0
+max = 11000.0

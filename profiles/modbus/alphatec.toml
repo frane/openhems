@@ -1,0 +1,48 @@
+# Alphatec Wallbox Mini / Power / Ladesäule Twin.
+id = "alphatec"
+vendor = "Alphatec"
+model = "Wallbox Mini / Power / Ladesäule Twin"
+description = "Wallbox: status and current 6–32 A in 1 A"
+unit = 1
+poll = "5s"
+products = [
+  "Alphatec Wallbox Mini",
+  "Alphatec Wallbox Power",
+  "Alphatec Ladesäule Twin",
+  "LRT HOME",
+]
+quirks = [
+  "A current of 0 A pauses charging.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 0
+labels = { 1 = "A", 2 = "B", 3 = "C", 8 = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 0
+true_when = [2, 3, 8]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 0
+true_when = [3]
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 5, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0

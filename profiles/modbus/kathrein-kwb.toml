@@ -1,0 +1,130 @@
+# Kathrein KWB-AC.
+id = "kathrein-kwb"
+vendor = "Kathrein"
+model = "KWB-AC"
+description = "Wallbox: status, power, energy, per-phase values and current in mA"
+unit = 1
+poll = "5s"
+products = [
+  "Kathrein KWB-AC20",
+  "Kathrein KWB-AC35",
+  "Kathrein KWB-AC40",
+  "Kathrein KWB-AC60",
+]
+quirks = [
+  "The energy manager mode is renewed every 30 s so the charger does not fall back.",
+]
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "30s"
+writes = [{ table = "holding", address = 160, value = 32768, write = "single" }]
+repeat = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 99
+labels = { 0 = "A", 1 = "B", 2 = "C", 3 = "D" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 99
+true_when = [1, 2, 3]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 99
+true_when = [2, 3]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 84
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 92
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 48
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 50
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 52
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 54
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 56
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 58
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 60
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 62
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 64
+type = "f32"
+
+[[control]]
+control = "current_limit"
+scale = 0.001
+register = { table = "holding", address = 162, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+before = [{ table = "holding", address = 160, value = 32768, write = "single" }]

@@ -1,0 +1,128 @@
+# Weidmüller AC SMART.
+id = "weidmueller-ac-smart"
+vendor = "Weidmüller"
+model = "AC SMART"
+description = "Wallbox: status, power, energy, per-phase values, current and phase switching"
+unit = 255
+poll = "5s"
+quirks = [
+  "OpenHEMS makes the charger a load-management slave and refreshes its timeout every 5 s.",
+]
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "5s"
+writes = [{ table = "holding", address = 11050, value = 65535, type = "u32", word_order = "little", write = "multiple" }]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 301
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 301
+type = { string = 1 }
+true_when_text = ["B", "C"]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 301
+type = { string = 1 }
+true_when_text = ["C"]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 418
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 457
+type = "u32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 400
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 402
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 404
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 406
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 408
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 410
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 11052, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 318, write = "multiple" }
+values = { 1 = 0, 3 = 1 }
+
+[[init]]
+table = "holding"
+address = 11000
+value = 1
+write = "single"

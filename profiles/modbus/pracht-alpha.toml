@@ -1,0 +1,61 @@
+# Pracht Alpha XT.
+id = "pracht-alpha"
+vendor = "Pracht"
+model = "Alpha XT"
+description = "Wallbox: status and current per connector"
+unit = 1
+poll = "5s"
+products = [
+  "Pracht Alpha XT",
+  "Pracht XT+",
+  "Pracht Mono XT",
+  "Pracht PNI",
+]
+quirks = [
+  "Twin units have two connectors; choose the connector as the circuit. The total limit is set to the same value.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 2
+stride = 1
+from = 3
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 106
+labels = { 0 = "A", 1 = "B", 2 = "C", 3 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 106
+true_when = [1, 2, 3]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 106
+true_when = [2, 3]
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "holding"
+address = 103
+every = 12
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 3, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+mirror = [{ table = "holding", address = 2, write = "single" }]

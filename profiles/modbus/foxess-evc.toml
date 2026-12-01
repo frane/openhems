@@ -1,0 +1,128 @@
+# Fox ESS AC EV Charger.
+id = "foxess-evc"
+vendor = "Fox ESS"
+model = "AC EV Charger"
+description = "Wallbox: status, power, energy, per-phase values and a power limit in 100 W"
+unit = 1
+poll = "5s"
+quirks = [
+  "Setpoints are valid for 60 s; OpenHEMS repeats them every 25 s.",
+  "Without the energy manager the charger falls back to 6 A.",
+]
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "25s"
+repeat = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 4099
+labels = { 0 = "A", 1 = "B", 2 = "B", 3 = "C", 4 = "B", 5 = "B", 6 = "fault", 8 = "locked", 9 = "B" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 4099
+true_when = [1, 2, 3, 4, 5, 9]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 4099
+true_when = [3]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 4110
+scale = 100.0
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 4118
+type = "u32"
+scale = 100.0
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "holding"
+address = 4103
+scale = 0.1
+offset = -50.0
+every = 12
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 4104
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 4105
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 4106
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 4107
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 4108
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 4109
+scale = 0.1
+
+[[control]]
+of = "in"
+control = "power_limit"
+scale = 100.0
+register = { table = "holding", address = 12290, write = "multiple" }
+min = 0.0
+max = 22000.0
+zero_below = 1400.0
+when_positive = [{ table = "holding", address = 16385, value = 1, write = "multiple" }]
+when_zero = [{ table = "holding", address = 16385, value = 2, write = "multiple" }]
+hold_on_zero = true
+
+[[init]]
+table = "holding"
+address = 12293
+value = 60
+write = "multiple"
+
+[[init]]
+table = "holding"
+address = 12294
+value = 60
+write = "multiple"

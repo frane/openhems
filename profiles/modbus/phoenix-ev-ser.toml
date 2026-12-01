@@ -1,0 +1,44 @@
+# Phoenix Contact EV-SER.
+id = "phoenix-ev-ser"
+vendor = "Phoenix Contact"
+model = "EV-SER"
+description = "Charge controller: status and current (Modbus RTU)"
+unit = 1
+poll = "5s"
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 24000
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 24000
+type = { string = 1 }
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 24000
+type = { string = 1 }
+true_when_text = ["C", "D"]
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 22000, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "coil", address = 20000, value = 1 }]
+when_zero = [{ table = "coil", address = 20000, value = 0 }]
+hold_on_zero = true

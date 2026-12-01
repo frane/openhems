@@ -1,0 +1,129 @@
+# Voltie Voltie.
+id = "voltie"
+vendor = "Voltie"
+model = "Voltie"
+description = "Wallbox: status, power, energy, per-phase values, current in mA and single-phase mode"
+unit = 11
+poll = "5s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 10
+labels = { 1 = "A", 2 = "B", 3 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 10
+true_when = [2, 3]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 10
+true_when = [3]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 8208
+type = "i32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 8214
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 8192
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 8194
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 8196
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 8198
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 8200
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 8202
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 8216
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 8218
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 8220
+type = "i32"
+
+[[control]]
+control = "current_limit"
+scale = 0.001
+register = { table = "holding", address = 20, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 12, value = 1, write = "single" }]
+when_zero = [{ table = "holding", address = 12, value = 0, write = "single" }]
+hold_on_zero = true
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 22, write = "single" }
+values = { 1 = 1, 3 = 0 }

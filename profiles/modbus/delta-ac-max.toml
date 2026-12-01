@@ -1,0 +1,65 @@
+# Delta AC MAX.
+id = "delta-ac-max"
+vendor = "Delta"
+model = "AC MAX"
+description = "Wallbox: status, power and a power limit"
+unit = 1
+poll = "5s"
+products = [
+  "Delta AC MAX Basic",
+  "Delta AC MAX Smart",
+  "Delta SLIM Charger",
+  "Delta Ultra Fast Charger",
+]
+quirks = [
+  "Status follows the OCPP connector states.",
+  "The limit is written again every 30 s so a communication timeout on the charger does not trip.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 2
+stride = 1000
+from = 1000
+
+[keepalive]
+every = "30s"
+repeat = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 1000
+labels = { 0 = "unavailable", 1 = "A", 2 = "B", 3 = "B", 4 = "C", 5 = "B", 6 = "B", 7 = "B", 8 = "not ready", 9 = "fault" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 1000
+true_when = [2, 3, 4, 5, 6, 7]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 1000
+true_when = [4]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 1005
+type = "u32"
+
+[[control]]
+of = "in"
+control = "power_limit"
+register = { table = "holding", address = 1600, type = "u32", write = "multiple" }
+min = 0.0
+max = 22000.0
+zero_below = 1380.0

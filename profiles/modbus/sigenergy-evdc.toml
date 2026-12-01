@@ -1,0 +1,72 @@
+# Sigenergy EVDC.
+id = "sigenergy-evdc"
+vendor = "Sigenergy"
+model = "EVDC"
+description = "DC charger: status, power, vehicle state of charge, energy and a power limit"
+unit = 1
+poll = "5s"
+quirks = [
+  "Never write 0 W as limit; a stop command pauses charging instead.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 31513
+labels = { 0 = "idle", 1 = "occupied", 2 = "preparing", 3 = "charging", 4 = "fault", 5 = "scheduled", 6 = "ended", 7 = "unavailable", 8 = "discharging", 9 = "alarm", 10 = "insulation check" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 31513
+true_when = [1, 2, 3, 5, 6, 8, 10]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 31513
+true_when = [3, 8]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 31502
+type = "i32"
+
+[[read]]
+channel = "soc"
+table = "input"
+address = 31504
+scale = 0.1
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 31519
+type = "u32"
+scale = 10.0
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 31521
+type = "u32"
+scale = 10.0
+
+[[control]]
+of = "in"
+control = "power_limit"
+register = { table = "holding", address = 41002, type = "u32", write = "multiple" }
+min = 500.0
+max = 25000.0
+zero_below = 500.0
+when_positive = [{ table = "holding", address = 41000, value = 0, write = "single" }]
+when_zero = [{ table = "holding", address = 41000, value = 1, write = "single" }]
+hold_on_zero = true

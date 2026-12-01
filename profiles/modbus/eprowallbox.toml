@@ -1,0 +1,136 @@
+# Free2Move eProWallbox.
+id = "eprowallbox"
+vendor = "Free2Move"
+model = "eProWallbox"
+description = "Wallbox: status, power, energy, per-phase values and current in mA"
+unit = 1
+poll = "5s"
+products = [
+  "Free2Move eProWallbox",
+  "Free2Move eProWallbox Move",
+]
+quirks = [
+  "The charger expects a watchdog write every few seconds; OpenHEMS sends it every 10 s.",
+]
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "10s"
+writes = [{ table = "holding", address = 40502, value = 21845, write = "multiple" }]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 40101
+labels = { 0 = "A1", 1 = "A2", 2 = "B1", 3 = "B2", 4 = "C1", 5 = "C2", 6 = "D1", 7 = "D2" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 40101
+true_when = [2, 3, 4, 5, 6, 7]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 40101
+true_when = [5, 7]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 40636
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 40638
+type = "f32"
+add = true
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 40640
+type = "f32"
+add = true
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 40658
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 40660
+type = "f32"
+add = true
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 40662
+type = "f32"
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 40604
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 40606
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 40608
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 40620
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 40622
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 40624
+type = "f32"
+
+[[control]]
+control = "current_limit"
+scale = 0.001
+register = { table = "holding", address = 40407, type = "u32", write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 40406, value = 1, write = "multiple" }]
+when_zero = [{ table = "holding", address = 40406, value = 0, write = "multiple" }]
+hold_on_zero = true

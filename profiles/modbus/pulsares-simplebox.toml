@@ -1,0 +1,45 @@
+# Pulsares SimpleBox.
+id = "pulsares-simplebox"
+vendor = "Pulsares"
+model = "SimpleBox"
+description = "Wallbox: status, current in mA and phase switching"
+unit = 1
+poll = "5s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 27
+true_when = [1]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 31
+true_when = [3, 4]
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 31
+labels = { 3 = "C", 4 = "C" }
+
+[[control]]
+control = "current_limit"
+scale = 0.001
+register = { table = "holding", address = 93, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 139, write = "multiple" }
+values = { 1 = 0, 3 = 2 }

@@ -1,0 +1,106 @@
+# Enovates ENO / SingleWallBox.
+id = "enovates"
+vendor = "Enovates"
+model = "ENO / SingleWallBox"
+description = "Wallbox: status, power, energy, per-phase values and current in mA"
+unit = 1
+poll = "5s"
+products = [
+  "Enovates ENO",
+  "Enovates SingleWallBox",
+  "Shell Recharge Home Advanced",
+  "NewMotion Lolo",
+]
+quirks = [
+  "Releasing control writes −1 (no limit from the energy manager).",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 301
+type = { string = 2 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 301
+type = { string = 2 }
+true_when_text = ["B1", "B2", "C1", "C2"]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 301
+type = { string = 2 }
+true_when_text = ["C2"]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 206
+type = "i16"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 216
+type = "i32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 200
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 201
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 202
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 203
+type = "i16"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 204
+type = "i16"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 205
+type = "i16"
+
+[[control]]
+control = "current_limit"
+scale = 0.001
+register = { table = "holding", address = 400, type = "i16", write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+release = -0.001

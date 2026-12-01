@@ -1,0 +1,105 @@
+# Hesotec eSat / eBox.
+id = "hesotec"
+vendor = "Hesotec"
+model = "eSat / eBox"
+description = "Wallbox: status, power, per-phase values and current 6–32 A"
+unit = 1
+poll = "5s"
+products = [
+  "Hesotec eSat",
+  "Hesotec eBox",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 16408
+type = { string = 1 }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 16408
+type = { string = 1 }
+true_when_text = ["B", "C", "D"]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 16408
+type = { string = 1 }
+true_when_text = ["C", "D"]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 16394
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "holding"
+address = 16384
+type = "i16"
+every = 12
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 16385
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 16386
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 16387
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 16388
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 16390
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 16392
+type = "u32"
+scale = 0.001
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 4099, write = "multiple" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_positive = [{ table = "holding", address = 4098, value = 0, write = "multiple" }]
+when_zero = [{ table = "holding", address = 4098, value = 1, write = "multiple" }]
+hold_on_zero = true

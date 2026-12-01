@@ -1,0 +1,140 @@
+# Deye SUN-EVSE11K / 22K.
+id = "deye-evse"
+vendor = "Deye"
+model = "SUN-EVSE11K / 22K"
+description = "Wallbox: status, power, energy, per-phase values and a power limit"
+unit = 3
+poll = "5s"
+products = [
+  "Deye SUN-EVSE11K01-EU-AC",
+  "Deye SUN-EVSE22K01-EU-AC",
+]
+quirks = [
+  "0 W stops charging.",
+]
+
+[defaults]
+baud = 9600
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 57
+mask = 127
+labels = { 1 = "A", 2 = "B", 4 = "B", 8 = "B", 16 = "B", 32 = "C", 64 = "fault" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 57
+mask = 127
+true_when = [2, 4, 8, 16, 32]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 57
+mask = 127
+true_when = [32]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 38
+scale = 10.0
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 39
+scale = 10.0
+add = true
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 40
+scale = 10.0
+add = true
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 34
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 38
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 39
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 40
+scale = 10.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 44
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 45
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 46
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 47
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 48
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 49
+scale = 0.1
+
+[[control]]
+of = "in"
+control = "power_limit"
+register = { table = "holding", address = 18 }
+min = 0.0
+max = 22000.0
+zero_below = 1380.0

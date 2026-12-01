@@ -1,0 +1,97 @@
+# ChargeX Aqueduct / Connect.
+id = "chargex"
+vendor = "ChargeX"
+model = "Aqueduct / Connect"
+description = "Charging system: status, power, per-phase currents and a power target"
+unit = 10
+poll = "5s"
+products = [
+  "ChargeX Aqueduct",
+  "ChargeX Connect",
+]
+quirks = [
+  "Each module is a circuit. The power target applies to the whole system.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 8
+stride = 12
+from = 100
+until = 200
+
+[keepalive]
+every = "30s"
+repeat = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+table = "holding"
+address = 108
+type = "u32"
+shift = 3
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 108
+type = "u32"
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "phases_in_use"
+table = "holding"
+address = 108
+type = "u32"
+shift = 1
+mask = 1
+scale = 2.0
+offset = 1.0
+every = 6
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 100
+type = "u32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 102
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 104
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 106
+type = "u32"
+scale = 0.001
+
+[[control]]
+of = "in"
+control = "power_limit"
+register = { table = "holding", address = 504, type = "u32", write = "multiple" }
+min = 0.0
+max = 22000.0
+zero_below = 1380.0
