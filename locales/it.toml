@@ -670,6 +670,8 @@
 "p_port" = "Porta"
 "p_unit" = "Indirizzo Modbus (unit ID)"
 "p_invert_meter" = "Il contatore conta l'immissione come positiva"
+"p_meter" = "Numero di serie del contatore"
+"p_home" = "ID dell'abitazione (facoltativo)"
 
 [code]
 "solar" = "eccedenza solare"

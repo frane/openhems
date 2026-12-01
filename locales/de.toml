@@ -670,6 +670,8 @@
 "p_port" = "Port"
 "p_unit" = "Modbus-Geräteadresse (Unit-ID)"
 "p_invert_meter" = "Zähler zählt Einspeisung positiv"
+"p_meter" = "Zählernummer"
+"p_home" = "Zuhause-ID (optional)"
 
 [code]
 "solar" = "Sonnenüberschuss"

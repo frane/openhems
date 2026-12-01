@@ -1,0 +1,59 @@
+# inexogy (formerly Discovergy) smart meters through the inexogy cloud API.
+#
+# Sign in with the portal's e-mail and password; the meter is chosen by its full serial
+# number as shown in the portal (e.g. 1ESY1161229886). Power is in mW, energy in 0.1 mWh.
+id = "discovergy"
+vendor = "inexogy"
+model = "Smart meter (inexogy cloud)"
+description = "Meter: power and energy from the inexogy cloud"
+url = "https://api.inexogy.com/public/v1"
+poll = "10s"
+basic_auth = true
+products = ["Discovergy", "inexogy smart meter"]
+
+[login]
+path = "/meters"
+before = ["/meters", "/[fullSerialNumber={meter}]/meterId"]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/last_reading?meterId={login_value}"
+pointer = "/values/power"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+path = "/last_reading?meterId={login_value}"
+pointer = "/values/energy"
+scale = 0.0000001
+
+[[read]]
+channel = "energy_out"
+path = "/last_reading?meterId={login_value}"
+pointer = "/values/energyOut"
+scale = 0.0000001
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/last_reading?meterId={login_value}"
+pointer = "/values/power1"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/last_reading?meterId={login_value}"
+pointer = "/values/power2"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/last_reading?meterId={login_value}"
+pointer = "/values/power3"
+scale = 0.001

@@ -39,6 +39,7 @@ pub mod sigenergy;
 pub mod sunspec;
 pub mod tapo;
 pub mod tesla;
+pub mod tibber_pulse;
 pub mod tuya;
 pub mod vehicle_charger;
 pub mod wattpilot;
@@ -140,6 +141,8 @@ pub enum DriverConfig {
     Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
     EvseMaster(evsemaster::EvseMasterConfig),
+    /// Tibber Pulse through Tibber's live measurement subscription.
+    TibberPulse(tibber_pulse::TibberPulseConfig),
     /// NRGkick (first generation) over Bluetooth LE.
     NrgkickBle(nrgkick_ble::NrgkickBleConfig),
     /// pulsatrix charge controllers over their WebSocket API.
@@ -329,6 +332,7 @@ pub fn build_with(
             Box::new(evsemaster::EvseMaster::new(c.clone()).map_err(|e| e.to_string())?)
         }
         DriverConfig::Pulsatrix { host } => Box::new(pulsatrix::Pulsatrix::new(host)),
+        DriverConfig::TibberPulse(c) => Box::new(tibber_pulse::TibberPulse::new(c.clone())),
         DriverConfig::NrgkickBle(c) => {
             Box::new(nrgkick_ble::NrgkickBle::new(c.clone()).map_err(|e| e.to_string())?)
         }
@@ -916,6 +920,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "tibber_pulse",
+        "Tibber",
+        "Pulse (live data through the Tibber API)",
+        &["Tibber Pulse", "Tibber Pulse IR", "Tibber Pulse P1"],
+        &[f("token", "password", true, None), f("home", "text", false, None)],
+    ),
+    (
         "hoymiles_dtu",
         "Hoymiles",
         "DTU-Pro / DTU-Pro-S (Modbus TCP)",
@@ -1096,7 +1107,17 @@ pub async fn oauth_finish(
 /// Placeholders of a profile text that the household fills in.
 pub fn profile_params(text: &str) -> Vec<String> {
     const BUILTIN: &[&str] = &[
-        "secret", "token", "username", "password", "host", "value", "int", "bool", "onoff", "ONOFF",
+        "secret",
+        "token",
+        "username",
+        "password",
+        "host",
+        "value",
+        "int",
+        "bool",
+        "onoff",
+        "ONOFF",
+        "login_value",
     ];
     let mut out: Vec<String> = Vec::new();
     for rest in text.split('{').skip(1) {

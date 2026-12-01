@@ -23,7 +23,7 @@ async-trait.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 futures.workspace = true
-tokio-tungstenite.workspace = true
+tokio-tungstenite = { workspace = true, features = ["rustls-tls-webpki-roots"] }
 rumqttc.workspace = true
 tokio-serial.workspace = true
 url.workspace = true

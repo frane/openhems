@@ -84,7 +84,8 @@ pub struct Login {
     #[serde(default)]
     pub bearer: bool,
     /// A request before the login (path and pointer); its value is available to the login
-    /// as `{login_value}` (devices that sign in with their own serial number).
+    /// and all later requests as `{login_value}` (devices that sign in with their own
+    /// serial number, accounts whose meter has an internal ID).
     #[serde(default)]
     pub before: Option<(String, String)>,
     /// Pointer that every answer has while signed in; an answer without it means the
@@ -406,6 +407,8 @@ pub struct HttpDriver {
     last_refresh: Option<jiff::Timestamp>,
     params: BTreeMap<String, String>,
     session: Option<(Option<String>, Vec<String>)>,
+    /// The value fetched before the login (`{login_value}`).
+    login_value: String,
     /// Where a rotated OAuth refresh token is kept.
     token_file: Option<std::path::PathBuf>,
 }
@@ -433,6 +436,7 @@ impl HttpDriver {
             last_refresh: None,
             params: BTreeMap::new(),
             session: None,
+            login_value: String::new(),
             token_file: None,
         }
     }
@@ -523,7 +527,19 @@ impl HttpDriver {
         let p = self.subst(path);
         p.split('{').skip(1).any(|rest| {
             rest.split_once('}').is_some_and(|(name, _)| {
-                !["secret", "value", "int", "bool", "onoff", "ONOFF"].contains(&name)
+                ![
+                    "secret",
+                    "value",
+                    "int",
+                    "bool",
+                    "onoff",
+                    "ONOFF",
+                    "login_value",
+                    "token",
+                    "password",
+                    "username",
+                ]
+                .contains(&name)
                     && !name.is_empty()
                     && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             })
@@ -543,6 +559,7 @@ impl HttpDriver {
             .replace("{token}", token)
             .replace("{password}", pw)
             .replace("{username}", user)
+            .replace("{login_value}", &self.login_value)
     }
 
     fn request(&self, method: &str, path: &str) -> Request {

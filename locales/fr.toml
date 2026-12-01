@@ -670,6 +670,8 @@
 "p_port" = "Port"
 "p_unit" = "Adresse Modbus (unit ID)"
 "p_invert_meter" = "Le compteur compte l'injection en positif"
+"p_meter" = "Numéro de série du compteur"
+"p_home" = "ID du logement (facultatif)"
 
 [code]
 "solar" = "surplus solaire"

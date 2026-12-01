@@ -670,6 +670,8 @@
 "p_port" = "Port"
 "p_unit" = "Modbus unit ID"
 "p_invert_meter" = "Meter counts export as positive"
+"p_meter" = "Meter serial number"
+"p_home" = "Home ID (optional)"
 
 [code]
 "solar" = "solar surplus"

@@ -670,6 +670,8 @@
 "p_port" = "Portti"
 "p_unit" = "Modbus-osoite (unit ID)"
 "p_invert_meter" = "Mittari laskee myynnin positiiviseksi"
+"p_meter" = "Mittarin sarjanumero"
+"p_home" = "Kodin tunnus (valinnainen)"
 
 [code]
 "solar" = "aurinkoylijäämä"

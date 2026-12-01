@@ -670,6 +670,8 @@
 "p_port" = "Porta"
 "p_unit" = "Endereço Modbus (unit ID)"
 "p_invert_meter" = "O contador conta a exportação como positiva"
+"p_meter" = "Número de série do contador"
+"p_home" = "ID da casa (opcional)"
 
 [code]
 "solar" = "excedente solar"

@@ -670,6 +670,8 @@
 "p_port" = "Port"
 "p_unit" = "Modbus-adress (unit-id)"
 "p_invert_meter" = "Mätaren räknar export som positiv"
+"p_meter" = "Mätarens serienummer"
+"p_home" = "Hem-id (valfritt)"
 
 [code]
 "solar" = "solöverskott"

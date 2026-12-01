@@ -670,6 +670,8 @@
 "p_port" = "Poort"
 "p_unit" = "Modbus-adres (unit-ID)"
 "p_invert_meter" = "Meter telt teruglevering positief"
+"p_meter" = "Serienummer van de meter"
+"p_home" = "Woning-ID (optioneel)"
 
 [code]
 "solar" = "zonne-overschot"

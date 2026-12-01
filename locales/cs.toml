@@ -670,6 +670,8 @@
 "p_port" = "Port"
 "p_unit" = "Adresa Modbus (unit ID)"
 "p_invert_meter" = "Elektroměr počítá dodávku kladně"
+"p_meter" = "Výrobní číslo elektroměru"
+"p_home" = "ID domácnosti (volitelné)"
 
 [code]
 "solar" = "solární přebytek"
