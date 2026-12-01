@@ -1,0 +1,86 @@
+# Lektrico 1P7K / 3P22K.
+id = "lektrico"
+vendor = "Lektrico"
+model = "1P7K / 3P22K"
+description = "Wallbox: status, power, energy, per-phase values and current"
+poll = "5s"
+quirks = [
+  "A dynamic current of 0 A pauses charging.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/rpc/charger_info.get"
+pointer = "/charger_state"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/rpc/charger_info.get"
+pointer = "/charger_state"
+true_when_text = ["B", "C"]
+
+[[read]]
+channel = "active"
+path = "/rpc/charger_info.get"
+pointer = "/charger_state"
+true_when_text = ["C"]
+
+[[read]]
+channel = "power"
+path = "/rpc/charger_info.get"
+pointer = "/instant_power"
+
+[[read]]
+channel = "energy_in"
+path = "/rpc/charger_info.get"
+pointer = "/total_charged_energy"
+scale = 1000.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/rpc/charger_info.get"
+pointer = "/currents/0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/rpc/charger_info.get"
+pointer = "/currents/1"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/rpc/charger_info.get"
+pointer = "/currents/2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/rpc/charger_info.get"
+pointer = "/voltages/0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/rpc/charger_info.get"
+pointer = "/voltages/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/rpc/charger_info.get"
+pointer = "/voltages/2"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/rpc"
+body = "{\"src\":\"openhems\",\"id\":1,\"method\":\"dynamic_current.set\",\"params\":{\"dynamic_current\":{int}}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0

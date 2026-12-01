@@ -1,0 +1,94 @@
+# EVSE-WiFi EVSE-WiFi / smartWB.
+id = "evse-wifi"
+vendor = "EVSE-WiFi"
+model = "EVSE-WiFi / smartWB"
+description = "Wallbox controller: status, power, energy, per-phase values and current"
+poll = "5s"
+products = [
+  "EVSE-WiFi",
+  "smartWB",
+  "Stark in Strom Easy",
+]
+quirks = [
+  "Power and energy need a meter connected to the controller.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/getParameters"
+pointer = "/list/0/vehicleState"
+labels = { 1 = "A", 2 = "B", 3 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/getParameters"
+pointer = "/list/0/vehicleState"
+true_when = [2, 3]
+
+[[read]]
+channel = "active"
+path = "/getParameters"
+pointer = "/list/0/vehicleState"
+true_when = [3]
+
+[[read]]
+channel = "power"
+path = "/getParameters"
+pointer = "/list/0/actualPower"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/getParameters"
+pointer = "/list/0/meterReading"
+scale = 1000.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/getParameters"
+pointer = "/list/0/currentP1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/getParameters"
+pointer = "/list/0/currentP2"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/getParameters"
+pointer = "/list/0/currentP3"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/getParameters"
+pointer = "/list/0/voltageP1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/getParameters"
+pointer = "/list/0/voltageP2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/getParameters"
+pointer = "/list/0/voltageP3"
+
+[[control]]
+control = "current_limit"
+method = "GET"
+path = "/setCurrent?current={int}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_zero = { method = "GET", path = "/setStatus?active=false" }
+when_positive = [{ method = "GET", path = "/setStatus?active=true" }]

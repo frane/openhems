@@ -110,6 +110,12 @@ pub struct JsonControl {
     /// Request used instead when the value is zero (e.g. pause or a separate stop call).
     #[serde(default)]
     pub when_zero: Option<Call>,
+    /// Calls made before the value whenever it is positive (e.g. resume after a pause).
+    #[serde(default)]
+    pub when_positive: Vec<Call>,
+    /// Modes set by a series of calls each (keys as in `values`).
+    #[serde(default)]
+    pub sequences: BTreeMap<String, Vec<Call>>,
     /// Request used instead for negative values; filled with the magnitude.
     #[serde(default)]
     pub when_negative: Option<Call>,
@@ -698,6 +704,17 @@ impl Driver for HttpDriver {
             Value::Number(n) if n.fract() == 0.0 => Some(format!("{}", *n as i64)),
             _ => None,
         };
+        if !def.sequences.is_empty() {
+            let seq = key
+                .as_ref()
+                .and_then(|k| def.sequences.get(k))
+                .ok_or_else(|| Error::Unsupported(format!("{asset}: {control} {value}")))?
+                .clone();
+            for c in &seq {
+                self.call(cx, c, 0.0, None).await?;
+            }
+            return Ok(ApplyOutcome::Applied { read_back: None });
+        }
         let text = key.as_ref().and_then(|k| def.values.get(k)).cloned();
         let num = match value {
             Value::Soc(s) => Some(s.as_percent()),
@@ -734,6 +751,11 @@ impl Driver for HttpDriver {
         } else {
             raw
         };
+        if x > 0.0 {
+            for c in &def.when_positive {
+                self.call(cx, c, raw, None).await?;
+            }
+        }
         self.call(cx, &call, raw, text.as_deref()).await?;
         self.last
             .insert((asset.to_owned(), control), (call, raw, text.clone()));

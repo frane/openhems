@@ -1,0 +1,72 @@
+# Tesla Wall Connector (Gen 3).
+id = "tesla-wall-connector"
+vendor = "Tesla"
+model = "Wall Connector (Gen 3)"
+description = "Wallbox: status, per-phase values and energy (read only)"
+poll = "5s"
+quirks = [
+  "The Wall Connector has no local control; charging is controlled through the car (Tesla vehicle connection).",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/api/1/vitals"
+pointer = "/vehicle_connected"
+
+[[read]]
+channel = "active"
+path = "/api/1/vitals"
+pointer = "/contactor_closed"
+
+[[read]]
+channel = "temperature"
+of = "device"
+path = "/api/1/vitals"
+pointer = "/pcba_temp_c"
+every = 12
+
+[[read]]
+channel = "energy_in"
+path = "/api/1/lifetime"
+pointer = "/energy_wh"
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/1/vitals"
+pointer = "/currentA_a"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/1/vitals"
+pointer = "/currentB_a"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/1/vitals"
+pointer = "/currentC_a"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/1/vitals"
+pointer = "/voltageA_v"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/1/vitals"
+pointer = "/voltageB_v"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/1/vitals"
+pointer = "/voltageC_v"

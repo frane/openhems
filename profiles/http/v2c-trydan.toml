@@ -1,0 +1,83 @@
+# V2C Trydan.
+id = "v2c-trydan"
+vendor = "V2C"
+model = "Trydan"
+description = "Wallbox: status, power, per-phase values and current 6–32 A"
+poll = "5s"
+quirks = [
+  "OpenHEMS turns off the charger's own dynamic mode so its current applies.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+path = "/RealTimeData"
+pointer = "/ChargeState"
+labels = { 0 = "A", 1 = "B", 2 = "C" }
+
+[[read]]
+channel = "vehicle_connected"
+path = "/RealTimeData"
+pointer = "/ChargeState"
+true_when = [1, 2]
+
+[[read]]
+channel = "active"
+path = "/RealTimeData"
+pointer = "/ChargeState"
+true_when = [2]
+
+[[read]]
+channel = "power"
+path = "/RealTimeData"
+pointer = "/ChargePower"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/RealTimeData"
+pointer = "/IntensityMeasure_L1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/RealTimeData"
+pointer = "/IntensityMeasure_L2"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/RealTimeData"
+pointer = "/IntensityMeasure_L3"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/RealTimeData"
+pointer = "/VoltageMeasure_L1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/RealTimeData"
+pointer = "/VoltageMeasure_L2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/RealTimeData"
+pointer = "/VoltageMeasure_L3"
+
+[[control]]
+control = "current_limit"
+method = "GET"
+path = "/write/Intensity={int}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
+when_zero = { method = "GET", path = "/write/Paused=1" }
+when_positive = [{ method = "GET", path = "/write/Paused=0" }]
+before = [{ method = "GET", path = "/write/Dynamic=0" }]
