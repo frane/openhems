@@ -1,5 +1,7 @@
 # Countries
 
+**English** | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
+
 Electricity works differently in every country: how the price is made up, what the grid charges for, how export is settled, which meter interface the house has and how the grid operator can step in. This guide shows how to set up OpenHEMS for each country. Everything is set in the app under **Settings**.
 
 Start with **Country**, in the setup or under Settings. It sets the time zone, the currency, the market price of your bidding zone, how export is settled and the structure of power charges where the rules are the same for everyone in the country or region, and it preselects the usual meter interface. Prices, fees and the amounts of power charges differ by supplier and grid operator, so you enter them yourself. The sections below say what the template does and what is left.
@@ -96,13 +98,13 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## Spain
 
 - **Price:** PVPC from REE (ESIOS, token required) as the supplier's final price. The periods of the 2.0TD tariff are time-of-use windows.
-- **Power charges:** contracted power, different for peak and valley periods. Choose **Contracted power** for the main period. A second block goes into the settings file for now.
+- **Power charges:** contracted power, different for peak and valley periods. Choose **Contracted power** with the power and hours of the main period (P1, Monday to Friday 08:00 to 00:00), then **Second block** with the power of the valley period.
 - **Settlement:** simplified compensation settles export each month against the energy cost and pays nothing beyond it. Choose **Net billing**, per **Month**, payout **0**.
 
 ## Sweden
 
 - **Price:** Nord Pool, areas `SE1` to `SE4`.
-- **Power charges:** grid companies with a power tariff charge for the average of the highest hourly peaks of the month, some only on weekday daytime in winter. Choose **Price per kW of the peak**, interval **60 min**, the number of peaks and **one peak per day** as your grid company does it. Hours that do not count go into the settings file as `when` windows for now.
+- **Power charges:** grid companies with a power tariff charge for the average of the highest hourly peaks of the month, some only on weekday daytime in winter. Choose **Price per kW of the peak**, interval **60 min**, the number of peaks and **one peak per day** as your grid company does it. Add the hours that count under **Only at these times**, for example 07:00 to 21:00, Monday to Friday, October to March.
 - **Meter:** the HAN port is P1. Add it with **P1**.
 
 ## Switzerland
