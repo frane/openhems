@@ -10,6 +10,9 @@ pub mod bluelink;
 pub mod cardata;
 pub mod mercedes;
 pub mod myskoda;
+pub mod nissan;
+pub mod ovms;
+pub mod polestar;
 pub mod psa;
 pub mod renault;
 pub mod skoda;
@@ -59,6 +62,12 @@ pub struct VehicleConfig {
     /// fill in). Renewed tokens are kept in the state file.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub refresh_token: String,
+    /// Account id, where the brand's API asks for one besides the client.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub account: String,
+    /// Server address, where the service runs on servers of its own (OVMS).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub server: String,
     /// API key of the household's developer application, where the brand asks for one
     /// besides the OAuth client.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -538,6 +547,10 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "skoda" => Box::new(skoda::Skoda::default()),
         "bmw" | "mini" => Box::new(cardata::Cardata::default()),
         "mercedes" | "smart" => Box::new(mercedes::Mercedes::default()),
+        "ovms" => Box::new(ovms::Ovms::default()),
+        "polestar" => Box::new(polestar::Polestar::default()),
+        "nissan" => Box::new(nissan::Nissan::new("v1")),
+        "nissan_ariya" => Box::new(nissan::Nissan::new("v3")),
         "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
