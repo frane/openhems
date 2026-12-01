@@ -385,6 +385,10 @@ pub fn tic_reading(frame: &[u8]) -> Reading {
             "BASE" | "EAST" => r.import_wh = num,
             "HCHC" => hc[0] = num,
             "HCHP" => hc[1] = num,
+            // Tempo and EJP registers add up to the total.
+            "BBRHCJB" | "BBRHPJB" | "BBRHCJW" | "BBRHPJW" | "BBRHCJR" | "BBRHPJR" | "EJPHN" | "EJPHPM" => {
+                hc[0] = Some(hc[0].unwrap_or(0.0) + num.unwrap_or(0.0))
+            }
             "EAIT" => r.export_wh = num,
             "PAPP" | "SINSTS" => s_in = num,
             "SINSTI" => s_out = num,

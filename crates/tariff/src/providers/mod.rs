@@ -125,6 +125,8 @@ pub enum ProviderConfig {
         #[serde(default = "peninsula")]
         region: String,
     },
+    /// Polish market price RCE from PSE (15-minute day-ahead price for net billing).
+    PseRce,
     /// EKZ dynamic tariff (Switzerland), e.g. "400D".
     Ekz {
         tariff: String,
@@ -193,6 +195,7 @@ impl ProviderConfig {
                     "https://api.tariffs.ekz.ch/v1/tariffs?tariff_name=integrated_{tariff}&start_timestamp={{hour}}&end_timestamp={{in_48h}}"
                 ),
             )),
+            Self::PseRce => Box::new(json::JsonPrices::pse_rce()),
             Self::GroupeE => Box::new(json::JsonPrices::swiss(
                 "groupe_e",
                 "https://api.tariffs.groupe-e.ch/v2/tariffs?start_timestamp={hour}&end_timestamp={in_48h}"

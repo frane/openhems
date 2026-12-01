@@ -391,6 +391,7 @@ pub fn price_fields() -> Vec<Field> {
                 ("energi_data_service", "Energi Data Service (DK)"),
                 ("elering", "Elering (EE/LV/LT/FI)"),
                 ("esios", "REE ESIOS (ES)"),
+                ("pse_rce", "PSE RCE (PL)"),
                 ("tibber", "Tibber"),
                 ("octopus", "Octopus Energy"),
                 ("amber", "Amber (AU)"),

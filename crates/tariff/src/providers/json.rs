@@ -71,6 +71,29 @@ impl JsonPrices {
     }
 
     /// Swiss dynamic tariffs with the common "integrated" price format (EKZ, Groupe E).
+    /// PSE (Poland) RCE: `value[]` items with the end of each quarter hour in UTC
+    /// (`dtime_utc`, `YYYY-MM-DD HH:MM:SS`) and the price in PLN/MWh (`rce_pln`).
+    pub fn pse_rce() -> Self {
+        Self {
+            id: "pse_rce".into(),
+            spec: SeriesSpec {
+                url: "https://api.raporty.pse.pl/api/rce-pln?$filter=business_date%20ge%20%27{yesterday}%27"
+                    .into(),
+                headers: Default::default(),
+                items: "/value".into(),
+                filter: None,
+                start: "/dtime_utc".into(),
+                end: None,
+                value: "/rce_pln".into(),
+                scale: 1.0,
+                step_minutes: 15,
+                time_is_end: true,
+            },
+            unit: PriceUnit::PerMwh,
+            kind: PriceKind::Spot,
+        }
+    }
+
     pub fn swiss(id: &str, url: String) -> Self {
         Self {
             id: id.into(),
@@ -109,6 +132,19 @@ impl PriceProvider for JsonPrices {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pse_rce_format() {
+        let p = JsonPrices::pse_rce();
+        let body = br#"{"value":[
+            {"dtime":"2026-11-30 00:15:00","period":"00:00 - 00:15","rce_pln":731.39,"dtime_utc":"2026-11-29 23:15:00","business_date":"2026-11-30"},
+            {"dtime":"2026-11-30 00:30:00","period":"00:15 - 00:30","rce_pln":785.43,"dtime_utc":"2026-11-29 23:30:00","business_date":"2026-11-30"}]}"#;
+        let pts = p.points(series::parse(&p.spec, body).unwrap());
+        assert_eq!(pts.len(), 2);
+        // The first quarter hour starts at midnight local time (23:00 UTC).
+        assert_eq!(pts[0].interval.start, "2026-11-29T23:00:00Z".parse().unwrap());
+        assert!((pts[0].price.as_per_kwh() - 0.73139).abs() < 1e-9);
+    }
 
     #[test]
     fn swiss_format() {
