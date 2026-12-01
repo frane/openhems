@@ -1182,6 +1182,7 @@ fn DeviceActions(id: String) -> Element {
 #[component]
 fn DeviceEditor(id: String) -> Element {
     let be = use_context::<Backend>();
+    let l = use_context::<Ctx>().l;
     let mut fields = use_signal(Vec::<super::setup::Field>::new);
     let id2 = id.clone();
     use_future(move || {
@@ -1210,15 +1211,51 @@ fn DeviceEditor(id: String) -> Element {
                     .enumerate()
                     .find(|(_, d)| d.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
             }) {
+                let label = |k: &str| -> &'static str {
+                    let p = format!("p_{k}");
+                    if l.t(&p).is_empty() {
+                        leak(k.to_owned())
+                    } else {
+                        leak(p)
+                    }
+                };
                 for (k, v) in d.as_object().into_iter().flatten() {
                     if k == "id" || k == "driver" || !scalar(v) {
                         continue;
                     }
                     out.push(super::setup::Field::new(
                         leak(format!("device.{i}.{k}")),
-                        leak(k.clone()),
+                        label(k),
                         kind(v, k),
                     ));
+                }
+                // Settings of the driver that are still empty (e.g. a code asked for later).
+                let driver = d.get("driver").and_then(|v| v.as_str()).unwrap_or("");
+                let entry_id = match d.get("brand").and_then(|v| v.as_str()) {
+                    Some(b) if driver == "vehicle" => format!("vehicle-{b}"),
+                    _ => driver.to_owned(),
+                };
+                if let Some(e) = openhems_drivers::catalog().iter().find(|e| e.id == entry_id) {
+                    for f in e
+                        .fields
+                        .iter()
+                        .filter(|f| f.kind != "fixed" && f.kind != "hidden")
+                    {
+                        if d.get(f.key).is_some() {
+                            continue;
+                        }
+                        let k = match f.kind {
+                            "number" => super::setup::Kind::Number(""),
+                            "password" => super::setup::Kind::Secret,
+                            "bool" => super::setup::Kind::Bool,
+                            _ => super::setup::Kind::Text,
+                        };
+                        out.push(super::setup::Field::new(
+                            leak(format!("device.{i}.{}", f.key)),
+                            label(f.key),
+                            k,
+                        ));
+                    }
                 }
             }
             if let Some(assets) = be.get("asset").await.as_array() {
