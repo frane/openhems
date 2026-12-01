@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod composite;
 pub mod discovery;
+pub mod ebus_bus;
 pub mod eebus;
 pub mod fritz;
 pub mod fronius;
@@ -101,6 +102,8 @@ pub enum DriverConfig {
         host: String,
     },
     Shelly(shelly::ShellyConfig),
+    /// Heating systems on eBUS (enhanced adapter or ebusd).
+    Ebus(ebus_bus::EbusConfig),
     /// AVM FRITZ! smart home devices through the FRITZ!Box.
     Fritz(fritz::FritzConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
@@ -288,6 +291,7 @@ pub fn build_with(
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
         }
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
+        DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
         DriverConfig::Meter { protocol, link } => Box::new(meters::MeterDriver::new(*protocol, link.clone())),
         DriverConfig::Eebus { ski, kind } => {
@@ -467,6 +471,37 @@ mod tests {
         assert!((soc.value.as_soc().unwrap().as_percent() - 50.0).abs() < 1e-9);
         let pv = u.iter().find(|x| x.asset == "pv").unwrap();
         assert_eq!(pv.value, Value::Power(openhems_units::Power::watts(-1200.0)));
+    }
+
+    #[test]
+    fn ebus_config_parses() {
+        let c: DriverConfig = toml::from_str(
+            r#"
+            driver = "ebus"
+            adapter = "ebusd"
+            address = "127.0.0.1:8888"
+            [[read]]
+            channel = "temperature"
+            of = "flow"
+            dest = 8
+            primary = 0xB5
+            secondary = 0x09
+            request = [0x0D, 0x01, 0x00]
+            type = "data2c"
+            [[control]]
+            control = "temperature_setpoint"
+            of = "hot_water"
+            dest = 8
+            primary = 0xB5
+            secondary = 0x09
+            request = [0x0E, 0x02, 0x00]
+            type = "data2c"
+            min = 35.0
+            max = 60.0
+            "#,
+        )
+        .unwrap();
+        assert!(build(&c, None).is_ok());
     }
 
     #[test]

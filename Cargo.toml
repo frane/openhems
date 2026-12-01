@@ -12,6 +12,7 @@ repository = "https://github.com/frane/openhems"
 
 [workspace.dependencies]
 openhems-units = { path = "crates/units" }
+ebus = { path = "crates/ebus", version = "0.1", features = ["serial"] }
 openhems-model = { path = "crates/model" }
 openhems-http = { path = "crates/http" }
 openhems-tariff = { path = "crates/tariff" }

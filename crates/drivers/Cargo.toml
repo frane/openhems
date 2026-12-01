@@ -28,6 +28,7 @@ tokio-serial.workspace = true
 url.workspace = true
 mdns-sd.workspace = true
 eebus.workspace = true
+ebus.workspace = true
 quick-xml.workspace = true
 hmac.workspace = true
 sha2.workspace = true

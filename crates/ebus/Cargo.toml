@@ -1,0 +1,27 @@
+[package]
+name = "ebus"
+description = "eBUS for heating systems: telegrams, data types, enhanced and direct adapters, ebusd client"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords = ["ebus", "heating", "vaillant", "heat-pump", "home-automation"]
+categories = ["network-programming", "embedded"]
+
+[features]
+default = ["tokio"]
+tokio = ["dep:tokio"]
+serial = ["tokio", "dep:tokio-serial"]
+
+[dependencies]
+thiserror.workspace = true
+tokio = { workspace = true, optional = true }
+tokio-serial = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

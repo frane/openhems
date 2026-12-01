@@ -974,6 +974,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ebus"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-serial",
+]
+
+[[package]]
 name = "eebus"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2169,6 +2178,7 @@ name = "openhems-drivers"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "ebus",
  "eebus",
  "futures",
  "hmac",
