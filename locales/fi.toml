@@ -672,6 +672,9 @@
 "p_invert_meter" = "Mittari laskee myynnin positiiviseksi"
 "p_meter" = "Mittarin sarjanumero"
 "p_home" = "Kodin tunnus (valinnainen)"
+"transport_ws" = "WebSocket (P1-lukija)"
+"f_ws_address" = "Osoite (palvelin tai ws://palvelin/polku)"
+"p_uuid" = "Kanavan UUID"
 
 [code]
 "solar" = "aurinkoylijäämä"

@@ -672,6 +672,9 @@
 "p_invert_meter" = "O contador conta a exportação como positiva"
 "p_meter" = "Número de série do contador"
 "p_home" = "ID da casa (opcional)"
+"transport_ws" = "WebSocket (dongle P1)"
+"f_ws_address" = "Endereço (anfitrião ou ws://anfitrião/caminho)"
+"p_uuid" = "UUID do canal"
 
 [code]
 "solar" = "excedente solar"

@@ -331,6 +331,10 @@ pub enum Link {
     },
     /// A TCP bridge (ser2net, ESP-based readers).
     Tcp { host: String, port: u16 },
+    /// A WebSocket that streams the telegrams as text (P1 dongles such as the Homey
+    /// Energy Dongle at `ws://<host>/ws`).
+    #[serde(rename = "websocket")]
+    WebSocket { url: String },
     /// UDP multicast in the local network (Speedwire).
     Multicast {
         /// Only datagrams of this meter serial number (all meters when absent).
@@ -576,6 +580,32 @@ impl Drop for MeterDriver {
     }
 }
 
+/// The text and binary frames of a WebSocket as one byte stream.
+async fn ws_stream(url: &str) -> std::result::Result<Box<dyn tokio::io::AsyncRead + Unpin + Send>, String> {
+    use futures::StreamExt;
+    use tokio::io::AsyncWriteExt;
+    use tokio_tungstenite::tungstenite::Message;
+    let (mut ws, _) = tokio::time::timeout(Duration::from_secs(10), tokio_tungstenite::connect_async(url))
+        .await
+        .map_err(|_| "websocket: timeout".to_owned())?
+        .map_err(|e| e.to_string())?;
+    let (rd, mut wr) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        while let Some(Ok(m)) = ws.next().await {
+            let bytes = match m {
+                Message::Text(t) => t.as_bytes().to_vec(),
+                Message::Binary(b) => b.to_vec(),
+                Message::Close(_) => break,
+                _ => continue,
+            };
+            if wr.write_all(&bytes).await.is_err() {
+                break;
+            }
+        }
+    });
+    Ok(Box::new(rd))
+}
+
 async fn reader(
     protocol: Protocol,
     link: Link,
@@ -612,6 +642,7 @@ async fn reader(
                     .map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)
                     .map_err(|e| e.to_string())
             }
+            Link::WebSocket { url } => ws_stream(url).await,
             Link::Multicast { .. } => unreachable!("handled above"),
         };
         let mut s = match stream {

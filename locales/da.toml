@@ -672,6 +672,9 @@
 "p_invert_meter" = "Måleren tæller eksport positivt"
 "p_meter" = "Målerens serienummer"
 "p_home" = "Hjem-id (valgfrit)"
+"transport_ws" = "WebSocket (P1-dongle)"
+"f_ws_address" = "Adresse (vært eller ws://vært/sti)"
+"p_uuid" = "Kanal-UUID"
 
 [code]
 "solar" = "solcelleoverskud"

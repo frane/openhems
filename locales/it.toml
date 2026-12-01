@@ -672,6 +672,9 @@
 "p_invert_meter" = "Il contatore conta l'immissione come positiva"
 "p_meter" = "Numero di serie del contatore"
 "p_home" = "ID dell'abitazione (facoltativo)"
+"transport_ws" = "WebSocket (dongle P1)"
+"f_ws_address" = "Indirizzo (host o ws://host/percorso)"
+"p_uuid" = "UUID del canale"
 
 [code]
 "solar" = "eccedenza solare"

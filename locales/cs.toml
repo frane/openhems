@@ -672,6 +672,9 @@
 "p_invert_meter" = "Elektroměr počítá dodávku kladně"
 "p_meter" = "Výrobní číslo elektroměru"
 "p_home" = "ID domácnosti (volitelné)"
+"transport_ws" = "WebSocket (P1 dongle)"
+"f_ws_address" = "Adresa (host nebo ws://host/cesta)"
+"p_uuid" = "UUID kanálu"
 
 [code]
 "solar" = "solární přebytek"

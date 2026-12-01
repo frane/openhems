@@ -672,6 +672,9 @@
 "p_invert_meter" = "Meter counts export as positive"
 "p_meter" = "Meter serial number"
 "p_home" = "Home ID (optional)"
+"transport_ws" = "WebSocket (P1 dongle)"
+"f_ws_address" = "Address (host, or ws://host/path)"
+"p_uuid" = "Channel UUID"
 
 [code]
 "solar" = "solar surplus"

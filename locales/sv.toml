@@ -672,6 +672,9 @@
 "p_invert_meter" = "Mätaren räknar export som positiv"
 "p_meter" = "Mätarens serienummer"
 "p_home" = "Hem-id (valfritt)"
+"transport_ws" = "WebSocket (P1-dongel)"
+"f_ws_address" = "Adress (värd eller ws://värd/sökväg)"
+"p_uuid" = "Kanal-UUID"
 
 [code]
 "solar" = "solöverskott"

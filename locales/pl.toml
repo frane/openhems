@@ -672,6 +672,9 @@
 "p_invert_meter" = "Licznik liczy oddawanie jako dodatnie"
 "p_meter" = "Numer seryjny licznika"
 "p_home" = "ID domu (opcjonalnie)"
+"transport_ws" = "WebSocket (dongle P1)"
+"f_ws_address" = "Adres (host lub ws://host/ścieżka)"
+"p_uuid" = "UUID kanału"
 
 [code]
 "solar" = "nadwyżka słoneczna"

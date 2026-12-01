@@ -673,6 +673,15 @@ fn AddMeter() -> Element {
                 if let Ok(b) = baud().trim().parse::<u32>() {
                     cfg["baud"] = b.into();
                 }
+            } else if transport() == "websocket" {
+                let h = host();
+                let h = h.trim();
+                cfg["url"] = if h.contains("://") {
+                    h.to_owned()
+                } else {
+                    format!("ws://{h}/ws")
+                }
+                .into();
             } else {
                 cfg["host"] = host().into();
                 cfg["port"] = port().trim().parse::<u16>().unwrap_or(23).into();
@@ -717,9 +726,15 @@ fn AddMeter() -> Element {
                     select { class: "input", onchange: move |e| transport.set(e.value()),
                         option { value: "serial", selected: transport() == "serial", "{l.t(\"transport_serial\")}" }
                         option { value: "tcp", selected: transport() == "tcp", "{l.t(\"transport_tcp\")}" }
+                        option { value: "websocket", selected: transport() == "websocket", "{l.t(\"transport_ws\")}" }
                     }
                 }
-                if transport() == "serial" {
+                if transport() == "websocket" {
+                    div { class: "field",
+                        label { "{l.t(\"f_ws_address\")}" }
+                        input { class: "input", value: "{host}", oninput: move |e| host.set(e.value()) }
+                    }
+                } else if transport() == "serial" {
                     div { class: "field",
                         label { "{l.t(\"f_serial_device\")}" }
                         input { class: "input", value: "{device}", oninput: move |e| device.set(e.value()) }

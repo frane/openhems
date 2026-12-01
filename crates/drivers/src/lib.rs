@@ -42,6 +42,7 @@ pub mod tesla;
 pub mod tibber_pulse;
 pub mod tuya;
 pub mod vehicle_charger;
+pub mod volkszaehler_ws;
 pub mod wattpilot;
 
 mod generated {
@@ -141,6 +142,8 @@ pub enum DriverConfig {
     Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
     EvseMaster(evsemaster::EvseMasterConfig),
+    /// Volkszähler push server over WebSocket.
+    VolkszaehlerWs(volkszaehler_ws::VolkszaehlerWsConfig),
     /// Tibber Pulse through Tibber's live measurement subscription.
     TibberPulse(tibber_pulse::TibberPulseConfig),
     /// NRGkick (first generation) over Bluetooth LE.
@@ -333,6 +336,7 @@ pub fn build_with(
         }
         DriverConfig::Pulsatrix { host } => Box::new(pulsatrix::Pulsatrix::new(host)),
         DriverConfig::TibberPulse(c) => Box::new(tibber_pulse::TibberPulse::new(c.clone())),
+        DriverConfig::VolkszaehlerWs(c) => Box::new(volkszaehler_ws::VolkszaehlerWs::new(c.clone())),
         DriverConfig::NrgkickBle(c) => {
             Box::new(nrgkick_ble::NrgkickBle::new(c.clone()).map_err(|e| e.to_string())?)
         }
@@ -917,6 +921,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("serial", "text", true, None),
             f("password", "password", true, None),
             f("host", "text", false, None),
+        ],
+    ),
+    (
+        "volkszaehler_ws",
+        "Volkszähler",
+        "Push server (WebSocket)",
+        &["Volkszähler WebSocket API"],
+        &[
+            HOST,
+            f("port", "number", false, Some("8082")),
+            f("uuid", "text", true, None),
         ],
     ),
     (

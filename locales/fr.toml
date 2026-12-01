@@ -672,6 +672,9 @@
 "p_invert_meter" = "Le compteur compte l'injection en positif"
 "p_meter" = "Numéro de série du compteur"
 "p_home" = "ID du logement (facultatif)"
+"transport_ws" = "WebSocket (dongle P1)"
+"f_ws_address" = "Adresse (hôte ou ws://hôte/chemin)"
+"p_uuid" = "UUID du canal"
 
 [code]
 "solar" = "surplus solaire"

@@ -672,6 +672,9 @@
 "p_invert_meter" = "Meter telt teruglevering positief"
 "p_meter" = "Serienummer van de meter"
 "p_home" = "Woning-ID (optioneel)"
+"transport_ws" = "WebSocket (P1-dongle)"
+"f_ws_address" = "Adres (host of ws://host/pad)"
+"p_uuid" = "Kanaal-UUID"
 
 [code]
 "solar" = "zonne-overschot"
