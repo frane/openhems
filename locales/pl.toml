@@ -581,6 +581,10 @@
 "p_ain" = "AIN (numer aktora)"
 "p_device_id" = "ID urządzenia"
 "p_local_key" = "Klucz lokalny"
+"p_device" = "Urządzenie (numer seryjny)"
+"p_switch_channel" = "Kanał przełączania"
+"p_meter_channel" = "Kanał pomiarowy"
+"p_serial" = "Numer seryjny"
 
 [code]
 "solar" = "nadwyżka słoneczna"

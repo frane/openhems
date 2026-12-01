@@ -581,6 +581,10 @@
 "p_ain" = "AIN (číslo aktoru)"
 "p_device_id" = "ID zařízení"
 "p_local_key" = "Lokální klíč"
+"p_device" = "Zařízení (sériové číslo)"
+"p_switch_channel" = "Spínací kanál"
+"p_meter_channel" = "Měřicí kanál"
+"p_serial" = "Sériové číslo"
 
 [code]
 "solar" = "solární přebytek"

@@ -581,6 +581,10 @@
 "p_ain" = "AIN (actor number)"
 "p_device_id" = "Device ID"
 "p_local_key" = "Local key"
+"p_device" = "Device (serial number)"
+"p_switch_channel" = "Switch channel"
+"p_meter_channel" = "Meter channel"
+"p_serial" = "Serial number"
 
 [code]
 "solar" = "solar surplus"

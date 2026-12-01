@@ -581,6 +581,10 @@
 "p_ain" = "AIN (Aktornummer)"
 "p_device_id" = "Geräte-ID"
 "p_local_key" = "Local Key"
+"p_device" = "Gerät (Seriennummer)"
+"p_switch_channel" = "Schaltkanal"
+"p_meter_channel" = "Messkanal"
+"p_serial" = "Seriennummer"
 
 [code]
 "solar" = "Sonnenüberschuss"

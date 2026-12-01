@@ -581,6 +581,10 @@
 "p_ain" = "AIN (numéro d'actionneur)"
 "p_device_id" = "ID de l'appareil"
 "p_local_key" = "Clé locale"
+"p_device" = "Appareil (numéro de série)"
+"p_switch_channel" = "Canal de commutation"
+"p_meter_channel" = "Canal de mesure"
+"p_serial" = "Numéro de série"
 
 [code]
 "solar" = "surplus solaire"

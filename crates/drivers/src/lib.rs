@@ -14,6 +14,7 @@ pub mod discovery;
 pub mod dlms;
 pub mod ebus_bus;
 pub mod eebus;
+pub mod evsemaster;
 pub mod fritz;
 pub mod fronius;
 pub mod goe;
@@ -24,6 +25,7 @@ pub mod knx;
 pub mod meters;
 pub mod ocpp;
 pub mod opendtu;
+pub mod pulsatrix;
 pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
@@ -103,6 +105,12 @@ pub enum DriverConfig {
         failsafe_a: Option<f64>,
     },
     GoE {
+        host: String,
+    },
+    /// Chargers of the "EVSE Master" app over UDP.
+    EvseMaster(evsemaster::EvseMasterConfig),
+    /// pulsatrix charge controllers over their WebSocket API.
+    Pulsatrix {
         host: String,
     },
     /// Tuya plugs and chargers over the local protocol.
@@ -268,6 +276,10 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::EvseMaster(c) => {
+            Box::new(evsemaster::EvseMaster::new(c.clone()).map_err(|e| e.to_string())?)
+        }
+        DriverConfig::Pulsatrix { host } => Box::new(pulsatrix::Pulsatrix::new(host)),
         DriverConfig::Tuya(c) => Box::new(tuya::Tuya::new(c.clone())),
         DriverConfig::Tapo(c) => Box::new(tapo::Tapo::new(c.clone())),
         DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
@@ -780,6 +792,24 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Wattpilot",
         &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
         &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "evse_master",
+        "EVSE Master",
+        "Wallboxes for the EVSE Master app (UDP)",
+        &["EVSE Master"],
+        &[
+            f("serial", "text", true, None),
+            f("password", "password", true, None),
+            f("host", "text", false, None),
+        ],
+    ),
+    (
+        "pulsatrix",
+        "pulsatrix",
+        "SECC charge controller",
+        &["pulsatrix SECC", "Wallboxes with pulsatrix controller"],
+        &[HOST],
     ),
     (
         "tuya",

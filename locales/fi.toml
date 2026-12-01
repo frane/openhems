@@ -581,6 +581,10 @@
 "p_ain" = "AIN (toimilaitteen numero)"
 "p_device_id" = "Laitetunnus"
 "p_local_key" = "Paikallinen avain"
+"p_device" = "Laite (sarjanumero)"
+"p_switch_channel" = "Kytkentäkanava"
+"p_meter_channel" = "Mittauskanava"
+"p_serial" = "Sarjanumero"
 
 [code]
 "solar" = "aurinkoylijäämä"

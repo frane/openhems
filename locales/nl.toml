@@ -581,6 +581,10 @@
 "p_ain" = "AIN (actornummer)"
 "p_device_id" = "Apparaat-ID"
 "p_local_key" = "Lokale sleutel"
+"p_device" = "Apparaat (serienummer)"
+"p_switch_channel" = "Schakelkanaal"
+"p_meter_channel" = "Meetkanaal"
+"p_serial" = "Serienummer"
 
 [code]
 "solar" = "zonne-overschot"

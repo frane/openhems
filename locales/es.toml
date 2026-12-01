@@ -581,6 +581,10 @@
 "p_ain" = "AIN (número de actuador)"
 "p_device_id" = "ID del dispositivo"
 "p_local_key" = "Clave local"
+"p_device" = "Dispositivo (número de serie)"
+"p_switch_channel" = "Canal de conmutación"
+"p_meter_channel" = "Canal de medida"
+"p_serial" = "Número de serie"
 
 [code]
 "solar" = "excedente solar"

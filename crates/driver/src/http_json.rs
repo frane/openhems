@@ -567,6 +567,11 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
         cur = match cur {
             // `[key=value]` selects the first element of an array whose field matches; the
             // key may be a dotted path into the element (`[model.0.class=Location]`).
+            // A selector on a single object (XML with one repeated element) tests the object.
+            serde_json::Value::Object(_) if seg.starts_with('[') && seg.ends_with(']') => {
+                lookup(&serde_json::Value::Array(vec![cur.clone()]), &format!("/{seg}"))?;
+                cur
+            }
             serde_json::Value::Array(a) if seg.starts_with('[') && seg.ends_with(']') => {
                 let (k, want) = seg[1..seg.len() - 1].split_once('=')?;
                 let field = |e: &'a serde_json::Value| {
@@ -990,6 +995,35 @@ pub fn method(m: &str) -> Method {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn xml_rpc_members_by_name() {
+        let x = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><methodResponse><params><param><value><struct><member><name>POWER</name><value><double>123.4</double></value></member><member><name>ENERGY_COUNTER</name><value><double>5000.0</double></value></member></struct></value></param></params></methodResponse>";
+        let v = super::xml_to_json(x).unwrap();
+        assert_eq!(
+            super::pointer_number(
+                &v,
+                "/methodResponse/params/param/value/struct/member/[name=POWER]/value/double"
+            ),
+            Some(123.4)
+        );
+        let one = "<methodResponse><params><param><value><struct><member><name>STATE</name><value><boolean>1</boolean></value></member></struct></value></param></params></methodResponse>";
+        let v = super::xml_to_json(one).unwrap();
+        assert_eq!(
+            super::pointer_number(
+                &v,
+                "/methodResponse/params/param/value/struct/member/[name=STATE]/value/boolean"
+            ),
+            Some(1.0)
+        );
+        assert_eq!(
+            super::pointer_number(
+                &v,
+                "/methodResponse/params/param/value/struct/member/[name=OTHER]/value/boolean"
+            ),
+            None
+        );
+    }
+
     #[test]
     fn xml_reads_like_json() {
         let x = r#"<?xml version="1.0" encoding="UTF8"?><SMARTPLUG id="edimax"><CMD id="get"><Device.System.Power.State>ON</Device.System.Power.State><NOW_POWER><Device.System.Power.NowPower>12.5</Device.System.Power.NowPower></NOW_POWER></CMD></SMARTPLUG>"#;

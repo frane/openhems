@@ -1,0 +1,62 @@
+# Homematic and Homematic IP switch actuators with power metering, through the CCU's XML-RPC interface.
+id = "homematic-ccu"
+vendor = "eQ-3"
+model = "Homematic (IP) switch actuators via CCU"
+description = "Switch actuator with meter: switching, power, energy, current"
+url = "http://{host}"
+poll = "10s"
+basic_auth = true
+content_type = "text/xml"
+products = [
+  "Homematic IP HmIP-PSM",
+  "Homematic IP HmIP-BSM",
+  "Homematic IP HmIP-FSM16",
+  "Homematic HM-ES-PMSw1-Pl",
+  "RaspberryMatic",
+  "piVCCU",
+]
+quirks = [
+  "The address includes the port of the XML-RPC interface: 2010 for Homematic IP, 2001 for classic Homematic (e.g. ccu3-webui:2010).",
+  "The device is the serial number of the actuator. Switch and meter channel are its channel numbers, e.g. 3 and 6 for an HmIP-PSM, 1 and 2 for an HM-ES-PMSw1-Pl.",
+  "Enter user and password only when authentication is switched on for the XML-RPC interfaces of the CCU.",
+]
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "switch_state"
+path = ""
+method = "POST"
+body = "<?xml version=\"1.0\"?><methodCall><methodName>getParamset</methodName><params><param><value><string>{device}:{switch_channel}</string></value></param><param><value><string>VALUES</string></value></param></params></methodCall>"
+pointer = "/methodResponse/params/param/value/struct/member/[name=STATE]/value/boolean"
+
+[[read]]
+channel = "power"
+path = ""
+method = "POST"
+body = "<?xml version=\"1.0\"?><methodCall><methodName>getParamset</methodName><params><param><value><string>{device}:{meter_channel}</string></value></param><param><value><string>VALUES</string></value></param></params></methodCall>"
+pointer = "/methodResponse/params/param/value/struct/member/[name=POWER]/value/double"
+
+[[read]]
+channel = "energy_in"
+path = ""
+method = "POST"
+body = "<?xml version=\"1.0\"?><methodCall><methodName>getParamset</methodName><params><param><value><string>{device}:{meter_channel}</string></value></param><param><value><string>VALUES</string></value></param></params></methodCall>"
+pointer = "/methodResponse/params/param/value/struct/member/[name=ENERGY_COUNTER]/value/double"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = ""
+method = "POST"
+body = "<?xml version=\"1.0\"?><methodCall><methodName>getParamset</methodName><params><param><value><string>{device}:{meter_channel}</string></value></param><param><value><string>VALUES</string></value></param></params></methodCall>"
+pointer = "/methodResponse/params/param/value/struct/member/[name=CURRENT]/value/double"
+scale = 0.001
+
+[[control]]
+control = "switch"
+method = "POST"
+path = ""
+body = "<?xml version=\"1.0\"?><methodCall><methodName>setValue</methodName><params><param><value><string>{device}:{switch_channel}</string></value></param><param><value><string>STATE</string></value></param><param><value><boolean>{int}</boolean></value></param></params></methodCall>"
