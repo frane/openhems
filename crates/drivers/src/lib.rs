@@ -46,6 +46,7 @@ pub mod tesla;
 pub mod tibber_pulse;
 pub mod tuya;
 pub mod vehicle_charger;
+pub mod vehicles;
 pub mod volkszaehler_ws;
 pub mod wattpilot;
 pub mod zendure;
@@ -248,6 +249,8 @@ pub enum DriverConfig {
     },
     /// A Tesla vehicle through the Fleet API.
     Tesla(tesla::TeslaConfig),
+    /// A vehicle through its maker's cloud.
+    Vehicle(Box<vehicles::VehicleConfig>),
     /// SG-Ready from two switch outputs of other devices.
     SgReadyRelays {
         a: Box<DriverConfig>,
@@ -371,6 +374,11 @@ pub fn build_with(
         DriverConfig::Tapo(c) => Box::new(tapo::Tapo::new(c.clone())),
         DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
         DriverConfig::Tesla(c) => Box::new(tesla::Tesla::new(c.clone(), shared.state_dir.clone())),
+        DriverConfig::Vehicle(c) => Box::new(vehicles::CloudDriver::new(
+            vehicles::brand(c).map_err(|e| e.to_string())?,
+            (**c).clone(),
+            shared.state_dir.clone(),
+        )),
         DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
         DriverConfig::Semp(c) => Box::new(semp::Semp::new(c.clone())),
         DriverConfig::Knx(c) => Box::new(knx::Knx::new(c.clone()).map_err(|e| e.to_string())?),

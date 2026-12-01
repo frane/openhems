@@ -29,6 +29,9 @@ pub struct Request {
     pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
     pub timeout: Duration,
+    /// Return redirects as they are instead of following them (sign-in flows that read
+    /// the `Location` of each step).
+    pub manual_redirects: bool,
 }
 
 impl Request {
@@ -39,7 +42,28 @@ impl Request {
             headers: Vec::new(),
             body: None,
             timeout: Duration::from_secs(30),
+            manual_redirects: false,
         }
+    }
+
+    pub fn patch(url: impl Into<String>) -> Self {
+        Self {
+            method: Method::Patch,
+            ..Self::get(url)
+        }
+    }
+
+    pub fn delete(url: impl Into<String>) -> Self {
+        Self {
+            method: Method::Delete,
+            ..Self::get(url)
+        }
+    }
+
+    /// Do not follow redirects.
+    pub fn no_redirect(mut self) -> Self {
+        self.manual_redirects = true;
+        self
     }
 
     pub fn post(url: impl Into<String>) -> Self {
@@ -193,27 +217,39 @@ pub trait Http: Send + Sync {
 #[derive(Clone)]
 pub struct Client {
     inner: reqwest::Client,
+    /// The same without following redirects.
+    manual: reqwest::Client,
 }
 
 impl Client {
     pub fn new() -> Self {
-        let inner = reqwest::Client::builder()
-            .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(Duration::from_secs(10))
+        let b = || {
+            reqwest::Client::builder()
+                .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
+                .connect_timeout(Duration::from_secs(10))
+        };
+        let inner = b().build().expect("http client");
+        let manual = b()
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("http client");
-        Self { inner }
+        Self { inner, manual }
     }
 
     /// A client that accepts self-signed certificates (local devices only).
     pub fn insecure_local() -> Self {
-        let inner = reqwest::Client::builder()
-            .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(Duration::from_secs(5))
-            .danger_accept_invalid_certs(true)
+        let b = || {
+            reqwest::Client::builder()
+                .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
+                .connect_timeout(Duration::from_secs(5))
+                .danger_accept_invalid_certs(true)
+        };
+        let inner = b().build().expect("http client");
+        let manual = b()
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("http client");
-        Self { inner }
+        Self { inner, manual }
     }
 }
 
@@ -250,7 +286,12 @@ impl Http for Client {
                 "request"
             );
         }
-        let mut b = self.inner.request(method, &req.url).timeout(req.timeout);
+        let client = if req.manual_redirects {
+            &self.manual
+        } else {
+            &self.inner
+        };
+        let mut b = client.request(method, &req.url).timeout(req.timeout);
         for (k, v) in &req.headers {
             b = b.header(k, v);
         }

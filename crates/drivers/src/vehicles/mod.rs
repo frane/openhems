@@ -1,0 +1,420 @@
+//! Vehicles through their makers' clouds.
+//!
+//! Each brand implements [`CloudVehicle`]: sign in, read the status, and optionally
+//! start or stop charging and set the charge limit. [`CloudDriver`] turns that into a
+//! driver: it polls at a slow pace (the clouds limit requests and some wake the car),
+//! keeps tokens in a small file next to the database, and reports the vehicle's
+//! channels.
+
+pub mod bluelink;
+pub mod psa;
+pub mod renault;
+pub mod web;
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use async_trait::async_trait;
+use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
+use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Value};
+use openhems_units::Soc;
+use serde::{Deserialize, Serialize};
+
+use web::Session;
+
+/// Settings of a cloud vehicle. Which fields a brand needs is listed with the brand.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VehicleConfig {
+    /// Brand key (e.g. `renault`, `kia`, `vw`).
+    pub brand: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub user: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub password: String,
+    /// Vehicle identification number; the first vehicle of the account when empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub vin: String,
+    /// PIN for remote commands, where the brand asks for one.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pin: String,
+    /// Region or market, where the brand has several (e.g. `eu`, `us`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub region: String,
+    /// Token, API key or client secret, where the brand signs in with one.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub token: String,
+    /// Client id of an API application registered by the household.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub client_id: String,
+    /// Minutes between reads.
+    #[serde(default = "five")]
+    pub interval_min: u64,
+    /// Home position (latitude, longitude) for the at-home flag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home: Option<(f64, f64)>,
+}
+
+fn five() -> u64 {
+    5
+}
+
+/// What a cloud reports about a vehicle. Missing values stay `None`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct VehicleStatus {
+    pub soc: Option<f64>,
+    pub range_km: Option<f64>,
+    pub plugged: Option<bool>,
+    pub charging: Option<bool>,
+    pub climate: Option<bool>,
+    pub limit_soc: Option<f64>,
+    pub position: Option<(f64, f64)>,
+    pub status: Option<String>,
+}
+
+/// Small persistent state of a vehicle driver (tokens, device ids), kept as JSON.
+pub struct State {
+    path: Option<PathBuf>,
+    pub data: serde_json::Map<String, serde_json::Value>,
+}
+
+impl State {
+    pub fn load(dir: Option<PathBuf>, name: &str) -> Self {
+        let path = dir.map(|d| d.join(format!("vehicle-{name}.json")));
+        let data = path
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        Self { path, data }
+    }
+
+    /// A state kept only in memory (tests).
+    pub fn memory() -> Self {
+        Self {
+            path: None,
+            data: Default::default(),
+        }
+    }
+
+    pub fn str(&self, k: &str) -> Option<&str> {
+        self.data
+            .get(k)
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+    }
+
+    pub fn i64(&self, k: &str) -> Option<i64> {
+        self.data.get(k).and_then(serde_json::Value::as_i64)
+    }
+
+    pub fn set(&mut self, k: &str, v: impl Into<serde_json::Value>) {
+        self.data.insert(k.to_owned(), v.into());
+    }
+
+    pub fn remove(&mut self, k: &str) {
+        self.data.remove(k);
+    }
+
+    pub fn save(&self) {
+        let Some(p) = &self.path else { return };
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        if let Ok(b) = serde_json::to_vec_pretty(&self.data)
+            && std::fs::write(p, b).is_ok()
+        {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600));
+            }
+        }
+    }
+
+    /// A stored access token that is still valid for a minute, if any.
+    pub fn access_token(&self, now: i64) -> Option<String> {
+        let t = self.str("access_token")?;
+        (self.i64("expires_at").unwrap_or(0) > now + 60).then(|| t.to_owned())
+    }
+
+    /// Stores an OAuth token response (`access_token`, `refresh_token`, `expires_in`).
+    pub fn store_tokens(&mut self, v: &serde_json::Value, now: i64) -> Result<String> {
+        let access = v["access_token"]
+            .as_str()
+            .or_else(|| v["accessToken"].as_str())
+            .ok_or_else(|| Error::Protocol("no access token in answer".into()))?
+            .to_owned();
+        let expires = v["expires_in"]
+            .as_i64()
+            .or_else(|| v["expires_in"].as_str().and_then(|s| s.parse().ok()))
+            .or_else(|| v["expiresIn"].as_i64())
+            .unwrap_or(3600);
+        self.set("access_token", access.clone());
+        self.set("expires_at", now + expires);
+        if let Some(r) = v["refresh_token"].as_str().or_else(|| v["refreshToken"].as_str()) {
+            self.set("refresh_token", r.to_owned());
+        }
+        if let Some(i) = v["id_token"].as_str() {
+            self.set("id_token", i.to_owned());
+        }
+        self.save();
+        Ok(access)
+    }
+}
+
+/// One brand's cloud.
+#[async_trait]
+pub trait CloudVehicle: Send {
+    fn vendor(&self) -> String;
+    fn model(&self) -> String {
+        "Vehicle".into()
+    }
+    /// Controls the brand offers.
+    fn controls(&self) -> Vec<Control> {
+        Vec::new()
+    }
+    async fn status(&mut self, cx: &mut Cx<'_>) -> Result<VehicleStatus>;
+    async fn charge(&mut self, _cx: &mut Cx<'_>, _on: bool) -> Result<()> {
+        Err(Error::Unsupported("start and stop charging".into()))
+    }
+    async fn set_limit(&mut self, _cx: &mut Cx<'_>, _soc: f64) -> Result<()> {
+        Err(Error::Unsupported("charge limit".into()))
+    }
+}
+
+/// What a brand gets to work with.
+pub struct Cx<'a> {
+    pub session: &'a mut Session,
+    pub state: &'a mut State,
+    pub cfg: &'a VehicleConfig,
+    pub now: i64,
+}
+
+impl Cx<'_> {
+    /// Sends a request and parses JSON, failing on HTTP errors with the status and body.
+    pub async fn json(&mut self, req: openhems_http::Request) -> Result<serde_json::Value> {
+        let r = self.session.send(req).await?;
+        if r.status == 401 || r.status == 403 {
+            return Err(Error::Device(format!(
+                "sign-in refused, HTTP {}: {}",
+                r.status,
+                short(&r.text())
+            )));
+        }
+        if !r.is_success() {
+            return Err(Error::Protocol(format!(
+                "HTTP {}: {}",
+                r.status,
+                short(&r.text())
+            )));
+        }
+        if r.body.is_empty() {
+            return Ok(serde_json::Value::Null);
+        }
+        serde_json::from_slice(&r.body).map_err(|e| Error::Protocol(format!("{e}: {}", short(&r.text()))))
+    }
+}
+
+pub fn short(s: &str) -> String {
+    s.chars().take(300).collect()
+}
+
+/// A value at a `/`-separated path whose keys match regardless of case (APIs that are
+/// not consistent about it); numbers index arrays. `Null` when absent.
+pub fn at<'a>(v: &'a serde_json::Value, path: &str) -> &'a serde_json::Value {
+    static NULL: serde_json::Value = serde_json::Value::Null;
+    let mut cur = v;
+    for seg in path.split('/').filter(|s| !s.is_empty()) {
+        cur = match cur {
+            serde_json::Value::Object(m) => m
+                .get(seg)
+                .or_else(|| {
+                    m.iter()
+                        .find(|(k, _)| k.eq_ignore_ascii_case(seg))
+                        .map(|(_, v)| v)
+                })
+                .unwrap_or(&NULL),
+            serde_json::Value::Array(a) => seg.parse::<usize>().ok().and_then(|i| a.get(i)).unwrap_or(&NULL),
+            _ => &NULL,
+        };
+    }
+    cur
+}
+
+/// Number from a JSON value that may be a string.
+pub fn num(v: &serde_json::Value) -> Option<f64> {
+    v.as_f64()
+        .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
+}
+
+/// The driver around a brand.
+pub struct CloudDriver {
+    v: Box<dyn CloudVehicle>,
+    cfg: VehicleConfig,
+    session: Option<Session>,
+    state: State,
+    last: VehicleStatus,
+}
+
+impl CloudDriver {
+    pub fn new(v: Box<dyn CloudVehicle>, cfg: VehicleConfig, state_dir: Option<PathBuf>) -> Self {
+        let name = if cfg.vin.is_empty() {
+            format!("{}-{}", cfg.brand, cfg.user.replace(['@', '.', '/'], "_"))
+        } else {
+            format!("{}-{}", cfg.brand, cfg.vin)
+        };
+        Self {
+            v,
+            state: State::load(state_dir, &name),
+            cfg,
+            session: None,
+            last: VehicleStatus::default(),
+        }
+    }
+
+    pub fn with_state(mut self, state: State) -> Self {
+        self.state = state;
+        self
+    }
+
+    fn cx<'a>(&'a mut self, now: i64) -> (&'a mut dyn CloudVehicle, Cx<'a>) {
+        let session = self.session.as_mut().expect("connected");
+        (
+            self.v.as_mut(),
+            Cx {
+                session,
+                state: &mut self.state,
+                cfg: &self.cfg,
+                now,
+            },
+        )
+    }
+}
+
+#[async_trait]
+impl Driver for CloudDriver {
+    fn describe(&self) -> DeviceDescription {
+        let mut caps: Vec<Capability> = [
+            Channel::Soc,
+            Channel::Range,
+            Channel::VehicleConnected,
+            Channel::Active,
+            Channel::Climate,
+            Channel::Status,
+        ]
+        .into_iter()
+        .map(Capability::Reads)
+        .collect();
+        if self.cfg.home.is_some() {
+            caps.push(Capability::Reads(Channel::AtHome));
+        }
+        caps.extend(self.v.controls().into_iter().map(Capability::Accepts));
+        DeviceDescription {
+            vendor: self.v.vendor(),
+            model: self.v.model(),
+            serial: (!self.cfg.vin.is_empty()).then(|| self.cfg.vin.clone()),
+            firmware: None,
+            assets: vec![AssetDescription {
+                key: "vehicle".into(),
+                kind: AssetKind::Vehicle,
+                capabilities: caps,
+            }],
+        }
+    }
+
+    fn poll_interval(&self) -> Duration {
+        Duration::from_secs(self.cfg.interval_min.max(1) * 60)
+    }
+
+    async fn connect(&mut self, cx: &DriverCx) -> Result<()> {
+        if self.session.is_none() {
+            self.session = Some(Session::new(cx.http.clone()));
+        }
+        Ok(())
+    }
+
+    async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        let now = cx.now();
+        let home = self.cfg.home;
+        let (v, mut c) = self.cx(now.as_second());
+        let s = v.status(&mut c).await?;
+        let mut out = Vec::new();
+        let mut push = |ch: Channel, val: Value| out.push(ChannelUpdate::new("vehicle", ch, val, now));
+        if let Some(x) = s.soc {
+            push(Channel::Soc, Value::Soc(Soc::percent(x)));
+        }
+        if let Some(x) = s.range_km {
+            push(Channel::Range, Value::Number(x * 1000.0));
+        }
+        if let Some(x) = s.plugged {
+            push(Channel::VehicleConnected, Value::Bool(x));
+        }
+        if let Some(x) = s.charging {
+            push(Channel::Active, Value::Bool(x));
+        }
+        if let Some(x) = s.climate {
+            push(Channel::Climate, Value::Bool(x));
+        }
+        if let Some(x) = &s.status {
+            push(Channel::Status, Value::Text(x.clone()));
+        }
+        if let (Some(h), Some(p)) = (home, s.position) {
+            push(
+                Channel::AtHome,
+                Value::Bool(crate::tesla::distance_m(h, p) < 200.0),
+            );
+        }
+        self.last = s;
+        Ok(out)
+    }
+
+    async fn apply(
+        &mut self,
+        cx: &DriverCx,
+        asset: &str,
+        control: Control,
+        value: &Value,
+    ) -> Result<ApplyOutcome> {
+        if asset != "vehicle" || !self.v.controls().contains(&control) {
+            return Err(Error::Unsupported(format!("{asset}: {control}")));
+        }
+        let now = cx.now().as_second();
+        let (v, mut c) = self.cx(now);
+        match control {
+            Control::Start | Control::Switch => {
+                v.charge(&mut c, value.as_bool().unwrap_or(true)).await?;
+            }
+            Control::TargetSoc => {
+                let p = value
+                    .as_soc()
+                    .map(|s| s.as_percent())
+                    .or_else(|| value.as_f64())
+                    .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+                v.set_limit(&mut c, p.round()).await?;
+            }
+            _ => return Err(Error::Unsupported(format!("{asset}: {control}"))),
+        }
+        Ok(ApplyOutcome::Applied { read_back: None })
+    }
+
+    async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// The brand behind a configuration.
+pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
+    Ok(match cfg.brand.as_str() {
+        "renault" => Box::new(renault::Renault::new("renault")),
+        "dacia" => Box::new(renault::Renault::new("dacia")),
+        "alpine" => Box::new(renault::Renault::new("myalpine")),
+        "kia" => Box::new(bluelink::Bluelink::new(&bluelink::KIA)),
+        "hyundai" if cfg.region.eq_ignore_ascii_case("au") => {
+            Box::new(bluelink::Bluelink::new(&bluelink::HYUNDAI_AU))
+        }
+        "hyundai" => Box::new(bluelink::Bluelink::new(&bluelink::HYUNDAI)),
+        "genesis" => Box::new(bluelink::Bluelink::new(&bluelink::GENESIS)),
+        b if psa::brand(b).is_some() => Box::new(psa::Psa::new(psa::brand(b).expect("checked"))),
+        b => return Err(Error::Config(format!("unknown vehicle brand `{b}`"))),
+    })
+}
