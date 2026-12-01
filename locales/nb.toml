@@ -620,6 +620,8 @@
 "f_client_secret" = "Klienthemmelighet"
 "f_subscription" = "Abonnement"
 "f_market_price" = "Markedspris (uten leverandørkostnader)"
+"f_email" = "E-post"
+"f_account_number" = "Kundenummer"
 
 [code]
 "solar" = "soloverskudd"

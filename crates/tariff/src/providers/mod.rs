@@ -21,6 +21,7 @@ pub mod energi_data_service;
 pub mod energy_charts;
 pub mod entsoe;
 pub mod json;
+pub mod kraken;
 pub mod nomos;
 pub mod nordpool;
 pub mod octopus;
@@ -137,6 +138,18 @@ pub enum ProviderConfig {
     /// Groupe E dynamic tariff (Switzerland).
     GroupeE,
     /// Any JSON API: URL, item array, start/end/value pointers, unit.
+    /// Octopus Energy Germany (Kraken account).
+    OctopusDe {
+        email: String,
+        password: String,
+        account: String,
+    },
+    /// Octopus Energy Italy (Kraken account).
+    OctopusIt {
+        email: String,
+        password: String,
+        account: String,
+    },
     /// Stekker market prices and forecast (EPEX zones, e.g. NL, BE, DE-LU).
     Stekker {
         #[serde(default = "nl_upper")]
@@ -336,6 +349,16 @@ impl ProviderConfig {
                 "https://api.tariffs.groupe-e.ch/v2/tariffs?start_timestamp={hour}&end_timestamp={in_48h}"
                     .into(),
             )),
+            Self::OctopusDe {
+                email,
+                password,
+                account,
+            } => Box::new(kraken::Kraken::new(kraken::Country::De, email, password, account)),
+            Self::OctopusIt {
+                email,
+                password,
+                account,
+            } => Box::new(kraken::Kraken::new(kraken::Country::It, email, password, account)),
             Self::Stekker { region } => Box::new(stekker::Stekker::new(region)),
             Self::Pun { zone } => Box::new(pun::Pun::new(zone)),
             Self::Ostrom {

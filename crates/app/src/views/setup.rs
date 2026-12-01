@@ -593,7 +593,9 @@ pub fn price_fields() -> Vec<Field> {
                 ("esios", "REE ESIOS (ES)"),
                 ("pse_rce", "PSE RCE (PL)"),
                 ("tibber", "Tibber"),
-                ("octopus", "Octopus Energy"),
+                ("octopus", "Octopus Energy (UK)"),
+                ("octopus_de", "Octopus Energy Deutschland"),
+                ("octopus_it", "Octopus Energy Italia"),
                 ("amber", "Amber (AU)"),
                 ("smart_energy", "smartENERGY (AT)"),
                 ("ekz", "EKZ (CH)"),
@@ -692,6 +694,12 @@ pub fn price_fields() -> Vec<Field> {
                 "voltcast",
             ],
         ),
+        Field::new("prices.0.email", "f_email", Kind::Text)
+            .show_if("prices.0.provider", &["octopus_de", "octopus_it"]),
+        Field::new("prices.0.password", "f_password", Kind::Secret)
+            .show_if("prices.0.provider", &["octopus_de", "octopus_it"]),
+        Field::new("prices.0.account", "f_account_number", Kind::Text)
+            .show_if("prices.0.provider", &["octopus_de", "octopus_it"]),
         Field::new("prices.0.client_id", "f_client_id", Kind::Text).show_if("prices.0.provider", &["nomos"]),
         Field::new("prices.0.client_secret", "f_client_secret", Kind::Secret)
             .show_if("prices.0.provider", &["nomos"]),

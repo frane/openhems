@@ -620,6 +620,8 @@
 "f_client_secret" = "Sekret klienta"
 "f_subscription" = "Subskrypcja"
 "f_market_price" = "Cena rynkowa (bez kosztów sprzedawcy)"
+"f_email" = "E-mail"
+"f_account_number" = "Numer konta"
 
 [code]
 "solar" = "nadwyżka słoneczna"

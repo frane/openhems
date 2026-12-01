@@ -620,6 +620,8 @@
 "f_client_secret" = "Secreto de cliente"
 "f_subscription" = "Suscripción"
 "f_market_price" = "Precio de mercado (sin costes del comercializador)"
+"f_email" = "Correo electrónico"
+"f_account_number" = "Número de cuenta"
 
 [code]
 "solar" = "excedente solar"

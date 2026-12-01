@@ -620,6 +620,8 @@
 "f_client_secret" = "Client-secret"
 "f_subscription" = "Abonnement"
 "f_market_price" = "Marktprijs (zonder leverancierskosten)"
+"f_email" = "E-mail"
+"f_account_number" = "Klantnummer"
 
 [code]
 "solar" = "zonne-overschot"

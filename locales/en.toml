@@ -620,6 +620,8 @@
 "f_client_secret" = "Client secret"
 "f_subscription" = "Subscription"
 "f_market_price" = "Market price (without supplier costs)"
+"f_email" = "E-mail"
+"f_account_number" = "Account number"
 
 [code]
 "solar" = "solar surplus"
