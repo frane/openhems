@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod composite;
 pub mod discovery;
+pub mod dlms;
 pub mod ebus_bus;
 pub mod eebus;
 pub mod fritz;
@@ -146,11 +147,14 @@ pub enum DriverConfig {
         #[serde(default)]
         prefix: String,
     },
-    /// A utility meter interface: SML, DSMR P1 or IEC 62056-21 D0.
+    /// A utility meter interface: SML, DSMR P1, IEC 62056-21 D0, DLMS/COSEM or TIC.
     Meter {
         protocol: meters::Protocol,
         #[serde(flatten)]
         link: meters::Link,
+        /// AES key (32 hex digits) for encrypted DLMS push data, from the grid operator.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        key: Option<String>,
     },
     /// A charge point connecting to the OCPP central system.
     Ocpp {
@@ -293,7 +297,9 @@ pub fn build_with(
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
-        DriverConfig::Meter { protocol, link } => Box::new(meters::MeterDriver::new(*protocol, link.clone())),
+        DriverConfig::Meter { protocol, link, key } => {
+            Box::new(meters::MeterDriver::new(*protocol, link.clone()).with_key(key.as_deref()))
+        }
         DriverConfig::Eebus { ski, kind } => {
             let service = shared
                 .eebus
@@ -571,7 +577,8 @@ mod tests {
                 link: meters::Link::Multicast {
                     serial: Some(1_900_000_001),
                     ..
-                }
+                },
+                ..
             }
         ));
     }

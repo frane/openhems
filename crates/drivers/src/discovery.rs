@@ -365,6 +365,7 @@ async fn speedwire(seconds: u64) -> Vec<Found> {
                     serial: Some(serial),
                     interface: None,
                 },
+                key: None,
             }),
             suggested_id: "grid-meter".into(),
             note: None,

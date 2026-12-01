@@ -48,6 +48,7 @@ pub fn SettingsPage() -> Element {
         div { class: "bento",
             if be.is_admin() {
                 FindDevices {}
+                AddMeter {}
                 YourDevices {}
                 super::setup::SettingsForms {}
             }
@@ -213,6 +214,116 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
                         Icon { name: "plus" } "{l.t(\"add\")}"
                     }
                 }
+            }
+        }
+    }
+}
+
+/// A utility meter on a serial port or a TCP bridge: these do not show up in a search.
+#[component]
+fn AddMeter() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut id = use_signal(|| "grid-meter".to_string());
+    let mut protocol = use_signal(|| "p1".to_string());
+    let mut transport = use_signal(|| "serial".to_string());
+    let mut device = use_signal(|| "/dev/ttyUSB0".to_string());
+    let mut host = use_signal(String::new);
+    let mut port = use_signal(|| "23".to_string());
+    let mut baud = use_signal(String::new);
+    let mut key = use_signal(String::new);
+    let protocols = [
+        ("p1", "proto_p1"),
+        ("dlms", "proto_dlms"),
+        ("sml", "proto_sml"),
+        ("tic", "proto_tic"),
+        ("d0", "proto_d0"),
+    ];
+    let add = move |_| {
+        let be = be.clone();
+        spawn(async move {
+            let mut cfg =
+                serde_json::json!({ "driver": "meter", "protocol": protocol(), "transport": transport() });
+            if transport() == "serial" {
+                cfg["device"] = device().into();
+                if let Ok(b) = baud().trim().parse::<u32>() {
+                    cfg["baud"] = b.into();
+                }
+            } else {
+                cfg["host"] = host().into();
+                cfg["port"] = port().trim().parse::<u16>().unwrap_or(23).into();
+            }
+            if protocol() == "dlms" && !key().trim().is_empty() {
+                cfg["key"] = key().trim().into();
+            }
+            let driver = match serde_json::from_value(cfg) {
+                Ok(d) => d,
+                Err(e) => return ctx.say(e.to_string()),
+            };
+            let dev = NewDevice {
+                id: slug(&id()),
+                driver,
+                read_only: false,
+            };
+            match be.add_device(dev).await {
+                Ok(()) => ctx.say(format!("{} · {}", l.t("added"), id())),
+                Err(e) => ctx.say(e),
+            }
+        });
+    };
+    rsx! {
+        div { class: "card span-6",
+            h2 { "{l.t(\"add_meter\")}" }
+            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"add_meter_sub\")}" }
+            div { class: "form-grid",
+                div { class: "field",
+                    label { "{l.t(\"f_protocol\")}" }
+                    select { class: "input", onchange: move |e| protocol.set(e.value()),
+                        for (v, k) in protocols {
+                            option { value: v, selected: protocol() == v, "{l.t(k)}" }
+                        }
+                    }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_device_id\")}" }
+                    input { class: "input", value: "{id}", oninput: move |e| id.set(e.value()) }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_transport\")}" }
+                    select { class: "input", onchange: move |e| transport.set(e.value()),
+                        option { value: "serial", selected: transport() == "serial", "{l.t(\"transport_serial\")}" }
+                        option { value: "tcp", selected: transport() == "tcp", "{l.t(\"transport_tcp\")}" }
+                    }
+                }
+                if transport() == "serial" {
+                    div { class: "field",
+                        label { "{l.t(\"f_serial_device\")}" }
+                        input { class: "input", value: "{device}", oninput: move |e| device.set(e.value()) }
+                    }
+                    div { class: "field",
+                        label { "{l.t(\"f_baud\")}" }
+                        input { class: "input num", r#type: "number", value: "{baud}", oninput: move |e| baud.set(e.value()) }
+                    }
+                } else {
+                    div { class: "field",
+                        label { "{l.t(\"f_host\")}" }
+                        input { class: "input", value: "{host}", oninput: move |e| host.set(e.value()) }
+                    }
+                    div { class: "field",
+                        label { "{l.t(\"f_port\")}" }
+                        input { class: "input num", r#type: "number", value: "{port}", oninput: move |e| port.set(e.value()) }
+                    }
+                }
+                if protocol() == "dlms" {
+                    div { class: "field",
+                        label { "{l.t(\"f_key\")}" }
+                        input { class: "input", r#type: "password", autocomplete: "off", value: "{key}", oninput: move |e| key.set(e.value()) }
+                    }
+                }
+            }
+            div { class: "row", style: "margin-top:14px",
+                button { class: "btn", onclick: add, Icon { name: "plus" } "{l.t(\"add\")}" }
             }
         }
     }

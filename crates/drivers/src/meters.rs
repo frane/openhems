@@ -1,5 +1,7 @@
 //! Utility meter interfaces: SML (German smart meters, optical or RS-485), DSMR P1
-//! (Netherlands, Belgium, Luxembourg, …) and IEC 62056-21 D0 (optical, ASCII).
+//! (Netherlands, Belgium, Luxembourg, Sweden, …), IEC 62056-21 D0 (optical, ASCII),
+//! DLMS/COSEM push data (HAN ports in Norway, Denmark, Finland, the Austrian customer
+//! interface; see [`crate::dlms`]) and the French Linky TIC.
 //!
 //! Parsers are sans-I/O; the driver reads a serial port or a TCP bridge (ser2net, ESP
 //! readers) in the background and reports the latest telegram.
@@ -307,6 +309,10 @@ pub enum Protocol {
     Sml,
     P1,
     D0,
+    /// DLMS/COSEM push data in HDLC or M-Bus frames, plain or encrypted.
+    Dlms,
+    /// Linky TIC, historic (1200 baud) or standard mode (9600 baud).
+    Tic,
     /// SMA Energy Meter / Sunny Home Manager multicast datagrams.
     Speedwire,
 }
@@ -330,6 +336,74 @@ pub enum Link {
         #[serde(default)]
         interface: Option<std::net::Ipv4Addr>,
     },
+}
+
+// ---------------------------------------------------------------- TIC
+
+/// Splits Linky TIC frames (`STX … ETX`) off `buf`: the last complete frame and how many
+/// bytes were consumed.
+pub fn tic_frame(buf: &[u8]) -> Option<(Vec<u8>, usize)> {
+    let end = buf.iter().rposition(|b| *b == 0x03)?;
+    let start = buf[..end].iter().rposition(|b| *b == 0x02)?;
+    Some((buf[start + 1..end].to_vec(), end + 1))
+}
+
+/// Parses a TIC frame. Groups are `LF label SEP [date SEP] value SEP checksum CR` with
+/// SP (historic mode) or HT (standard mode) as separator; groups with a wrong checksum are
+/// skipped. Power is apparent power (VA), the closest a TIC frame offers.
+pub fn tic_reading(frame: &[u8]) -> Reading {
+    let mut r = Reading::default();
+    let (mut s_in, mut s_out) = (None::<f64>, None::<f64>);
+    let mut hc = [None::<f64>; 2];
+    for g in frame.split(|b| *b == 0x0a) {
+        let g = g.strip_suffix(&[0x0d]).unwrap_or(g);
+        if g.len() < 4 {
+            continue;
+        }
+        let standard = g.contains(&0x09);
+        let sep = if standard { 0x09 } else { b' ' };
+        let (body, ck) = (&g[..g.len() - 1], g[g.len() - 1]);
+        // Standard mode sums the separator before the checksum, historic mode does not.
+        let summed = if standard {
+            body
+        } else {
+            &body[..body.len().saturating_sub(1)]
+        };
+        let sum = summed.iter().fold(0u32, |a, b| a + u32::from(*b));
+        if ((sum & 0x3f) + 0x20) as u8 != ck {
+            continue;
+        }
+        let parts: Vec<&[u8]> = body.split(|b| *b == sep).filter(|p| !p.is_empty()).collect();
+        let (Some(label), Some(value)) = (parts.first(), parts.last()) else {
+            continue;
+        };
+        let label = String::from_utf8_lossy(label);
+        let text = String::from_utf8_lossy(value).into_owned();
+        let num = text.trim().parse::<f64>().ok();
+        match label.as_ref() {
+            "ADCO" | "ADSC" => r.meter_id = Some(text),
+            "BASE" | "EAST" => r.import_wh = num,
+            "HCHC" => hc[0] = num,
+            "HCHP" => hc[1] = num,
+            "EAIT" => r.export_wh = num,
+            "PAPP" | "SINSTS" => s_in = num,
+            "SINSTI" => s_out = num,
+            "IINST" | "IINST1" | "IRMS1" => r.phase_current_a[0] = num,
+            "IINST2" | "IRMS2" => r.phase_current_a[1] = num,
+            "IINST3" | "IRMS3" => r.phase_current_a[2] = num,
+            "URMS1" => r.phase_voltage_v[0] = num,
+            "URMS2" => r.phase_voltage_v[1] = num,
+            "URMS3" => r.phase_voltage_v[2] = num,
+            _ => {}
+        }
+    }
+    if r.import_wh.is_none() && (hc[0].is_some() || hc[1].is_some()) {
+        r.import_wh = Some(hc[0].unwrap_or(0.0) + hc[1].unwrap_or(0.0));
+    }
+    if s_in.is_some() || s_out.is_some() {
+        r.power_w = Some(s_in.unwrap_or(0.0) - s_out.unwrap_or(0.0));
+    }
+    r
 }
 
 // ---------------------------------------------------------------- Speedwire
@@ -458,6 +532,8 @@ async fn speedwire_reader(
 pub struct MeterDriver {
     protocol: Protocol,
     link: Link,
+    /// Decryption key for encrypted DLMS (from the grid operator).
+    key: Option<[u8; 16]>,
     latest: Arc<Mutex<Option<(Reading, Timestamp)>>>,
     task: Option<tokio::task::JoinHandle<()>>,
 }
@@ -467,9 +543,18 @@ impl MeterDriver {
         Self {
             protocol,
             link,
+            key: None,
             latest: Arc::new(Mutex::new(None)),
             task: None,
         }
+    }
+}
+
+impl MeterDriver {
+    /// With the AES key (32 hex digits) for encrypted DLMS push data.
+    pub fn with_key(mut self, key: Option<&str>) -> Self {
+        self.key = key.and_then(crate::dlms::parse_key);
+        self
     }
 }
 
@@ -481,7 +566,12 @@ impl Drop for MeterDriver {
     }
 }
 
-async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Reading, Timestamp)>>>) {
+async fn reader(
+    protocol: Protocol,
+    link: Link,
+    key: Option<[u8; 16]>,
+    latest: Arc<Mutex<Option<(Reading, Timestamp)>>>,
+) {
     if let Link::Multicast { serial, interface } = link {
         return speedwire_reader(serial, interface, latest).await;
     }
@@ -496,13 +586,17 @@ async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Readin
                     Protocol::Sml | Protocol::Speedwire => 9600,
                     Protocol::P1 => 115_200,
                     Protocol::D0 => 9600,
+                    Protocol::Dlms => 2400,
+                    Protocol::Tic => 1200,
                 };
                 let b = tokio_serial::new(device, baud.unwrap_or(default));
-                let b = if protocol == Protocol::D0 {
-                    b.data_bits(tokio_serial::DataBits::Seven)
-                        .parity(tokio_serial::Parity::Even)
-                } else {
-                    b
+                let b = match protocol {
+                    Protocol::D0 | Protocol::Tic => b
+                        .data_bits(tokio_serial::DataBits::Seven)
+                        .parity(tokio_serial::Parity::Even),
+                    // M-Bus HAN ports: 8E1.
+                    Protocol::Dlms => b.parity(tokio_serial::Parity::Even),
+                    _ => b,
                 };
                 tokio_serial::SerialStream::open(&b)
                     .map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)
@@ -539,6 +633,36 @@ async fn reader(protocol: Protocol, link: Link, latest: Arc<Mutex<Option<(Readin
                     buf.drain(..used.min(buf.len()));
                 }
                 Protocol::Speedwire => buf.clear(),
+                Protocol::Dlms => {
+                    let (h, hu) = crate::dlms::hdlc_frames(&buf);
+                    let (m, mu) = crate::dlms::mbus_frames(&buf);
+                    let used = hu.max(mu);
+                    if let Some(r) = h
+                        .iter()
+                        .chain(&m)
+                        .rev()
+                        .find_map(|apdu| crate::dlms::apdu_reading(apdu, key.as_ref()))
+                    {
+                        *latest.lock().unwrap() = Some((r, now));
+                    }
+                    buf.drain(..used.min(buf.len()));
+                    if buf.len() > 16_384 {
+                        buf.clear();
+                    }
+                }
+                Protocol::Tic => {
+                    // TIC is 7-bit; strip the parity bit a raw 8N1 bridge may pass on.
+                    if let Some((f, used)) = tic_frame(&buf) {
+                        let f: Vec<u8> = f.iter().map(|b| b & 0x7f).collect();
+                        let r = tic_reading(&f);
+                        if r.import_wh.is_some() || r.power_w.is_some() {
+                            *latest.lock().unwrap() = Some((r, now));
+                        }
+                        buf.drain(..used.min(buf.len()));
+                    } else if buf.len() > 16_384 {
+                        buf.clear();
+                    }
+                }
                 Protocol::P1 | Protocol::D0 => {
                     let text = String::from_utf8_lossy(&buf).into_owned();
                     if let Some((t, used)) = p1_telegram(&text) {
@@ -597,6 +721,7 @@ impl Driver for MeterDriver {
             self.task = Some(tokio::spawn(reader(
                 self.protocol,
                 self.link.clone(),
+                self.key,
                 self.latest.clone(),
             )));
         }
@@ -742,5 +867,64 @@ mod tests {
         assert_eq!(r.export_wh, Some(500.0));
         assert_eq!(r.phase_power_w[0], Some(500.0));
         assert_eq!(r.phase_voltage_v[0], Some(230.123));
+    }
+}
+
+#[cfg(test)]
+mod tic_tests {
+    use super::*;
+
+    /// A TIC group with its checksum.
+    fn group(parts: &[&str], standard: bool) -> Vec<u8> {
+        let sep = if standard { '\t' } else { ' ' };
+        let mut body = parts.join(&sep.to_string());
+        if standard {
+            body.push(sep);
+        }
+        let sum: u32 = body.bytes().map(u32::from).sum();
+        let ck = ((sum & 0x3f) + 0x20) as u8 as char;
+        if !standard {
+            body.push(sep);
+        }
+        format!("\n{body}{ck}\r").into_bytes()
+    }
+
+    #[test]
+    fn historic_mode() {
+        let mut f = vec![0x02];
+        f.extend(group(&["ADCO", "031762120000"], false));
+        f.extend(group(&["HCHC", "001234567"], false));
+        f.extend(group(&["HCHP", "000100000"], false));
+        f.extend(group(&["IINST", "005"], false));
+        f.extend(group(&["PAPP", "01150"], false));
+        // A group with a broken checksum is ignored.
+        f.extend(b"\nIMAX 090 X\r");
+        f.push(0x03);
+        let (frame, used) = tic_frame(&f).unwrap();
+        assert_eq!(used, f.len());
+        let r = tic_reading(&frame);
+        assert_eq!(r.meter_id.as_deref(), Some("031762120000"));
+        assert_eq!(r.import_wh, Some(1_334_567.0));
+        assert_eq!(r.power_w, Some(1150.0));
+        assert_eq!(r.phase_current_a[0], Some(5.0));
+    }
+
+    #[test]
+    fn standard_mode_with_injection() {
+        let mut f = vec![0x02];
+        f.extend(group(&["ADSC", "041876097104"], true));
+        f.extend(group(&["EAST", "008345093"], true));
+        f.extend(group(&["EAIT", "000123456"], true));
+        f.extend(group(&["SINSTS", "00000"], true));
+        f.extend(group(&["SINSTI", "02350"], true));
+        f.extend(group(&["URMS1", "238"], true));
+        f.extend(group(&["SMAXSN", "H240101123000", "05500"], true));
+        f.push(0x03);
+        let (frame, _) = tic_frame(&f).unwrap();
+        let r = tic_reading(&frame);
+        assert_eq!(r.import_wh, Some(8_345_093.0));
+        assert_eq!(r.export_wh, Some(123_456.0));
+        assert_eq!(r.power_w, Some(-2350.0));
+        assert_eq!(r.phase_voltage_v[0], Some(238.0));
     }
 }
