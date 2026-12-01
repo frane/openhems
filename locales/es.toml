@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Número de serie de la pasarela"
 "p_realm" = "Realm"
 "p_system" = "ID del sistema"
+"p_key" = "Contraseña RSCP"
+"p_wallbox" = "Número del cargador (0 = primero)"
 
 [code]
 "solar" = "excedente solar"

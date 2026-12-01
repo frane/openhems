@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Numéro de série de la passerelle"
 "p_realm" = "Realm"
 "p_system" = "ID du système"
+"p_key" = "Mot de passe RSCP"
+"p_wallbox" = "Numéro de la borne (0 = première)"
 
 [code]
 "solar" = "surplus solaire"

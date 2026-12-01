@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Yhdyskäytävän sarjanumero"
 "p_realm" = "Realm"
 "p_system" = "Järjestelmän tunnus"
+"p_key" = "RSCP-salasana"
+"p_wallbox" = "Latausaseman numero (0 = ensimmäinen)"
 
 [code]
 "solar" = "aurinkoylijäämä"

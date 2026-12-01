@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Gateway-serienummer"
 "p_realm" = "Realm"
 "p_system" = "Systeem-ID"
+"p_key" = "RSCP-wachtwoord"
+"p_wallbox" = "Laadpaalnummer (0 = eerste)"
 
 [code]
 "solar" = "zonne-overschot"

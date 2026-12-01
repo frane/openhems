@@ -13,6 +13,7 @@ use sha2::Digest;
 pub mod composite;
 pub mod discovery;
 pub mod dlms;
+pub mod e3dc_rscp;
 pub mod ebus_bus;
 pub mod eebus;
 pub mod evsemaster;
@@ -29,6 +30,7 @@ pub mod ocpp;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod pulsatrix;
+pub mod rijndael;
 pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
@@ -110,6 +112,8 @@ pub enum DriverConfig {
     GoE {
         host: String,
     },
+    /// E3/DC wallboxes over RSCP.
+    E3dcRscp(e3dc_rscp::E3dcConfig),
     /// openWB series 1/2 hardware driven directly on its Raspberry Pi.
     OpenwbNative(openwb_native::OpenWbNativeConfig),
     /// Niko Home Control smart plugs through the hub's hobby API.
@@ -283,6 +287,7 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::E3dcRscp(c) => Box::new(e3dc_rscp::E3dcWallbox::new(c.clone())),
         DriverConfig::OpenwbNative(c) => Box::new(openwb_native::OpenWbNative::new(
             c.clone(),
             modbus_profile("evse-din", profiles)?,
@@ -825,6 +830,19 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Wattpilot",
         &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
         &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "e3dc_rscp",
+        "E3/DC",
+        "Wallbox behind an E3/DC system (RSCP)",
+        &["E3/DC Multi Connect II", "E3/DC Easy Connect", "E3/DC wallbox"],
+        &[
+            HOST,
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("key", "password", true, None),
+            f("wallbox", "number", false, Some("0")),
+        ],
     ),
     (
         "openwb_native",

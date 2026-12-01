@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Gatewayens serienummer"
 "p_realm" = "Realm"
 "p_system" = "System-ID"
+"p_key" = "RSCP-adgangskode"
+"p_wallbox" = "Ladeboksnummer (0 = første)"
 
 [code]
 "solar" = "solcelleoverskud"

@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Gateway serial"
 "p_realm" = "Realm"
 "p_system" = "System ID"
+"p_key" = "RSCP password"
+"p_wallbox" = "Wallbox number (0 = first)"
 
 [code]
 "solar" = "solar surplus"

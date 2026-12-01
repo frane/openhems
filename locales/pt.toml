@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Número de série do gateway"
 "p_realm" = "Realm"
 "p_system" = "ID do sistema"
+"p_key" = "Palavra-passe RSCP"
+"p_wallbox" = "Número do carregador (0 = primeiro)"
 
 [code]
 "solar" = "excedente solar"

@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Sériové číslo brány"
 "p_realm" = "Realm"
 "p_system" = "ID systému"
+"p_key" = "Heslo RSCP"
+"p_wallbox" = "Číslo wallboxu (0 = první)"
 
 [code]
 "solar" = "solární přebytek"

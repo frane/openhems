@@ -603,6 +603,8 @@
 "p_gateway_serial" = "Numer seryjny bramki"
 "p_realm" = "Realm"
 "p_system" = "ID systemu"
+"p_key" = "Hasło RSCP"
+"p_wallbox" = "Numer ładowarki (0 = pierwsza)"
 
 [code]
 "solar" = "nadwyżka słoneczna"
