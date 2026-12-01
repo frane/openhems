@@ -474,7 +474,7 @@ impl Store {
             "SELECT id, ts, level, target, message, fields FROM logs
              WHERE ts >= ?1 AND ts < ?2 AND level >= ?3
                AND (?4 IS NULL OR target LIKE ?4 || '%')
-               AND (?5 IS NULL OR message LIKE '%' || ?5 || '%')
+               AND (?5 IS NULL OR message LIKE '%' || ?5 || '%' OR fields LIKE '%' || ?5 || '%')
              ORDER BY ts DESC, id DESC LIMIT ?6",
         )?;
         let rows = st.query_map(

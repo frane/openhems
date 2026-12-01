@@ -936,6 +936,10 @@ impl Bus for AsciiClient {
 
 /// Opens the right client for an endpoint.
 pub fn open(endpoint: &Endpoint) -> Box<dyn Bus> {
+    Box::new(Logged(open_raw(endpoint)))
+}
+
+fn open_raw(endpoint: &Endpoint) -> Box<dyn Bus> {
     match endpoint {
         Endpoint::Udp { host, port } => Box::new(UdpClient::new(host, *port)),
         Endpoint::Aa55 { host, port } => Box::new(Aa55Client::new(host, *port)),
@@ -946,6 +950,50 @@ pub fn open(endpoint: &Endpoint) -> Box<dyn Bus> {
         } => Box::new(SolarmanClient::new(host, *port, *logger_serial)),
         e @ (Endpoint::Ascii { .. } | Endpoint::AsciiOverTcp { .. }) => Box::new(AsciiClient::new(e.clone())),
         e => Box::new(Client::new(e.clone())),
+    }
+}
+
+// ---- Logging. ----
+
+/// Logs every Modbus exchange: failures at debug, registers and values at trace (target
+/// `openhems::modbus`), so a device that answers wrongly can be diagnosed from the logs.
+pub struct Logged(pub Box<dyn Bus>);
+
+#[async_trait]
+impl Bus for Logged {
+    async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
+        let r = self.0.read(unit, table, addr, count).await;
+        match &r {
+            Ok(w) => {
+                tracing::trace!(target: "openhems::modbus", bus = %self.0.describe(), unit, ?table, addr, count, words = ?w, "read")
+            }
+            Err(e) => {
+                tracing::debug!(target: "openhems::modbus", bus = %self.0.describe(), unit, ?table, addr, count, error = %e, "read failed")
+            }
+        }
+        r
+    }
+    async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        let r = self.0.write_registers(unit, addr, words).await;
+        tracing::debug!(target: "openhems::modbus", bus = %self.0.describe(), unit, addr, ?words, ok = r.is_ok(), error = %r.as_ref().err().map(ToString::to_string).unwrap_or_default(), "write");
+        r
+    }
+    async fn write_multiple(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        let r = self.0.write_multiple(unit, addr, words).await;
+        tracing::debug!(target: "openhems::modbus", bus = %self.0.describe(), unit, addr, ?words, ok = r.is_ok(), error = %r.as_ref().err().map(ToString::to_string).unwrap_or_default(), "write (16)");
+        r
+    }
+    async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()> {
+        let r = self.0.write_coil(unit, addr, on).await;
+        tracing::debug!(target: "openhems::modbus", bus = %self.0.describe(), unit, addr, on, ok = r.is_ok(), "write coil");
+        r
+    }
+    async fn reset(&mut self) {
+        tracing::debug!(target: "openhems::modbus", bus = %self.0.describe(), "reconnect");
+        self.0.reset().await;
+    }
+    fn describe(&self) -> String {
+        self.0.describe()
     }
 }
 

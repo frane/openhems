@@ -1,0 +1,43 @@
+name: Something does not work
+description: A device, tariff or feature of openHEMS does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. In the app, **Settings → Report a problem** records everything for an hour and gives you a diagnostics file without passwords or tokens. See [docs/bug-reports.md](https://github.com/frane/openhems/blob/main/docs/bug-reports.md).
+  - type: input
+    id: device
+    attributes:
+      label: Device or service
+      description: Make, model and firmware, or the tariff or service.
+      placeholder: "e.g. Sungrow SH10RT, firmware SAPPHIRE-H_03011.95.01"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: openHEMS version
+      description: Shown at the bottom of the side menu.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead
+      description: Include the time you repeated the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: Drag the `openhems-diagnostics-….json` file here, or the output of `openhems probe <device>`.
+    validations:
+      required: true

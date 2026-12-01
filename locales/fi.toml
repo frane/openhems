@@ -677,6 +677,13 @@
 "p_uuid" = "Kanavan UUID"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
 "p_dc" = "DC-teho (hybridivaihtosuuntaajat)"
+"report_problem" = "Ilmoita ongelmasta"
+"report_problem_sub" = "Jos laite ei toimi kuten pitäisi: aloita tallennus, toista virhe, lataa sitten diagnostiikkatiedosto ja liitä se GitHub-ilmoitukseen. Salasanat, tunnisteet ja osoitteesi poistetaan."
+"diagnose_running" = "Kaikki tallennetaan klo"
+"diagnose_start" = "Tallenna 1 tunti"
+"diagnose_stop" = "Lopeta tallennus"
+"diagnose_download" = "Lataa diagnostiikkatiedosto"
+"diagnose_how" = "Näin ilmoitat virheestä"
 
 [code]
 "solar" = "aurinkoylijäämä"

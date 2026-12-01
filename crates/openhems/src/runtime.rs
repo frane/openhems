@@ -152,18 +152,22 @@ async fn device_task(
         tokio::select! {
             _ = ka.tick(), if fast.is_some() && connected => {
                 if let Err(e) = drv.keepalive(&cx).await {
-                    tracing::debug!("{id}: keepalive: {e}");
+                    tracing::debug!(error = %e, "keepalive");
                 }
             }
             _ = tick.tick() => {
                 if !connected {
+                    tracing::debug!("connecting");
                     match drv.connect(&cx).await {
                         Ok(()) => {
                             connected = true;
                             backoff = Duration::from_secs(2);
+                            let d = drv.describe();
+                            tracing::info!(vendor = %d.vendor, model = %d.model, firmware = %d.firmware.clone().unwrap_or_default(), assets = d.assets.len(), "connected");
                             let _ = core.send(CoreMsg::Status { device: id.clone(), online: true, error: None, description: Some(drv.describe()) }).await;
                         }
                         Err(e) => {
+                            tracing::warn!(error = %e, retry_s = backoff.as_secs(), "cannot connect");
                             let _ = core.send(CoreMsg::Status { device: id.clone(), online: false, error: Some(e.to_string()), description: None }).await;
                             tokio::time::sleep(backoff).await;
                             backoff = (backoff * 2).min(Duration::from_secs(120));
@@ -172,12 +176,20 @@ async fn device_task(
                     }
                 }
                 if let Err(e) = drv.keepalive(&cx).await {
-                    tracing::debug!("{id}: keepalive: {e}");
+                    tracing::debug!(error = %e, "keepalive");
                 }
                 match drv.poll(&cx).await {
-                    Ok(u) => { let _ = core.send(CoreMsg::Updates { device: id.clone(), updates: u }).await; }
+                    Ok(u) => {
+                        if tracing::enabled!(tracing::Level::TRACE) {
+                            let values: Vec<String> = u.iter().map(|x| format!("{}.{:?}={:?}", x.asset, x.channel, x.value)).collect();
+                            tracing::trace!(n = u.len(), values = %values.join(", "), "poll");
+                        } else {
+                            tracing::debug!(n = u.len(), "poll");
+                        }
+                        let _ = core.send(CoreMsg::Updates { device: id.clone(), updates: u }).await;
+                    }
                     Err(e) => {
-                        tracing::warn!("{id}: {e}");
+                        tracing::warn!(error = %e, "poll failed");
                         if e.is_connection() { connected = false; }
                         let _ = core.send(CoreMsg::Status { device: id.clone(), online: !e.is_connection(), error: Some(e.to_string()), description: None }).await;
                     }
@@ -187,11 +199,15 @@ async fn device_task(
                 match cmd {
                     Some(DeviceCmd::Apply { key, control, value, reply }) => {
                         let r = if connected { drv.apply(&cx, &key, control, &value).await.map_err(|e| e.to_string()) } else { Err("device offline".into()) };
+                        match &r {
+                            Ok(o) => tracing::info!(asset = %key, %control, value = ?value, outcome = ?o, "apply"),
+                            Err(e) => tracing::warn!(asset = %key, %control, value = ?value, error = %e, "apply failed"),
+                        }
                         let _ = reply.send(r);
                     }
                     Some(DeviceCmd::Release { reply }) => {
                         if connected && let Err(e) = drv.release(&cx).await {
-                            tracing::warn!("{id}: release: {e}");
+                            tracing::warn!(error = %e, "release");
                         }
                         let _ = reply.send(());
                         return;
@@ -238,14 +254,13 @@ impl Spawner {
         let desc = drv.describe();
         let (tx, rx) = mpsc::channel(32);
         let cx = DriverCx::new(self.clock.clone(), self.http.clone());
-        tokio::spawn(device_task(
-            d.id.clone(),
-            drv,
-            cx,
-            every,
-            rx,
-            self.core_tx.clone(),
-        ));
+        {
+            use tracing::Instrument;
+            let span = tracing::info_span!("device", device = %d.id);
+            tokio::spawn(
+                device_task(d.id.clone(), drv, cx, every, rx, self.core_tx.clone()).instrument(span),
+            );
+        }
         let driver_name = match &d.driver {
             DeviceDriver::Sim { .. } => "sim".to_string(),
             DeviceDriver::Real(c) => serde_json::to_value(c)
@@ -316,6 +331,8 @@ struct Core {
     findings: Vec<openhems_api::Finding>,
     comparisons: Vec<openhems_api::Comparison>,
     last_diagnostics: Option<Timestamp>,
+    /// Until when everything is recorded for a bug report.
+    diagnose_until: Option<Timestamp>,
     off_grid: bool,
     /// Open charging sessions per charger.
     sessions: BTreeMap<AssetId, openhems_model::Session>,
@@ -1099,6 +1116,11 @@ impl Core {
             self.last_learn = Some(now);
             self.learn(now);
         }
+        if self.diagnose_until.is_some_and(|t| t <= now) {
+            self.diagnose_until = None;
+            self.apply_log_level(now);
+            tracing::info!("diagnostic recording ended");
+        }
         if self
             .last_diagnostics
             .is_none_or(|t| now.as_second() - t.as_second() >= 3600)
@@ -1500,6 +1522,15 @@ impl Core {
         self.month = Some(projection);
     }
 
+    /// The configured log level, or everything while a diagnostic recording runs.
+    fn apply_log_level(&self, now: Timestamp) {
+        if self.diagnose_until.is_some_and(|t| t > now) {
+            crate::logs::set_min_level(openhems_store::LogLevel::Trace);
+        } else {
+            crate::logs::set_min_level(self.cfg.logging.level);
+        }
+    }
+
     fn live(&self) -> Live {
         let now = self.clock.now();
         let w = Interval::new(
@@ -1532,6 +1563,7 @@ impl Core {
             grid_phase: self.interface.as_ref().map(|i| format!("{:?}", i.phase())),
             findings: self.findings.clone(),
             comparisons: self.comparisons.clone(),
+            diagnose_until: self.diagnose_until.filter(|t| *t > now),
             eebus: self.eebus.as_ref().map(|e| {
                 let s = e.status();
                 openhems_api::EebusStatus {
@@ -1601,6 +1633,12 @@ impl Core {
                 self.replan = true;
             }
             Action::Replan => self.replan = true,
+            Action::Diagnose { minutes } => {
+                self.diagnose_until = (minutes > 0)
+                    .then(|| interval::add(now, Duration::from_secs(u64::from(minutes.min(24 * 60)) * 60)));
+                self.apply_log_level(now);
+                tracing::info!(minutes, "diagnostic recording");
+            }
             Action::ApplyConfig { toml } => {
                 let secrets_path = self
                     .secrets_path
@@ -1650,7 +1688,7 @@ impl Core {
                 self.cfg.store.retention = c.store.retention.clone();
                 self.cfg.store.retention_days = c.store.retention_days;
                 self.cfg.logging = c.logging.clone();
-                crate::logs::set_min_level(c.logging.level);
+                self.apply_log_level(now);
                 self.curves = None;
                 // New devices start now; new assets join the site. Changed or removed
                 // devices take effect after a restart.
@@ -2155,6 +2193,7 @@ pub async fn run(
         findings: Vec::new(),
         comparisons: Vec::new(),
         last_diagnostics: None,
+        diagnose_until: None,
         off_grid: false,
         sessions: BTreeMap::new(),
         last_cycle: None,

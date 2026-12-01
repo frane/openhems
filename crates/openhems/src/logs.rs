@@ -25,6 +25,14 @@ pub fn set_min_level(l: LogLevel) {
     MIN.store(l as u8, Ordering::Relaxed);
 }
 
+/// Whether the store wants records of this level now.
+pub fn wanted(m: &tracing::Metadata<'_>) -> bool {
+    // Only our own crates below info; libraries stay at info and above.
+    let ours = m.target().starts_with("openhems");
+    let l = level(m.level());
+    (l as u8) >= MIN.load(Ordering::Relaxed) && (ours || l as u8 >= LogLevel::Info as u8)
+}
+
 pub struct StoreLayer;
 
 fn level(l: &Level) -> LogLevel {
@@ -72,8 +80,22 @@ impl Visit for Fields {
     }
 }
 
-impl<S: Subscriber> tracing_subscriber::Layer<S> for StoreLayer {
-    fn on_event(&self, event: &Event<'_>, _cx: Context<'_, S>) {
+/// Fields of a span (e.g. the device a driver runs for), added to its events.
+struct SpanFields(serde_json::Map<String, serde_json::Value>);
+
+impl<S> tracing_subscriber::Layer<S> for StoreLayer
+where
+    S: Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+{
+    fn on_new_span(&self, attrs: &tracing::span::Attributes<'_>, id: &tracing::span::Id, cx: Context<'_, S>) {
+        let mut f = Fields::default();
+        attrs.record(&mut f);
+        if let Some(span) = cx.span(id) {
+            span.extensions_mut().insert(SpanFields(f.rest));
+        }
+    }
+
+    fn on_event(&self, event: &Event<'_>, cx: Context<'_, S>) {
         let lvl = level(event.metadata().level());
         if (lvl as u8) < MIN.load(Ordering::Relaxed) {
             return;
@@ -81,6 +103,15 @@ impl<S: Subscriber> tracing_subscriber::Layer<S> for StoreLayer {
         let Some(tx) = SINK.get() else { return };
         let mut f = Fields::default();
         event.record(&mut f);
+        if let Some(scope) = cx.event_scope(event) {
+            for span in scope {
+                if let Some(sf) = span.extensions().get::<SpanFields>() {
+                    for (k, v) in &sf.0 {
+                        f.rest.entry(k.clone()).or_insert_with(|| v.clone());
+                    }
+                }
+            }
+        }
         let rec = LogRecord {
             id: 0,
             at: jiff::Timestamp::now(),

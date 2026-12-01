@@ -8,7 +8,7 @@ Es läuft auf einem kleinen Rechner zu Hause. Ein Raspberry Pi reicht. Kein Clou
 
 ![openHEMS](docs/screenshots/home.webp)
 
-> **Stand: früh.** Alles läuft gegen das eingebaute simulierte Haus. Echte Geräte sind nach der Dokumentation der Hersteller umgesetzt und müssen noch an der Hardware getestet werden. [Sag uns](https://github.com/frane/openhems/issues) bitte, was funktioniert.
+> **Stand: früh.** Alles läuft gegen das eingebaute simulierte Haus. Echte Geräte sind nach der Dokumentation der Hersteller umgesetzt und müssen noch an der Hardware getestet werden. [Sag uns](https://github.com/frane/openhems/issues) bitte, was funktioniert. Wenn etwas nicht geht, [so schickst du uns, was wir brauchen](docs/bug-reports.de.md).
 
 ## Was du bekommst
 

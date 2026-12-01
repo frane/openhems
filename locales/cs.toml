@@ -677,6 +677,13 @@
 "p_uuid" = "UUID kanálu"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
 "p_dc" = "Výkon DC (hybridní střídače)"
+"report_problem" = "Nahlásit problém"
+"report_problem_sub" = "Pokud zařízení nefunguje správně: spusťte záznam, zopakujte chybu, stáhněte diagnostický soubor a přiložte jej k issue na GitHubu. Hesla, tokeny a vaše adresa se odstraní."
+"diagnose_running" = "Záznam všeho do"
+"diagnose_start" = "Zaznamenávat 1 hodinu"
+"diagnose_stop" = "Ukončit záznam"
+"diagnose_download" = "Stáhnout diagnostický soubor"
+"diagnose_how" = "Jak nahlásit chybu"
 
 [code]
 "solar" = "solární přebytek"

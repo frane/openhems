@@ -26,6 +26,7 @@ pub mod countries;
 pub mod mqtt;
 pub mod openapi;
 pub mod scene;
+pub mod support;
 pub mod views;
 
 pub use views::{
@@ -69,6 +70,9 @@ pub struct Live {
     /// Diagnostic findings from the recorded data.
     #[serde(default)]
     pub findings: Vec<Finding>,
+    /// Until when everything is recorded for a bug report.
+    #[serde(default)]
+    pub diagnose_until: Option<Timestamp>,
     /// The last 30 days as they were, and as they would have been (without battery,
     /// without PV, other tariffs, other battery sizes).
     #[serde(default)]
@@ -132,6 +136,11 @@ pub enum Action {
     /// Test a grid limit locally (installer check); `None` releases it.
     TestGridLimit {
         watts: Option<f64>,
+        minutes: u32,
+    },
+    /// Record everything (trace level, including device traffic) for a while, for a bug
+    /// report; 0 minutes ends it.
+    Diagnose {
         minutes: u32,
     },
 }
@@ -279,6 +288,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/stats", get(stats))
         .route("/api/activities", get(activities))
         .route("/api/logs", get(logs))
+        .route("/api/support/bundle", get(support_bundle))
+        .route("/api/support/diagnose", post(diagnose))
         .route("/api/sessions", get(sessions))
         .route("/api/discovery", get(discovery).post(start_discovery))
         .route("/api/config/devices", post(add_device))
@@ -617,6 +628,46 @@ async fn delete_goal(
 
 async fn replan(State(s): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
     send(&s, Action::Replan).await
+}
+
+#[derive(Deserialize)]
+struct DiagnoseBody {
+    #[serde(default = "sixty")]
+    minutes: u32,
+}
+
+fn sixty() -> u32 {
+    60
+}
+
+/// Starts (or with 0 minutes ends) a diagnostic recording.
+async fn diagnose(
+    State(s): State<AppState>,
+    Json(b): Json<DiagnoseBody>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    send(&s, Action::Diagnose { minutes: b.minutes }).await
+}
+
+/// Everything a bug report needs in one file: version and system, the configuration
+/// without secrets and with the location rounded, the devices with what they report and
+/// their last errors, findings, and the logs of the last 24 hours.
+async fn support_bundle(State(s): State<AppState>) -> Result<Response, ApiError> {
+    let b = support::bundle(&s, 24).await?;
+    let name = format!(
+        "openhems-diagnostics-{}.json",
+        Timestamp::now().strftime("%Y%m%d-%H%M")
+    );
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/json".to_owned()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}\""),
+            ),
+        ],
+        serde_json::to_string_pretty(&b).unwrap_or_default(),
+    )
+        .into_response())
 }
 
 async fn get_config(State(s): State<AppState>) -> Response {

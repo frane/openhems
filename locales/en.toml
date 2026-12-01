@@ -677,6 +677,13 @@
 "p_uuid" = "Channel UUID"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
 "p_dc" = "DC power (hybrid inverters)"
+"report_problem" = "Report a problem"
+"report_problem_sub" = "If a device does not work as it should: start a recording, repeat what goes wrong, then download the diagnostics file and attach it to a GitHub issue. Passwords, tokens and your address are removed."
+"diagnose_running" = "Recording everything until"
+"diagnose_start" = "Record for 1 hour"
+"diagnose_stop" = "Stop recording"
+"diagnose_download" = "Download diagnostics file"
+"diagnose_how" = "How to report a bug"
 
 [code]
 "solar" = "solar surplus"

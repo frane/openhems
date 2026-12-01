@@ -19,6 +19,7 @@ openhems-grid.workspace = true
 openhems-store.workspace = true
 openhems-driver.workspace = true
 openhems-drivers.workspace = true
+openhems-http.workspace = true
 toml.workspace = true
 toml_edit = "0.22"
 axum.workspace = true

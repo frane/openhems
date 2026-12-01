@@ -677,6 +677,13 @@
 "p_uuid" = "Kanal-UUID"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
 "p_dc" = "DC-effekt (hybridinvertere)"
+"report_problem" = "Rapportér et problem"
+"report_problem_sub" = "Hvis en enhed ikke virker som den skal: start en optagelse, gentag fejlen, download derefter diagnosefilen og vedhæft den et GitHub-issue. Adgangskoder, tokens og din adresse fjernes."
+"diagnose_running" = "Optager alt indtil"
+"diagnose_start" = "Optag i 1 time"
+"diagnose_stop" = "Stop optagelsen"
+"diagnose_download" = "Download diagnosefil"
+"diagnose_how" = "Sådan rapporterer du en fejl"
 
 [code]
 "solar" = "solcelleoverskud"

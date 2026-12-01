@@ -677,6 +677,13 @@
 "p_uuid" = "Kanal-UUID"
 "transport_aa55" = "GoodWe-WLAN (UDP 8899)"
 "p_dc" = "DC-Leistung (Hybrid-Wechselrichter)"
+"report_problem" = "Problem melden"
+"report_problem_sub" = "Wenn ein Gerät nicht richtig funktioniert: Aufzeichnung starten, den Fehler nachstellen, dann die Diagnosedatei herunterladen und an ein GitHub-Issue hängen. Passwörter, Tokens und deine Adresse werden entfernt."
+"diagnose_running" = "Aufzeichnung läuft bis"
+"diagnose_start" = "1 Stunde aufzeichnen"
+"diagnose_stop" = "Aufzeichnung beenden"
+"diagnose_download" = "Diagnosedatei herunterladen"
+"diagnose_how" = "So meldest du einen Fehler"
 
 [code]
 "solar" = "Sonnenüberschuss"

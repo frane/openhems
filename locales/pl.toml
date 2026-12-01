@@ -677,6 +677,13 @@
 "p_uuid" = "UUID kanału"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
 "p_dc" = "Moc DC (falowniki hybrydowe)"
+"report_problem" = "Zgłoś problem"
+"report_problem_sub" = "Jeśli urządzenie nie działa jak powinno: rozpocznij nagrywanie, powtórz błąd, pobierz plik diagnostyczny i dołącz go do zgłoszenia na GitHubie. Hasła, tokeny i twój adres są usuwane."
+"diagnose_running" = "Nagrywanie wszystkiego do"
+"diagnose_start" = "Nagrywaj przez 1 godzinę"
+"diagnose_stop" = "Zatrzymaj nagrywanie"
+"diagnose_download" = "Pobierz plik diagnostyczny"
+"diagnose_how" = "Jak zgłosić błąd"
 
 [code]
 "solar" = "nadwyżka słoneczna"

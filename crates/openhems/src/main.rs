@@ -143,7 +143,11 @@ fn logging(filter: &str) {
     // Console output follows the filter; the store layer keeps its own minimum level
     // (set from `[logging]`) so the app can show logs below the console level.
     let console = tracing_subscriber::fmt::layer().with_target(false).with_filter(f);
-    let store = logs::StoreLayer.with_filter(tracing_subscriber::filter::LevelFilter::DEBUG);
+    // Decided per event, so a diagnostic recording switches trace on without a restart.
+    let store = logs::StoreLayer.with_filter(
+        tracing_subscriber::filter::dynamic_filter_fn(|m, _| logs::wanted(m))
+            .with_callsite_filter(|_| tracing::subscriber::Interest::sometimes()),
+    );
     tracing_subscriber::registry().with(console).with(store).init();
 }
 

@@ -677,6 +677,13 @@
 "p_uuid" = "UUID do canal"
 "transport_aa55" = "GoodWe Wi-Fi (UDP 8899)"
 "p_dc" = "Potência DC (inversores híbridos)"
+"report_problem" = "Comunicar um problema"
+"report_problem_sub" = "Se um dispositivo não funcionar como deveria: inicia uma gravação, repete o erro, depois descarrega o ficheiro de diagnóstico e anexa-o a uma issue no GitHub. Palavras-passe, tokens e a tua morada são removidos."
+"diagnose_running" = "A gravar tudo até às"
+"diagnose_start" = "Gravar 1 hora"
+"diagnose_stop" = "Parar a gravação"
+"diagnose_download" = "Descarregar ficheiro de diagnóstico"
+"diagnose_how" = "Como comunicar um erro"
 
 [code]
 "solar" = "excedente solar"

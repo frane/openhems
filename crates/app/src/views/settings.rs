@@ -127,10 +127,70 @@ pub fn SettingsPage() -> Element {
                 }
             }
             if use_context::<Backend>().is_admin() {
+                ReportProblem {}
                 DataLogs {}
             }
             if expert && use_context::<Backend>().is_admin() {
                 ConfigEditor {}
+            }
+        }
+    }
+}
+
+/// Bug reports: record everything for a while, then download one file to attach.
+#[component]
+fn ReportProblem() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut until = use_signal(|| be.diagnose_until());
+    let be2 = be.clone();
+    use_future(move || {
+        let be = be2.clone();
+        async move {
+            loop {
+                until.set(be.diagnose_until());
+                tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+            }
+        }
+    });
+    let running = until().is_some();
+    let till = until().map(|t| crate::fmt::hm(t, &ctx.tz())).unwrap_or_default();
+    rsx! {
+        div { class: "card span-6",
+            h2 { "{l.t(\"report_problem\")}" }
+            div { class: "muted", style: "max-width:60ch", "{l.t(\"report_problem_sub\")}" }
+            if running {
+                div { class: "notice", style: "margin-top:12px", "{l.t(\"diagnose_running\")} {till}" }
+            }
+            div { class: "row", style: "margin-top:12px; flex-wrap:wrap",
+                button { class: if running { "btn soft small" } else { "btn small" },
+                    onclick: move |_| {
+                        let be = be.clone();
+                        let minutes = if until().is_some() { 0 } else { 60 };
+                        spawn(async move {
+                            match be.diagnose(minutes).await {
+                                Ok(()) => {
+                                    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                                    until.set(be.diagnose_until());
+                                }
+                                Err(e) => ctx.say(e),
+                            }
+                        });
+                    },
+                    if running { "{l.t(\"diagnose_stop\")}" } else { "{l.t(\"diagnose_start\")}" }
+                }
+                a { class: "btn soft small", href: "/api/support/bundle", download: "",
+                    "{l.t(\"diagnose_download\")}"
+                }
+                a { class: "btn soft small", target: "_blank", rel: "noopener",
+                    href: if l.lang() == Lang::De {
+                        "https://github.com/frane/openhems/blob/main/docs/bug-reports.de.md"
+                    } else {
+                        "https://github.com/frane/openhems/blob/main/docs/bug-reports.md"
+                    },
+                    "{l.t(\"diagnose_how\")}"
+                }
             }
         }
     }

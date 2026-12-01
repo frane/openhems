@@ -3,6 +3,8 @@
 //! Everything that talks HTTP goes through the [`Http`] trait, so tests run against
 //! [`ScriptedHttp`] and never touch the network.
 
+pub mod redact;
+
 use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -231,6 +233,23 @@ impl Http for Client {
             Method::Patch => reqwest::Method::PATCH,
             Method::Delete => reqwest::Method::DELETE,
         };
+        let shown = redact::url(&req.url);
+        let started = std::time::Instant::now();
+        if tracing::enabled!(target: "openhems::http", tracing::Level::TRACE) {
+            let headers: Vec<String> = req
+                .headers
+                .iter()
+                .map(|(k, v)| format!("{k}: {}", redact::header(k, v)))
+                .collect();
+            tracing::trace!(
+                target: "openhems::http",
+                method = ?req.method,
+                url = %shown,
+                headers = %headers.join("; "),
+                body = %req.body.as_deref().map(|b| redact::body(b, 2000)).unwrap_or_default(),
+                "request"
+            );
+        }
         let mut b = self.inner.request(method, &req.url).timeout(req.timeout);
         for (k, v) in &req.headers {
             b = b.header(k, v);
@@ -239,6 +258,7 @@ impl Http for Client {
             b = b.body(body);
         }
         let resp = b.send().await.map_err(|e| {
+            tracing::debug!(target: "openhems::http", url = %shown, error = %e, "request failed");
             if e.is_timeout() {
                 Error::Timeout
             } else {
@@ -256,6 +276,15 @@ impl Http for Client {
             .await
             .map_err(|e| Error::Connect(e.to_string()))?
             .to_vec();
+        tracing::debug!(
+            target: "openhems::http",
+            url = %shown,
+            status,
+            ms = started.elapsed().as_millis() as u64,
+            bytes = body.len(),
+            "response"
+        );
+        tracing::trace!(target: "openhems::http", url = %shown, body = %redact::body(&body, 4000), "response body");
         Ok(Response {
             status,
             headers,

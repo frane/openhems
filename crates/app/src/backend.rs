@@ -116,6 +116,16 @@ impl Backend {
         openhems_api::dispatch(&self.state, Action::DeleteGoal { id }).await
     }
 
+    /// Starts (or with 0 ends) a diagnostic recording.
+    pub async fn diagnose(&self, minutes: u32) -> Result<(), String> {
+        openhems_api::dispatch(&self.state, Action::Diagnose { minutes }).await
+    }
+
+    /// Until when a diagnostic recording runs.
+    pub fn diagnose_until(&self) -> Option<jiff::Timestamp> {
+        self.state.live.borrow().diagnose_until
+    }
+
     pub async fn replan(&self) -> Result<(), String> {
         openhems_api::dispatch(&self.state, Action::Replan).await
     }

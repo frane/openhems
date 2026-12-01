@@ -8,7 +8,7 @@ It runs on a small computer at home. A Raspberry Pi is enough. No cloud account,
 
 ![openHEMS](docs/screenshots/home.webp)
 
-> **Status: early.** Everything runs against the built-in simulated house. Real devices are supported from their manufacturers' documentation and still need testing on the hardware. Please [tell us](https://github.com/frane/openhems/issues) what works.
+> **Status: early.** Everything runs against the built-in simulated house. Real devices are supported from their manufacturers' documentation and still need testing on the hardware. Please [tell us](https://github.com/frane/openhems/issues) what works. If something does not, [this is how to send us what we need](docs/bug-reports.md).
 
 ## What you get
 
