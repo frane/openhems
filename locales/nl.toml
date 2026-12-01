@@ -577,6 +577,8 @@
 "p_phases" = "Fasen"
 "optional_hint" = "optioneel"
 "p_vin" = "VIN"
+"p_outlet" = "Stopcontact (stekkerdozen)"
+"p_ain" = "AIN (actornummer)"
 
 [code]
 "solar" = "zonne-overschot"

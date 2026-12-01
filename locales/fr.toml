@@ -577,6 +577,8 @@
 "p_phases" = "Phases"
 "optional_hint" = "facultatif"
 "p_vin" = "VIN"
+"p_outlet" = "Prise (multiprises)"
+"p_ain" = "AIN (numéro d'actionneur)"
 
 [code]
 "solar" = "surplus solaire"

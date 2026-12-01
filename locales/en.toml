@@ -577,6 +577,8 @@
 "p_phases" = "Phases"
 "optional_hint" = "optional"
 "p_vin" = "VIN"
+"p_outlet" = "Outlet (strips)"
+"p_ain" = "AIN (actor number)"
 
 [code]
 "solar" = "solar surplus"

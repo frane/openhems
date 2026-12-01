@@ -577,6 +577,8 @@
 "p_phases" = "Vaiheet"
 "optional_hint" = "valinnainen"
 "p_vin" = "VIN (valmistenumero)"
+"p_outlet" = "Pistorasia (jatkojohdot)"
+"p_ain" = "AIN (toimilaitteen numero)"
 
 [code]
 "solar" = "aurinkoylijäämä"

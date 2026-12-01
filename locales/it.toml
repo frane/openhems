@@ -577,6 +577,8 @@
 "p_phases" = "Fasi"
 "optional_hint" = "facoltativo"
 "p_vin" = "VIN (numero di telaio)"
+"p_outlet" = "Presa (ciabatte)"
+"p_ain" = "AIN (numero attuatore)"
 
 [code]
 "solar" = "eccedenza solare"

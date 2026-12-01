@@ -577,6 +577,8 @@
 "p_phases" = "Phasen"
 "optional_hint" = "optional"
 "p_vin" = "FIN (VIN)"
+"p_outlet" = "Steckdose (Leisten)"
+"p_ain" = "AIN (Aktornummer)"
 
 [code]
 "solar" = "Sonnenüberschuss"

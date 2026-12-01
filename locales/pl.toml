@@ -577,6 +577,8 @@
 "p_phases" = "Fazy"
 "optional_hint" = "opcjonalnie"
 "p_vin" = "VIN"
+"p_outlet" = "Gniazdo (listwy)"
+"p_ain" = "AIN (numer aktora)"
 
 [code]
 "solar" = "nadwyżka słoneczna"

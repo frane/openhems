@@ -577,6 +577,8 @@
 "p_phases" = "Fases"
 "optional_hint" = "opcional"
 "p_vin" = "VIN (bastidor)"
+"p_outlet" = "Enchufe (regletas)"
+"p_ain" = "AIN (número de actuador)"
 
 [code]
 "solar" = "excedente solar"

@@ -577,6 +577,8 @@
 "p_phases" = "Faser"
 "optional_hint" = "valgfrit"
 "p_vin" = "VIN (stelnummer)"
+"p_outlet" = "Stik (stikdåser)"
+"p_ain" = "AIN (aktornummer)"
 
 [code]
 "solar" = "solcelleoverskud"

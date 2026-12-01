@@ -29,6 +29,7 @@ pub mod shelly;
 pub mod sigenergy;
 pub mod sunspec;
 pub mod tesla;
+pub mod wattpilot;
 
 mod generated {
     include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
@@ -101,6 +102,11 @@ pub enum DriverConfig {
     },
     GoE {
         host: String,
+    },
+    /// Fronius Wattpilot over its WebSocket API.
+    Wattpilot {
+        host: String,
+        password: String,
     },
     Shelly(shelly::ShellyConfig),
     /// Heating systems on eBUS (enhanced adapter or ebusd).
@@ -256,6 +262,7 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
         DriverConfig::Tesla(c) => Box::new(tesla::Tesla::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::Shelly(c) => Box::new(shelly::Shelly::new(c.clone())),
         DriverConfig::Semp(c) => Box::new(semp::Semp::new(c.clone())),
@@ -688,7 +695,104 @@ pub struct CatalogEntry {
     pub params: Vec<String>,
     /// Those of `params` that may stay empty.
     pub optional: Vec<String>,
+    /// For built-in drivers: the settings the form asks for, written as they are into
+    /// the driver configuration.
+    pub fields: Vec<NativeField>,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NativeField {
+    pub key: &'static str,
+    /// `text`, `password` or `number`.
+    pub kind: &'static str,
+    pub required: bool,
+    pub default: Option<&'static str>,
+}
+
+const fn f(
+    key: &'static str,
+    kind: &'static str,
+    required: bool,
+    default: Option<&'static str>,
+) -> NativeField {
+    NativeField {
+        key,
+        kind,
+        required,
+        default,
+    }
+}
+
+const HOST: NativeField = f("host", "text", true, None);
+
+/// Built-in drivers for devices with their own protocol: (driver, vendor, model, products,
+/// fields).
+#[allow(clippy::type_complexity)]
+const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
+    (
+        "go_e",
+        "go-e",
+        "Charger (HTTP API v2)",
+        &[
+            "go-e Charger Gemini",
+            "go-e Charger HOMEfix",
+            "go-e Charger HOME+",
+        ],
+        &[HOST],
+    ),
+    (
+        "keba",
+        "KEBA",
+        "KeContact P20 / P30 / P40 (UDP)",
+        &[
+            "KEBA KeContact P30",
+            "KEBA KeContact P40",
+            "BMW Wallbox",
+            "Audi Wallbox",
+        ],
+        &[HOST],
+    ),
+    (
+        "fronius",
+        "Fronius",
+        "Solar API (inverters, Smart Meter, battery)",
+        &["Fronius Symo", "Fronius Primo", "Fronius GEN24"],
+        &[HOST],
+    ),
+    (
+        "opendtu",
+        "OpenDTU",
+        "Hoymiles / TSUN micro-inverters",
+        &["OpenDTU", "OpenDTU-OnBattery"],
+        &[HOST, f("password", "password", false, None)],
+    ),
+    (
+        "wattpilot",
+        "Fronius",
+        "Wattpilot",
+        &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
+        &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "kasa",
+        "TP-Link",
+        "Kasa smart plugs and strips",
+        &["TP-Link HS100", "TP-Link HS110", "TP-Link KP115", "TP-Link HS300"],
+        &[HOST, f("outlet", "number", false, None)],
+    ),
+    (
+        "fritz",
+        "AVM",
+        "FRITZ!DECT smart plugs and thermostats",
+        &["FRITZ!DECT 200", "FRITZ!DECT 210", "FRITZ!Smart Energy 200"],
+        &[
+            f("host", "text", true, Some("fritz.box")),
+            f("username", "text", false, None),
+            f("password", "password", true, None),
+            f("ain", "text", true, None),
+        ],
+    ),
+];
 
 /// Placeholders of a profile text that the household fills in.
 pub fn profile_params(text: &str) -> Vec<String> {
@@ -746,6 +850,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     cloud: false,
                     params: Vec::new(),
                     optional: Vec::new(),
+                    fields: Vec::new(),
                 });
             }
         }
@@ -768,6 +873,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     cloud,
                     params,
                     optional: p.optional,
+                    fields: Vec::new(),
                 });
             }
         }
@@ -790,8 +896,26 @@ pub fn catalog() -> &'static [CatalogEntry] {
                         Vec::new()
                     },
                     optional: Vec::new(),
+                    fields: Vec::new(),
                 });
             }
+        }
+        for (driver, vendor, model, products, fields) in NATIVE {
+            v.push(CatalogEntry {
+                id: driver,
+                driver,
+                vendor: (*vendor).to_owned(),
+                model: (*model).to_owned(),
+                products: products.iter().map(|p| (*p).to_owned()).collect(),
+                unit: 1,
+                defaults: Default::default(),
+                secret: false,
+                login: false,
+                cloud: false,
+                params: Vec::new(),
+                optional: Vec::new(),
+                fields: fields.to_vec(),
+            });
         }
         v.sort_by(|a, b| (a.vendor.to_lowercase(), &a.model).cmp(&(b.vendor.to_lowercase(), &b.model)));
         v

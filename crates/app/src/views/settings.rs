@@ -243,6 +243,17 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
     }
 }
 
+/// Label of a built-in driver setting.
+fn field_label(l: Locale, k: &str) -> String {
+    match k {
+        "host" => l.t("f_host").to_owned(),
+        "password" => l.t("f_password").to_owned(),
+        "username" => l.t("f_username").to_owned(),
+        "port" => l.t("f_port").to_owned(),
+        _ => param_label(l, k),
+    }
+}
+
 /// Label of a profile placeholder: a translated one for the common names, else the name.
 fn param_label(l: Locale, k: &str) -> String {
     match l.t(&format!("p_{k}")) {
@@ -286,7 +297,12 @@ fn AddDevice() -> Element {
     let mut choose = move |i: usize| {
         let e = &catalog()[i];
         chosen.set(Some(i));
-        params.set(Default::default());
+        params.set(
+            e.fields
+                .iter()
+                .filter_map(|f| f.default.map(|d| (f.key.to_owned(), d.to_owned())))
+                .collect(),
+        );
         id.set(e.id.to_owned());
         unit.set(e.unit.to_string());
         port.set(e.defaults.get("port").map(|v| v.to_string()).unwrap_or_default());
@@ -306,7 +322,32 @@ fn AddDevice() -> Element {
         let e = &catalog()[i];
         let be = be.clone();
         let mut cfg = serde_json::json!({ "driver": e.driver, "profile": e.id });
-        if e.driver == "mqtt" {
+        if !e.fields.is_empty() {
+            cfg = serde_json::json!({ "driver": e.driver });
+            for f in &e.fields {
+                let v = params()
+                    .get(f.key)
+                    .map(|v| v.trim().to_owned())
+                    .unwrap_or_default();
+                if v.is_empty() {
+                    if f.required {
+                        return ctx.say(format!("{}: {}", l.t("f_param_missing"), field_label(l, f.key)));
+                    }
+                    continue;
+                }
+                cfg[f.key] = if f.kind == "number" {
+                    match v.parse::<f64>() {
+                        Ok(n) if n.fract() == 0.0 => serde_json::json!(n as i64),
+                        Ok(n) => serde_json::json!(n),
+                        Err(_) => {
+                            return ctx.say(format!("{}: {}", l.t("f_param_missing"), field_label(l, f.key)));
+                        }
+                    }
+                } else {
+                    v.into()
+                };
+            }
+        } else if e.driver == "mqtt" {
             let mut broker = serde_json::json!({
                 "host": host().trim(),
                 "port": port().trim().parse::<u16>().unwrap_or(1883),
@@ -421,6 +462,21 @@ fn AddDevice() -> Element {
                         label { "{l.t(\"f_device_id\")}" }
                         input { class: "input", value: "{id}", oninput: move |e| id.set(e.value()) }
                     }
+                    for nf in e.fields.iter().copied() {
+                        div { class: "field", key: "{nf.key}",
+                            label {
+                                "{field_label(l, nf.key)}"
+                                if !nf.required { span { class: "faint", " · {l.t(\"optional_hint\")}" } }
+                            }
+                            input {
+                                class: if nf.kind == "number" { "input num" } else { "input" },
+                                r#type: match nf.kind { "password" => "password", "number" => "number", _ => "text" },
+                                autocomplete: "off",
+                                value: "{params().get(nf.key).cloned().unwrap_or_default()}",
+                                oninput: move |ev| { params.write().insert(nf.key.to_owned(), ev.value()); }
+                            }
+                        }
+                    }
                     if e.driver == "modbus" {
                         div { class: "field",
                             label { "{l.t(\"f_transport\")}" }
@@ -454,7 +510,7 @@ fn AddDevice() -> Element {
                             label { "{l.t(\"f_baud\")}" }
                             input { class: "input num", r#type: "number", value: "{baud}", oninput: move |e| baud.set(e.value()) }
                         }
-                    } else if !e.cloud {
+                    } else if !e.cloud && e.fields.is_empty() {
                         div { class: "field",
                             label { if e.driver == "mqtt" { "{l.t(\"f_broker_host\")}" } else { "{l.t(\"f_host\")}" } }
                             input { class: "input", value: "{host}", placeholder: "192.168.1.50", oninput: move |e| host.set(e.value()) }

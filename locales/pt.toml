@@ -577,6 +577,8 @@
 "p_phases" = "Fases"
 "optional_hint" = "opcional"
 "p_vin" = "VIN (quadro)"
+"p_outlet" = "Tomada (réguas)"
+"p_ain" = "AIN (número do atuador)"
 
 [code]
 "solar" = "excedente solar"

@@ -577,6 +577,8 @@
 "p_phases" = "Faser"
 "optional_hint" = "valfritt"
 "p_vin" = "VIN"
+"p_outlet" = "Uttag (grenuttag)"
+"p_ain" = "AIN (aktornummer)"
 
 [code]
 "solar" = "solöverskott"

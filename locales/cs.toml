@@ -577,6 +577,8 @@
 "p_phases" = "Fáze"
 "optional_hint" = "volitelné"
 "p_vin" = "VIN"
+"p_outlet" = "Zásuvka (lišty)"
+"p_ain" = "AIN (číslo aktoru)"
 
 [code]
 "solar" = "solární přebytek"
