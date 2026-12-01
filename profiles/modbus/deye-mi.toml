@@ -8,6 +8,10 @@ products = [
   "Bosswerk Micro inverter",
   "Anker Micro inverter",
   "Sunsynk Micro inverter",
+  "Deye Micro inverter (Solarman Wi-Fi stick)",
+]
+quirks = [
+  "Over the built-in Wi-Fi stick choose the Solarman transport (port 8899) with the stick's serial number.",
 ]
 
 [defaults]

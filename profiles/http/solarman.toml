@@ -1,0 +1,29 @@
+# IGEN Tech Solarman Wi-Fi logger, local status page (basic authentication, usually
+# admin/admin).
+id = "solarman"
+vendor = "IGEN Tech"
+model = "Solarman logger (status page)"
+description = "PV: power and total energy from the logger's status page"
+poll = "30s"
+basic_auth = true
+products = ["IGEN Tech Solarman Logger", "Solarman Wi-Fi stick"]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/status.html"
+pointer = ""
+regex = 'webdata_now_p\s*=\s*"(\d+)"'
+negate = true
+missing = 0
+
+# kWh.
+[[read]]
+channel = "energy_out"
+path = "/status.html"
+pointer = ""
+regex = 'webdata_total_e\s*=\s*"(\d+[.]\d+)"'
+scale = 1000.0
