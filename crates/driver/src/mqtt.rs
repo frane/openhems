@@ -139,11 +139,25 @@ pub struct Connection {
     task: tokio::task::JoinHandle<()>,
 }
 
+/// Called with topic and payload of every message (streams whose messages each carry a
+/// part of the state).
+pub type OnMessage = std::sync::Arc<dyn Fn(&str, &[u8]) + Send + Sync>;
+
 impl Connection {
     pub fn start(b: &Broker, subscriptions: Vec<String>) -> Self {
+        Self::start_with(b, subscriptions, None)
+    }
+
+    pub fn start_with(b: &Broker, subscriptions: Vec<String>, on_message: Option<OnMessage>) -> Self {
         let (client, eventloop) = AsyncClient::new(options(b), 64);
         let retained = Retained::default();
-        let task = tokio::spawn(run(eventloop, client.clone(), subscriptions, retained.clone()));
+        let task = tokio::spawn(run(
+            eventloop,
+            client.clone(),
+            subscriptions,
+            retained.clone(),
+            on_message,
+        ));
         Self {
             client,
             retained,
@@ -158,7 +172,13 @@ impl Drop for Connection {
     }
 }
 
-async fn run(mut el: EventLoop, client: AsyncClient, subs: Vec<String>, retained: Retained) {
+async fn run(
+    mut el: EventLoop,
+    client: AsyncClient,
+    subs: Vec<String>,
+    retained: Retained,
+    on_message: Option<OnMessage>,
+) {
     loop {
         match el.poll().await {
             Ok(Event::Incoming(Packet::ConnAck(_))) => {
@@ -166,7 +186,12 @@ async fn run(mut el: EventLoop, client: AsyncClient, subs: Vec<String>, retained
                     let _ = client.subscribe(s.clone(), QoS::AtMostOnce).await;
                 }
             }
-            Ok(Event::Incoming(Packet::Publish(p))) => retained.put(&p.topic, &p.payload, Timestamp::now()),
+            Ok(Event::Incoming(Packet::Publish(p))) => {
+                if let Some(f) = &on_message {
+                    f(&p.topic, &p.payload);
+                }
+                retained.put(&p.topic, &p.payload, Timestamp::now());
+            }
             Ok(_) => {}
             Err(e) => {
                 tracing::debug!("mqtt: {e}");

@@ -149,7 +149,7 @@ impl Psa {
             .state
             .str("refresh_token")
             .map(str::to_owned)
-            .unwrap_or_else(|| cx.cfg.token.clone());
+            .unwrap_or_else(|| cx.cfg.refresh_token.clone());
         if refresh.is_empty() {
             return Err(Error::Config("sign in with the browser first".into()));
         }

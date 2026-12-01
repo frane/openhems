@@ -118,7 +118,13 @@ impl Bluelink {
             .state
             .str("refresh_token")
             .map(str::to_owned)
-            .unwrap_or_else(|| cx.cfg.password.clone());
+            .unwrap_or_else(|| {
+                if cx.cfg.refresh_token.is_empty() {
+                    cx.cfg.password.clone()
+                } else {
+                    cx.cfg.refresh_token.clone()
+                }
+            });
         if refresh.is_empty() {
             return Err(Error::Config("refresh token missing".into()));
         }

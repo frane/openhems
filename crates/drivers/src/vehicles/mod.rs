@@ -7,10 +7,13 @@
 //! channels.
 
 pub mod bluelink;
+pub mod cardata;
 pub mod myskoda;
 pub mod psa;
 pub mod renault;
 pub mod skoda;
+pub mod tibber;
+pub mod tronity;
 pub mod vwgroup;
 pub mod vwid;
 pub mod web;
@@ -50,6 +53,13 @@ pub struct VehicleConfig {
     /// Client id of an API application registered by the household.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub client_id: String,
+    /// Refresh token from a browser sign-in (brands whose sign-in page a program cannot
+    /// fill in). Renewed tokens are kept in the state file.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub refresh_token: String,
+    /// Redirect address of the household's own API application (OAuth sign-in).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub redirect_uri: String,
     /// Minutes between reads.
     #[serde(default = "five")]
     pub interval_min: u64,
@@ -419,6 +429,9 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "hyundai" => Box::new(bluelink::Bluelink::new(&bluelink::HYUNDAI)),
         "genesis" => Box::new(bluelink::Bluelink::new(&bluelink::GENESIS)),
         "skoda" => Box::new(skoda::Skoda::default()),
+        "bmw" | "mini" => Box::new(cardata::Cardata::default()),
+        "tronity" => Box::new(tronity::Tronity::default()),
+        "tibber" => Box::new(tibber::Tibber::default()),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
         b if vwgroup::brand(b).is_some() => {
             Box::new(vwgroup::VwGroup::new(vwgroup::brand(b).expect("checked")))
