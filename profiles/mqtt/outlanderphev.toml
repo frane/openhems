@@ -1,0 +1,33 @@
+# Mitsubishi Outlander PHEV through phev2mqtt.
+id = "outlanderphev"
+vendor = "phev2mqtt"
+model = "Mitsubishi Outlander PHEV"
+description = "Vehicle: state of charge, plugged in, charging, climate"
+products = ["Mitsubishi Outlander PHEV"]
+quirks = ["The car reports 6 to 94 as its battery level; this is mapped to 0 to 100 %."]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+# (level − 6) × 100 / 88
+[[read]]
+channel = "soc"
+topic = "phev/battery/level"
+scale = 1.1363636363636365
+offset = -6.818181818181818
+
+[[read]]
+channel = "vehicle_connected"
+topic = "phev/charge/plug"
+true_when_text = ["connected"]
+
+[[read]]
+channel = "active"
+topic = "phev/charge/charging"
+true_when_text = ["on"]
+
+[[read]]
+channel = "climate"
+topic = "phev/climate/status"
+false_when_text = ["off"]

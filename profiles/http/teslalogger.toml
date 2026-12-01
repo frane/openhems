@@ -1,0 +1,39 @@
+# Tesla vehicles through a local Teslalogger.
+id = "teslalogger"
+vendor = "Teslalogger"
+model = "Tesla vehicle"
+description = "Vehicle: state of charge, range, plugged in, charging, climate"
+url = "http://{host}:5000"
+poll = "30s"
+products = ["Teslalogger (Tesla vehicles)"]
+quirks = ["The car's number in Teslalogger (1 for the first car) goes into the parameter car."]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+path = "/currentjson/{car}"
+pointer = "/battery_level"
+
+[[read]]
+channel = "range"
+path = "/currentjson/{car}"
+pointer = "/battery_range_km"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+path = "/currentjson/{car}"
+pointer = "/plugged_in"
+
+[[read]]
+channel = "active"
+path = "/currentjson/{car}"
+pointer = "/charging"
+
+[[read]]
+channel = "climate"
+path = "/currentjson/{car}"
+pointer = "/is_preconditioning"

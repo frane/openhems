@@ -1,0 +1,44 @@
+# BMW and Mini vehicles through the ioBroker BMW adapter and its simple API.
+id = "iobroker-bmw"
+vendor = "ioBroker"
+model = "BMW adapter"
+description = "Vehicle: state of charge, range, plugged in, charging, climate"
+url = "http://{host}:8087"
+poll = "60s"
+products = ["BMW i3", "BMW i4", "BMW iX", "BMW iX1", "BMW iX3", "Mini Cooper SE"]
+quirks = [
+  "Needs the simple API adapter of ioBroker (port 8087). The vehicle's VIN goes into the parameter vin, the adapter instance (usually 0) into instance.",
+]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+path = "/getPlainValue/bmw.{instance}.{vin}.stream.vehicle.drivetrain.batteryManagement.header.value?noStringify"
+pointer = ""
+
+[[read]]
+channel = "range"
+path = "/getPlainValue/bmw.{instance}.{vin}.stream.vehicle.drivetrain.electricEngine.kombiRemainingElectricRange.value?noStringify"
+pointer = ""
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+path = "/getPlainValue/bmw.{instance}.{vin}.stream.vehicle.body.chargingPort.status.value"
+pointer = ""
+true_when_text = ["CONNECTED"]
+
+[[read]]
+channel = "active"
+path = "/getPlainValue/bmw.{instance}.{vin}.stream.vehicle.drivetrain.electricEngine.charging.status.value"
+pointer = ""
+true_when_text = ["CHARGINGACTIVE"]
+
+[[read]]
+channel = "climate"
+path = "/getPlainValue/bmw.{instance}.{vin}.stream.vehicle.vehicle.preConditioning.activity.value"
+pointer = ""
+true_when_text = ["HEATING", "heating", "COOLING", "cooling"]

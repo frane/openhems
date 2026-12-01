@@ -1,0 +1,40 @@
+# Tesla vehicles through TeslaFi.
+id = "teslafi"
+vendor = "TeslaFi"
+model = "Tesla vehicle"
+description = "Vehicle: state of charge, range, plugged in, charging"
+url = "https://www.teslafi.com"
+poll = "60s"
+products = ["TeslaFi (Tesla vehicles)"]
+quirks = ["The TeslaFi API token goes into secret, the vehicle's VIN into the parameter vin."]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+path = "/feed.php?command=lastGood&vin={vin}"
+pointer = "/battery_level"
+
+# Miles.
+[[read]]
+channel = "range"
+path = "/feed.php?command=lastGood&vin={vin}"
+pointer = "/battery_range"
+scale = 1609.344
+
+[[read]]
+channel = "vehicle_connected"
+path = "/feed.php?command=lastGood&vin={vin}"
+pointer = "/charging_state"
+true_when_text = ["Charging", "Complete", "NoPower", "Starting", "Stopped"]
+
+[[read]]
+channel = "active"
+path = "/feed.php?command=lastGood&vin={vin}"
+pointer = "/charging_state"
+true_when_text = ["Charging"]

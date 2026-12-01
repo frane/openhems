@@ -1,0 +1,29 @@
+# Mazda vehicles through mazda2mqtt; the topic prefix is the vehicle's VIN.
+id = "mazda2mqtt"
+vendor = "mazda2mqtt"
+model = "Mazda vehicle"
+description = "Vehicle: state of charge, range, plugged in, charging"
+products = ["Mazda MX-30"]
+prefix_placeholder = "%vin%"
+quirks = ["Enter the vehicle's VIN as topic prefix."]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+topic = "mazda2mqtt/%vin%/chargeInfo/batteryLevelPercentage"
+
+[[read]]
+channel = "range"
+topic = "mazda2mqtt/%vin%/chargeInfo/drivingRangeKm"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+topic = "mazda2mqtt/%vin%/chargeInfo/pluggedIn"
+
+[[read]]
+channel = "active"
+topic = "mazda2mqtt/%vin%/chargeInfo/charging"

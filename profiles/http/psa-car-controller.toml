@@ -1,0 +1,41 @@
+# Peugeot, Citroën, DS, Opel and Vauxhall vehicles through a local psa_car_controller.
+id = "psa-car-controller"
+vendor = "psa_car_controller"
+model = "Stellantis vehicle"
+description = "Vehicle: state of charge, range, plugged in, charging, climate"
+url = "http://{host}:5000"
+poll = "60s"
+products = ["Peugeot e-208", "Peugeot e-2008", "Citroën ë-C4", "DS 3 E-Tense", "Opel Corsa-e", "Opel Mokka-e", "Vauxhall Corsa-e"]
+quirks = ["The vehicle's VIN goes into the parameter vin. Values come from the controller's cache."]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+path = "/get_vehicleinfo/{vin}?from_cache=1"
+pointer = "/energy/0/level"
+
+[[read]]
+channel = "range"
+path = "/get_vehicleinfo/{vin}?from_cache=1"
+pointer = "/energy/0/autonomy"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+path = "/get_vehicleinfo/{vin}?from_cache=1"
+pointer = "/energy/0/charging/plugged"
+
+[[read]]
+channel = "active"
+path = "/get_vehicleinfo/{vin}?from_cache=1"
+pointer = "/energy/0/charging/status"
+true_when_text = ["InProgress"]
+
+[[read]]
+channel = "climate"
+path = "/get_vehicleinfo/{vin}?from_cache=1"
+pointer = "/preconditionning/air_conditioning/status"
+true_when_text = ["Enabled"]

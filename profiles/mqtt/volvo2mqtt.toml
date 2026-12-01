@@ -1,0 +1,22 @@
+# Volvo vehicles through volvo2mqtt (Home Assistant discovery topics); the topic prefix
+# is the vehicle's VIN.
+id = "volvo2mqtt"
+vendor = "volvo2mqtt"
+model = "Volvo vehicle"
+description = "Vehicle: state of charge, range"
+products = ["Volvo EX30", "Volvo EX40", "Volvo XC40 Recharge", "Volvo C40 Recharge", "Volvo EX90"]
+prefix_placeholder = "%vin%"
+quirks = ["Enter the vehicle's VIN as topic prefix."]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+topic = "homeassistant/sensor/%vin%_battery_charge_level/state"
+
+[[read]]
+channel = "range"
+topic = "homeassistant/sensor/%vin%_electric_range/state"
+scale = 1000.0

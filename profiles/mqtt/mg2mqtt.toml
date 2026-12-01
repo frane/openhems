@@ -1,0 +1,37 @@
+# MG and other SAIC vehicles through the SAIC MQTT gateway (mg2mqtt).
+id = "mg2mqtt"
+vendor = "SAIC MQTT gateway"
+model = "MG vehicle"
+description = "Vehicle: state of charge, range, plugged in, charging, climate"
+products = ["MG4", "MG5", "MG ZS EV", "MG Marvel R"]
+prefix_placeholder = "%p%"
+quirks = [
+  "Enter the topic prefix as <account>/vehicles/<VIN>, the part between saic/ and /drivetrain.",
+  "The gateway polls the car itself; data can be an hour old while the car sleeps.",
+]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+topic = "saic/%p%/drivetrain/soc"
+
+[[read]]
+channel = "range"
+topic = "saic/%p%/drivetrain/range"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+topic = "saic/%p%/drivetrain/chargerConnected"
+
+[[read]]
+channel = "active"
+topic = "saic/%p%/drivetrain/charging"
+
+[[read]]
+channel = "climate"
+topic = "saic/%p%/climate/remoteClimateState"
+false_when_text = ["off"]

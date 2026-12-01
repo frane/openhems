@@ -1,0 +1,58 @@
+# Tesla vehicles over Bluetooth through TeslaBleHttpProxy, as the charger: the car's own
+# charge current on a plain socket or wallbox.
+id = "tesla-ble-proxy"
+vendor = "TeslaBleHttpProxy"
+model = "Tesla charging over Bluetooth"
+description = "Vehicle as charger over Bluetooth: charge current, start and stop, state of charge, range"
+url = "http://{host}:8080"
+poll = "30s"
+products = ["TeslaBleHttpProxy (Tesla vehicles)"]
+quirks = [
+  "The vehicle's VIN goes into the parameter vin. The proxy must be paired with the car.",
+  "Use it for a Tesla on a socket or a wallbox without its own control: the car sets its charge current. On release the charge current goes back to 32 A.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "soc"
+path = "/api/1/vehicles/{vin}/vehicle_data?endpoints=charge_state"
+pointer = "/response/response/charge_state/battery_level"
+
+[[read]]
+channel = "range"
+path = "/api/1/vehicles/{vin}/vehicle_data?endpoints=charge_state"
+pointer = "/response/response/charge_state/battery_range"
+scale = 1609.344
+
+[[read]]
+channel = "active"
+path = "/api/1/vehicles/{vin}/vehicle_data?endpoints=charge_state"
+pointer = "/response/response/charge_state/charging_state"
+true_when_text = ["Charging"]
+
+[[read]]
+channel = "vehicle_connected"
+path = "/api/1/vehicles/{vin}/vehicle_data?endpoints=charge_state"
+pointer = "/response/response/charge_state/charging_state"
+true_when_text = ["Charging", "Stopped", "NoPower", "Complete"]
+
+[[read]]
+channel = "current_limit"
+path = "/api/1/vehicles/{vin}/vehicle_data?endpoints=charge_state"
+pointer = "/response/response/charge_state/charge_amps"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/api/1/vehicles/{vin}/command/set_charging_amps"
+body = "{\"charging_amps\": {int}}"
+min = 0.0
+max = 32.0
+zero_below = 5.0
+tolerance = 0.5
+when_zero = { method = "POST", path = "/api/1/vehicles/{vin}/command/charge_stop" }
+when_positive = [{ method = "POST", path = "/api/1/vehicles/{vin}/command/charge_start" }]
+release = 32.0

@@ -1,0 +1,28 @@
+# EVNotify: state of charge from an OBD dongle through the EVNotify cloud.
+id = "evnotify"
+vendor = "EVNotify"
+model = "Vehicle through EVNotify"
+description = "Vehicle: state of charge, plugged in, charging"
+url = "https://app.evnotify.de"
+poll = "60s"
+products = ["EVNotify (OBD dongle)"]
+quirks = ["The AKey goes into the parameter akey, the token into secret."]
+
+[[assets]]
+key = "vehicle"
+kind = "vehicle"
+
+[[read]]
+channel = "soc"
+path = "/soc?akey={akey}&token={secret}"
+pointer = "/soc_display"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/extended?akey={akey}&token={secret}"
+pointer = "/normal_charge_port"
+
+[[read]]
+channel = "active"
+path = "/extended?akey={akey}&token={secret}"
+pointer = "/charging"

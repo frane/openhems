@@ -192,8 +192,17 @@ pub struct TopicRead {
     pub pointer: Option<String>,
     #[serde(default = "one")]
     pub scale: f64,
+    /// Added after scaling.
+    #[serde(default)]
+    pub offset: f64,
     #[serde(default)]
     pub negate: bool,
+    /// Text payloads that mean true; any other text means false.
+    #[serde(default)]
+    pub true_when_text: Vec<String>,
+    /// Text payloads that mean false; any other text means true.
+    #[serde(default)]
+    pub false_when_text: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -352,10 +361,22 @@ impl Driver for MqttDriver {
             let Some((p, at)) = conn.retained.get(&self.topic(&r.topic)) else {
                 continue;
             };
-            let Some(mut x) = parse_payload(&p, r.pointer.as_deref()) else {
+            let text = core::str::from_utf8(&p).unwrap_or("").trim().trim_matches('"');
+            let flag = if !r.true_when_text.is_empty() {
+                Some(r.true_when_text.iter().any(|t| t.eq_ignore_ascii_case(text)))
+            } else if !r.false_when_text.is_empty() {
+                Some(!r.false_when_text.iter().any(|t| t.eq_ignore_ascii_case(text)))
+            } else {
+                None
+            };
+            let parsed = match flag {
+                Some(b) => Some(f64::from(u8::from(b))),
+                None => parse_payload(&p, r.pointer.as_deref()),
+            };
+            let Some(mut x) = parsed else {
                 continue;
             };
-            x *= r.scale;
+            x = x * r.scale + r.offset;
             if r.negate {
                 x = -x;
             }
