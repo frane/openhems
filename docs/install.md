@@ -1,0 +1,92 @@
+# Installation
+
+OpenHEMS is one program. It stores everything in one SQLite file next to its settings file and needs no database server, container or cloud account.
+
+Any computer that is always on works: a Raspberry Pi 4 or 5, a mini PC, a NAS that runs Linux programs, or a server. It needs to reach your devices on the local network.
+
+## Build
+
+With [Rust](https://rustup.rs) installed:
+
+```bash
+cargo install --git https://github.com/frane/openhems openhems
+```
+
+Or from a clone:
+
+```bash
+git clone https://github.com/frane/openhems
+cd openhems
+cargo build --release -p openhems
+# the program is target/release/openhems
+```
+
+Building on a Raspberry Pi works but takes a while. Building for the Pi on a faster machine is quicker with [cross](https://github.com/cross-rs/cross): `cross build --release --target aarch64-unknown-linux-musl -p openhems`. The result is a static program that runs on any Linux, including Raspberry Pi OS.
+
+## Run as a service
+
+On Linux with systemd, create a user with its own folder:
+
+```bash
+sudo useradd --system --home /var/lib/openhems --create-home openhems
+sudo cp openhems /usr/local/bin/
+```
+
+Create `/etc/systemd/system/openhems.service`:
+
+```ini
+[Unit]
+Description=OpenHEMS
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=openhems
+WorkingDirectory=/var/lib/openhems
+ExecStart=/usr/local/bin/openhems run
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then:
+
+```bash
+sudo systemctl enable --now openhems
+journalctl -u openhems -f
+```
+
+The app is at `http://<computer>:8080` and starts with the setup. OpenHEMS writes its settings file and database into `/var/lib/openhems`.
+
+Devices on a serial port (Modbus RTU, smart meter readers, eBUS adapters) need the `openhems` user in the `dialout` group: `sudo usermod -aG dialout openhems`. GPIO relays and contacts need the `gpio` group.
+
+## Network ports
+
+| Port | What | Set under |
+|---|---|---|
+| 8080 | The app and the API | Settings, Network |
+| 8887 | OCPP, if charge points connect to OpenHEMS | Settings, Network |
+| 4712 | EEBUS, if a control box or EEBUS devices talk to OpenHEMS | Settings, Network |
+
+The app can also be switched off there, so OpenHEMS serves only the API.
+
+## Log in
+
+Without users, the app is open to everyone on your network. User accounts are not in the app yet. Until then `openhems user <name> --role admin` asks for a password and prints an entry for the settings file. Roles are `viewer` (read only), `operator` (modes, targets, overrides) and `admin` (settings and users). For scripts, `openhems token <name> --role <role>` creates an API token.
+
+## Updates
+
+Replace the program and restart the service. The database and the settings stay as they are. OpenHEMS migrates the database on start if needed.
+
+```bash
+sudo systemctl restart openhems
+```
+
+## Backups
+
+```bash
+openhems backup /path/to/openhems-backup.sqlite
+```
+
+This copies the database while OpenHEMS runs. Together with `openhems.toml` and `secrets.toml` it is everything you need to restore an installation.
