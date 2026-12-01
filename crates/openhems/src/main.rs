@@ -194,6 +194,7 @@ async fn main() -> Result<()> {
                 runtime::RunOptions {
                     listen,
                     config_path: Some(cli.config.clone()),
+                    secrets_path: Some(cli.secrets.clone()),
                     ..Default::default()
                 },
                 ctrl_c(),

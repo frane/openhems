@@ -546,6 +546,20 @@ pub fn save(path: &Path, text: &str) -> Result<()> {
     Ok(())
 }
 
+/// Saves a file only its owner can read (secrets).
+pub fn save_private(path: &Path, text: &str) -> Result<()> {
+    let tmp = path.with_extension("toml.tmp");
+    std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))
+            .with_context(|| format!("protecting {}", tmp.display()))?;
+    }
+    std::fs::rename(&tmp, path).with_context(|| format!("replacing {}", path.display()))?;
+    Ok(())
+}
+
 /// Sections whose changes only take effect after a restart.
 pub fn needs_restart(old: &Config, new: &Config) -> bool {
     let j = |v: &dyn erased::Ser| v.json();

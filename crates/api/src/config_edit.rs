@@ -407,3 +407,94 @@ mod list_in_table_tests {
         assert!(v["tariff"].get("capacity").is_none(), "{c}");
     }
 }
+
+/// Moves secrets out of the settings text: passwords, tokens, client secrets and meter keys
+/// that are written in plain text are replaced by `"secret:<name>"`; the values are returned
+/// for `secrets.toml`. Values that already refer to a secret are left alone.
+pub fn extract_secrets(cfg: &str) -> Result<(String, Vec<(String, String)>), String> {
+    let mut d = doc(cfg)?;
+    let mut out = Vec::new();
+    let mut take = |t: &mut dyn toml_edit::TableLike, keys: &[&str], prefix: &str| {
+        for k in keys {
+            let Some(v) = t.get(k).and_then(|i| i.as_str()).map(str::to_owned) else {
+                continue;
+            };
+            if v.is_empty() || v.starts_with("secret:") {
+                continue;
+            }
+            let name: String = format!("{prefix}_{k}")
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '-' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            if let Some(i) = t.get_mut(k) {
+                *i = toml_edit::value(format!("secret:{name}"));
+            }
+            out.push((name, v));
+        }
+    };
+    if let Some(t) = d.get_mut("mqtt").and_then(Item::as_table_like_mut) {
+        take(t, &["password"], "mqtt");
+    }
+    for section in ["prices", "device"] {
+        let Some(a) = d.get_mut(section).and_then(Item::as_array_of_tables_mut) else {
+            continue;
+        };
+        for (i, t) in a.iter_mut().enumerate() {
+            let id = t
+                .get("id")
+                .and_then(|v| v.as_str())
+                .map_or_else(|| i.to_string(), str::to_owned);
+            let prefix = format!("{section}_{id}");
+            let mut keys = vec!["password", "token", "client_secret", "api_key"];
+            // `key` is a secret only for meters; elsewhere it names a device part.
+            if t.get("driver").and_then(|v| v.as_str()) == Some("meter") {
+                keys.push("key");
+            }
+            take(t, &keys, &prefix);
+        }
+    }
+    Ok((d.to_string(), out))
+}
+
+/// Adds or replaces entries in the text of `secrets.toml`.
+pub fn merge_secrets(text: &str, new: &[(String, String)]) -> Result<String, String> {
+    let mut d = doc(text)?;
+    for (k, v) in new {
+        d[k.as_str()] = toml_edit::value(v.as_str());
+    }
+    Ok(d.to_string())
+}
+
+#[cfg(test)]
+mod secret_tests {
+    use super::*;
+
+    #[test]
+    fn plain_secrets_move_out() {
+        let cfg = "[mqtt]\nhost = \"b\"\npassword = \"hunter2\"\n\n[[prices]]\nprovider = \"tibber\"\ntoken = \"t0k\"\n\n[[device]]\nid = \"grid-meter\"\ndriver = \"meter\"\nkey = \"0011\"\n\n[[device]]\nid = \"x\"\ndriver = \"shelly\"\nkey = \"part\"\n\n[[asset]]\nid = \"a\"\nkey = \"inverter\"\n";
+        let (out, s) = extract_secrets(cfg).unwrap();
+        assert!(out.contains("password = \"secret:mqtt_password\""), "{out}");
+        assert!(out.contains("token = \"secret:prices_0_token\""), "{out}");
+        assert!(out.contains("key = \"secret:device_grid-meter_key\""), "{out}");
+        assert!(
+            out.contains("key = \"part\"") && out.contains("key = \"inverter\""),
+            "{out}"
+        );
+        assert_eq!(s.len(), 3);
+        // Running it again changes nothing.
+        let (again, s2) = extract_secrets(&out).unwrap();
+        assert_eq!(again, out);
+        assert!(s2.is_empty());
+        let merged = merge_secrets("# mine\nold = \"1\"\n", &s).unwrap();
+        assert!(
+            merged.starts_with("# mine") && merged.contains("mqtt_password = \"hunter2\""),
+            "{merged}"
+        );
+    }
+}

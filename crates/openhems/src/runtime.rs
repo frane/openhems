@@ -95,6 +95,8 @@ pub struct RunOptions {
     pub start: Option<Timestamp>,
     /// Where settings changed in the app are saved.
     pub config_path: Option<std::path::PathBuf>,
+    /// Where secrets entered in the app are kept.
+    pub secrets_path: Option<std::path::PathBuf>,
 }
 
 /// Replaces the running process with a fresh start of the same command.
@@ -271,6 +273,7 @@ struct Core {
     spawner: Arc<Spawner>,
     cfg: Config,
     config_path: Option<std::path::PathBuf>,
+    secrets_path: Option<std::path::PathBuf>,
     site: Site,
     cal: Calendar,
     clock: Arc<dyn Clock>,
@@ -1522,8 +1525,24 @@ impl Core {
             }
             Action::Replan => self.replan = true,
             Action::ApplyConfig { toml } => {
-                let secrets = crate::config::load_secrets(std::path::Path::new("secrets.toml"))
-                    .map_err(|e| e.to_string())?;
+                let secrets_path = self
+                    .secrets_path
+                    .clone()
+                    .unwrap_or_else(|| std::path::PathBuf::from("secrets.toml"));
+                // Passwords, tokens and keys entered in the app go to the secrets file; the
+                // settings file only refers to them.
+                // (Only when settings are saved at all; a dry run keeps them in memory.)
+                let (toml, moved) = if self.config_path.is_some() {
+                    openhems_api::config_edit::extract_secrets(&toml)?
+                } else {
+                    (toml, Vec::new())
+                };
+                if !moved.is_empty() {
+                    let old = std::fs::read_to_string(&secrets_path).unwrap_or_default();
+                    let next = openhems_api::config_edit::merge_secrets(&old, &moved)?;
+                    crate::config::save_private(&secrets_path, &next).map_err(|e| format!("{e:#}"))?;
+                }
+                let secrets = crate::config::load_secrets(&secrets_path).map_err(|e| e.to_string())?;
                 let c = crate::config::parse(&toml, &secrets).map_err(|e| format!("{e:#}"))?;
                 let errs = c.validate();
                 if !errs.is_empty() {
@@ -1984,6 +2003,7 @@ pub async fn run(
         core_tx: core_tx.clone(),
         cfg: cfg.clone(),
         config_path: opts.config_path.clone(),
+        secrets_path: opts.secrets_path.clone(),
     };
     // EEBUS limits (LPC): the implementation guide spaces writes five minutes apart, and
     // the guard holds a change back until then. The write policy follows the same rhythm,
