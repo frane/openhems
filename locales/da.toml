@@ -585,6 +585,7 @@
 "p_switch_channel" = "Koblingskanal"
 "p_meter_channel" = "Målekanal"
 "p_serial" = "Serienummer"
+"p_token" = "Token"
 
 [code]
 "solar" = "solcelleoverskud"

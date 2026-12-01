@@ -585,6 +585,7 @@
 "p_switch_channel" = "Schaltkanal"
 "p_meter_channel" = "Messkanal"
 "p_serial" = "Seriennummer"
+"p_token" = "Token"
 
 [code]
 "solar" = "Sonnenüberschuss"

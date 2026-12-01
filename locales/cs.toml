@@ -585,6 +585,7 @@
 "p_switch_channel" = "Spínací kanál"
 "p_meter_channel" = "Měřicí kanál"
 "p_serial" = "Sériové číslo"
+"p_token" = "Token"
 
 [code]
 "solar" = "solární přebytek"

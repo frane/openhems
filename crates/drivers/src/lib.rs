@@ -23,6 +23,7 @@ pub mod kasa;
 pub mod keba;
 pub mod knx;
 pub mod meters;
+pub mod niko;
 pub mod ocpp;
 pub mod opendtu;
 pub mod pulsatrix;
@@ -107,6 +108,8 @@ pub enum DriverConfig {
     GoE {
         host: String,
     },
+    /// Niko Home Control smart plugs through the hub's hobby API.
+    Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
     EvseMaster(evsemaster::EvseMasterConfig),
     /// pulsatrix charge controllers over their WebSocket API.
@@ -276,6 +279,7 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::Niko(c) => Box::new(niko::Niko::new(c.clone())),
         DriverConfig::EvseMaster(c) => {
             Box::new(evsemaster::EvseMaster::new(c.clone()).map_err(|e| e.to_string())?)
         }
@@ -792,6 +796,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Wattpilot",
         &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
         &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "niko",
+        "Niko",
+        "Home Control smart plugs (hobby API)",
+        &[
+            "Niko smart plug 552-80698",
+            "Niko smart plug 552-80699",
+            "Niko smart plug flush-mounted",
+        ],
+        &[
+            HOST,
+            f("token", "password", true, None),
+            f("device", "text", true, None),
+        ],
     ),
     (
         "evse_master",

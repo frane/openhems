@@ -585,6 +585,7 @@
 "p_switch_channel" = "Switch channel"
 "p_meter_channel" = "Meter channel"
 "p_serial" = "Serial number"
+"p_token" = "Token"
 
 [code]
 "solar" = "solar surplus"

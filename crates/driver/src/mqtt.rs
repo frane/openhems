@@ -24,6 +24,84 @@ pub struct Broker {
     pub password: Option<String>,
     #[serde(default = "client_id")]
     pub client_id: String,
+    /// MQTT over TLS.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tls: bool,
+    /// With TLS: accept the broker's certificate without checking it (devices with a
+    /// self-signed certificate in the home network).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub insecure: bool,
+}
+
+/// Certificate check that accepts any certificate (self-signed device brokers).
+#[derive(Debug)]
+struct AcceptAny;
+
+impl rustls_mqtt::client::danger::ServerCertVerifier for AcceptAny {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &rustls_mqtt::pki_types::CertificateDer<'_>,
+        _intermediates: &[rustls_mqtt::pki_types::CertificateDer<'_>],
+        _server_name: &rustls_mqtt::pki_types::ServerName<'_>,
+        _ocsp: &[u8],
+        _now: rustls_mqtt::pki_types::UnixTime,
+    ) -> std::result::Result<rustls_mqtt::client::danger::ServerCertVerified, rustls_mqtt::Error> {
+        Ok(rustls_mqtt::client::danger::ServerCertVerified::assertion())
+    }
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &rustls_mqtt::pki_types::CertificateDer<'_>,
+        dss: &rustls_mqtt::DigitallySignedStruct,
+    ) -> std::result::Result<rustls_mqtt::client::danger::HandshakeSignatureValid, rustls_mqtt::Error> {
+        rustls_mqtt::crypto::verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &rustls_mqtt::crypto::ring::default_provider().signature_verification_algorithms,
+        )
+    }
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &rustls_mqtt::pki_types::CertificateDer<'_>,
+        dss: &rustls_mqtt::DigitallySignedStruct,
+    ) -> std::result::Result<rustls_mqtt::client::danger::HandshakeSignatureValid, rustls_mqtt::Error> {
+        rustls_mqtt::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &rustls_mqtt::crypto::ring::default_provider().signature_verification_algorithms,
+        )
+    }
+    fn supported_verify_schemes(&self) -> Vec<rustls_mqtt::SignatureScheme> {
+        rustls_mqtt::crypto::ring::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+/// MQTT options for a broker, TLS included.
+pub fn options(b: &Broker) -> MqttOptions {
+    let mut opts = MqttOptions::new(b.client_id.clone(), b.host.clone(), b.port);
+    opts.set_keep_alive(core::time::Duration::from_secs(30));
+    if let (Some(u), Some(p)) = (&b.username, &b.password) {
+        opts.set_credentials(u, p);
+    }
+    if b.tls {
+        if b.insecure {
+            let cfg = rustls_mqtt::ClientConfig::builder()
+                .dangerous()
+                .with_custom_certificate_verifier(std::sync::Arc::new(AcceptAny))
+                .with_no_client_auth();
+            opts.set_transport(rumqttc::Transport::tls_with_config(
+                rumqttc::TlsConfiguration::Rustls(std::sync::Arc::new(cfg)),
+            ));
+        } else {
+            opts.set_transport(rumqttc::Transport::tls_with_default_config());
+        }
+    }
+    opts
 }
 
 fn port() -> u16 {
@@ -63,12 +141,7 @@ pub struct Connection {
 
 impl Connection {
     pub fn start(b: &Broker, subscriptions: Vec<String>) -> Self {
-        let mut opts = MqttOptions::new(b.client_id.clone(), b.host.clone(), b.port);
-        opts.set_keep_alive(core::time::Duration::from_secs(30));
-        if let (Some(u), Some(p)) = (&b.username, &b.password) {
-            opts.set_credentials(u, p);
-        }
-        let (client, eventloop) = AsyncClient::new(opts, 64);
+        let (client, eventloop) = AsyncClient::new(options(b), 64);
         let retained = Retained::default();
         let task = tokio::spawn(run(eventloop, client.clone(), subscriptions, retained.clone()));
         Self {
@@ -427,6 +500,8 @@ mod tests {
                 username: None,
                 password: None,
                 client_id: "t".into(),
+                tls: false,
+                insecure: false,
             },
             "plug1",
         );

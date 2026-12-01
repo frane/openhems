@@ -24,6 +24,7 @@ tokio.workspace = true
 tracing.workspace = true
 futures.workspace = true
 tokio-tungstenite.workspace = true
+rumqttc.workspace = true
 tokio-serial.workspace = true
 url.workspace = true
 mdns-sd.workspace = true

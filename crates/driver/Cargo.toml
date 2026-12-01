@@ -22,6 +22,7 @@ tokio.workspace = true
 tokio-modbus.workspace = true
 tokio-serial.workspace = true
 rumqttc.workspace = true
+rustls-mqtt.workspace = true
 tracing.workspace = true
 futures.workspace = true
 sha2.workspace = true

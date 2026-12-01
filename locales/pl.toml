@@ -585,6 +585,7 @@
 "p_switch_channel" = "Kanał przełączania"
 "p_meter_channel" = "Kanał pomiarowy"
 "p_serial" = "Numer seryjny"
+"p_token" = "Token"
 
 [code]
 "solar" = "nadwyżka słoneczna"

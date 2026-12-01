@@ -45,6 +45,8 @@ tower-http = { version = "0.6", features = ["fs", "cors", "trace", "compression-
 tokio-modbus = { version = "0.17", default-features = false, features = ["tcp", "rtu", "tcp-server"] }
 tokio-serial = { version = "5", default-features = false }
 rumqttc = "0.24"
+# The version rumqttc builds on, for TLS settings of MQTT connections.
+rustls-mqtt = { package = "rustls", version = "0.22", default-features = false, features = ["ring"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 good_lp = { version = "1.15", default-features = false, features = ["microlp"] }
 clap = { version = "4", features = ["derive", "env"] }

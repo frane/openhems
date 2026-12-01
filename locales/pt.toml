@@ -585,6 +585,7 @@
 "p_switch_channel" = "Canal de comutação"
 "p_meter_channel" = "Canal de medição"
 "p_serial" = "Número de série"
+"p_token" = "Token"
 
 [code]
 "solar" = "excedente solar"
