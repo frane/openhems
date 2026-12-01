@@ -11,6 +11,7 @@ pub mod bluelink;
 pub mod cardata;
 pub mod catalog;
 pub mod connectedcars;
+pub mod fiat;
 pub mod ford;
 pub mod jlr;
 pub mod mercedes;
@@ -633,6 +634,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "zero" => Box::new(zero::Zero::default()),
         "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
         "aiways" => Box::new(aiways::Aiways::default()),
+        "fiat" => Box::new(fiat::Fiat::default()),
         "porsche" => Box::new(porsche::Porsche::default()),
         "subaru" => Box::new(toyota::Toyota::subaru()),
         "ford" => Box::new(ford::Ford::new(true)),
