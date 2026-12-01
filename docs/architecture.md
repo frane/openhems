@@ -415,11 +415,12 @@ rollups and costs (R-1.5).
   mobile app against the API. The home screen opens with the house as a scene: an
   isometric drawing projected from world coordinates (roof with panels, battery with its
   charge, heat pump, grid connection, inverter, charger, car), power moving along the
-  cables in the colour of its source, live values on glass labels, a sky that follows the
+  cables in the colour of its source, live values on glass labels, a time slider to replay
+  every quarter hour of today (measured) or look ahead (planned), a sky that follows the
   sun's elevation and windows that light up at night. One typeface (Mona Sans, OFL,
   served by the binary), one brand colour (violet, also for consumption), colour
-  otherwise only for data: solar, battery, grid. Below: today's power (solar measured
-  and expected, consumption), today's balance and savings, each car with its charge
+  otherwise only for data: solar, battery, grid. Below: today, this week and this month
+  (own-energy share with trend, savings, cost), each car with its charge
   gauge, target, expected finish and charging plan, battery and hot water as gauges, the
   next 24 hours as price columns with cheap hours, sun and planned runs per device; one-tap modes per device;
   statistics with drill-down; the plan with its reasons; an activity feed in plain words.

@@ -156,6 +156,9 @@ pub struct Overview {
     /// The next 24 hours: price and what the plan does.
     #[serde(default)]
     pub next: Vec<crate::scene::Slot>,
+    /// Today in quarter hours, measured and planned (for the time scrubber).
+    #[serde(default)]
+    pub day: Vec<crate::scene::Moment>,
 }
 
 fn soc_of(l: &Live, id: &AssetId) -> Option<f64> {
@@ -333,6 +336,7 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
         vehicles: crate::scene::vehicles(l, now),
         links: crate::scene::links(&flows),
         next: crate::scene::next_day(l, now),
+        day: crate::scene::day_moments(s, l, now),
         flows,
     }
 }

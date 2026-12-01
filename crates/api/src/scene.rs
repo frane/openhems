@@ -31,6 +31,30 @@ pub struct Sky {
     pub pv_scale_w: f64,
 }
 
+/// One quarter hour of the day, measured (past) or planned (future): what the scrubber
+/// on the home screen shows when it is moved to this time.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Moment {
+    pub at: Timestamp,
+    /// Planned rather than measured.
+    pub planned: bool,
+    pub pv_w: f64,
+    /// Everything the site uses (house and devices), W.
+    pub use_w: f64,
+    /// + import, − export.
+    pub grid_w: f64,
+    /// + charging, − discharging.
+    pub battery_w: f64,
+    pub battery_soc: Option<f64>,
+    /// Import price per kWh, when known.
+    pub price: Option<f64>,
+    /// Power of each controllable device, W.
+    pub devices: Vec<(AssetId, f64)>,
+    /// Planned state after the quarter hour (charger: the car's state of charge, 0–1).
+    #[serde(default)]
+    pub states: Vec<(AssetId, f64)>,
+}
+
 /// A car: the thing people care about; the charger is how it gets energy.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VehicleView {
@@ -55,8 +79,22 @@ pub struct VehicleView {
     pub ready_at: Option<Timestamp>,
     /// Planned charging in the next 24 hours.
     pub windows: Vec<Interval>,
+    /// The same windows with what they bring: SoC at the end, energy, grid cost.
+    #[serde(default)]
+    pub slots: Vec<ChargeSlot>,
     /// Stop SoC (vehicle limit), percent.
     pub limit_soc: Option<f64>,
+}
+
+/// A planned charging window.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ChargeSlot {
+    pub interval: Interval,
+    /// Expected state of charge at the end, percent.
+    pub soc_end: Option<f64>,
+    pub kwh: f64,
+    /// Cost of the part drawn from the grid, at the import price.
+    pub cost: f64,
 }
 
 /// One stream of power from a source to a use, W.
@@ -202,6 +240,7 @@ pub fn vehicles(l: &Live, now: Timestamp) -> Vec<VehicleView> {
         });
         // Planned charging: windows and when the goal (or full) is reached.
         let mut windows: Vec<Interval> = Vec::new();
+        let mut slots: Vec<ChargeSlot> = Vec::new();
         let mut ready_at = None;
         let target = goal_soc
             .or(vp.and_then(|p| p.limit_soc).map(|s| s.as_percent()))
@@ -211,20 +250,42 @@ pub fn vehicles(l: &Live, now: Timestamp) -> Vec<VehicleView> {
         if let Some(p) = &l.plan {
             for st in p.steps.iter().filter(|st| st.interval.end > now) {
                 let w = st.devices.get(&c.id).map_or(0.0, |d| d.power_w);
+                let h = st.interval.duration().as_secs_f64() / 3600.0;
                 if w > 100.0 && st.interval.start < horizon {
                     match windows.last_mut() {
                         Some(last) if last.end == st.interval.start => last.end = st.interval.end,
                         _ => windows.push(st.interval),
                     }
-                }
-                if let (Some(lv), Some(cap)) = (level_kwh.as_mut(), capacity)
-                    && ready_at.is_none()
-                {
-                    let h = st.interval.duration().as_secs_f64() / 3600.0;
-                    *lv += w * h * eta / 1000.0;
-                    if *lv / cap * 100.0 >= target - 0.5 && w > 0.0 {
-                        ready_at = Some(st.interval.end);
+                    let kwh = w * h / 1000.0;
+                    let grid_kwh = w.min(st.import_w.max(0.0)) * h / 1000.0;
+                    match slots.last_mut() {
+                        Some(last) if last.interval.end == st.interval.start => {
+                            last.interval.end = st.interval.end;
+                            last.kwh += kwh;
+                            last.cost += grid_kwh * st.import_price;
+                        }
+                        _ => slots.push(ChargeSlot {
+                            interval: st.interval,
+                            soc_end: None,
+                            kwh,
+                            cost: grid_kwh * st.import_price,
+                        }),
                     }
+                }
+                if let (Some(lv), Some(cap)) = (level_kwh.as_mut(), capacity) {
+                    *lv += w * h * eta / 1000.0;
+                    if w > 100.0
+                        && let Some(last) = slots.last_mut()
+                    {
+                        last.soc_end = Some((*lv / cap * 100.0).min(100.0));
+                    }
+                }
+                if let (Some(lv), Some(cap)) = (level_kwh, capacity)
+                    && ready_at.is_none()
+                    && lv / cap * 100.0 >= target - 0.5
+                    && w > 0.0
+                {
+                    ready_at = Some(st.interval.end);
                 }
             }
         }
@@ -261,6 +322,7 @@ pub fn vehicles(l: &Live, now: Timestamp) -> Vec<VehicleView> {
             goal_by: goal.map(|g| g.by),
             ready_at,
             windows,
+            slots,
             limit_soc: vp.and_then(|p| p.limit_soc).map(|s| s.as_percent()),
         });
     }
@@ -294,6 +356,7 @@ pub fn vehicles(l: &Live, now: Timestamp) -> Vec<VehicleView> {
             goal_by: goal.map(|g| g.by),
             ready_at: None,
             windows: Vec::new(),
+            slots: Vec::new(),
             limit_soc: vp.and_then(|p| p.limit_soc).map(|s| s.as_percent()),
         });
     }
@@ -403,4 +466,131 @@ pub fn next_day(l: &Live, now: Timestamp) -> Vec<Slot> {
         s.level = if hi > lo { (s.price - lo) / (hi - lo) } else { 0.5 };
     }
     slots
+}
+
+/// The local day in quarter hours: measured until now, planned from now on.
+pub fn day_moments(s: &AppState, l: &Live, now: Timestamp) -> Vec<Moment> {
+    let Some(site) = &l.site else {
+        return Vec::new();
+    };
+    let cal = Calendar::named(&site.timezone).unwrap_or_else(|_| Calendar::utc());
+    let day = cal.day(now);
+    let q = 900i64;
+    let past = Interval::new(day.start, now);
+    let series = |id: &AssetId, ch: Channel| -> std::collections::BTreeMap<i64, f64> {
+        s.store
+            .rollups(id, ch, q, past)
+            .map(|rows| {
+                rows.into_iter()
+                    .map(|(t, avg, ..)| (t.as_second(), avg))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let bal = |name: &str| series(&AssetId::new(name), Channel::Power);
+    let pv = bal(BALANCE_PV);
+    let used = bal(crate::views::BALANCE_CONSUMPTION);
+    let imp = bal(crate::views::BALANCE_IMPORT);
+    let exp = bal(crate::views::BALANCE_EXPORT);
+    let chg = bal(crate::views::BALANCE_CHARGE);
+    let dis = bal(crate::views::BALANCE_DISCHARGE);
+    let battery = site.assets_of(AssetKind::Battery).next().map(|a| a.id.clone());
+    let soc = battery
+        .as_ref()
+        .map(|b| series(b, Channel::Soc))
+        .unwrap_or_default();
+    let devices: Vec<AssetId> = site
+        .assets
+        .iter()
+        .filter(|a| {
+            matches!(
+                a.kind,
+                AssetKind::Wallbox
+                    | AssetKind::HeatPump
+                    | AssetKind::HeatingRod
+                    | AssetKind::Load
+                    | AssetKind::Appliance
+            )
+        })
+        .map(|a| a.id.clone())
+        .collect();
+    let dev_series: Vec<(AssetId, std::collections::BTreeMap<i64, f64>)> = devices
+        .iter()
+        .map(|id| (id.clone(), series(id, Channel::Power)))
+        .collect();
+    let price_at = |t: Timestamp| {
+        l.import_prices
+            .points()
+            .iter()
+            .find(|p| p.interval.contains(t))
+            .map(|p| p.price.as_per_kwh())
+    };
+    let mut out = Vec::new();
+    let mut t = day.start.as_second();
+    let now_q = now.as_second() - now.as_second().rem_euclid(q);
+    while t < now_q {
+        let at = Timestamp::from_second(t).unwrap_or(now);
+        let g = |m: &std::collections::BTreeMap<i64, f64>| m.get(&t).copied();
+        if g(&pv).is_some() || g(&used).is_some() {
+            out.push(Moment {
+                at,
+                planned: false,
+                pv_w: g(&pv).unwrap_or(0.0),
+                use_w: g(&used).unwrap_or(0.0),
+                grid_w: g(&imp).unwrap_or(0.0) - g(&exp).unwrap_or(0.0),
+                battery_w: g(&chg).unwrap_or(0.0) - g(&dis).unwrap_or(0.0),
+                // Stored as a fraction or in percent, depending on the source.
+                battery_soc: g(&soc).map(|v| if v <= 1.0 { v * 100.0 } else { v }),
+                price: price_at(at),
+                devices: dev_series
+                    .iter()
+                    .map(|(id, m)| (id.clone(), m.get(&t).copied().unwrap_or(0.0).max(0.0)))
+                    .collect(),
+                states: Vec::new(),
+            });
+        }
+        t += q;
+    }
+    if let Some(p) = &l.plan {
+        for st in p
+            .steps
+            .iter()
+            .filter(|st| st.interval.end > now && st.interval.start < day.end)
+        {
+            let bw = battery
+                .as_ref()
+                .and_then(|b| st.devices.get(b))
+                .map_or(0.0, |d| d.power_w);
+            let soc = battery
+                .as_ref()
+                .and_then(|b| st.devices.get(b))
+                .and_then(|d| d.state)
+                .map(|v| v * 100.0);
+            let devs: Vec<(AssetId, f64)> = devices
+                .iter()
+                .map(|id| (id.clone(), st.devices.get(id).map_or(0.0, |d| d.power_w.max(0.0))))
+                .collect();
+            let use_w = st.base_load_w.max(0.0) + devs.iter().map(|(_, w)| w).sum::<f64>();
+            out.push(Moment {
+                at: st
+                    .interval
+                    .start
+                    .max(Timestamp::from_second(now_q).unwrap_or(now)),
+                planned: true,
+                pv_w: st.pv_w.max(0.0),
+                use_w,
+                grid_w: st.net_grid_w(),
+                battery_w: bw,
+                battery_soc: soc,
+                price: Some(st.import_price),
+                devices: devs,
+                states: st
+                    .devices
+                    .iter()
+                    .filter_map(|(id, d)| d.state.map(|v| (id.clone(), v)))
+                    .collect(),
+            });
+        }
+    }
+    out
 }

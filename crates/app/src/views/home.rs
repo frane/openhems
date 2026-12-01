@@ -2,8 +2,8 @@
 //! heat, and what the next 24 hours bring.
 
 use dioxus::prelude::*;
-use openhems_api::scene::VehicleView;
-use openhems_api::views::Overview;
+use openhems_api::scene::{Moment, VehicleView};
+use openhems_api::views::{Flows, Overview, PriceHint};
 use openhems_model::{AssetKind, Severity};
 
 use super::scene::{self, Lane};
@@ -14,7 +14,10 @@ use crate::text::Locale;
 
 /// One sentence about the moment.
 fn headline(l: Locale, o: &Overview) -> String {
-    let f = &o.flows;
+    headline_for(l, &o.flows, o.price.as_ref())
+}
+
+fn headline_for(l: Locale, f: &Flows, price: Option<&PriceHint>) -> String {
     let pv = f.pv_w.max(0.0);
     let use_w = f.consumption_w.max(1.0);
     if pv > 80.0 && f.grid_w < -100.0 && f.battery_w <= 100.0 {
@@ -26,7 +29,7 @@ fn headline(l: Locale, o: &Overview) -> String {
     if pv > 80.0 {
         let share = (pv / use_w).min(1.0);
         return format!(
-            "{} {} % {}",
+            "{} {}\u{a0}% {}",
             l.t("hl_sun_covers"),
             fmt::pct(share),
             l.t("hl_of_use")
@@ -35,7 +38,7 @@ fn headline(l: Locale, o: &Overview) -> String {
     if f.battery_w < -100.0 {
         return l.t("hl_battery_night").into();
     }
-    if let Some(p) = &o.price
+    if let Some(p) = price
         && p.now < p.mean_24h * 0.85
     {
         return format!("{}: {}.", l.t("hl_cheap_grid"), fmt::ct(l, p.now));
@@ -44,6 +47,65 @@ fn headline(l: Locale, o: &Overview) -> String {
         return l.t("hl_grid").into();
     }
     l.t("hl_quiet").into()
+}
+
+/// The site as it was (or is planned to be) at a moment of the day.
+fn flows_at(live: &Flows, m: &Moment) -> Flows {
+    let mut f = live.clone();
+    f.pv_w = m.pv_w;
+    f.grid_w = m.grid_w;
+    f.battery_w = m.battery_w;
+    if m.battery_soc.is_some() {
+        f.battery_soc = m.battery_soc;
+    }
+    f.consumption_w = m.use_w;
+    let mut devices_w = 0.0;
+    for d in &mut f.devices {
+        d.w = m
+            .devices
+            .iter()
+            .find(|(id, _)| id == &d.id)
+            .map_or(0.0, |(_, w)| *w);
+        devices_w += d.w.max(0.0);
+    }
+    f.house_w = (m.use_w - devices_w).max(0.0);
+    f
+}
+
+fn vehicles_at(live: &[VehicleView], m: &Moment) -> Vec<VehicleView> {
+    live.iter()
+        .map(|v| {
+            let mut v = v.clone();
+            v.charging_w = v
+                .charger
+                .as_ref()
+                .and_then(|c| m.devices.iter().find(|(id, _)| id == c))
+                .map_or(0.0, |(_, w)| *w);
+            // Planned: the car's charge by then, from the planned charging windows.
+            if m.planned
+                && let (Some(soc), Some(cap)) = (v.soc, v.capacity_kwh)
+                && cap > 0.0
+            {
+                let added: f64 = v
+                    .slots
+                    .iter()
+                    .map(|sl| {
+                        let (a, b) = (sl.interval.start.as_second(), sl.interval.end.as_second());
+                        let t = m.at.as_second() + 900;
+                        if t >= b {
+                            sl.kwh
+                        } else if t > a {
+                            sl.kwh * (t - a) as f64 / (b - a).max(1) as f64
+                        } else {
+                            0.0
+                        }
+                    })
+                    .sum();
+                v.soc = Some((soc + added * 0.9 / cap * 100.0).min(100.0));
+            }
+            v
+        })
+        .collect()
 }
 
 fn greeting(l: Locale, ctx: &Ctx) -> &'static str {
@@ -62,7 +124,16 @@ pub fn Home() -> Element {
     let o = ctx.ov.read().clone();
     let tz = ctx.tz();
     let now = ctx.now();
-    let f = &o.flows;
+    // The time scrubber: a quarter hour of today, or none for now.
+    let mut scrub = use_signal(|| None::<usize>);
+    let picked: Option<Moment> = scrub.read().and_then(|i| o.day.get(i).cloned());
+    let shown_flows = picked
+        .as_ref()
+        .map_or_else(|| o.flows.clone(), |m| flows_at(&o.flows, m));
+    let shown_vehicles = picked
+        .as_ref()
+        .map_or_else(|| o.vehicles.clone(), |m| vehicles_at(&o.vehicles, m));
+    let f = &shown_flows;
     let night = super::house::daylight(o.sky.elevation) < 0.45;
     let (sky_top, sky_bottom) = super::house::sky(o.sky.elevation);
     let (pv_v, pv_u) = fmt::power(l, f.pv_w.max(0.0));
@@ -72,18 +143,32 @@ pub fn Home() -> Element {
         section { class: if night { "hero night" } else { "hero" }, style: "--sky-top:{sky_top};--sky-bottom:{sky_bottom}",
             div { class: "hero-text",
                 div { class: "ov-top",
-                    span { class: "greet", "{greeting(l, &ctx)}" }
-                    if o.alerts.is_empty() {
+                    if let Some(m) = picked.clone() {
+                        button { class: "status when", onclick: move |_| scrub.set(None),
+                            "{fmt::hm(m.at, &tz)} " span { if m.planned { "{l.t(\"planned\")}" } else { "{l.t(\"measured\")}" } }
+                            Icon { name: "x" }
+                        }
+                    } else {
+                        span { class: "greet", "{greeting(l, &ctx)}" }
+                    }
+                    if picked.is_some() {
+                    } else if o.alerts.is_empty() {
                         span { class: "status ok", Icon { name: "check" } "{l.t(\"all_good\")}" }
                     } else {
                         button { class: "status warn", onclick: move |_| go(ctx, Page::Activity), Icon { name: "alert" } "{o.alerts.len()} {l.t(\"needs_look\")}" }
                     }
                 }
-                h1 { class: "hero-line", "{headline(l, &o)}" }
+                h1 { class: "hero-line", if picked.is_some() { "{headline_for(l, f, None)}" } else { "{headline(l, &o)}" } }
                 div { class: "hero-big",
-                    if f.has_pv && (f.pv_w > 10.0 || o.sky.elevation > -1.0) {
+                    if f.has_pv && (f.pv_w > 10.0 || o.sky.elevation > -1.0 || picked.is_some()) {
                         div { class: "hero-num", "{pv_v}" span { "{pv_u}" } }
-                        div { class: "hero-cap", "{l.t(\"from_sun_now\")}" }
+                        div { class: "hero-cap",
+                            match picked.as_ref() {
+                                Some(m) if m.planned => l.t("from_sun_planned"),
+                                Some(_) => l.t("from_sun_then"),
+                                None => l.t("from_sun_now"),
+                            }
+                        }
                     } else if f.has_pv && sunrise.is_some() {
                         div { class: "hero-num", "{sunrise.clone().unwrap_or_default()}" }
                         div { class: "hero-cap", "{l.t(\"sunrise_at\")}" }
@@ -99,24 +184,15 @@ pub fn Home() -> Element {
                     div { class: "ov-note", "{l.t(\"grid_limit_active\")} {fmt::power_str(l, w)}" }
                 }
             }
-            super::house::HouseScene { flows: o.flows.clone(), vehicles: o.vehicles.clone(), elevation: o.sky.elevation, lang: l }
+            super::house::HouseScene { flows: shown_flows.clone(), vehicles: shown_vehicles, elevation: o.sky.elevation, lang: l }
+            if !o.day.is_empty() {
+                Scrubber { day: o.day.clone(), sky: o.sky.clone(), value: *scrub.read(), on_pick: move |v| scrub.set(v) }
+            }
         }
         if !o.alerts.is_empty() {
             Alerts {}
         }
         div { class: "home-grid",
-            section { class: "panel daycurve",
-                div { class: "chart-head",
-                    h2 { "{l.t(\"today_curve\")}" }
-                    div { class: "key",
-                        span { i { style: "background:{scene::SOLAR}" } "{l.t(\"production\")}" }
-                        span { i { class: "dash", style: "border-color:{scene::SOLAR}" } "{l.t(\"forecast\")}" }
-                        span { i { style: "background:{scene::USE}" } "{l.t(\"use_now\")}" }
-                    }
-                }
-                scene::DayChart { sky: o.sky.clone(), now, tz: tz.clone(), lang: l, wide: true }
-                scene::DayChart { sky: o.sky.clone(), now, tz: tz.clone(), lang: l, wide: false }
-            }
             Today {}
             for v in o.vehicles.iter() {
                 Garage { v: v.clone() }
@@ -172,61 +248,102 @@ fn Alerts() -> Element {
     }
 }
 
-/// Today in one number, where the energy came from, and what it cost.
+/// Today, this week and this month side by side: how much came from your own energy, what
+/// it saved and cost, and how that compares with the period before.
 #[component]
 fn Today() -> Element {
     let ctx = use_context::<Ctx>();
+    let be = use_context::<crate::backend::Backend>();
     let l = ctx.l;
-    let o = ctx.ov.read();
     let cur = ctx.currency();
-    let t = o.today;
-    let has = t.consumption > 0.01;
-    let ss = t.self_sufficiency().unwrap_or(0.0);
-    let battery = t.discharge.min(t.consumption);
-    let grid = t.import.min(t.consumption);
-    let direct = (t.consumption - battery - grid).max(0.0);
-    let total = t.consumption.max(0.001);
-    let parts = [
-        (direct, scene::SOLAR, l.t("direct_solar")),
-        (battery, scene::BATTERY, l.t("from_battery")),
-        (grid, scene::GRID, l.t("from_grid")),
-    ];
+    let o = ctx.ov.read().clone();
+    let be2 = be.clone();
+    let periods = use_resource(move || {
+        let be = be2.clone();
+        // Refresh every few minutes with the live state.
+        let _ = ctx.live.read().at.map(|t| t.as_second() / 300);
+        async move {
+            let d = be.stats(openhems_api::views::Period::Day, None).await;
+            let w = be.stats(openhems_api::views::Period::Week, None).await;
+            let m = be.stats(openhems_api::views::Period::Month, None).await;
+            (d, w, m)
+        }
+    });
+    let ss = |t: &openhems_api::views::EnergyTotals| {
+        (t.consumption > 0.01).then(|| ((t.consumption - t.import) / t.consumption).clamp(0.0, 1.0))
+    };
+    let r = periods.read().clone();
+    let cols: Vec<(
+        &'static str,
+        openhems_api::views::EnergyTotals,
+        Option<openhems_api::views::EnergyTotals>,
+        f64,
+        f64,
+    )> = match r {
+        Some((d, w, m)) => vec![
+            (
+                "today",
+                o.today,
+                d.as_ref().map(|s| s.previous),
+                o.today_money.saved,
+                o.today_money.cost,
+            ),
+            (
+                "this_week",
+                w.as_ref().map(|s| s.totals).unwrap_or_default(),
+                w.as_ref().map(|s| s.previous),
+                w.as_ref().map_or(0.0, |s| s.money.saved),
+                w.as_ref().map_or(0.0, |s| s.money.cost),
+            ),
+            (
+                "this_month",
+                m.as_ref().map(|s| s.totals).unwrap_or_default(),
+                m.as_ref().map(|s| s.previous),
+                m.as_ref().map_or(0.0, |s| s.money.saved),
+                m.as_ref().map_or(0.0, |s| s.money.cost),
+            ),
+        ],
+        None => vec![("today", o.today, None, o.today_money.saved, o.today_money.cost)],
+    };
     rsx! {
-        section { class: "panel today",
-            h2 { "{l.t(\"today\")}" }
-            div { class: "today-big",
-                span { class: "big-v num", if has { "{fmt::pct(ss)}" } else { "–" } span { " %" } }
-                span { class: "cap", "{l.t(\"own_energy\")}" }
-            }
-            div { class: "mixbar",
-                for (v, c, _) in parts {
-                    if v > 0.0 { span { style: "width:{v / total * 100.0}%;background:{c}" } }
-                }
-            }
-            div { class: "mixlegend",
-                for (v, c, name) in parts {
-                    div {
-                        i { style: "background:{c}" }
-                        span { "{name}" }
-                        b { class: "num", "{fmt::kwh(l, v)} kWh" }
+        section { class: "ribbon",
+            for (key, t, prev, saved, cost) in cols {
+                {
+                    let now_ss = ss(&t);
+                    let delta = now_ss.zip(prev.as_ref().and_then(&ss)).map(|(a, b)| (a - b) * 100.0);
+                    let battery = t.discharge.min(t.consumption);
+                    let grid = t.import.min(t.consumption);
+                    let direct = (t.consumption - battery - grid).max(0.0);
+                    let total = t.consumption.max(0.001);
+                    rsx! {
+                        div { class: "rb",
+                            div { class: "rb-l", "{l.t(key)}" }
+                            div { class: "rb-big",
+                                if let Some(v) = now_ss { "{fmt::pct(v)}" span { " %" } } else { "–" }
+                            }
+                            div { class: "rb-cap",
+                                "{l.t(\"own_energy\")}"
+                                if let Some(dv) = delta.filter(|d| d.abs() >= 1.0) {
+                                    span { class: if dv > 0.0 { "trend up" } else { "trend down" },
+                                        if dv > 0.0 { "↑ {dv:.0}" } else { "↓ {-dv:.0}" }
+                                    }
+                                }
+                            }
+                            div { class: "rb-mix",
+                                span { style: "width:{direct / total * 100.0}%;background:{scene::SOLAR}" }
+                                span { style: "width:{battery / total * 100.0}%;background:{scene::BATTERY}" }
+                                span { style: "width:{grid / total * 100.0}%;background:{scene::GRID}" }
+                            }
+                            div { class: "rb-money",
+                                span { class: "saved", "{fmt::money(l, saved, &cur)}" " " em { "{l.t(\"saved_lc\")}" } }
+                                if cost >= 0.0 {
+                                    span { "{fmt::money(l, cost, &cur)}" " " em { "{l.t(\"cost_lc\")}" } }
+                                } else {
+                                    span { "{fmt::money(l, -cost, &cur)}" " " em { "{l.t(\"earned_lc\")}" } }
+                                }
+                            }
+                        }
                     }
-                }
-            }
-            div { class: "money",
-                div { class: "saved",
-                    span { class: "num", "{fmt::money(l, o.today_money.saved, &cur)}" }
-                    span { "{l.t(\"saved_today\")}" }
-                }
-                dl {
-                    dt { "{l.t(\"cost_today\")}" } dd { class: "num", "{fmt::money(l, o.today_money.cost, &cur)}" }
-                    if let Some(m) = o.month_projection {
-                        dt { "{l.t(\"month_forecast\")}" } dd { class: "num", "{fmt::money(l, m, &cur)}" }
-                    }
-                    if let Some(s) = o.saved_30d {
-                        dt { "{l.t(\"saved_30d\")}" } dd { class: "num", "{fmt::money(l, s, &cur)}" }
-                    }
-                    dt { "{l.t(\"produced\")}" } dd { class: "num", "{fmt::kwh(l, t.pv)} kWh" }
-                    dt { "{l.t(\"to_grid\")}" } dd { class: "num", "{fmt::kwh(l, t.export)} kWh" }
                 }
             }
         }
@@ -296,6 +413,18 @@ fn Garage(v: VehicleView) -> Element {
                 }
             }
             scene::Timeline { windows: v.windows.clone(), now, ready: v.ready_at, tz: tz.clone(), color: scene::USE }
+            if !v.slots.is_empty() {
+                div { class: "slots",
+                    for sl in v.slots.iter().take(4) {
+                        div { class: "slot",
+                            span { class: "t", "{scene::when(l, sl.interval.start, &tz, now)}–{fmt::hm(sl.interval.end, &tz)}" }
+                            span { class: "s", if let Some(e) = sl.soc_end { "→ {e:.0} %" } }
+                            span { class: "k", "{fmt::kwh(l, sl.kwh)} kWh" }
+                            span { class: "c", if sl.cost > 0.005 { "{fmt::money(l, sl.cost, &ctx.currency())}" } else { "{l.t(\"free_sun\")}" } }
+                        }
+                    }
+                }
+            }
             if let Some(c) = v.charger.clone() {
                 div { class: "panel-foot", ModeSwitch { id: c, kind: AssetKind::Wallbox } }
             }
@@ -470,7 +599,7 @@ fn NextBlock() -> Element {
         }
     }
     rsx! {
-        section { class: "panel next-block",
+        section { class: "next-block",
             div { class: "next-head",
                 h2 { "{l.t(\"next_24h\")}" }
                 p { "{summary}" }
@@ -534,5 +663,110 @@ pub fn alert_text(l: Locale, code: &str, subject: &str, detail: &str) -> (String
             detail.to_owned(),
         ),
         c => (format!("{}: {subject}", c.replace('_', " ")), detail.to_owned()),
+    }
+}
+
+/// Today as a strip under the house: solar (measured, then planned) and use, with a
+/// handle to move through the day. Dragging shows the house at that quarter hour.
+#[component]
+fn Scrubber(
+    day: Vec<Moment>,
+    sky: openhems_api::scene::Sky,
+    value: Option<usize>,
+    on_pick: EventHandler<Option<usize>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let l = ctx.l;
+    let tz = ctx.tz();
+    let now = ctx.now();
+    let Some(d) = sky.day else {
+        return rsx! {};
+    };
+    let (t0, t1) = (d.start.as_second() as f64, d.end.as_second() as f64);
+    let (w, h) = (1000.0_f64, 64.0_f64);
+    let x = move |t: jiff::Timestamp| (t.as_second() as f64 + 450.0 - t0) / (t1 - t0) * w;
+    let peak = day.iter().map(|m| m.pv_w.max(m.use_w)).fold(500.0, f64::max);
+    let y = move |v: f64| h - 4.0 - (v / peak).clamp(0.0, 1.0) * (h - 10.0);
+    let mut past = format!("M{:.1},{h}", day.first().map_or(0.0, |m| x(m.at)));
+    let mut plan = String::new();
+    let mut use_d = String::new();
+    let mut last_past = 0.0;
+    // The plan comes in hourly weather steps; a running hour average draws it smoothly.
+    let smooth: Vec<f64> = (0..day.len())
+        .map(|i| {
+            if !day[i].planned {
+                return day[i].pv_w;
+            }
+            let lo = i.saturating_sub(2);
+            let hi = (i + 2).min(day.len() - 1);
+            let win: Vec<f64> = (lo..=hi)
+                .filter(|&k| day[k].planned)
+                .map(|k| day[k].pv_w)
+                .collect();
+            win.iter().sum::<f64>() / win.len().max(1) as f64
+        })
+        .collect();
+    for (k, m) in day.iter().enumerate() {
+        let p = (x(m.at), y(smooth[k]));
+        if m.planned {
+            if plan.is_empty() {
+                plan = format!("M{last_past:.1},{h} L{last_past:.1},{:.1} ", p.1);
+            }
+            plan.push_str(&format!("L{:.1},{:.1} ", p.0, p.1));
+        } else {
+            past.push_str(&format!(" L{:.1},{:.1}", p.0, p.1));
+            last_past = p.0;
+        }
+        use_d.push_str(&format!(
+            "{}{:.1},{:.1} ",
+            if use_d.is_empty() { "M" } else { "L" },
+            p.0,
+            y(m.use_w)
+        ));
+    }
+    past.push_str(&format!(" L{last_past:.1},{h} Z"));
+    if !plan.is_empty() {
+        let end = day.last().map_or(w, |m| x(m.at));
+        plan.push_str(&format!("L{end:.1},{h} Z"));
+    }
+    // The handle: the picked quarter hour, or now.
+    let at = value.and_then(|i| day.get(i)).map_or(now, |m| m.at);
+    let hx = if value.is_some() {
+        x(at)
+    } else {
+        (now.as_second() as f64 - t0) / (t1 - t0) * w
+    };
+    let quarter = ((now.as_second() as f64 - t0) / 900.0).floor() as i64;
+    let pick = move |q: i64| {
+        // The moment closest to this quarter hour of the day.
+        let target = t0 as i64 + q * 900;
+        day.iter()
+            .enumerate()
+            .min_by_key(|(_, m)| (m.at.as_second() - target).abs())
+            .map(|(i, _)| i)
+    };
+    let cur_q = ((at.as_second() as f64 - t0) / 900.0).round() as i64;
+    rsx! {
+        div { class: "scrub",
+            svg { class: "scrub-chart", view_box: "0 0 {w} {h}", preserve_aspect_ratio: "none",
+                path { d: "{past}", class: "pv-past" }
+                if !plan.is_empty() { path { d: "{plan}", class: "pv-plan" } }
+                path { d: "{use_d}", class: "use" }
+            }
+            div { class: "scrub-now", style: "left:{(now.as_second() as f64 - t0) / (t1 - t0) * 100.0:.2}%" }
+            div { class: "scrub-knob", style: "left:{hx / w * 100.0:.2}%",
+                span { "{fmt::hm(at, &tz)}" }
+            }
+            input { r#type: "range", min: "0", max: "95", step: "1", value: "{cur_q}",
+                aria_label: "{l.t(\"scrub\")}",
+                oninput: move |e| {
+                    let q: i64 = e.value().parse().unwrap_or(quarter);
+                    if q == quarter { on_pick.call(None) } else { on_pick.call(pick(q)) }
+                },
+            }
+            div { class: "scrub-hours",
+                for hh in [0, 6, 12, 18, 24] { span { style: "left:{f64::from(hh) / 24.0 * 100.0}%", "{hh:02}" } }
+            }
+        }
     }
 }

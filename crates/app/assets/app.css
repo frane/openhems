@@ -133,7 +133,26 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .chip-v span { font-size: 11.5px; font-weight: 520; color: var(--ink-2); }
 .scene.night .chip-at { background: rgba(24, 30, 56, 0.62); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 18px -8px rgba(0, 0, 0, 0.5); }
 .scene.night .chip-v { color: #f2f4fb; } .scene.night .chip-l, .scene.night .chip-v span { color: rgba(242, 244, 251, 0.7); }
-.daycurve { grid-column: span 7; }
+/* Time scrubber along the bottom of the hero */
+.scrub { grid-column: 1 / -1; position: relative; margin: 0 30px 18px; padding-top: 22px; height: 96px; }
+.scrub-chart { display: block; width: 100%; height: 56px; }
+.scrub .pv-past { fill: var(--solar); fill-opacity: 0.55; }
+.scrub .pv-plan { fill: var(--solar); fill-opacity: 0.22; }
+.scrub .use { fill: none; stroke: var(--brand); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-opacity: 0.8; }
+.scrub-now { position: absolute; top: 22px; height: 56px; width: 1px; background: currentColor; opacity: 0.35; }
+.scrub-knob { position: absolute; top: 14px; height: 66px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; pointer-events: none; }
+.scrub-knob::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--ink), 0 4px 10px rgba(28, 35, 64, 0.3); }
+.scrub-knob span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; font-size: 11.5px; font-weight: 620; white-space: nowrap; padding: 2px 7px; border-radius: 7px; background: var(--ink); color: #fff; }
+.scrub input[type=range] { position: absolute; inset: 14px 0 0 0; width: 100%; height: 72px; margin: 0; opacity: 0; cursor: ew-resize; touch-action: none; }
+.scrub input[type=range]:focus-visible + * { outline: none; }
+.scrub-hours { position: relative; height: 16px; margin-top: 8px; font-size: 11px; color: var(--ink-2); }
+.scrub-hours span { position: absolute; transform: translateX(-50%); }
+.scrub-hours span:first-child { transform: none; } .scrub-hours span:last-child { transform: translateX(-100%); }
+.hero.night .scrub-knob { background: #fff; } .hero.night .scrub-knob::after { box-shadow: 0 0 0 2px #fff; background: var(--ink); }
+.hero.night .scrub-knob span { background: #fff; color: var(--ink); } .hero.night .scrub-hours { color: rgba(242, 244, 251, 0.7); }
+.status.when { cursor: pointer; background: var(--ink); color: #fff; }
+.status.when span { opacity: 0.7; font-weight: 500; }
+.status.when .ic { width: 12px; height: 12px; margin-left: 2px; }
 .daycurve .chart-head h2 { margin-bottom: 8px; }
 .ov-note { margin-top: 14px; font-size: 13px; padding: 8px 10px; background: #fff8ec; border: 1px solid #f1d9b5; border-radius: 8px; color: #8a4b00; }
 .ov-chart { padding: 20px 22px 14px; min-width: 0; }
@@ -185,6 +204,27 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .money .saved span:last-child { color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
 .money dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: 13px; }
 .money dt { color: var(--ink-2); } .money dd { margin: 0; text-align: right; font-weight: 560; }
+
+/* Ribbon: today, this week, this month */
+.ribbon { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 0 8px; }
+.rb { padding: 6px 26px 4px; border-left: 1px solid var(--border); min-width: 0; }
+.rb:first-child { border-left: 0; padding-left: 6px; }
+.rb-l { font-size: 13px; color: var(--ink-2); font-weight: 560; }
+.rb-big { font-size: 56px; line-height: 1.2; font-weight: 300; letter-spacing: -0.04em; margin: 4px 0 6px; }
+.rb-big span { font-size: 0.4em; font-weight: 450; letter-spacing: 0; color: var(--ink-2); }
+.rb-cap { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.trend { font-size: 12px; font-weight: 620; padding: 1px 7px; border-radius: 999px; }
+.trend.up { color: #0b7a52; background: #e3f6ee; } .trend.down { color: #a3361f; background: #fdebe6; }
+.rb-mix { display: flex; gap: 2px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--rule); margin: 14px 0 12px; }
+.rb-mix span { display: block; height: 100%; }
+.rb-money { display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+.rb-money em { font-style: normal; font-weight: 450; color: var(--ink-2); font-size: 13px; }
+.rb-money .saved { color: var(--battery); }
+/* Charging slots */
+.slots { margin-top: 12px; border-top: 1px solid var(--rule); }
+.slot { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.8fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.slot .t { font-weight: 600; } .slot .s { color: var(--brand-ink); font-weight: 600; } .slot .k, .slot .c { color: var(--ink-2); text-align: right; }
+.next-block { padding: 8px 4px 0; }
 
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
 .panel-head h2 { margin-bottom: 4px; }
@@ -385,7 +425,7 @@ textarea.input.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, mon
   .hero-text { padding: 24px 24px 0; }
   .hero-big { padding-top: 18px; }
   .scene { margin: 0 4px -4px; }
-  .daycurve, .today, .garage, .storage { grid-column: span 12; }
+  .garage, .storage { grid-column: span 12; }
   .span-8, .span-7 { grid-column: span 12; } .span-5, .span-4, .span-3 { grid-column: span 6; }
 }
 @media (max-width: 760px) {
@@ -407,6 +447,12 @@ textarea.input.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, mon
   .daychart.compact, .river.compact, .next.compact { display: block; }
   .chart.mirror.wide { display: none; } .chart.mirror.compact { display: block; }
   .home-grid { gap: 12px; margin-top: 12px; }
+  .ribbon { grid-template-columns: 1fr; padding: 0; }
+  .rb { border-left: 0; border-top: 1px solid var(--border); padding: 14px 4px; }
+  .rb:first-child { border-top: 0; padding-left: 4px; }
+  .rb-big { font-size: 44px; margin: 4px 0; }
+  .slot { grid-template-columns: minmax(0, 1fr) auto auto; } .slot .k { display: none; } .rb-mix { margin: 10px 0 8px; }
+  .scrub { margin: 0 18px 14px; }
   .panel { padding: 18px; }
   .money { grid-template-columns: 1fr; }
   .meter-head { grid-template-columns: 1fr auto; } .meter-state { grid-column: 1 / -1; grid-row: 2; }
