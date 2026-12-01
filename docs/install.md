@@ -73,7 +73,7 @@ The app can also be switched off there, so OpenHEMS serves only the API.
 
 ## Log in
 
-Without users, the app is open to everyone on your network. User accounts are not in the app yet. Until then `openhems user <name> --role admin` asks for a password and prints an entry for the settings file. Roles are `viewer` (read only), `operator` (modes, targets, overrides) and `admin` (settings and users). For scripts, `openhems token <name> --role <role>` creates an API token.
+Without users, the app is open to everyone on your network. Add users in the app under **Settings, Users**: a name, a password and a role. Roles are *views only*, *modes and targets* and *everything, including settings*. From the first user on, everyone has to log in. For scripts, `openhems token <name> --role <role>` creates an API token.
 
 ## Updates
 

@@ -50,6 +50,7 @@ pub fn SettingsPage() -> Element {
                 FindDevices {}
                 AddMeter {}
                 YourDevices {}
+                Users {}
                 super::setup::SettingsForms {}
             }
             div { class: "card span-6",
@@ -339,6 +340,131 @@ fn AddMeter() -> Element {
             }
             div { class: "row", style: "margin-top:14px",
                 button { class: "btn", onclick: add, Icon { name: "plus" } "{l.t(\"add\")}" }
+            }
+        }
+    }
+}
+
+/// Who may use the app. Without users everyone on the network has full access.
+#[component]
+fn Users() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut users = use_signal(Vec::<serde_json::Value>::new);
+    let mut name = use_signal(String::new);
+    let mut role = use_signal(|| "operator".to_string());
+    let mut password = use_signal(String::new);
+    let be_load = be.clone();
+    let reload = move || {
+        let be = be_load.clone();
+        spawn(async move {
+            users.set(be.get("api.users").await.as_array().cloned().unwrap_or_default());
+        });
+    };
+    let reload2 = reload.clone();
+    use_hook(reload2);
+    // Rewrites the whole list (the settings file keeps users as one list).
+    let save = {
+        let be = be.clone();
+        move |list: Vec<serde_json::Value>, msg: &'static str| {
+            let be = be.clone();
+            let reload = reload.clone();
+            spawn(async move {
+                let v = if list.is_empty() {
+                    serde_json::Value::Null
+                } else {
+                    serde_json::Value::Array(list)
+                };
+                match be.set("api.users", v).await {
+                    Ok(()) => {
+                        ctx.say(l.t(msg));
+                        reload();
+                    }
+                    Err(e) => ctx.say(e),
+                }
+            });
+        }
+    };
+    let add = {
+        let save = save.clone();
+        move |_| {
+            let n = name().trim().to_owned();
+            if n.is_empty() {
+                return;
+            }
+            if password().chars().count() < 8 {
+                return ctx.say(l.t("pw_short"));
+            }
+            let mut list: Vec<serde_json::Value> = users()
+                .into_iter()
+                .filter(|u| u["name"].as_str() != Some(n.as_str()))
+                .collect();
+            list.push(serde_json::json!({
+                "name": n,
+                "password_hash": openhems_api::auth::hash(&password()),
+                "role": role(),
+            }));
+            password.set(String::new());
+            name.set(String::new());
+            save(list, "user_added");
+        }
+    };
+    let roles = [
+        ("viewer", "role_viewer"),
+        ("operator", "role_operator"),
+        ("admin", "role_admin"),
+    ];
+    rsx! {
+        div { class: "card span-6",
+            h2 { "{l.t(\"s_users\")}" }
+            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"s_users_sub\")}" }
+            div { class: "list",
+                for u in users().into_iter() {
+                    {
+                        let n = u["name"].as_str().unwrap_or("").to_owned();
+                        let r = u["role"].as_str().unwrap_or("").to_owned();
+                        let label = roles.iter().find(|(v, _)| *v == r).map_or(r.clone(), |(_, k)| l.t(k).to_owned());
+                        let save = save.clone();
+                        rsx! {
+                            div { class: "li",
+                                div { class: "what", div { class: "t", "{n}" } div { class: "d", "{label}" } }
+                                button { class: "btn soft small",
+                                    onclick: move |_| {
+                                        let list: Vec<serde_json::Value> = users().into_iter().filter(|x| x["name"].as_str() != Some(n.as_str())).collect();
+                                        // Keep someone who can change settings.
+                                        if !list.is_empty() && !list.iter().any(|x| x["role"] == "admin") {
+                                            return ctx.say(l.t("last_admin"));
+                                        }
+                                        save(list, "user_removed");
+                                    },
+                                    "{l.t(\"remove\")}"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            div { class: "form-grid", style: "margin-top:12px",
+                div { class: "field",
+                    label { "{l.t(\"f_user_name\")}" }
+                    input { class: "input", value: "{name}", autocomplete: "off", oninput: move |e| name.set(e.value()) }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_role\")}" }
+                    select { class: "input", onchange: move |e| role.set(e.value()),
+                        for (v, k) in roles {
+                            option { value: v, selected: role() == v, "{l.t(k)}" }
+                        }
+                    }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_new_password\")}" }
+                    input { class: "input", r#type: "password", autocomplete: "new-password", value: "{password}", oninput: move |e| password.set(e.value()) }
+                }
+            }
+            div { class: "row", style: "margin-top:14px",
+                button { class: "btn", disabled: name().trim().is_empty(), onclick: add, Icon { name: "plus" } "{l.t(\"add_user\")}" }
             }
         }
     }
