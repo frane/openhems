@@ -256,6 +256,8 @@ differences that drove each decision. The explanation module turns them into rea
   regional), Corrently (Germany, by postcode), Energinet (Denmark, 5 min), GreenGridCompass,
   or any JSON feed through a series spec.
 - **PV services**: Forecast.Solar, Solcast, pvnode, or any JSON feed through a series spec.
+- **PV self-calibration** learns from each completed quarter hour exactly once; the
+  corrected and anchored forecast never exceeds the inverter limit (or peak power).
 - **Learning**: battery usable capacity and round-trip efficiency from operation;
   findings when they fall below the rating.
 
@@ -401,7 +403,8 @@ rollups and costs (R-1.5).
   config; WebSocket stream of live values and events; session auth (argon2 password
   hashes) and API tokens with scopes; optional TLS.
 - **API views** for clients: `/api/overview` (flows, today's totals, money, upcoming,
-  alerts, price hint), `/api/stats?period=day|week|month|year&date=` (energy balance,
+  alerts, price hint, sky with sunrise/sunset and today's solar curve, vehicles with
+  charging plan, source→use flow links, next 24 hours), `/api/stats?period=day|week|month|year&date=` (energy balance,
   self-sufficiency, self-consumption, money, buckets, previous period),
   `/api/activities` (decisions that changed something, events, charging sessions),
   `/api/logs`, `/api/discovery`, `/api/config/devices|assets`, `/api/settings/storage`;
@@ -409,8 +412,16 @@ rollups and costs (R-1.5).
 - **App** (`app`, at `/`): components written with Dioxus, rendered on the server and
   patched in the browser over one WebSocket (LiveView), so the device needs no build
   step and no JavaScript bundle; the same components build as a native desktop or
-  mobile app against the API. Light, warm design: live energy flow, today's
-  self-sufficiency and savings, price outlook, next actions, one-tap modes per device;
+  mobile app against the API. The home screen opens with the house as a scene: an
+  isometric drawing projected from world coordinates (roof with panels, battery with its
+  charge, heat pump, grid connection, inverter, charger, car), power moving along the
+  cables in the colour of its source, live values on glass labels, a sky that follows the
+  sun's elevation and windows that light up at night. One typeface (Mona Sans, OFL,
+  served by the binary), one brand colour (violet, also for consumption), colour
+  otherwise only for data: solar, battery, grid. Below: today's power (solar measured
+  and expected, consumption), today's balance and savings, each car with its charge
+  gauge, target, expected finish and charging plan, battery and hot water as gauges, the
+  next 24 hours as price columns with cheap hours, sun and planned runs per device; one-tap modes per device;
   statistics with drill-down; the plan with its reasons; an activity feed in plain words.
   **Simple by default**, an **expert mode** (per installation) adds raw readings,
   drivers, all modes, logs and the configuration editor. Discovery (mDNS, Speedwire,

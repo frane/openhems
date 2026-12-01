@@ -146,6 +146,16 @@ pub struct Overview {
     /// Consumption or production limit by the grid operator in force, W.
     pub grid_limit_w: Option<f64>,
     pub off_grid: bool,
+    #[serde(default)]
+    pub sky: crate::scene::Sky,
+    #[serde(default)]
+    pub vehicles: Vec<crate::scene::VehicleView>,
+    /// Power from each source to each use right now.
+    #[serde(default)]
+    pub links: Vec<crate::scene::FlowLink>,
+    /// The next 24 hours: price and what the plan does.
+    #[serde(default)]
+    pub next: Vec<crate::scene::Slot>,
 }
 
 fn soc_of(l: &Live, id: &AssetId) -> Option<f64> {
@@ -309,7 +319,6 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
         at: Some(now),
         site_name: site.name.clone(),
         currency: site.currency.clone(),
-        flows,
         today,
         today_money,
         saved_30d,
@@ -320,11 +329,23 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
         alerts,
         grid_limit_w,
         off_grid,
+        sky: crate::scene::sky(s, l, now),
+        vehicles: crate::scene::vehicles(l, now),
+        links: crate::scene::links(&flows),
+        next: crate::scene::next_day(l, now),
+        flows,
     }
 }
 
 fn money(c: &CostSummary, t: &EnergyTotals, fallback_price: f64) -> Money {
-    let avg = c.all_in_price().map_or(fallback_price, |p| p.as_per_kwh());
+    // What a kWh from the grid costs today: the energy price of what was drawn when enough
+    // was drawn to say (base fees are paid either way and are not saved by own power).
+    let priced = (c.import - c.unpriced_import).as_kwh();
+    let avg = if priced >= 0.5 {
+        c.import_cost.amount() / priced
+    } else {
+        fallback_price
+    };
     let own = (t.consumption - t.import).max(0.0);
     Money {
         cost: c.total.amount(),
@@ -495,14 +516,27 @@ pub fn stats(s: &AppState, l: &Live, period: Period, date: Option<Date>) -> Stat
         let mut d = cal.date(iv.start);
         while cal.day_start(d) < iv.end {
             if let Ok(Some(c)) = s.store.get::<CostSummary>(&format!("cost:{d}")) {
-                cost += (c.import_cost + c.fees).amount();
+                cost += c.import_cost.amount();
                 kwh += (c.import - c.unpriced_import).as_kwh();
             }
             let Ok(n) = d.tomorrow() else { break };
             d = n;
         }
-        if kwh > 0.01 {
+        if kwh > 0.5 {
             fallback = cost / kwh;
+        } else {
+            // Hardly anything drawn: what the grid would have cost, from the price curve.
+            let pts = l.import_prices.points();
+            let inside: Vec<f64> = pts
+                .iter()
+                .filter(|p| p.interval.start < iv.end && p.interval.end > iv.start)
+                .map(|p| p.price.as_per_kwh())
+                .collect();
+            let all: Vec<f64> = pts.iter().map(|p| p.price.as_per_kwh()).collect();
+            let v = if inside.is_empty() { &all } else { &inside };
+            if !v.is_empty() {
+                fallback = v.iter().sum::<f64>() / v.len() as f64;
+            }
         }
     }
     let mut d = cal.date(iv.start);

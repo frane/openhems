@@ -68,12 +68,13 @@ impl PvModel {
             .iter()
             .map(|w| {
                 let raw = self.power(w);
-                let p = cal.apply(w.interval, raw, self.longitude);
+                let cap = self.params.inverter_limit.unwrap_or(Power::watts(f64::INFINITY));
+                // The learned correction never lifts production above what the inverters deliver.
+                let p = cal.apply(w.interval, raw, self.longitude).min(cap);
                 // Uncertainty grows with cloud cover.
                 let cc = w.cloud_cover.unwrap_or(0.5).clamp(0.0, 1.0);
                 let lo = 1.0 - (0.15 + 0.45 * cc);
                 let hi = 1.0 + (0.10 + 0.40 * cc);
-                let cap = self.params.inverter_limit.unwrap_or(Power::watts(f64::INFINITY));
                 ForecastPoint {
                     interval: w.interval,
                     p50: p,

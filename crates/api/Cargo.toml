@@ -13,6 +13,7 @@ openhems-units.workspace = true
 openhems-model.workspace = true
 openhems-tariff.workspace = true
 openhems-planner.workspace = true
+openhems-forecast.workspace = true
 openhems-control.workspace = true
 openhems-grid.workspace = true
 openhems-store.workspace = true

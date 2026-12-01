@@ -72,27 +72,31 @@ pub fn PlanPage() -> Element {
         .map(|s| s.import_price)
         .fold(f64::MAX, f64::min)
         .min(0.0);
+    let pcheap = steps.iter().map(|s| s.import_price).fold(f64::MAX, f64::min);
     let pvmax = steps.iter().map(|s| s.pv_w).fold(0.0_f64, f64::max).max(500.0);
-    let py = |p: f64| top1 - (p - pmin) / (pmax - pmin).max(1e-9) * (top1 - top0);
+    // Prices as columns in their own band, coloured by how dear they are.
+    let (pr0, pr1) = (top1 + 22.0, top1 + 102.0);
+    let py = |p: f64| pr1 - (p - pmin) / (pmax - pmin).max(1e-9) * (pr1 - pr0);
     let vy = |v: f64| top1 - v / pvmax * (top1 - top0) * 0.9;
-    let mut price_d = String::new();
+    let mut price_cols: Vec<(f64, f64, f64, String)> = Vec::new();
     let mut pv_d = format!("M{:.1},{top1}", x(t0));
     for s in &steps {
         let (a, b) = (
             x(s.interval.start.as_second() as f64),
             x(s.interval.end.as_second() as f64),
         );
-        price_d.push_str(&format!(
-            "{}{a:.1},{:.1} L{b:.1},{:.1} ",
-            if price_d.is_empty() { "M" } else { "L" },
+        let level = (s.import_price - pcheap) / (pmax - pcheap).max(1e-9);
+        price_cols.push((
+            a,
+            b,
             py(s.import_price),
-            py(s.import_price)
+            super::scene::level_color(level).to_string(),
         ));
         pv_d.push_str(&format!(" L{a:.1},{:.1} L{b:.1},{:.1}", vy(s.pv_w), vy(s.pv_w)));
     }
     pv_d.push_str(&format!(" L{:.1},{top1} Z", x(t1)));
     let batteries: Vec<_> = site.assets_of(AssetKind::Battery).map(|a| a.id.clone()).collect();
-    let (soc0, soc1) = (170.0_f64, 240.0_f64);
+    let (soc0, soc1) = (pr1 + 30.0, pr1 + 100.0);
     let mut soc_d = String::new();
     for s in &steps {
         let v: Vec<f64> = batteries
@@ -124,26 +128,44 @@ pub fn PlanPage() -> Element {
             )
         })
         .map(|a| {
-            let color = match a.kind {
-                AssetKind::Wallbox => "#2f86eb",
-                AssetKind::HeatPump | AssetKind::HeatingRod => "#ef6a4c",
-                _ => "#7a5af8",
-            };
-            let spans: Vec<(f64, f64)> = steps
+            let color = super::scene::kind_color(a.kind);
+            // Contiguous steps become one run.
+            let mut spans: Vec<(f64, f64)> = Vec::new();
+            for s in steps
                 .iter()
                 .filter(|s| s.devices.get(&a.id).is_some_and(|d| d.power_w > 50.0 || d.on))
-                .map(|s| {
-                    (
-                        x(s.interval.start.as_second() as f64),
-                        x(s.interval.end.as_second() as f64),
-                    )
-                })
-                .collect();
+            {
+                let (sa, sb) = (
+                    x(s.interval.start.as_second() as f64),
+                    x(s.interval.end.as_second() as f64),
+                );
+                match spans.last_mut() {
+                    Some(last) if (last.1 - sa).abs() < 0.5 => last.1 = sb,
+                    _ => spans.push((sa, sb)),
+                }
+            }
             (a.name.clone(), color, spans)
         })
         .filter(|r| !r.2.is_empty())
         .collect();
-    let rows_top = if soc_d.is_empty() { 172.0 } else { 258.0 };
+    let rows_top = if soc_d.is_empty() { pr1 + 36.0 } else { soc1 + 40.0 };
+    let soc_area = if soc_d.is_empty() {
+        String::new()
+    } else {
+        let first_x = soc_d
+            .trim_start_matches('M')
+            .split(',')
+            .next()
+            .unwrap_or("0")
+            .to_string();
+        let last_x = soc_d
+            .split_whitespace()
+            .last()
+            .and_then(|p| p.trim_start_matches(['M', 'L']).split(',').next())
+            .unwrap_or("0")
+            .to_string();
+        format!("{soc_d} L{last_x},{soc1} L{first_x},{soc1} Z")
+    };
     let h = rows_top + rows.len() as f64 * 30.0 + 26.0;
     // Hour ticks every 3 h (local).
     let mut ticks = Vec::new();
@@ -172,41 +194,48 @@ pub fn PlanPage() -> Element {
                 div { class: "row wrap", style: "gap:18px;margin-bottom:8px",
                     span { class: "chip sky", Icon { name: "coin" } "{l.t(\"planned_cost\")} {fmt::money(l, plan.cost, &cur)}" }
                     span { class: "legend", style: "margin:0",
-                        span { span { class: "dot", style: "background:#2f86eb" } "{l.t(\"price\")}" }
-                        span { span { class: "dot", style: "background:#f2a900" } "{l.t(\"pv_forecast\")}" }
-                        if !soc_d.is_empty() { span { span { class: "dot", style: "background:#1f9d63" } "{l.t(\"battery_plan\")}" } }
+                        span { span { class: "dot", style: "background:#f2a12e" } "{l.t(\"pv_forecast\")}" }
+                        span { span { class: "dot", style: "background:#1a9a6c" } "{l.t(\"cheap_hours\")}" }
+                        if !soc_d.is_empty() { span { span { class: "dot", style: "background:#1a9a6c;height:3px;width:14px" } "{l.t(\"battery_plan\")}" } }
                     }
                 }
                 svg { class: "chart", view_box: "0 0 {w} {h}",
                     defs {
                         linearGradient { id: "pvg", x1: "0", y1: "0", x2: "0", y2: "1",
-                            stop { offset: "0%", "stop-color": "#f2a900", "stop-opacity": "0.35" }
-                            stop { offset: "100%", "stop-color": "#f2a900", "stop-opacity": "0.04" }
+                            stop { offset: "0%", "stop-color": "#f2a12e", "stop-opacity": "0.35" }
+                            stop { offset: "100%", "stop-color": "#f2a12e", "stop-opacity": "0.06" }
+                        }
+                        linearGradient { id: "socg", x1: "0", y1: "0", x2: "0", y2: "1",
+                            stop { offset: "0%", "stop-color": "#1a9a6c", "stop-opacity": "0.16" }
+                            stop { offset: "100%", "stop-color": "#1a9a6c", "stop-opacity": "0.02" }
                         }
                     }
                     for (tx, lab, midnight) in ticks.iter() {
                         line { class: "gridl", x1: "{tx}", x2: "{tx}", y1: "{top0}", y2: "{h - 22.0}", "stroke-dasharray": if *midnight { "" } else { "2 4" } }
                         text { x: "{tx}", y: "{h - 6.0}", "text-anchor": "middle", "{lab}" }
                     }
-                    path { d: "{pv_d}", fill: "url(#pvg)", stroke: "none" }
-                    path { d: "{price_d}", fill: "none", stroke: "#2f86eb", "stroke-width": "2", "stroke-linejoin": "round" }
-                    text { x: "{pad_l - 6.0}", y: "{py(pmax) + 4.0}", "text-anchor": "end", "{pmax * 100.0:.0}" }
+                    path { d: "{pv_d}", fill: "url(#pvg)", stroke: "#f2a12e", "stroke-width": "1.5" }
+                    for (a, b, y, c) in price_cols.iter() {
+                        rect { x: "{a + 0.6}", y: "{y}", width: "{(b - a - 1.2).max(0.8)}", height: "{(pr1 - y).max(1.5)}", rx: "1.5", fill: "{c}" }
+                    }
+                    text { x: "{pad_l - 6.0}", y: "{py(pmax) + 4.0}", "text-anchor": "end", "{pmax * 100.0:.0} ct" }
                     text { x: "{pad_l - 6.0}", y: "{py(pmin) + 4.0}", "text-anchor": "end", "{pmin * 100.0:.0}" }
                     if !soc_d.is_empty() {
                         line { class: "gridl", x1: "{pad_l}", x2: "{w}", y1: "{soc0}", y2: "{soc0}" }
                         line { class: "gridl", x1: "{pad_l}", x2: "{w}", y1: "{soc1}", y2: "{soc1}" }
                         text { x: "{pad_l - 6.0}", y: "{soc0 + 4.0}", "text-anchor": "end", "100%" }
                         text { x: "{pad_l - 6.0}", y: "{soc1 + 4.0}", "text-anchor": "end", "0%" }
-                        path { d: "{soc_d}", fill: "none", stroke: "#1f9d63", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round" }
+                        path { d: "{soc_area}", fill: "url(#socg)" }
+                        path { d: "{soc_d}", fill: "none", stroke: "#1a9a6c", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round" }
                     }
                     for (i, (name, color, spans)) in rows.iter().enumerate() {
                         {
                             let ry = rows_top + i as f64 * 30.0;
                             rsx! {
                                 text { x: "{pad_l}", y: "{ry - 3.0}", style: "fill:var(--ink-2);font-weight:600", "{name}" }
-                                rect { x: "{pad_l}", y: "{ry}", width: "{w - pad_l - 8.0}", height: "10", rx: "5", fill: "rgba(20,28,40,0.05)" }
+                                line { x1: "{pad_l}", x2: "{w - 8.0}", y1: "{ry + 4.0}", y2: "{ry + 4.0}", stroke: "#e6e8ec" }
                                 for (a, b) in spans.iter() {
-                                    rect { x: "{a}", y: "{ry}", width: "{(b - a).max(2.0)}", height: "10", rx: "5", fill: "{color}" }
+                                    rect { x: "{a}", y: "{ry}", width: "{(b - a).max(2.0)}", height: "8", rx: "2", fill: "{color}" }
                                 }
                             }
                         }

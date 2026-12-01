@@ -23,6 +23,20 @@ pub mod text;
 pub mod views;
 
 const CSS: &str = include_str!("../assets/app.css");
+/// Mona Sans (SIL Open Font License 1.1, see `assets/fonts/OFL.txt`), variable in width and
+/// weight.
+const FONT_LATIN: &[u8] = include_bytes!("../assets/fonts/mona-latin.woff2");
+const FONT_LATIN_EXT: &[u8] = include_bytes!("../assets/fonts/mona-latin-ext.woff2");
+
+fn font(bytes: &'static [u8]) -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "font/woff2"),
+            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+        ],
+        bytes,
+    )
+}
 
 #[derive(Clone)]
 struct Server {
@@ -51,6 +65,11 @@ pub fn router(state: AppState) -> Router {
                 )
             }),
         )
+        .route("/app/fonts/mona-latin.woff2", get(|| async { font(FONT_LATIN) }))
+        .route(
+            "/app/fonts/mona-latin-ext.woff2",
+            get(|| async { font(FONT_LATIN_EXT) }),
+        )
         .with_state(s)
 }
 
@@ -70,7 +89,8 @@ async fn page(State(s): State<Server>, h: HeaderMap) -> Response {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f7f2">
+<meta name="theme-color" content="#f3f4f6">
+<link rel="preload" href="/app/fonts/mona-latin.woff2" as="font" type="font/woff2" crossorigin>
 <title>OpenHEMS</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">

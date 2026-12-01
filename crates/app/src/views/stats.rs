@@ -10,9 +10,7 @@ use crate::fmt;
 use crate::icons::Icon;
 use crate::text::Locale;
 
-const SUN: &str = "#f2a900";
-const LEAF: &str = "#1f9d63";
-const GRID: &str = "#aab2c0";
+use super::scene::{BATTERY as LEAF, GRID, SOLAR as SUN};
 
 fn shift(d: Date, p: Period, n: i64) -> Date {
     let span = match p {
@@ -108,7 +106,7 @@ pub fn StatsPage() -> Element {
                 let empty = t.consumption < 0.01 && t.pv < 0.01;
                 rsx! {
                     div { class: "bento",
-                        div { class: "card span-12",
+                        div { class: "span-12",
                             div { class: "kpis",
                                 Kpi { label: l.t("produced"), value: format!("{} kWh", fmt::kwh(l, t.pv)), note: delta(t.pv, s.previous.pv).map(|d| format!("{d} {}", l.t("vs_previous"))) }
                                 Kpi { label: l.t("consumed"), value: format!("{} kWh", fmt::kwh(l, t.consumption)), note: delta(t.consumption, s.previous.consumption).map(|d| format!("{d} {}", l.t("vs_previous"))) }
@@ -123,12 +121,13 @@ pub fn StatsPage() -> Element {
                             if empty {
                                 div { class: "empty", "{l.t(\"no_data\")}" }
                             } else {
-                                Bars { stats: s.clone(), lang: l, on_pick: move |day: Date| { period.set(Period::Day); date.set(day); } }
+                                Bars { stats: s.clone(), lang: l, compact: false, on_pick: move |day: Date| { period.set(Period::Day); date.set(day); } }
+                                Bars { stats: s.clone(), lang: l, compact: true, on_pick: move |day: Date| { period.set(Period::Day); date.set(day); } }
                                 div { class: "legend",
-                                    span { span { class: "dot", style: "background:{SUN}" } "{l.t(\"direct_solar\")}" }
+                                    span { span { class: "dot", style: "background:{SUN}" } "{l.t(\"production\")}" }
+                                    span { span { class: "dot", style: "background:{SUN};opacity:.55" } "{l.t(\"direct_solar\")}" }
                                     span { span { class: "dot", style: "background:{LEAF}" } "{l.t(\"from_battery\")}" }
                                     span { span { class: "dot", style: "background:{GRID}" } "{l.t(\"from_grid\")}" }
-                                    span { span { class: "dot", style: "background:transparent;border:2px solid {SUN}" } "{l.t(\"production\")}" }
                                 }
                             }
                         }
@@ -167,13 +166,13 @@ fn Mix(t: EnergyTotals, lang: Locale) -> Element {
         div { class: "big num", "{fmt::kwh(l, t.consumption)}" small { "kWh" } }
         div { style: "height:14px" }
         div { class: "bar",
-            span { style: "width:{w(sun)};background:{SUN}" }
+            span { style: "width:{w(sun)};background:{SUN};opacity:.55" }
             span { style: "width:{w(bat)};background:{LEAF}" }
             span { style: "width:{w(grid)};background:{GRID}" }
         }
         div { style: "height:16px" }
         div { class: "kv",
-            span { class: "k", span { class: "dot", style: "background:{SUN}" } "{l.t(\"direct_solar\")}" }
+            span { class: "k", span { class: "dot", style: "background:{SUN};opacity:.55" } "{l.t(\"direct_solar\")}" }
             span { class: "v", "{fmt::kwh(l, sun)} kWh" }
             span { class: "k", span { class: "dot", style: "background:{LEAF}" } "{l.t(\"from_battery\")}" }
             span { class: "v", "{fmt::kwh(l, bat)} kWh" }
@@ -187,13 +186,18 @@ fn Mix(t: EnergyTotals, lang: Locale) -> Element {
     }
 }
 
-/// Stacked bars of consumption by source with production markers; a tap on a day opens it.
+/// A mirror: production rises above the line, consumption hangs below it, split by where it
+/// came from (sun directly, battery, grid). A tap on a day of a week or month opens it.
 #[component]
-fn Bars(stats: Stats, lang: Locale, on_pick: EventHandler<Date>) -> Element {
+fn Bars(stats: Stats, lang: Locale, on_pick: EventHandler<Date>, compact: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let l = lang;
     let tz = ctx.tz();
-    let (w, h, pad_l, pad_b) = (720.0_f64, 240.0_f64, 34.0_f64, 22.0_f64);
+    let (w, h, pad_l, pad_b) = if compact {
+        (400.0_f64, 300.0_f64, 70.0_f64, 26.0_f64)
+    } else {
+        (760.0_f64, 320.0_f64, 76.0_f64, 26.0_f64)
+    };
     let n = stats.buckets.len().max(1);
     let slots = match stats.period {
         Period::Day => 24,
@@ -202,22 +206,40 @@ fn Bars(stats: Stats, lang: Locale, on_pick: EventHandler<Date>) -> Element {
         Period::Year => 12,
     }
     .max(n);
-    let max = stats
+    let up = stats
         .buckets
         .iter()
-        .map(|b| b.energy.consumption.max(b.energy.pv))
+        .map(|b| b.energy.pv)
         .fold(0.0_f64, f64::max)
-        .max(0.1);
+        .max(0.05);
+    let down = stats
+        .buckets
+        .iter()
+        .map(|b| b.energy.consumption)
+        .fold(0.0_f64, f64::max)
+        .max(0.05);
+    let avail = h - pad_b - 22.0;
+    let k = avail / (up + down);
+    let mid = 10.0 + up * k;
     let step = (w - pad_l) / slots as f64;
-    let bw = (step * 0.62).max(2.0);
-    let y = |v: f64| (h - pad_b) - v / max * (h - pad_b - 8.0);
-    let ticks: Vec<f64> = (0..=3).map(|i| max * i as f64 / 3.0).collect();
+    let bw = (step * 0.64).max(2.0);
+    let r = (bw * 0.28).min(5.0);
     let start = stats.interval.start;
     rsx! {
-        svg { class: "chart", view_box: "0 0 {w} {h}",
-            for v in ticks.iter() {
-                line { class: "gridl", x1: "{pad_l}", x2: "{w}", y1: "{y(*v)}", y2: "{y(*v)}" }
-                text { x: "{pad_l - 6.0}", y: "{y(*v) + 4.0}", "text-anchor": "end", "{fmt::kwh(l, *v)}" }
+        svg { class: if compact { "chart mirror compact" } else { "chart mirror wide" }, view_box: "0 0 {w} {h}",
+            defs {
+                linearGradient { id: "prod", x1: "0", y1: "0", x2: "0", y2: "1",
+                    stop { offset: "0%", "stop-color": "#f2a12e" }
+                    stop { offset: "100%", "stop-color": "#f2a12e", "stop-opacity": "0.75" }
+                }
+            }
+            text { class: "side", x: "{pad_l - 8.0}", y: "{mid - 8.0}", "text-anchor": "end", "{l.t(\"produced\")}" }
+            text { class: "side", x: "{pad_l - 8.0}", y: "{mid + 18.0}", "text-anchor": "end", "{l.t(\"consumed\")}" }
+            if up * k > 40.0 {
+                text { x: "{pad_l - 8.0}", y: "{mid - up * k + 10.0}", "text-anchor": "end", "{fmt::kwh(l, up)}" }
+            }
+            if down * k > 40.0 {
+                text { x: "{pad_l - 8.0}", y: "{mid + down * k}", "text-anchor": "end", "{fmt::kwh(l, down)}" }
             }
             for b in stats.buckets.iter() {
                 {
@@ -232,26 +254,25 @@ fn Bars(stats: Stats, lang: Locale, on_pick: EventHandler<Date>) -> Element {
                     let grid = e.import.min(c);
                     let bat = e.discharge.min(c - grid);
                     let sun = (c - grid - bat).max(0.0);
-                    let (y1, y2, y3) = (y(sun), y(sun + bat), y(sun + bat + grid));
-                    let base = h - pad_b;
-                    let py = y(e.pv);
+                    let (hs, hb, hg) = (sun * k, bat * k, grid * k);
+                    let hp = e.pv * k;
                     let day = b.interval.start.to_zoned_datetime(tz.clone()).date();
                     let pickable = matches!(stats.period, Period::Week | Period::Month);
                     let label = match stats.period {
-                        Period::Day => (idx % 3 == 0).then(|| format!("{idx}")),
+                        Period::Day => (idx % if compact { 6 } else { 3 } == 0).then(|| format!("{idx:02}")),
                         Period::Week => Some(format!("{}", day.day())),
-                        Period::Month => (day.day() == 1 || day.day() % 5 == 0).then(|| format!("{}", day.day())),
+                        Period::Month => (day.day() == 1 || day.day() % if compact { 10 } else { 5 } == 0).then(|| format!("{}", day.day())),
                         Period::Year => Some(fmt::month_short(l, day.month() as u8).to_string()),
                     };
                     rsx! {
-                        g { class: "col",
+                        g { class: if pickable { "col pick" } else { "col" },
                             onclick: move |_| if pickable { on_pick.call(day) },
-                            rect { class: "b", x: "{x}", y: "{y1}", width: "{bw}", height: "{(base - y1).max(0.0)}", rx: "3", fill: "{SUN}" }
-                            rect { class: "b", x: "{x}", y: "{y2}", width: "{bw}", height: "{(y1 - y2).max(0.0)}", fill: "{LEAF}" }
-                            rect { class: "b", x: "{x}", y: "{y3}", width: "{bw}", height: "{(y2 - y3).max(0.0)}", rx: "3", fill: "{GRID}" }
-                            if e.pv > 0.01 {
-                                line { x1: "{x - 2.0}", x2: "{x + bw + 2.0}", y1: "{py}", y2: "{py}", stroke: "{SUN}", "stroke-width": "2.5", "stroke-linecap": "round" }
+                            if hp > 0.5 {
+                                rect { class: "b", x: "{x}", y: "{mid - hp - 2.0}", width: "{bw}", height: "{hp}", rx: "{r}", fill: "url(#prod)" }
                             }
+                            if hs > 0.3 { rect { class: "b", x: "{x}", y: "{mid + 2.0}", width: "{bw}", height: "{hs}", fill: "{SUN}", "fill-opacity": "0.55" } }
+                            if hb > 0.3 { rect { class: "b", x: "{x}", y: "{mid + 2.0 + hs}", width: "{bw}", height: "{hb}", fill: "{LEAF}" } }
+                            if hg > 0.3 { rect { class: "b", x: "{x}", y: "{mid + 2.0 + hs + hb}", width: "{bw}", height: "{hg}", fill: "{GRID}" } }
                             if let Some(t) = label {
                                 text { x: "{x + bw / 2.0}", y: "{h - 6.0}", "text-anchor": "middle", "{t}" }
                             }
@@ -259,7 +280,7 @@ fn Bars(stats: Stats, lang: Locale, on_pick: EventHandler<Date>) -> Element {
                     }
                 }
             }
-            line { class: "axis", x1: "{pad_l}", x2: "{w}", y1: "{h - pad_b}", y2: "{h - pad_b}" }
+            line { class: "axis", x1: "{pad_l}", x2: "{w}", y1: "{mid}", y2: "{mid}" }
         }
     }
 }

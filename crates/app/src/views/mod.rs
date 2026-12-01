@@ -16,9 +16,10 @@ use crate::text::Locale;
 
 pub mod activity;
 pub mod devices;
-pub mod flow;
 pub mod home;
+pub mod house;
 pub mod plan;
+pub mod scene;
 pub mod settings;
 pub mod stats;
 

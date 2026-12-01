@@ -2086,6 +2086,7 @@ dependencies = [
  "openhems-control",
  "openhems-driver",
  "openhems-drivers",
+ "openhems-forecast",
  "openhems-grid",
  "openhems-model",
  "openhems-planner",

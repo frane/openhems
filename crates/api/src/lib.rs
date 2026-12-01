@@ -24,6 +24,7 @@ pub mod auth;
 pub mod config_edit;
 pub mod mqtt;
 pub mod openapi;
+pub mod scene;
 pub mod views;
 
 pub use views::{

@@ -274,6 +274,8 @@ struct Core {
     pv_services: Vec<Forecast<Power>>,
     co2: Option<Forecast<openhems_units::Co2Intensity>>,
     calibration: Calibration,
+    /// The last quarter hour the PV correction learned from (each counts once).
+    calibrated_until: Option<Timestamp>,
     pv_model: Option<PvModel>,
     samples: Vec<(AssetId, Channel, Timestamp, f64, Quality)>,
     last_flush: Option<Timestamp>,
@@ -301,6 +303,18 @@ struct Core {
 }
 
 impl Core {
+    /// What all PV together can deliver: the inverter limit where configured, else the
+    /// panels' peak power.
+    fn pv_capacity_w(&self) -> Option<f64> {
+        let w: f64 = self
+            .site
+            .assets_of(AssetKind::Pv)
+            .filter_map(|a| a.pv())
+            .map(|p| p.inverter_limit.unwrap_or_else(|| p.peak_power()).w())
+            .sum();
+        (w > 0.0).then_some(w)
+    }
+
     fn event(&self, kind: EventKind) {
         let e = Event::new(self.clock.now(), kind);
         let _ = self.store.log_event(&e);
@@ -548,6 +562,11 @@ impl Core {
             let f = match f.mean_over(last_q).or_else(|| f.mean_over(w)) {
                 Some(fc) if self.state.at.is_some() => f.anchored(now, measured, fc.w(), 4, true),
                 _ => f,
+            };
+            // Anchoring scales by what the roof does now; never beyond what it can deliver.
+            let f = match self.pv_capacity_w() {
+                Some(cap) => f.capped(cap),
+                None => f,
             };
             f.hedged(risk, true)
         });
@@ -1183,9 +1202,13 @@ impl Core {
             ),
             openhems_units::QUARTER_HOUR,
         );
+        if self.calibrated_until.is_some_and(|t| t >= q.end) {
+            return;
+        }
         let Some(wp) = w.points.iter().find(|p| p.interval.contains(q.midpoint())) else {
             return;
         };
+        self.calibrated_until = Some(q.end);
         let modelled = m.power(wp);
         let measured: f64 = self
             .site
@@ -1554,6 +1577,7 @@ async fn forecast_task(
     clock: Arc<dyn Clock>,
     http: Arc<dyn openhems_http::Http>,
     core: mpsc::Sender<CoreMsg>,
+    sim: Option<openhems_sim::World>,
 ) {
     let loc = &cfg.site.location;
     let weather: Vec<_> = cfg
@@ -1574,14 +1598,20 @@ async fn forecast_task(
     };
     loop {
         let now = clock.now();
+        let mut got = false;
         for w in &weather {
             match w.forecast(http.as_ref(), now).await {
                 Ok(f) => {
                     let _ = core.send(CoreMsg::Weather(f)).await;
+                    got = true;
                     break;
                 }
                 Err(e) => tracing::warn!("weather from {}: {e}", w.id()),
             }
+        }
+        // A simulated household without a weather service sees its own simulated sky.
+        if !got && let Some(world) = &sim {
+            let _ = core.send(CoreMsg::Weather(world.weather(now, 48))).await;
         }
         for p in &pv {
             match p.forecast(http.as_ref(), now).await {
@@ -1770,6 +1800,7 @@ pub async fn run(
         pv_services: Vec::new(),
         co2: None,
         calibration: store.get("pv_calibration").ok().flatten().unwrap_or_default(),
+        calibrated_until: None,
         pv_model,
         samples: Vec::new(),
         last_flush: None,
@@ -1840,6 +1871,7 @@ pub async fn run(
         clock.clone(),
         http.clone(),
         core_tx.clone(),
+        cfg.simulation.is_some().then(|| world.clone()),
     ));
 
     // API.

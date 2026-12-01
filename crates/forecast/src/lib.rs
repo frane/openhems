@@ -98,6 +98,18 @@ impl<Q: Quantity> Forecast<Q> {
         f
     }
 
+    /// The forecast with every value limited to `max` (raw units), e.g. PV to what the
+    /// inverters can deliver.
+    pub fn capped(&self, max: f64) -> Self {
+        let mut f = self.clone();
+        for p in &mut f.points {
+            p.p50 = Q::from_raw(p.p50.raw().min(max));
+            p.p10 = p.p10.map(|v| Q::from_raw(v.raw().min(max)));
+            p.p90 = p.p90.map(|v| Q::from_raw(v.raw().min(max)));
+        }
+        f
+    }
+
     pub fn new(source: impl Into<String>, issued: Timestamp, mut points: Vec<ForecastPoint<Q>>) -> Self {
         points.sort_by_key(|p| p.interval.start);
         Self {
@@ -296,6 +308,12 @@ mod tests {
         assert_eq!(q.points[4].p50, Power::watts(2000.0));
         let half = Interval::new(ts("2026-01-01T10:30:00Z"), ts("2026-01-01T11:30:00Z"));
         assert_eq!(a.mean_over(half), Some(Power::watts(1500.0)));
+
+        // Anchoring can scale above what the system delivers; capping brings it back.
+        let up = a.anchored(ts("2026-01-01T10:00:00Z"), 3000.0, 1000.0, 2, true);
+        let capped = up.capped(2500.0);
+        assert!(capped.points.iter().all(|p| p.p50.w() <= 2500.0));
+        assert_eq!(capped.points[0].p50, Power::watts(2500.0));
 
         let b = a.map(|_, p| p * 2.0);
         let bl = Forecast::blend(&[(&a, 3.0), (&b, 1.0)], a.span().unwrap(), h, "blend");

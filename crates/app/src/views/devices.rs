@@ -72,8 +72,7 @@ pub fn Devices() -> Element {
             div { class: "card", div { class: "muted", "{l.t(\"no_devices\")}" } }
         }
         div { class: "devices",
-        for (_, title, items) in groups {
-            div { class: "day-sep", style: "grid-column:1/-1;margin:6px 0 -6px", "{title}" }
+        for (_, _title, items) in groups {
                 for a in items {
                     {
                         let st = live.state.asset(&a.id).cloned();
@@ -98,8 +97,9 @@ pub fn Devices() -> Element {
                         let fresh = seen.is_some_and(|t| ctx.now().as_second() - t.as_second() < 120);
                         let readings: Vec<(Channel, Value)> = st.as_ref().map(|s| s.readings.iter().map(|(c, r)| (*c, r.value.clone())).collect()).unwrap_or_default();
                         let kind_label = format!("{:?}", a.kind);
+                        let vehicle = (a.kind == AssetKind::Vehicle).then(|| ctx.ov.read().vehicles.iter().find(|v| v.id == a.id).cloned()).flatten();
                         rsx! {
-                            div { class: "card dev",
+                            div { class: if vehicle.is_some() { "card dev dev-wide" } else { "card dev" },
                                 div { class: "dev-head",
                                     div { class: "icon-bubble {bubble}", Icon { name: icon } }
                                     div { style: "flex:1;min-width:0",
@@ -130,7 +130,13 @@ pub fn Devices() -> Element {
                                         span { class: "chip", "{d}" }
                                     }
                                 }
-                                if let Some(s) = soc {
+                                if let Some(v) = vehicle.clone() {
+                                    if let Some(sv) = v.soc {
+                                        super::scene::Gauge { value: sv / 100.0, color: super::scene::USE, target: v.goal_soc.map(|g| g / 100.0), live: v.charging_w > 50.0 }
+                                    }
+                                    super::scene::Timeline { windows: v.windows.clone(), now: ctx.now(), ready: v.ready_at, tz: ctx.tz(), color: super::scene::USE }
+                                }
+                                if let (Some(s), true) = (soc, vehicle.is_none()) {
                                     div { class: "row",
                                         div { class: "soc-bar", style: "flex:1",
                                             span { style: "width:{s.clamp(0.0, 100.0)}%;background:linear-gradient(90deg,#36c07e,#1f9d63)" }
@@ -138,7 +144,10 @@ pub fn Devices() -> Element {
                                         span { class: "num muted", "{s:.0} %" }
                                     }
                                 }
-                                ModeSwitch { id: a.id.clone(), kind: a.kind }
+                                // A car at a charger is steered through the charger.
+                                if !(a.kind == AssetKind::Vehicle && a.parent.is_some()) {
+                                    ModeSwitch { id: a.id.clone(), kind: a.kind }
+                                }
                                 if expert {
                                     div { class: "kv", style: "font-size:13px;border-top:1px solid var(--line);padding-top:12px",
                                         span { class: "k", "id" } span { class: "v", "{a.id}" }

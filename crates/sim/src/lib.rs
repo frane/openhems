@@ -138,6 +138,55 @@ impl World {
         f(&mut self.inner.lock().unwrap())
     }
 
+    /// The simulated weather ahead, hourly, as a weather forecast — what the household's sky
+    /// will do, so the planner of a simulation sees the same sun as the simulated roof.
+    pub fn weather(&self, from: Timestamp, hours: u32) -> openhems_forecast::weather::WeatherForecast {
+        let s = self.inner.lock().unwrap();
+        let start =
+            Timestamp::from_second(from.as_second() - from.as_second().rem_euclid(3600)).unwrap_or(from);
+        let points = (0..hours)
+            .map(|h| {
+                let a = openhems_units::interval::add(
+                    start,
+                    core::time::Duration::from_secs(u64::from(h) * 3600),
+                );
+                let b = openhems_units::interval::add(a, core::time::Duration::from_secs(3600));
+                // Mean of the hour from four samples.
+                let ghi = (0..4)
+                    .map(|q| {
+                        let t =
+                            openhems_units::interval::add(a, core::time::Duration::from_secs(450 + q * 900));
+                        Self::ghi(&s, t)
+                    })
+                    .sum::<f64>()
+                    / 4.0;
+                openhems_forecast::weather::WeatherPoint {
+                    interval: openhems_units::Interval::new(a, b),
+                    ghi,
+                    dni: None,
+                    dhi: None,
+                    temperature: openhems_units::Temperature::celsius(s.cfg.outdoor),
+                    cloud_cover: Some(s.cfg.clouds),
+                    wind: None,
+                }
+            })
+            .collect();
+        openhems_forecast::weather::WeatherForecast {
+            source: "simulation".into(),
+            issued: from,
+            points,
+        }
+    }
+
+    fn ghi(s: &WorldState, t: Timestamp) -> f64 {
+        let sun = openhems_forecast::sun::position(t, s.cfg.latitude, s.cfg.longitude);
+        if !sun.is_up() {
+            return 0.0;
+        }
+        let ghi_clear = 1000.0 * (sun.elevation().to_radians().sin()).max(0.0).powf(1.15);
+        ghi_clear * (1.0 - 0.75 * s.cfg.clouds.clamp(0.0, 1.0))
+    }
+
     /// Clear-sky PV estimate reduced by clouds.
     fn pv_available(s: &WorldState, t: Timestamp) -> f64 {
         let sun = openhems_forecast::sun::position(t, s.cfg.latitude, s.cfg.longitude);
