@@ -282,7 +282,7 @@ pub enum CarbonConfig {
     /// Any JSON API with values in g/kWh.
     Json {
         #[serde(flatten)]
-        spec: openhems_tariff::series::SeriesSpec,
+        spec: Box<openhems_tariff::series::SeriesSpec>,
     },
 }
 
@@ -328,6 +328,7 @@ fn series(
         scale: 1.0,
         step_minutes: step,
         time_is_end: false,
+        ..Default::default()
     }
 }
 
@@ -376,7 +377,7 @@ impl CarbonConfig {
             }),
             Self::Json { spec } => Box::new(JsonCarbon {
                 id: "json_co2".into(),
-                spec: spec.clone(),
+                spec: (**spec).clone(),
             }),
         }
     }

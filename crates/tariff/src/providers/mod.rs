@@ -134,9 +134,100 @@ pub enum ProviderConfig {
     /// Groupe E dynamic tariff (Switzerland).
     GroupeE,
     /// Any JSON API: URL, item array, start/end/value pointers, unit.
+    /// EWS Schönau Ökostrom dynamisch (API key).
+    Ews {
+        token: String,
+    },
+    /// Primeo Energie NetzDynamisch (CH).
+    Primeo {
+        tariff: String,
+    },
+    /// CKW Home / Business dynamic (CH).
+    Ckw {
+        tariff: String,
+    },
+    /// BKW dynamic feed-in remuneration (CH).
+    Bkw,
+    AllInPower,
+    EpexPredictor {
+        url: String,
+        region: String,
+    },
+    Spotty {
+        #[serde(default = "spotty_type")]
+        pricetype: String,
+        contract: String,
+    },
+    Voltcast {
+        zone: String,
+        token: String,
+    },
+    /// energypriceforecast.eu and stroomprijsprognose.nl.
+    EnergyPriceForecast {
+        region: String,
+        #[serde(default = "eur")]
+        currency: String,
+        #[serde(default)]
+        token: Option<String>,
+    },
+    Lekker {
+        token: String,
+    },
+    Elpriser {
+        zone: String,
+        #[serde(default = "local")]
+        currency: String,
+        #[serde(default)]
+        mode: Option<String>,
+        #[serde(default)]
+        gln: Option<String>,
+    },
+    /// epexprijzen.be / epexprijzen.nl.
+    Epexprijzen {
+        #[serde(default = "nl")]
+        country: String,
+        supplier: String,
+        #[serde(default)]
+        quarterly: bool,
+        #[serde(default)]
+        region: Option<String>,
+    },
+    Spotovaelektrina {
+        #[serde(default = "czk")]
+        currency: String,
+    },
+    Pstryk {
+        token: String,
+        #[serde(default)]
+        prosumer: bool,
+    },
+    EnergyForecast {
+        token: String,
+        #[serde(default)]
+        zone: Option<String>,
+    },
+    Enever {
+        token: String,
+        supplier: String,
+        #[serde(default)]
+        quarterly: bool,
+    },
+    Spotovyradar {
+        token: String,
+        #[serde(default)]
+        final_price: bool,
+    },
+    Stromligning {
+        token: String,
+        supplier: String,
+        #[serde(default)]
+        product: Option<String>,
+        #[serde(default)]
+        group: Option<String>,
+    },
     Json {
         #[serde(flatten)]
-        spec: crate::series::SeriesSpec,
+        spec: Box<crate::series::SeriesSpec>,
         #[serde(default)]
         unit: json::PriceUnit,
         #[serde(default = "all_in")]
@@ -150,6 +241,19 @@ pub enum ProviderConfig {
         #[serde(default)]
         forecast: bool,
     },
+}
+
+fn spotty_type() -> String {
+    "energy".into()
+}
+fn local() -> String {
+    "local".into()
+}
+fn nl() -> String {
+    "nl".into()
+}
+fn czk() -> String {
+    "CZK".into()
 }
 
 fn pvpc() -> u32 {
@@ -201,9 +305,83 @@ impl ProviderConfig {
                 "https://api.tariffs.groupe-e.ch/v2/tariffs?start_timestamp={hour}&end_timestamp={in_48h}"
                     .into(),
             )),
+            Self::Ews { token } => Box::new(json::JsonPrices::ews(token)),
+            Self::Primeo { tariff } => Box::new(json::JsonPrices::swiss(
+                "primeo",
+                format!(
+                    "https://tarife.primeo-energie.ch/api/v1/tariffs?tariff_type=integrated&tariff_name={tariff}&start_timestamp={{hour}}"
+                ),
+            )),
+            Self::Ckw { tariff } => Box::new(json::JsonPrices::swiss(
+                "ckw",
+                format!(
+                    "https://e-ckw-public-data.de-c1.eu1.cloudhub.io/api/v1/netzinformationen/energie/dynamische-preise?tariff_type=integrated&tariff_name={tariff}&start_timestamp={{yesterday}}T00:00:00Z&end_timestamp={{day_after}}T00:00:00Z"
+                ),
+            )),
+            Self::Bkw => Box::new(json::JsonPrices::bkw()),
+            Self::AllInPower => Box::new(json::JsonPrices::allinpower()),
+            Self::EpexPredictor { url, region } => Box::new(json::JsonPrices::epex_predictor(url, region)),
+            Self::Spotty { pricetype, contract } => Box::new(json::JsonPrices::spotty(pricetype, contract)),
+            Self::Voltcast { zone, token } => Box::new(json::JsonPrices::voltcast(zone, token)),
+            Self::EnergyPriceForecast {
+                region,
+                currency,
+                token,
+            } => Box::new(json::JsonPrices::energypriceforecast(
+                region,
+                currency,
+                token.as_deref(),
+            )),
+            Self::Lekker { token } => Box::new(json::JsonPrices::lekker(token)),
+            Self::Elpriser {
+                zone,
+                currency,
+                mode,
+                gln,
+            } => Box::new(json::JsonPrices::elpriser(
+                zone,
+                currency,
+                mode.as_deref(),
+                gln.as_deref(),
+            )),
+            Self::Epexprijzen {
+                country,
+                supplier,
+                quarterly,
+                region,
+            } => Box::new(json::JsonPrices::epexprijzen(
+                country,
+                supplier,
+                *quarterly,
+                region.as_deref(),
+            )),
+            Self::Spotovaelektrina { currency } => Box::new(json::JsonPrices::spotovaelektrina(currency)),
+            Self::Pstryk { token, prosumer } => Box::new(json::JsonPrices::pstryk(token, *prosumer)),
+            Self::EnergyForecast { token, zone } => {
+                Box::new(json::JsonPrices::energyforecast(token, zone.as_deref()))
+            }
+            Self::Enever {
+                token,
+                supplier,
+                quarterly,
+            } => Box::new(json::JsonPrices::enever(token, supplier, *quarterly)),
+            Self::Spotovyradar { token, final_price } => {
+                Box::new(json::JsonPrices::spotovyradar(token, *final_price))
+            }
+            Self::Stromligning {
+                token,
+                supplier,
+                product,
+                group,
+            } => Box::new(json::JsonPrices::stromligning(
+                token,
+                supplier,
+                product.as_deref(),
+                group.as_deref(),
+            )),
             Self::Json { spec, unit, kind } => Box::new(json::JsonPrices {
                 id: "json".into(),
-                spec: spec.clone(),
+                spec: (**spec).clone(),
                 unit: *unit,
                 kind: *kind,
             }),

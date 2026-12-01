@@ -599,19 +599,98 @@ pub fn price_fields() -> Vec<Field> {
                 ("ekz", "EKZ (CH)"),
                 ("groupe_e", "Groupe E (CH)"),
                 ("nomos", "Nomos"),
+                ("primeo", "Primeo Energie (CH)"),
+                ("ckw", "CKW (CH)"),
+                ("bkw", "BKW feed-in (CH)"),
+                ("ews", "EWS Schönau (DE)"),
+                ("energy_forecast", "energyforecast.de (DE)"),
+                ("spotty", "Spotty Energie (AT)"),
+                ("epexprijzen", "epexprijzen (NL/BE)"),
+                ("enever", "Enever (NL)"),
+                ("lekker", "lekker Energie (NL)"),
+                ("all_in_power", "All in Power (NL)"),
+                (
+                    "energy_price_forecast",
+                    "energypriceforecast.eu / stroomprijsprognose.nl",
+                ),
+                ("elpriser", "elpriser.org (Nordics)"),
+                ("stromligning", "Strømligning (DK)"),
+                ("spotovaelektrina", "spotovaelektrina.cz (CZ)"),
+                ("spotovyradar", "Spotový Radar (CZ)"),
+                ("pstryk", "Pstryk (PL)"),
+                ("voltcast", "Voltcast (EU forecast)"),
+                ("epex_predictor", "EPEX Predictor"),
             ]),
         )
         .default(json!("energy_charts"))
         .show_if("tariff.energy.type", SPOT),
         Field::new("prices.0.zone", "f_zone", Kind::Text)
             .default(json!("DE-LU"))
-            .show_if("prices.0.provider", &["energy_charts", "entsoe"]),
+            .show_if(
+                "prices.0.provider",
+                &[
+                    "energy_charts",
+                    "entsoe",
+                    "voltcast",
+                    "elpriser",
+                    "energy_forecast",
+                ],
+            ),
         Field::new("prices.0.country", "f_country", Kind::Text)
-            .show_if("prices.0.provider", &["awattar", "elering"]),
+            .show_if("prices.0.provider", &["awattar", "elering", "epexprijzen"]),
         Field::new("prices.0.area", "f_area", Kind::Text)
             .show_if("prices.0.provider", &["nord_pool", "energi_data_service"]),
-        Field::new("prices.0.token", "f_token", Kind::Secret)
-            .show_if("prices.0.provider", &["entsoe", "tibber", "amber", "esios"]),
+        Field::new("prices.0.region", "f_price_region", Kind::Text).show_if(
+            "prices.0.provider",
+            &["epex_predictor", "energy_price_forecast", "epexprijzen", "esios"],
+        ),
+        Field::new("prices.0.url", "f_url", Kind::Text).show_if("prices.0.provider", &["epex_predictor"]),
+        Field::new("prices.0.tariff", "f_tariff_name", Kind::Text)
+            .show_if("prices.0.provider", &["ekz", "primeo", "ckw", "octopus"]),
+        Field::new("prices.0.product", "f_product", Kind::Text)
+            .show_if("prices.0.provider", &["octopus", "stromligning"]),
+        Field::new("prices.0.supplier", "f_supplier", Kind::Text)
+            .show_if("prices.0.provider", &["epexprijzen", "enever", "stromligning"]),
+        Field::new("prices.0.contract", "f_contract", Kind::Text).show_if("prices.0.provider", &["spotty"]),
+        Field::new("prices.0.site", "f_site", Kind::Text).show_if("prices.0.provider", &["amber"]),
+        Field::new("prices.0.home", "f_home_id", Kind::Text).show_if("prices.0.provider", &["tibber"]),
+        Field::new("prices.0.currency", "f_price_currency", Kind::Text).show_if(
+            "prices.0.provider",
+            &[
+                "nord_pool",
+                "energy_price_forecast",
+                "elpriser",
+                "spotovaelektrina",
+            ],
+        ),
+        Field::new("prices.0.quarterly", "f_quarterly", Kind::Bool)
+            .show_if("prices.0.provider", &["epexprijzen", "enever"]),
+        Field::new("prices.0.prosumer", "f_prosumer", Kind::Bool).show_if("prices.0.provider", &["pstryk"]),
+        Field::new("prices.0.final_price", "f_final_price", Kind::Bool)
+            .show_if("prices.0.provider", &["spotovyradar"]),
+        Field::new("prices.0.token", "f_token", Kind::Secret).show_if(
+            "prices.0.provider",
+            &[
+                "entsoe",
+                "tibber",
+                "amber",
+                "esios",
+                "ews",
+                "energy_forecast",
+                "enever",
+                "lekker",
+                "energy_price_forecast",
+                "stromligning",
+                "spotovyradar",
+                "pstryk",
+                "voltcast",
+            ],
+        ),
+        Field::new("prices.0.client_id", "f_client_id", Kind::Text).show_if("prices.0.provider", &["nomos"]),
+        Field::new("prices.0.client_secret", "f_client_secret", Kind::Secret)
+            .show_if("prices.0.provider", &["nomos"]),
+        Field::new("prices.0.subscription", "f_subscription", Kind::Text)
+            .show_if("prices.0.provider", &["nomos"]),
     ]
 }
 

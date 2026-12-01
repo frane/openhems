@@ -69,7 +69,7 @@ pub enum PvConfig {
     /// Any JSON API with PV power in W (use `scale` for kW).
     Json {
         #[serde(flatten)]
-        spec: openhems_tariff::series::SeriesSpec,
+        spec: Box<openhems_tariff::series::SeriesSpec>,
     },
 }
 
@@ -140,11 +140,12 @@ impl PvConfig {
                     scale: 1.0,
                     step_minutes: 15,
                     time_is_end: true,
+                    ..Default::default()
                 },
             }),
             Self::Json { spec } => Box::new(JsonPv {
                 id: "json_pv".into(),
-                spec: spec.clone(),
+                spec: (**spec).clone(),
             }),
         }
     }

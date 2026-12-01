@@ -64,10 +64,342 @@ impl JsonPrices {
                 scale: 1.0,
                 step_minutes: 60,
                 time_is_end: false,
+                ..Default::default()
             },
             unit: PriceUnit::PerMwh,
             kind: PriceKind::AllIn,
         }
+    }
+
+    fn simple(
+        id: &str,
+        url: String,
+        items: &str,
+        start: &str,
+        end: Option<&str>,
+        value: &str,
+        step: u32,
+        unit: PriceUnit,
+        kind: PriceKind,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            spec: SeriesSpec {
+                url,
+                items: items.into(),
+                start: start.into(),
+                end: end.map(Into::into),
+                value: value.into(),
+                step_minutes: step,
+                ..Default::default()
+            },
+            unit,
+            kind,
+        }
+    }
+
+    /// The `[{start, end, value}]` lists of services that publish in this shared format.
+    pub fn listed(id: &str, url: String, kind: PriceKind) -> Self {
+        Self::simple(
+            id,
+            url,
+            "",
+            "/start",
+            Some("/end"),
+            "/value",
+            15,
+            PriceUnit::PerKwh,
+            kind,
+        )
+    }
+
+    fn with_header(mut self, k: &str, v: String) -> Self {
+        self.spec.headers.insert(k.into(), v);
+        self
+    }
+
+    /// EWS Schönau dynamic green tariff: total price in ct/kWh per quarter hour.
+    pub fn ews(token: &str) -> Self {
+        let mut p = Self::simple(
+            "ews",
+            "https://api.ews-schoenau.de/v1/dynamicprices/EWS-OEKO-DYN".into(),
+            "/today",
+            "/startsAt",
+            None,
+            "/total",
+            15,
+            PriceUnit::CentsPerKwh,
+            PriceKind::AllIn,
+        )
+        .with_header("X-API-Key", token.into());
+        p.spec.more_items = vec!["/tomorrow".into()];
+        p
+    }
+
+    /// All in Power (NL): parallel arrays of hourly times and prices.
+    pub fn allinpower() -> Self {
+        let mut p = Self::simple(
+            "allinpower",
+            "https://api.allinpower.nl/troodon/api/p/spot_market/prices/?product_type=ELK".into(),
+            "",
+            "",
+            None,
+            "",
+            60,
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        );
+        p.spec.columns = Some(("/timestamps".into(), "/prices".into()));
+        p
+    }
+
+    /// EPEX Predictor (self-hosted or public instance): known and predicted prices.
+    pub fn epex_predictor(base: &str, region: &str) -> Self {
+        Self::simple(
+            "epex_predictor",
+            format!(
+                "{}/prices?region={region}&unit=EUR_PER_KWH&timezone=UTC",
+                base.trim_end_matches('/')
+            ),
+            "/prices",
+            "/startsAt",
+            None,
+            "/total",
+            15,
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        )
+    }
+
+    /// Spotty Energie (AT): price per quarter hour in ct/kWh for one contract.
+    pub fn spotty(pricetype: &str, contract: &str) -> Self {
+        Self::simple(
+            "spotty",
+            format!("https://i.spottyenergie.at/api/prices/{pricetype}/{contract}"),
+            "",
+            "/from",
+            None,
+            "/price",
+            15,
+            PriceUnit::CentsPerKwh,
+            PriceKind::AllIn,
+        )
+    }
+
+    /// Voltcast: day-ahead forecast (median) per bidding zone in currency/MWh.
+    pub fn voltcast(zone: &str, token: &str) -> Self {
+        Self::simple(
+            "voltcast",
+            format!("https://voltcast.com/api/v1/forecasts/{zone}?horizon=48h"),
+            "/data",
+            "/target_start",
+            None,
+            "/p50",
+            15,
+            PriceUnit::PerMwh,
+            PriceKind::Spot,
+        )
+        .with_header("Authorization", format!("Bearer {token}"))
+    }
+
+    /// energypriceforecast.eu (also stroomprijsprognose.nl): grid price with forecast.
+    pub fn energypriceforecast(region: &str, currency: &str, token: Option<&str>) -> Self {
+        let p = Self::listed(
+            "energypriceforecast",
+            format!(
+                "https://api.energypriceforecast.eu/api/v1/evcc/tariff?country={region}&type=grid&currency={currency}&hours=72"
+            ),
+            PriceKind::AllIn,
+        );
+        match token {
+            Some(t) if !t.is_empty() => p.with_header("Authorization", format!("Bearer {t}")),
+            _ => p,
+        }
+    }
+
+    /// lekker Energie (NL): prices in ct/kWh.
+    pub fn lekker(token: &str) -> Self {
+        Self::simple(
+            "lekker",
+            "https://api.lekker.energy/v1/energy-prices".into(),
+            "",
+            "/start",
+            Some("/end"),
+            "/value",
+            60,
+            PriceUnit::CentsPerKwh,
+            PriceKind::AllIn,
+        )
+        .with_header("X-API-Key", token.into())
+        .with_header("Accept", "application/json".into())
+    }
+
+    /// elpriser.org: Nordic and other zones, optionally with grid tariff (DK, by GLN).
+    pub fn elpriser(zone: &str, currency: &str, mode: Option<&str>, gln: Option<&str>) -> Self {
+        let mut url = format!("https://elpriser.org/api/slots?zone={zone}&currency={currency}");
+        if let Some(m) = mode.filter(|m| !m.is_empty()) {
+            url.push_str(&format!("&mode={m}"));
+        }
+        if let Some(g) = gln.filter(|g| !g.is_empty()) {
+            url.push_str(&format!("&gln={g}"));
+        }
+        Self::simple(
+            "elpriser",
+            url,
+            "/slots",
+            "/start",
+            Some("/end"),
+            "/price",
+            15,
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        )
+    }
+
+    /// epexprijzen.be / epexprijzen.nl: today's and tomorrow's prices of a supplier.
+    pub fn epexprijzen(country: &str, provider: &str, quarterly: bool, region: Option<&str>) -> Self {
+        let interval = if quarterly { "quarterly" } else { "hourly" };
+        let mut url = format!("https://epexprijzen.{country}/api/v1/prices/{provider}/{interval}");
+        if let Some(r) = region.filter(|r| !r.is_empty()) {
+            url.push_str(&format!("?region={r}"));
+        }
+        let mut p = Self::simple(
+            "epexprijzen",
+            url,
+            "/today",
+            "/t",
+            None,
+            "/price",
+            if quarterly { 15 } else { 60 },
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        );
+        p.spec.more_items = vec!["/tomorrow".into()];
+        p
+    }
+
+    /// spotovaelektrina.cz (CZ): spot prices in the shared list format.
+    pub fn spotovaelektrina(currency: &str) -> Self {
+        Self::listed(
+            "spotovaelektrina",
+            format!(
+                "https://spotovaelektrina.cz/api/v1/price/get-prices-evcc-{}",
+                currency.to_lowercase()
+            ),
+            PriceKind::Spot,
+        )
+    }
+
+    /// Pstryk (PL): gross prices of the account's meter, hourly.
+    pub fn pstryk(token: &str, prosumer: bool) -> Self {
+        let field = if prosumer {
+            "price_prosumer_gross"
+        } else {
+            "price_gross"
+        };
+        Self::simple(
+            "pstryk",
+            "https://api.pstryk.pl/integrations/meter-data/unified-metrics/?metrics=pricing&resolution=hour&window_start={yesterday}T00:00:00Z&window_end={day_after}T23:00:00Z".into(),
+            "/frames",
+            "/start",
+            Some("/end"),
+            &format!("/metrics/pricing/{field}"),
+            60,
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        )
+        .with_header("Authorization", token.into())
+        .with_header("Accept", "application/json".into())
+    }
+
+    /// energyforecast.de: total price with forecast, in ct/kWh.
+    pub fn energyforecast(token: &str, zone: Option<&str>) -> Self {
+        let mut url = format!("https://www.energyforecast.de/api/v2/forecast?token={token}");
+        if let Some(z) = zone.filter(|z| !z.is_empty()) {
+            url.push_str(&format!("&market_zone={z}"));
+        }
+        Self::simple(
+            "energyforecast",
+            url,
+            "/data",
+            "/start",
+            Some("/end"),
+            "/total_ct_kwh",
+            60,
+            PriceUnit::CentsPerKwh,
+            PriceKind::AllIn,
+        )
+    }
+
+    /// Enever (NL): today's and tomorrow's price of a supplier (`prijs<supplier>`).
+    pub fn enever(token: &str, supplier: &str, quarterly: bool) -> Self {
+        let res = if quarterly { "&resolution=15" } else { "" };
+        let mut p = Self::simple(
+            "enever",
+            format!("https://enever.nl/apiv3/stroomprijs_vandaag.php?token={token}{res}"),
+            "/data",
+            "/datum",
+            None,
+            &format!("/prijs{supplier}"),
+            if quarterly { 15 } else { 60 },
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        );
+        p.spec.more_urls = vec![format!(
+            "https://enever.nl/apiv3/stroomprijs_morgen.php?token={token}{res}"
+        )];
+        p
+    }
+
+    /// Spotový Radar (CZ): spot or final price with forecast.
+    pub fn spotovyradar(token: &str, final_price: bool) -> Self {
+        Self::simple(
+            "spotovyradar",
+            "https://spotovyradar.cz/api/v1/forecast?hours=72".into(),
+            "/points",
+            "/start",
+            Some("/end"),
+            if final_price { "/final" } else { "/spot" },
+            15,
+            PriceUnit::PerKwh,
+            if final_price {
+                PriceKind::AllIn
+            } else {
+                PriceKind::Spot
+            },
+        )
+        .with_header("Authorization", format!("Bearer {token}"))
+    }
+
+    /// Strømligning (DK): consumption price of a supplier product, or the production price.
+    pub fn stromligning(token: &str, supplier: &str, product: Option<&str>, group: Option<&str>) -> Self {
+        let mut url = match product.filter(|p| !p.is_empty()) {
+            Some(p) => format!("https://stromligning.dk/api/prices?supplierId={supplier}&productId={p}"),
+            None => format!("https://stromligning.dk/api/prices/production?supplierId={supplier}"),
+        };
+        if let Some(g) = group.filter(|g| !g.is_empty()) {
+            url.push_str(&format!("&customerGroupId={g}"));
+        }
+        url.push_str("&forecast=true&lean=true");
+        Self::simple(
+            "stromligning",
+            url,
+            "",
+            "/date",
+            None,
+            "/price",
+            60,
+            PriceUnit::PerKwh,
+            PriceKind::AllIn,
+        )
+        .with_header("Authorization", format!("Bearer {token}"))
+    }
+
+    /// BKW (CH): dynamic feed-in remuneration.
+    pub fn bkw() -> Self {
+        let mut p = Self::swiss("bkw", "https://api.bkw.ch/api/dyntariffs/v1/tariffs".into());
+        p.spec.value = "/feed_in/[unit=CHF_kWh]/value".into();
+        p
     }
 
     /// Swiss dynamic tariffs with the common "integrated" price format (EKZ, Groupe E).
@@ -88,6 +420,7 @@ impl JsonPrices {
                 scale: 1.0,
                 step_minutes: 15,
                 time_is_end: true,
+                ..Default::default()
             },
             unit: PriceUnit::PerMwh,
             kind: PriceKind::Spot,
@@ -108,6 +441,7 @@ impl JsonPrices {
                 scale: 1.0,
                 step_minutes: 15,
                 time_is_end: false,
+                ..Default::default()
             },
             unit: PriceUnit::PerKwh,
             kind: PriceKind::AllIn,
@@ -132,6 +466,23 @@ impl PriceProvider for JsonPrices {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn presets_read_their_formats() {
+        let p = JsonPrices::allinpower();
+        let body = br#"{"timestamps":["2026-12-01T10:00:00.000+01:00","2026-12-01T11:00:00.000+01:00"],"prices":[0.21,0.25]}"#;
+        let rows = series::parse(&p.spec, body).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].0.start.to_string(), "2026-12-01T09:00:00Z");
+        let p = JsonPrices::ews("k");
+        let body = br#"{"today":[{"startsAt":"2026-12-01T10:00:00.000+0100","total":31.5}],"tomorrow":[{"startsAt":"2026-12-02T10:00:00.000+0100","total":29.0}]}"#;
+        let pts = p.points(series::parse(&p.spec, body).unwrap());
+        assert_eq!(pts.len(), 2);
+        assert!((pts[0].price.as_per_kwh() - 0.315).abs() < 1e-9);
+        let p = JsonPrices::swiss("ckw", "x".into());
+        let body = br#"{"prices":[{"start_timestamp":"2026-12-01T10:00Z","end_timestamp":"2026-12-01T10:15Z","integrated":[{"unit":"CHF_kWh","value":0.3}]}]}"#;
+        assert_eq!(series::parse(&p.spec, body).unwrap().len(), 1);
+    }
 
     #[test]
     fn pse_rce_format() {
