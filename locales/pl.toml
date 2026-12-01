@@ -622,6 +622,9 @@
 "f_market_price" = "Cena rynkowa (bez kosztów sprzedawcy)"
 "f_email" = "E-mail"
 "f_account_number" = "Numer konta"
+"price_ejp" = "EJP (dni szczytowe)"
+"f_ejp_normal" = "Cena w zwykłe dni"
+"f_ejp_peak" = "Cena w dni EJP (07:00 do 01:00)"
 
 [code]
 "solar" = "nadwyżka słoneczna"

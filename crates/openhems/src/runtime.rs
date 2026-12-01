@@ -499,6 +499,10 @@ impl Core {
         if let openhems_tariff::EnergyPrice::Tempo { prices } = &t.energy {
             supplier = prices.curve(w, step, &self.cal, &self.tempo_colours());
         }
+        // EJP: peak prices on the announced EJP days.
+        if let openhems_tariff::EnergyPrice::Ejp { prices } = &t.energy {
+            supplier = prices.curve(w, step, &self.cal, &self.ejp_days());
+        }
         let import = t.import_curve(
             w,
             step,
@@ -1366,6 +1370,32 @@ impl Core {
         m
     }
 
+    /// EJP days: those fetched online plus today's period from the meter ("PM", pointe
+    /// mobile, on an EJP day).
+    fn ejp_days(&self) -> BTreeMap<jiff::civil::Date, bool> {
+        use openhems_tariff::EjpPrices;
+        let mut m: BTreeMap<jiff::civil::Date, bool> =
+            self.store.get("ejp_days").ok().flatten().unwrap_or_default();
+        let now = self.clock.now();
+        let today = EjpPrices::day_of(now, &self.cal);
+        let period =
+            self.state
+                .assets
+                .values()
+                .find_map(|s| match s.get(Channel::TariffPeriod).map(|r| &r.value) {
+                    Some(openhems_model::Value::Text(t)) => Some(t.to_uppercase()),
+                    _ => None,
+                });
+        if let Some(p) = period
+            && (p.contains("PM") || p.contains("POINTE"))
+            && m.get(&today) != Some(&true)
+        {
+            m.insert(today, true);
+            let _ = self.store.put("ejp_days", &m, now);
+        }
+        m
+    }
+
     /// Devices held off by an active blocking signal.
     fn blocked_assets(&self) -> BTreeSet<AssetId> {
         self.cfg
@@ -1742,13 +1772,46 @@ async fn price_task(
                 .ok()
         })
         .collect();
-    if providers.is_empty() {
+    // Tempo colours and EJP days are published online the day before.
+    let days = match &cfg.tariff.energy {
+        openhems_tariff::EnergyPrice::Tempo { .. } => {
+            Some(("tempo_colours", openhems_tariff::tempo::TEMPO_URL))
+        }
+        openhems_tariff::EnergyPrice::Ejp { .. } => Some(("ejp_days", openhems_tariff::tempo::EJP_URL)),
+        _ => None,
+    };
+    if providers.is_empty() && days.is_none() {
         return;
     }
     let mut next = vec![tokio::time::Instant::now(); providers.len()];
     let mut invoices_at = tokio::time::Instant::now();
+    let mut days_at = tokio::time::Instant::now();
     loop {
         let now = clock.now();
+        if let Some((key, url)) = days
+            && tokio::time::Instant::now() >= days_at
+        {
+            days_at = tokio::time::Instant::now() + Duration::from_secs(3600);
+            match http.send(openhems_http::Request::get(url)).await {
+                Ok(r) if r.is_success() => {
+                    let changed = if key == "tempo_colours" {
+                        merge_days(
+                            &store,
+                            key,
+                            openhems_tariff::tempo::parse_tempo_history(&r.body),
+                            now,
+                        )
+                    } else {
+                        merge_days(&store, key, openhems_tariff::tempo::parse_ejp_days(&r.body), now)
+                    };
+                    if changed {
+                        let _ = core.send(CoreMsg::Prices).await;
+                    }
+                }
+                Ok(r) => tracing::warn!("{key}: HTTP {}", r.status),
+                Err(e) => tracing::warn!("{key}: {e}"),
+            }
+        }
         for (i, p) in providers.iter().enumerate() {
             if tokio::time::Instant::now() < next[i] {
                 continue;
@@ -1788,6 +1851,25 @@ async fn price_task(
         }
         tokio::time::sleep(Duration::from_secs(30)).await;
     }
+}
+
+/// Merges fetched day values into the stored map; true when something changed.
+fn merge_days<V>(store: &Store, key: &str, new: BTreeMap<jiff::civil::Date, V>, now: jiff::Timestamp) -> bool
+where
+    V: serde::Serialize + serde::de::DeserializeOwned + PartialEq,
+{
+    let mut m: BTreeMap<jiff::civil::Date, V> = store.get(key).ok().flatten().unwrap_or_default();
+    let mut changed = false;
+    for (d, v) in new {
+        if m.get(&d) != Some(&v) {
+            m.insert(d, v);
+            changed = true;
+        }
+    }
+    if changed {
+        let _ = store.put(key, &m, now);
+    }
+    changed
 }
 
 async fn forecast_task(

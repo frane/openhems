@@ -25,6 +25,7 @@ pub mod kraken;
 pub mod nomos;
 pub mod nordpool;
 pub mod octopus;
+pub mod omie;
 pub mod ostrom;
 pub mod pun;
 pub mod smartenergy;
@@ -138,6 +139,11 @@ pub enum ProviderConfig {
     /// Groupe E dynamic tariff (Switzerland).
     GroupeE,
     /// Any JSON API: URL, item array, start/end/value pointers, unit.
+    /// OMIE Iberian day-ahead prices (ES or PT).
+    Omie {
+        #[serde(default = "es")]
+        country: String,
+    },
     /// Octopus Energy Germany (Kraken account).
     OctopusDe {
         email: String,
@@ -281,6 +287,9 @@ pub enum ProviderConfig {
     },
 }
 
+fn es() -> String {
+    "ES".into()
+}
 fn nl_upper() -> String {
     "NL".into()
 }
@@ -349,6 +358,7 @@ impl ProviderConfig {
                 "https://api.tariffs.groupe-e.ch/v2/tariffs?start_timestamp={hour}&end_timestamp={in_48h}"
                     .into(),
             )),
+            Self::Omie { country } => Box::new(omie::Omie::new(country)),
             Self::OctopusDe {
                 email,
                 password,

@@ -622,6 +622,9 @@
 "f_market_price" = "Marknadspris (utan elhandlarens kostnader)"
 "f_email" = "E-post"
 "f_account_number" = "Kundnummer"
+"price_ejp" = "EJP (toppdagar)"
+"f_ejp_normal" = "Pris vanliga dagar"
+"f_ejp_peak" = "Pris EJP-dagar (07:00 till 01:00)"
 
 [code]
 "solar" = "solöverskott"

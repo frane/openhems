@@ -622,6 +622,9 @@
 "f_market_price" = "Marktpreis (ohne Lieferantenkosten)"
 "f_email" = "E-Mail"
 "f_account_number" = "Kundennummer"
+"price_ejp" = "EJP (Spitzentage)"
+"f_ejp_normal" = "Preis an normalen Tagen"
+"f_ejp_peak" = "Preis an EJP-Tagen (07:00 bis 01:00)"
 
 [code]
 "solar" = "Sonnenüberschuss"

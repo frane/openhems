@@ -507,6 +507,7 @@ pub fn price_fields() -> Vec<Field> {
                 ("fixed", "price_fixed"),
                 ("time_of_use", "price_tou"),
                 ("tempo", "price_tempo"),
+                ("ejp", "price_ejp"),
                 ("spot", "price_dynamic"),
                 ("all_in", "price_supplier"),
             ]),
@@ -535,6 +536,10 @@ pub fn price_fields() -> Vec<Field> {
             .show_if("tariff.energy.type", &["tempo"]),
         Field::new("tariff.energy.red_peak", "f_red_peak", Kind::Number("/kWh"))
             .show_if("tariff.energy.type", &["tempo"]),
+        Field::new("tariff.energy.normal", "f_ejp_normal", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["ejp"]),
+        Field::new("tariff.energy.peak", "f_ejp_peak", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["ejp"]),
         Field::new("tariff.energy.markup", "f_markup", Kind::Number("/kWh"))
             .show_if("tariff.energy.type", &["spot"]),
         Field::new("tariff.vat", "f_vat", Kind::Number("0–1")).show_if("tariff.energy.type", &["spot"]),
@@ -613,6 +618,7 @@ pub fn price_fields() -> Vec<Field> {
                 ("frank_energie", "Frank Energie (NL)"),
                 ("stekker", "Stekker (NL/BE, with forecast)"),
                 ("pun", "GME PUN / zonal (IT)"),
+                ("omie", "OMIE (ES/PT)"),
                 ("lekker", "lekker Energie (NL)"),
                 ("all_in_power", "All in Power (NL)"),
                 (
@@ -642,8 +648,10 @@ pub fn price_fields() -> Vec<Field> {
                     "energy_forecast",
                 ],
             ),
-        Field::new("prices.0.country", "f_country", Kind::Text)
-            .show_if("prices.0.provider", &["awattar", "elering", "epexprijzen"]),
+        Field::new("prices.0.country", "f_country", Kind::Text).show_if(
+            "prices.0.provider",
+            &["awattar", "elering", "epexprijzen", "omie"],
+        ),
         Field::new("prices.0.area", "f_area", Kind::Text)
             .show_if("prices.0.provider", &["nord_pool", "energi_data_service"]),
         Field::new("prices.0.region", "f_price_region", Kind::Text).show_if(

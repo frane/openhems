@@ -107,6 +107,11 @@ pub enum EnergyPrice {
         #[serde(flatten)]
         prices: crate::tempo::TempoPrices,
     },
+    /// EJP days with a peak price (France).
+    Ejp {
+        #[serde(flatten)]
+        prices: crate::tempo::EjpPrices,
+    },
 }
 
 fn one() -> f64 {
@@ -326,13 +331,14 @@ impl Tariff {
             EnergyPrice::Fixed { price } => self.net(*price),
             EnergyPrice::TimeOfUse { schedule } => self.net(schedule.price_at(t, cal)),
             EnergyPrice::Spot { factor, markup } => spot? * *factor + self.net(*markup),
-            EnergyPrice::AllIn { .. } | EnergyPrice::Tempo { .. } => {
+            EnergyPrice::AllIn { .. } | EnergyPrice::Tempo { .. } | EnergyPrice::Ejp { .. } => {
                 // Total is given; derive the energy part from it for the breakdown.
                 let total = match &self.energy {
                     EnergyPrice::AllIn { fallback } => all_in.or(*fallback)?,
                     EnergyPrice::Tempo { prices } => {
                         all_in.unwrap_or_else(|| prices.price(t, cal, crate::tempo::DayColour::Blue))
                     }
+                    EnergyPrice::Ejp { prices } => all_in.unwrap_or_else(|| prices.price(t, cal, false)),
                     _ => unreachable!(),
                 };
                 let net_total = total * (1.0 / (1.0 + self.vat));
@@ -393,10 +399,12 @@ impl Tariff {
                     EnergyPrice::Spot { .. } => {
                         spot.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final)
                     }
-                    EnergyPrice::AllIn { .. } | EnergyPrice::Tempo { .. } => match ai {
-                        Some(_) => all_in.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final),
-                        None => Quality::Estimated,
-                    },
+                    EnergyPrice::AllIn { .. } | EnergyPrice::Tempo { .. } | EnergyPrice::Ejp { .. } => {
+                        match ai {
+                            Some(_) => all_in.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final),
+                            None => Quality::Estimated,
+                        }
+                    }
                     _ => Quality::Final,
                 };
                 Some(PricePoint {

@@ -622,6 +622,9 @@
 "f_market_price" = "Markedspris (uden leverandørens omkostninger)"
 "f_email" = "E-mail"
 "f_account_number" = "Kundenummer"
+"price_ejp" = "EJP (spidsdage)"
+"f_ejp_normal" = "Pris på normale dage"
+"f_ejp_peak" = "Pris på EJP-dage (07:00 til 01:00)"
 
 [code]
 "solar" = "solcelleoverskud"

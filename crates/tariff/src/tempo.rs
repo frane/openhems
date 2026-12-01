@@ -168,3 +168,134 @@ mod tests {
         assert!(p.is_none() || p.unwrap().quality == Quality::Estimated);
     }
 }
+
+/// EJP (France, older contracts): a normal price all year and a peak price on the 22 EJP
+/// days between November and March, from 07:00 to 01:00 the next day.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EjpPrices {
+    pub normal: Price,
+    pub peak: Price,
+}
+
+impl EjpPrices {
+    /// The EJP day a time belongs to (the peak runs from 07:00 to 01:00 next day): times
+    /// before 01:00 belong to the day before.
+    pub fn day_of(t: Timestamp, cal: &Calendar) -> Date {
+        let z = cal.zoned(t);
+        let d = z.date();
+        if z.hour() < 1 {
+            d.yesterday().unwrap_or(d)
+        } else {
+            d
+        }
+    }
+
+    pub fn price(&self, t: Timestamp, cal: &Calendar, ejp: bool) -> Price {
+        let h = cal.zoned(t).hour();
+        if ejp && !(1..7).contains(&h) {
+            self.peak
+        } else {
+            self.normal
+        }
+    }
+
+    /// Prices for `w` from the known EJP days (true: EJP day). In season, a day not yet
+    /// announced is estimated as a normal day.
+    pub fn curve(
+        &self,
+        w: Interval,
+        step: Duration,
+        cal: &Calendar,
+        days: &BTreeMap<Date, bool>,
+    ) -> PriceCurve {
+        let points = w
+            .steps(step)
+            .into_iter()
+            .map(|s| {
+                let d = Self::day_of(s.start, cal);
+                let season = matches!(d.month(), 11 | 12 | 1 | 2 | 3);
+                let known = days.get(&d).copied().or((!season).then_some(false));
+                PricePoint {
+                    interval: s,
+                    price: self.price(s.start, cal, known.unwrap_or(false)),
+                    components: Components::default(),
+                    quality: if known.is_some() {
+                        Quality::Final
+                    } else {
+                        Quality::Estimated
+                    },
+                }
+            })
+            .collect();
+        PriceCurve::new(points)
+    }
+}
+
+/// Tempo colours published by calendrier-tempo.fr (yesterday, today and tomorrow once
+/// announced): `{"history":[{"date":"YYYY-MM-DD","couleur_reelle":"BLEU"}]}`.
+pub fn parse_tempo_history(body: &[u8]) -> BTreeMap<Date, DayColour> {
+    let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+    v.get("history")
+        .and_then(|h| h.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|e| {
+            let d: Date = e.get("date")?.as_str()?.parse().ok()?;
+            let c = DayColour::from_meter(e.get("couleur_reelle")?.as_str()?)?;
+            Some((d, c))
+        })
+        .collect()
+}
+
+/// EJP days published by jourtempo.fr: `{"jours":{"YYYY-MM-DD":{"ejp":true}}}`.
+pub fn parse_ejp_days(body: &[u8]) -> BTreeMap<Date, bool> {
+    let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+    v.get("jours")
+        .and_then(|j| j.as_object())
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, e)| Some((k.parse().ok()?, e.get("ejp")?.as_bool()?)))
+        .collect()
+}
+
+pub const TEMPO_URL: &str = "https://www.calendrier-tempo.fr/api/history?days=1";
+pub const EJP_URL: &str = "https://jourtempo.fr/api/v1/ejp.json";
+
+#[cfg(test)]
+mod ejp_tests {
+    use super::*;
+
+    #[test]
+    fn ejp_peak_runs_into_the_night() {
+        let cal = Calendar::named("Europe/Paris").unwrap();
+        let p = EjpPrices {
+            normal: Price::per_kwh(0.15),
+            peak: Price::per_kwh(0.80),
+        };
+        let days: BTreeMap<Date, bool> = [("2026-12-01".parse().unwrap(), true)].into();
+        let w = Interval::new(
+            "2026-12-01T00:00:00Z".parse().unwrap(),
+            "2026-12-02T01:00:00Z".parse().unwrap(),
+        );
+        let c = p.curve(w, Duration::from_secs(3600), &cal, &days);
+        let at = |h: &str| {
+            c.points()
+                .iter()
+                .find(|x| x.interval.start.to_string() == h)
+                .unwrap()
+                .price
+                .as_per_kwh()
+        };
+        // 07:00 Paris is 06:00 UTC; the peak ends at 01:00 Paris (00:00 UTC next day).
+        assert_eq!(at("2026-12-01T05:00:00Z"), 0.15);
+        assert_eq!(at("2026-12-01T06:00:00Z"), 0.80);
+        assert_eq!(at("2026-12-01T23:00:00Z"), 0.80);
+        assert_eq!(at("2026-12-02T00:00:00Z"), 0.15);
+        assert_eq!(
+            parse_ejp_days(br#"{"jours":{"2026-12-01":{"ejp":true}}}"#).len(),
+            1
+        );
+        let t = parse_tempo_history(br#"{"history":[{"date":"2026-12-01","couleur_reelle":"BLANC"}]}"#);
+        assert_eq!(t.values().next(), Some(&DayColour::White));
+    }
+}

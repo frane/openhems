@@ -21,4 +21,4 @@ pub use curve::{Components, PriceCurve, PricePoint};
 pub use invoice::{Invoice, InvoiceKind, InvoiceStatus, Reconciliation, reconcile};
 pub use providers::{PriceKind, PriceProvider, ProviderConfig};
 pub use tariff::{EnergyPrice, ExportPrice, ExportTariff, Fee, Period, Schedule, Settlement, Tariff, Window};
-pub use tempo::{DayColour, TempoPrices};
+pub use tempo::{DayColour, EjpPrices, TempoPrices};

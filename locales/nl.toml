@@ -622,6 +622,9 @@
 "f_market_price" = "Marktprijs (zonder leverancierskosten)"
 "f_email" = "E-mail"
 "f_account_number" = "Klantnummer"
+"price_ejp" = "EJP (piekdagen)"
+"f_ejp_normal" = "Prijs op normale dagen"
+"f_ejp_peak" = "Prijs op EJP-dagen (07:00 tot 01:00)"
 
 [code]
 "solar" = "zonne-overschot"

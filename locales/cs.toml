@@ -622,6 +622,9 @@
 "f_market_price" = "Tržní cena (bez nákladů dodavatele)"
 "f_email" = "E-mail"
 "f_account_number" = "Číslo účtu"
+"price_ejp" = "EJP (špičkové dny)"
+"f_ejp_normal" = "Cena v běžné dny"
+"f_ejp_peak" = "Cena ve dny EJP (07:00 až 01:00)"
 
 [code]
 "solar" = "solární přebytek"

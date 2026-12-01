@@ -622,6 +622,9 @@
 "f_market_price" = "Markkinahinta (ilman myyjän kuluja)"
 "f_email" = "Sähköposti"
 "f_account_number" = "Asiakasnumero"
+"price_ejp" = "EJP (huippupäivät)"
+"f_ejp_normal" = "Hinta tavallisina päivinä"
+"f_ejp_peak" = "Hinta EJP-päivinä (07:00–01:00)"
 
 [code]
 "solar" = "aurinkoylijäämä"

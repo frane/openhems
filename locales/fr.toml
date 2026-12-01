@@ -622,6 +622,9 @@
 "f_market_price" = "Prix de marché (sans frais du fournisseur)"
 "f_email" = "E-mail"
 "f_account_number" = "Numéro de compte"
+"price_ejp" = "EJP (jours de pointe)"
+"f_ejp_normal" = "Prix heures normales"
+"f_ejp_peak" = "Prix pointe mobile (07h00 à 01h00)"
 
 [code]
 "solar" = "surplus solaire"

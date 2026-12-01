@@ -622,6 +622,9 @@
 "f_market_price" = "Precio de mercado (sin costes del comercializador)"
 "f_email" = "Correo electrónico"
 "f_account_number" = "Número de cuenta"
+"price_ejp" = "EJP (días punta)"
+"f_ejp_normal" = "Precio en días normales"
+"f_ejp_peak" = "Precio en días EJP (07:00 a 01:00)"
 
 [code]
 "solar" = "excedente solar"
