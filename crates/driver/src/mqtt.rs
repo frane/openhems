@@ -156,11 +156,31 @@ pub struct MqttProfile {
     /// Further products this profile covers ("Brand Model").
     #[serde(default)]
     pub products: Vec<String>,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub quirks: Vec<String>,
+    /// A message the device needs regularly to stay under external control.
+    #[serde(default)]
+    pub heartbeat: Option<Heartbeat>,
     pub assets: Vec<ProfileAsset>,
     #[serde(default)]
     pub read: Vec<TopicRead>,
     #[serde(default)]
     pub control: Vec<TopicControl>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Heartbeat {
+    #[serde(with = "openhems_model::asset::humantime_secs")]
+    pub every: core::time::Duration,
+    pub topic: String,
+    #[serde(default = "one_t")]
+    pub payload: String,
+}
+
+fn one_t() -> String {
+    "1".into()
 }
 
 pub fn parse_payload(p: &[u8], pointer: Option<&str>) -> Option<f64> {
@@ -308,6 +328,25 @@ impl Driver for MqttDriver {
             .map_err(|e| Error::Connect(e.to_string()))?;
         // MQTT gives no synchronous read-back; the next poll shows the state.
         Ok(outcome(value, None, 0.0))
+    }
+
+    fn keepalive_interval(&self) -> Option<core::time::Duration> {
+        self.profile.heartbeat.as_ref().map(|h| h.every)
+    }
+
+    async fn keepalive(&mut self, _cx: &DriverCx) -> Result<()> {
+        let (Some(h), Some(conn)) = (&self.profile.heartbeat, self.conn.as_ref()) else {
+            return Ok(());
+        };
+        conn.client
+            .publish(
+                self.topic(&h.topic),
+                QoS::AtLeastOnce,
+                false,
+                h.payload.clone().into_bytes(),
+            )
+            .await
+            .map_err(|e| Error::Connect(e.to_string()))
     }
 
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {

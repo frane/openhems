@@ -1,0 +1,115 @@
+# openWB software 2.x (internal charge point).
+id = "openwb-2"
+vendor = "openWB"
+model = "software 2.x (internal charge point)"
+description = "Wallbox: status, power, energy, per-phase values, current and phase switching"
+unit = 1
+poll = "5s"
+products = [
+  "openWB series 2 (software 2.x)",
+  "openWB Pro",
+  "openWB Duo",
+]
+quirks = [
+  "Enable the Modbus server for the internal charge point in the openWB. A Duo has two connectors; choose the connector as the circuit.",
+]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 2
+stride = 100
+from = 10100
+
+[keepalive]
+every = "30s"
+repeat = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "active"
+table = "input"
+address = 10115
+true_when = [1]
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 10114
+true_when = [1]
+
+[[read]]
+channel = "power"
+table = "input"
+address = 10100
+type = "i32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 10102
+type = "u32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 10104
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 10105
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 10106
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 10107
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 10108
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 10109
+type = "i16"
+scale = 0.01
+
+[[control]]
+control = "current_limit"
+scale = 0.01
+register = { table = "holding", address = 10171, write = "single" }
+min = 0.0
+max = 32.0
+zero_below = 6.0
+
+[[control]]
+control = "phases"
+sequences = { 1 = [{ table = "holding", address = 10180, value = 1, write = "single" }, { table = "holding", address = 10181, value = 1, write = "single" }], 3 = [{ table = "holding", address = 10180, value = 3, write = "single" }, { table = "holding", address = 10181, value = 1, write = "single" }] }

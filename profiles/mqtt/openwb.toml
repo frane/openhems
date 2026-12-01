@@ -1,0 +1,66 @@
+# openWB series 2 (software 1.9) as a load point controlled from outside ("Nur Ladepunkt"
+# mode). `prefix` is the load point number (1 or 2).
+id = "openwb"
+vendor = "openWB"
+model = "series 2 (software 1.9)"
+description = "Wallbox: status, power, energy, per-phase currents, vehicle state of charge, current and phase switching"
+prefix_placeholder = "%lp%"
+products = ["openWB series 2", "openWB Duo", "openWB Buchse"]
+quirks = [
+  "Set the openWB to \"Nur Ladepunkt\" so it follows the current from OpenHEMS.",
+  "The current and phase topics address load point 1; a second load point uses the Lp2 topics of the openWB.",
+  "Without the heartbeat every 10 s the openWB stops charging after 15 s.",
+]
+heartbeat = { every = "10s", topic = "openWB/set/isss/heartbeat", payload = "1" }
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "power"
+topic = "openWB/lp/%lp%/W"
+
+[[read]]
+channel = "energy_in"
+topic = "openWB/lp/%lp%/kWhCounter"
+scale = 1000.0
+
+[[read]]
+channel = "vehicle_connected"
+topic = "openWB/lp/%lp%/boolPlugStat"
+
+[[read]]
+channel = "active"
+topic = "openWB/lp/%lp%/boolChargeStat"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+topic = "openWB/lp/%lp%/APhase1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+topic = "openWB/lp/%lp%/APhase2"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+topic = "openWB/lp/%lp%/APhase3"
+
+[[read]]
+asset = "charger"
+channel = "soc"
+topic = "openWB/lp/%lp%/%Soc"
+
+[[control]]
+control = "current_limit"
+topic = "openWB/set/isss/Current"
+payload = "{int}"
+release = 0.0
+
+[[control]]
+control = "phases"
+topic = "openWB/set/isss/U1p3p"
+payload = "{int}"
