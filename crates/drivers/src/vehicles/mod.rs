@@ -7,8 +7,12 @@
 //! channels.
 
 pub mod bluelink;
+pub mod myskoda;
 pub mod psa;
 pub mod renault;
+pub mod skoda;
+pub mod vwgroup;
+pub mod vwid;
 pub mod web;
 
 use std::path::PathBuf;
@@ -414,6 +418,11 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         }
         "hyundai" => Box::new(bluelink::Bluelink::new(&bluelink::HYUNDAI)),
         "genesis" => Box::new(bluelink::Bluelink::new(&bluelink::GENESIS)),
+        "skoda" => Box::new(skoda::Skoda::default()),
+        "myskoda" => Box::new(myskoda::MySkoda::default()),
+        b if vwgroup::brand(b).is_some() => {
+            Box::new(vwgroup::VwGroup::new(vwgroup::brand(b).expect("checked")))
+        }
         b if psa::brand(b).is_some() => Box::new(psa::Psa::new(psa::brand(b).expect("checked"))),
         b => return Err(Error::Config(format!("unknown vehicle brand `{b}`"))),
     })
