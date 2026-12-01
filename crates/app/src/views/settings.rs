@@ -51,6 +51,7 @@ pub fn SettingsPage() -> Element {
                 AddDevice {}
                 AddMeter {}
                 YourDevices {}
+                Vehicles {}
                 Users {}
                 super::setup::SettingsForms {}
             }
@@ -339,6 +340,7 @@ fn AddDevice() -> Element {
     let mut device = use_signal(|| "/dev/ttyUSB0".to_string());
     let mut baud = use_signal(String::new);
     let mut logger = use_signal(String::new);
+    let mut mqtt_tls = use_signal(|| "plain".to_string());
     let mut secret = use_signal(String::new);
     // OAuth sign-in: the address to open, the PKCE verifier, the address pasted back.
     let mut oauth_url = use_signal(String::new);
@@ -433,6 +435,14 @@ fn AddDevice() -> Element {
             if !username().trim().is_empty() {
                 broker["username"] = username().trim().into();
                 broker["password"] = password().into();
+            }
+            match mqtt_tls().as_str() {
+                "tls" => broker["tls"] = true.into(),
+                "tls_insecure" => {
+                    broker["tls"] = true.into();
+                    broker["insecure"] = true.into();
+                }
+                _ => {}
             }
             cfg["broker"] = broker;
             if e.params.iter().any(|k| k == "prefix") {
@@ -626,6 +636,25 @@ fn AddDevice() -> Element {
                             div { class: "field",
                                 label { "{l.t(\"f_port\")}" }
                                 input { class: "input num", r#type: "number", value: "{port}", oninput: move |e| port.set(e.value()) }
+                            }
+                        }
+                        if e.driver == "mqtt" {
+                            div { class: "field",
+                                label { "{l.t(\"f_mqtt_tls\")}" }
+                                select { class: "input",
+                                    onchange: move |ev| {
+                                        let t = ev.value();
+                                        match (t.as_str(), port().trim()) {
+                                            ("tls" | "tls_insecure", "" | "1883") => port.set("8883".into()),
+                                            ("plain", "8883") => port.set("1883".into()),
+                                            _ => {}
+                                        }
+                                        mqtt_tls.set(t);
+                                    },
+                                    for (v, k) in [("plain", "mqtt_plain"), ("tls", "mqtt_tls"), ("tls_insecure", "mqtt_tls_insecure")] {
+                                        option { value: v, selected: mqtt_tls() == v, "{l.t(k)}" }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1030,6 +1059,43 @@ pub fn YourDevices() -> Element {
                                         div { class: "t", "{dev.id}" span { class: "faint", " · {dev.description.vendor} {dev.description.model}" } }
                                         DeviceActions { id: dev.id.clone() }
                                     }
+                                    if dev.description.assets.iter().any(|a| a.kind == AssetKind::Vehicle
+                                        && a.capabilities.contains(&openhems_model::Capability::Accepts(openhems_model::Control::CurrentLimit)))
+                                    {
+                                        {
+                                            let be = be.clone();
+                                            let id = dev.id.clone();
+                                            rsx! {
+                                                div { class: "row wrap", style: "margin-top:8px;gap:8px",
+                                                    span { class: "faint", style: "font-size:13px; max-width:52ch", "{l.t(\"vehicle_as_charger_sub\")}" }
+                                                    button { class: "btn small soft",
+                                                        onclick: move |_| {
+                                                            let be = be.clone();
+                                                            let id = id.clone();
+                                                            spawn(async move {
+                                                                let devs = be.get("device").await;
+                                                                let Some(mut old) = devs.as_array().and_then(|d| d.iter().find(|x| x["id"].as_str() == Some(id.as_str())).cloned()) else { return };
+                                                                if let Some(o) = old.as_object_mut() {
+                                                                    o.remove("id");
+                                                                    o.remove("read_only");
+                                                                }
+                                                                let cfg = serde_json::json!({ "driver": "vehicle_charger", "vehicle": old, "home_only": true });
+                                                                let driver = match serde_json::from_value(cfg) {
+                                                                    Ok(d) => d,
+                                                                    Err(e) => return ctx.say(e.to_string()),
+                                                                };
+                                                                match be.update_device(NewDevice { id: id.clone(), driver, read_only: false }).await {
+                                                                    Ok(()) => ctx.say(l.t("vehicle_as_charger_done")),
+                                                                    Err(e) => ctx.say(e),
+                                                                }
+                                                            });
+                                                        },
+                                                        Icon { name: "plus" } "{l.t(\"vehicle_as_charger\")}"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                     if let Some(e) = &dev.last_error { div { class: "d", "{e}" } }
                                     if !open.is_empty() {
                                         div { class: "row wrap", style: "margin-top:8px;gap:8px",
@@ -1047,7 +1113,8 @@ pub fn YourDevices() -> Element {
                                                         button { class: "btn small soft",
                                                             onclick: move |_| {
                                                                 let be = be.clone();
-                                                                let na = NewAsset { id: AssetId::new(id.clone()), name: name.clone(), kind: a.kind, device: Some(dev_id.clone()), key: Some(a.key.clone()), parent: None, params: None };
+                                                                let params = (a.kind == AssetKind::Vehicle).then(|| serde_json::json!({ "type": "vehicle", "capacity": 60000.0 }));
+                                                                let na = NewAsset { id: AssetId::new(id.clone()), name: name.clone(), kind: a.kind, device: Some(dev_id.clone()), key: Some(a.key.clone()), parent: None, params };
                                                                 spawn(async move {
                                                                     match be.add_asset(na).await {
                                                                         Ok(()) => ctx.say(l.t("added")),
@@ -1307,6 +1374,169 @@ fn ConfigEditor() -> Element {
                     },
                     Icon { name: "check" } "{l.t(\"save\")}"
                 }
+            }
+        }
+    }
+}
+
+/// The household's vehicles: battery size, the charger they use, where their data comes
+/// from. A vehicle needs no data source; without one the planner works with the size.
+#[component]
+fn Vehicles() -> Element {
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let live = ctx.live.read().clone();
+    let mut name = use_signal(String::new);
+    let mut capacity = use_signal(|| "60".to_string());
+    let mut charger = use_signal(String::new);
+    let mut source = use_signal(String::new);
+    let mut editors = use_signal(Vec::<(String, Vec<super::setup::Field>)>::new);
+    let mut used = use_signal(Vec::<(String, String)>::new);
+    let be_e = be.clone();
+    let _r = use_resource(move || {
+        let be = be_e.clone();
+        async move {
+            let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+            let assets = be.get("asset").await;
+            let list = assets.as_array().cloned().unwrap_or_default();
+            let chargers: Vec<(&'static str, &'static str)> = std::iter::once(("", ""))
+                .chain(
+                    list.iter()
+                        .filter(|a| a["kind"].as_str() == Some("wallbox"))
+                        .filter_map(|a| a["id"].as_str())
+                        .map(|id| (leak(id.to_owned()), leak(id.to_owned()))),
+                )
+                .collect();
+            used.set(
+                list.iter()
+                    .filter_map(|a| Some((a["device"].as_str()?.to_owned(), a["key"].as_str()?.to_owned())))
+                    .collect(),
+            );
+            let mut out = Vec::new();
+            for (i, a) in list.iter().enumerate() {
+                if a["kind"].as_str() != Some("vehicle") {
+                    continue;
+                }
+                let p = |k: &str| leak(format!("asset.{i}.{k}"));
+                use super::setup::{Field, Kind};
+                out.push((
+                    a["name"].as_str().unwrap_or("").to_owned(),
+                    vec![
+                        Field::new(p("name"), "f_name", Kind::Text),
+                        Field::new(p("parent"), "f_charger", Kind::Select(chargers.clone())),
+                        Field::new(p("params.capacity"), "f_capacity_wh", Kind::Number("Wh")),
+                        Field::new(
+                            p("params.phases"),
+                            "f_phases",
+                            Kind::Select(vec![("1", "1"), ("2", "2"), ("3", "3")]),
+                        ),
+                        Field::new(p("params.max_current"), "f_max_current", Kind::Number("A")),
+                        Field::new(p("params.identifiers"), "f_identifiers", Kind::Ids),
+                        Field::new(p("params.welcome_charge"), "f_welcome_charge", Kind::Bool),
+                        Field::new(p("params.coarse_current"), "f_coarse_current", Kind::Bool),
+                        Field::new(p("params.bidirectional"), "f_bidirectional", Kind::Bool),
+                    ],
+                ));
+            }
+            editors.set(out);
+        }
+    });
+    let chargers: Vec<String> = live
+        .site
+        .as_ref()
+        .map(|s| {
+            s.assets
+                .iter()
+                .filter(|a| a.kind == AssetKind::Wallbox)
+                .map(|a| a.id.to_string())
+                .collect()
+        })
+        .unwrap_or_default();
+    // Vehicle data sources of configured devices that no vehicle uses yet.
+    let used = used.read().clone();
+    let sources: Vec<(String, String)> = live
+        .devices
+        .iter()
+        .flat_map(|d| {
+            d.description
+                .assets
+                .iter()
+                .filter(|a| a.kind == AssetKind::Vehicle)
+                .map(|a| (d.id.clone(), a.key.clone()))
+                .collect::<Vec<_>>()
+        })
+        .filter(|x| !used.contains(x))
+        .collect();
+    let add = move |_| {
+        let be = be.clone();
+        let n = name().trim().to_owned();
+        if n.is_empty() {
+            return ctx.say(format!("{}: {}", l.t("f_param_missing"), l.t("f_name")));
+        }
+        let Ok(kwh) = capacity().trim().replace(',', ".").parse::<f64>() else {
+            return ctx.say(format!("{}: {}", l.t("f_param_missing"), l.t("f_capacity_kwh")));
+        };
+        let (device, key) = match source().split_once('/') {
+            Some((d, k)) => (Some(d.to_owned()), Some(k.to_owned())),
+            None => (None, None),
+        };
+        let parent = Some(charger()).filter(|c| !c.is_empty()).map(AssetId::new);
+        let a = NewAsset {
+            id: AssetId::new(slug(&n)),
+            name: n,
+            kind: AssetKind::Vehicle,
+            device,
+            key,
+            parent,
+            params: Some(serde_json::json!({ "type": "vehicle", "capacity": (kwh * 1000.0).round() })),
+        };
+        spawn(async move {
+            match be.add_asset(a).await {
+                Ok(()) => ctx.say(l.t("added")),
+                Err(e) => ctx.say(e),
+            }
+        });
+    };
+    rsx! {
+        div { class: "card span-12",
+            h2 { "{l.t(\"vehicles\")}" }
+            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"vehicles_sub\")}" }
+            for (n, fields) in editors.read().iter().cloned() {
+                div { key: "{n}",
+                    super::setup::Form { title: "edit", sub: "", fields, span: "span-12 flat" }
+                }
+            }
+            div { class: "form-grid", style: "margin-top:12px",
+                div { class: "field",
+                    label { "{l.t(\"f_name\")}" }
+                    input { class: "input", value: "{name}", placeholder: "ID.3", oninput: move |e| name.set(e.value()) }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_capacity_kwh\")}" }
+                    input { class: "input num", r#type: "number", value: "{capacity}", oninput: move |e| capacity.set(e.value()) }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_charger\")}" }
+                    select { class: "input", onchange: move |e| charger.set(e.value()),
+                        option { value: "", selected: charger().is_empty(), "–" }
+                        for c in chargers {
+                            option { value: "{c}", selected: charger() == c, "{c}" }
+                        }
+                    }
+                }
+                div { class: "field",
+                    label { "{l.t(\"f_vehicle_source\")}" }
+                    select { class: "input", onchange: move |e| source.set(e.value()),
+                        option { value: "", selected: source().is_empty(), "{l.t(\"vehicle_no_source\")}" }
+                        for (d, k) in sources {
+                            option { value: "{d}/{k}", selected: source() == format!("{d}/{k}"), "{d} · {k}" }
+                        }
+                    }
+                }
+            }
+            div { class: "row", style: "margin-top:14px",
+                button { class: "btn", onclick: add, Icon { name: "plus" } "{l.t(\"add_vehicle\")}" }
             }
         }
     }
