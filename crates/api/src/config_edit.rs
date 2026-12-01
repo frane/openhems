@@ -491,7 +491,7 @@ pub fn extract_secrets(cfg: &str) -> Result<(String, Vec<(String, String)>), Str
     if let Some(t) = d.get_mut("mqtt").and_then(Item::as_table_like_mut) {
         take(t, &["password"], "mqtt");
     }
-    for section in ["prices", "device"] {
+    for section in ["prices", "device", "notify"] {
         let Some(a) = d.get_mut(section).and_then(Item::as_array_of_tables_mut) else {
             continue;
         };
@@ -501,7 +501,7 @@ pub fn extract_secrets(cfg: &str) -> Result<(String, Vec<(String, String)>), Str
                 .and_then(|v| v.as_str())
                 .map_or_else(|| i.to_string(), str::to_owned);
             let prefix = format!("{section}_{id}");
-            let mut keys = vec!["password", "token", "client_secret", "api_key"];
+            let mut keys = vec!["password", "token", "client_secret", "api_key", "bearer"];
             // `key` is a secret only for meters; elsewhere it names a device part.
             if t.get("driver").and_then(|v| v.as_str()) == Some("meter") {
                 keys.push("key");

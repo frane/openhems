@@ -708,6 +708,40 @@ pub fn network_fields() -> Vec<Field> {
     ]
 }
 
+pub fn notify_fields() -> Vec<Field> {
+    const ANY: &[&str] = &["ntfy", "webhook"];
+    vec![
+        Field::new(
+            "notify.0.kind",
+            "f_notify_kind",
+            Kind::Select(vec![
+                ("", "cap_none"),
+                ("ntfy", "notify_ntfy"),
+                ("webhook", "notify_webhook"),
+            ]),
+        )
+        .clears("notify"),
+        Field::new("notify.0.url", "f_url", Kind::Text)
+            .default(json!("https://ntfy.sh"))
+            .show_if("notify.0.kind", ANY),
+        Field::new("notify.0.topic", "f_topic", Kind::Text).show_if("notify.0.kind", &["ntfy"]),
+        Field::new("notify.0.token", "f_token", Kind::Secret).show_if("notify.0.kind", &["ntfy"]),
+        Field::new("notify.0.bearer", "f_bearer", Kind::Secret).show_if("notify.0.kind", &["webhook"]),
+        Field::new(
+            "notify.0.min_severity",
+            "f_min_severity",
+            Kind::Select(vec![
+                ("info", "sev_info"),
+                ("notice", "sev_notice"),
+                ("warning", "sev_warning"),
+                ("error", "sev_error"),
+            ]),
+        )
+        .default(json!("notice"))
+        .show_if("notify.0.kind", ANY),
+    ]
+}
+
 pub fn mqtt_fields() -> Vec<Field> {
     vec![
         Field::new("mqtt.host", "f_mqtt_host", Kind::Text),
@@ -789,6 +823,7 @@ pub fn SettingsForms() -> Element {
         Form { title: "s_grid_operator", sub: "s_grid_operator_sub", fields: grid_fields(), span: "span-6" }
         Form { title: "s_network", sub: "s_network_sub", fields: network_fields(), span: "span-6" }
         Form { title: "s_mqtt", sub: "s_mqtt_sub", fields: mqtt_fields(), span: "span-6" }
+        Form { title: "s_notify", sub: "s_notify_sub", fields: notify_fields(), span: "span-6" }
     }
 }
 
