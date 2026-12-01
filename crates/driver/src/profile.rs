@@ -28,6 +28,10 @@ pub struct Register {
     /// Write function for this register, overriding the profile's.
     #[serde(default)]
     pub write: Option<WriteMode>,
+    /// Distance between circuits for this register, overriding the profile's `stride`
+    /// (devices whose register groups have different widths per circuit).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stride: Option<u16>,
 }
 
 fn holding() -> Table {
@@ -343,7 +347,7 @@ impl Profile {
         let shared = |a: u16| a < c.from || c.until.is_some_and(|u| a >= u);
         let mv = |r: &mut Register| {
             if !shared(r.address) {
-                r.address += off;
+                r.address += r.stride.map_or(off, |s| (n - 1) * s);
             }
         };
         let mvw = |ws: &mut Vec<Write>| ws.iter_mut().for_each(|w| mv(&mut w.reg));
@@ -1096,6 +1100,20 @@ impl Driver for ProfileDriver {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn circuit_strides_per_register() {
+        let p = Profile::parse(include_str!(
+            "../../../profiles/modbus/enecess-ecomain-channel.toml"
+        ))
+        .unwrap()
+        .for_circuit(12)
+        .unwrap();
+        let a: Vec<u16> = p.read.iter().map(|r| r.reg.address).collect();
+        // Second channel of the first ecoSub: power, energy in/out, voltage, current.
+        assert_eq!(a, vec![1030, 76, 236, 1242, 1243]);
+    }
+
     #[test]
     fn stages_pick_the_highest_at_or_below() {
         let def: ControlDef = toml::from_str(
@@ -1259,6 +1277,7 @@ value = 0
             ty: RegType::U16,
             word_order: None,
             write: None,
+            stride: None,
         });
         bank.set(1, Table::Holding, 300, &[60]);
         let mut drv = ProfileDriver::new(p2, Box::new(bank.client()), None);

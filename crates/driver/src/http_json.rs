@@ -1013,6 +1013,7 @@ impl Driver for HttpDriver {
                     ty: crate::codec::RegType::U16,
                     word_order: None,
                     write: None,
+                    stride: None,
                 },
                 scale: 1.0,
                 offset: 0.0,

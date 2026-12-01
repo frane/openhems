@@ -1,0 +1,64 @@
+# enecess ecoMain and ecoSub: one measuring channel (single phase) with the current transformer fitted the other way round.
+#
+# Circuits 1–10 are the channels of the ecoMain, 11–20, 21–30 and 31–40 those of the
+# first, second and third ecoSub. A three-phase load is set up as three circuits.
+id = "enecess-ecomain-channel-inverted"
+vendor = "enecess"
+model = "ecoMain / ecoSub channel (inverted)"
+description = "Power, energy, voltage and current of one CT channel"
+unit = 255
+word_order = "little"
+products = ["enecess ecoMain", "enecess ecoSub"]
+
+[defaults]
+port = 502
+
+[circuits]
+count = 40
+stride = 2
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+asset = "meter"
+channel = "power"
+address = 1008
+type = "i32"
+scale = -0.01
+
+# Energy in mWh; 4 registers per channel.
+[[read]]
+asset = "meter"
+channel = "energy_in"
+address = 192
+type = "u64"
+scale = 0.001
+stride = 4
+
+[[read]]
+asset = "meter"
+channel = "energy_out"
+address = 32
+type = "u64"
+scale = 0.001
+stride = 4
+
+[[read]]
+asset = "meter"
+channel = "phase_voltage"
+of = "l1"
+address = 1209
+type = "u16"
+scale = 0.01
+stride = 3
+
+[[read]]
+asset = "meter"
+channel = "phase_current"
+of = "l1"
+address = 1210
+type = "u16"
+scale = 0.01
+stride = 3

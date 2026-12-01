@@ -1,0 +1,85 @@
+# enecess ecoMain: the grid connection measured by the main unit.
+id = "enecess-ecomain"
+vendor = "enecess"
+model = "ecoMain (grid)"
+description = "Grid power per phase, voltages and energy of the ecoMain energy meter"
+unit = 255
+word_order = "little"
+products = ["enecess ecoMain"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+address = 1006
+type = "i32"
+scale = 0.01
+
+# Energy in mWh.
+[[read]]
+asset = "grid"
+channel = "energy_in"
+address = 12
+type = "u64"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+address = 28
+type = "u64"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+address = 1000
+type = "i32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+address = 1200
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+address = 1002
+type = "i32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+address = 1203
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+address = 1004
+type = "i32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+address = 1206
+type = "u16"
+scale = 0.01

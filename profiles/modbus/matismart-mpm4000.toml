@@ -1,0 +1,107 @@
+# Matismart MPM4000.
+#
+# Up to four measuring channels; choose the channel as the circuit.
+id = "matismart-mpm4000"
+vendor = "Matismart"
+model = "MPM4000"
+description = "Power, energy and per-phase values of one measuring channel"
+products = ["Matismart MPM4000"]
+
+[defaults]
+port = 502
+baud = 9600
+
+[circuits]
+count = 4
+stride = 10000
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+# kW.
+[[read]]
+asset = "meter"
+channel = "power"
+address = 1034
+type = "f32"
+scale = 1000.0
+
+# Wh.
+[[read]]
+asset = "meter"
+channel = "energy_in"
+address = 2512
+type = "i64"
+
+[[read]]
+asset = "meter"
+channel = "energy_out"
+address = 2528
+type = "i64"
+
+[[read]]
+asset = "meter"
+channel = "phase_power"
+of = "l1"
+address = 1028
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "meter"
+channel = "phase_voltage"
+of = "l1"
+address = 1010
+type = "f32"
+
+[[read]]
+asset = "meter"
+channel = "phase_current"
+of = "l1"
+address = 1000
+type = "f32"
+
+[[read]]
+asset = "meter"
+channel = "phase_power"
+of = "l2"
+address = 1030
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "meter"
+channel = "phase_voltage"
+of = "l2"
+address = 1012
+type = "f32"
+
+[[read]]
+asset = "meter"
+channel = "phase_current"
+of = "l2"
+address = 1002
+type = "f32"
+
+[[read]]
+asset = "meter"
+channel = "phase_power"
+of = "l3"
+address = 1032
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "meter"
+channel = "phase_voltage"
+of = "l3"
+address = 1014
+type = "f32"
+
+[[read]]
+asset = "meter"
+channel = "phase_current"
+of = "l3"
+address = 1004
+type = "f32"
