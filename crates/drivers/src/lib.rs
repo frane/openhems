@@ -21,6 +21,7 @@ pub mod fritz;
 pub mod fronius;
 pub mod goe;
 pub mod gpio;
+pub mod hoymiles_dtu;
 pub mod kasa;
 pub mod keba;
 pub mod knx;
@@ -95,6 +96,14 @@ pub enum DriverConfig {
         unit: u8,
         #[serde(default)]
         invert_meter: bool,
+    },
+    /// Hoymiles DTU-Pro over Modbus TCP.
+    HoymilesDtu {
+        host: String,
+        #[serde(default = "port502")]
+        port: u16,
+        #[serde(default = "unit1")]
+        unit: u8,
     },
     Sigenergy {
         host: String,
@@ -283,6 +292,13 @@ pub fn build_with(
                 revert_s: 120,
             },
             open(endpoint),
+        )),
+        DriverConfig::HoymilesDtu { host, port, unit } => Box::new(hoymiles_dtu::HoymilesDtu::new(
+            open(&Endpoint::Tcp {
+                host: host.clone(),
+                port: *port,
+            }),
+            *unit,
         )),
         DriverConfig::Sigenergy { host, port, unit } => Box::new(sigenergy::Sigenergy::new(
             open(&Endpoint::Tcp {
@@ -897,6 +913,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("serial", "text", true, None),
             f("password", "password", true, None),
             f("host", "text", false, None),
+        ],
+    ),
+    (
+        "hoymiles_dtu",
+        "Hoymiles",
+        "DTU-Pro / DTU-Pro-S (Modbus TCP)",
+        &[
+            "Hoymiles HMT Series with DTU PRO S",
+            "Hoymiles HMS Series with DTU PRO S",
+            "Hoymiles DTU-Pro",
+        ],
+        &[
+            HOST,
+            f("port", "number", false, Some("502")),
+            f("unit", "number", false, Some("1")),
         ],
     ),
     (

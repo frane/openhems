@@ -1,0 +1,132 @@
+# Gossen Metrawatt ENERGYMID measuring a PV system (Modbus RTU/TCP).
+#
+# Values are a signed mantissa and a shared exponent in the low byte of another register
+# (voltage 12, current 108, power 212); energies are a count times the factor in 308–309.
+id = "gossen-energymid-pv"
+vendor = "Gossen Metrawatt"
+model = "ENERGYMID EM228x / EM238x (PV)"
+description = "PV: power, energy, per-phase values"
+unit = 1
+products = ["Gossen Metrawatt ENERGYMID EM2281", "Gossen Metrawatt ENERGYMID EM2381", "Gossen Metrawatt ENERGYMID EM2289", "Gossen Metrawatt ENERGYMID EM2389", "Gossen Metrawatt ENERGYMID EM2387"]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 203
+type = "i16"
+exponent = { table = "input", address = 212 }
+
+# Wh: count times factor / 1000 kWh.
+[[read]]
+asset = "pv"
+channel = "energy_in"
+table = "input"
+address = 300
+type = "u32"
+times = { table = "input", address = 308, type = "u32" }
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 302
+type = "u32"
+times = { table = "input", address = 308, type = "u32" }
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 200
+type = "i16"
+exponent = { table = "input", address = 212 }
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 100
+type = "i16"
+exponent = { table = "input", address = 108 }
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 4
+type = "i16"
+exponent = { table = "input", address = 12 }
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 201
+type = "i16"
+exponent = { table = "input", address = 212 }
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 101
+type = "i16"
+exponent = { table = "input", address = 108 }
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 5
+type = "i16"
+exponent = { table = "input", address = 12 }
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 202
+type = "i16"
+exponent = { table = "input", address = 212 }
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 102
+type = "i16"
+exponent = { table = "input", address = 108 }
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 6
+type = "i16"
+exponent = { table = "input", address = 12 }
+
+[[read]]
+asset = "pv"
+channel = "frequency"
+table = "input"
+address = 11
+type = "u16"
+scale = 0.01

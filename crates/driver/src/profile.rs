@@ -80,6 +80,10 @@ pub struct Read {
     /// Multiply by the value of another register (e.g. power from voltage and current).
     #[serde(default)]
     pub times: Option<Factor>,
+    /// Multiply by ten to the power of the signed low byte of this register (meters that
+    /// give a mantissa and a shared exponent).
+    #[serde(default)]
+    pub exponent: Option<Register>,
     /// Read only every n-th poll (slow-changing values).
     #[serde(default)]
     pub every: Option<u32>,
@@ -358,6 +362,9 @@ impl Profile {
             }
             if let Some(f) = &mut r.sign_from {
                 mv(&mut f.reg);
+            }
+            if let Some(e) = &mut r.exponent {
+                mv(e);
             }
         }
         for d in &mut self.control {
@@ -883,6 +890,12 @@ impl Driver for ProfileDriver {
                     _ => continue,
                 }
             }
+            if let Some(e) = &r.exponent {
+                match self.read_reg(e).await {
+                    Ok(Some(y)) => x *= 10f64.powi(i32::from((y as i64 & 0xFF) as u8 as i8)),
+                    _ => continue,
+                }
+            }
             if r.negate {
                 x = -x;
             }
@@ -1193,6 +1206,27 @@ value = 0
             }
         }
         DriverCx::new(Arc::new(C), Arc::new(openhems_http::ScriptedHttp::new()))
+    }
+
+    #[tokio::test]
+    async fn mantissa_and_exponent() {
+        let p = Profile::parse(include_str!("../../../profiles/modbus/gossen-energymid.toml")).unwrap();
+        let bank = Bank::new();
+        bank.set(1, Table::Input, 203, &[1234]);
+        // Exponent in the low byte: 0x00FF = -1.
+        bank.set(1, Table::Input, 212, &[0x00FF]);
+        bank.set(1, Table::Input, 300, &[0, 500]);
+        bank.set(1, Table::Input, 308, &[0, 10]);
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        let cx = cx();
+        drv.connect(&cx).await.unwrap();
+        let u = drv.poll(&cx).await.unwrap();
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(123.4)))
+        );
+        assert!(u.iter().any(|x| x.channel == Channel::EnergyIn
+            && x.value == Value::Energy(openhems_units::Energy::wh(5000.0))));
     }
 
     #[tokio::test]

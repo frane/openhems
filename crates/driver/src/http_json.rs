@@ -1120,6 +1120,7 @@ impl Driver for HttpDriver {
                 shift: 0,
                 mask: None,
                 times: None,
+                exponent: None,
                 every: None,
                 firmware_min: None,
                 firmware_max: None,
