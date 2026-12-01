@@ -849,7 +849,7 @@ pub struct NativeField {
     pub default: Option<&'static str>,
 }
 
-const fn f(
+pub(crate) const fn f(
     key: &'static str,
     kind: &'static str,
     required: bool,
@@ -869,6 +869,27 @@ const HOST: NativeField = f("host", "text", true, None);
 /// fields).
 #[allow(clippy::type_complexity)]
 const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
+    (
+        "tesla",
+        "Tesla",
+        "Fleet API",
+        &[
+            "Tesla Model 3",
+            "Tesla Model Y",
+            "Tesla Model S",
+            "Tesla Model X",
+            "Tesla Cybertruck",
+        ],
+        &[
+            f("vin", "text", true, None),
+            f("client_id", "text", true, None),
+            f("refresh_token", "password", true, None),
+            f("region", "text", false, Some("eu")),
+            f("command_proxy", "text", false, None),
+            f("wake_interval_min", "number", false, Some("30")),
+            f("max_age_min", "number", false, Some("360")),
+        ],
+    ),
     (
         "go_e",
         "go-e",
@@ -1224,10 +1245,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 
 /// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
 /// [`oauth_finish`].
-pub fn oauth_start(
+pub async fn oauth_start(
     profile: &str,
     params: &std::collections::BTreeMap<String, String>,
 ) -> Result<(String, String), String> {
+    if profile.starts_with("vehicle-") {
+        let http = openhems_http::Client::new();
+        return vehicles::sign_in_start(&http, &vehicle_config(params))
+            .await
+            .map_err(|e| e.to_string());
+    }
     let p = HttpProfile::parse(&lookup(HTTP_PROFILES, profile, None)?).map_err(|e| e.to_string())?;
     let o = p
         .oauth
@@ -1237,6 +1264,19 @@ pub fn oauth_start(
     Ok((o.authorize_url(params, &state, &challenge), verifier))
 }
 
+/// The vehicle settings the sign-in needs, from the form.
+fn vehicle_config(params: &std::collections::BTreeMap<String, String>) -> vehicles::VehicleConfig {
+    let get = |k: &str| params.get(k).map(|v| v.trim().to_owned()).unwrap_or_default();
+    vehicles::VehicleConfig {
+        brand: get("brand"),
+        client_id: get("client_id"),
+        token: get("token"),
+        redirect_uri: get("redirect_uri"),
+        region: get("region"),
+        ..Default::default()
+    }
+}
+
 /// Exchanges the address the provider sent the browser back to for a refresh token.
 pub async fn oauth_finish(
     profile: &str,
@@ -1244,11 +1284,16 @@ pub async fn oauth_finish(
     returned: &str,
     verifier: &str,
 ) -> Result<String, String> {
+    let http = openhems_http::Client::new();
+    if profile.starts_with("vehicle-") {
+        return vehicles::sign_in_finish(&http, &vehicle_config(params), returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
     let p = HttpProfile::parse(&lookup(HTTP_PROFILES, profile, None)?).map_err(|e| e.to_string())?;
     let o = p
         .oauth
         .ok_or_else(|| format!("{profile} does not sign in with OAuth"))?;
-    let http = openhems_http::Client::new();
     o.exchange(&http, params, returned, verifier)
         .await
         .map_err(|e| e.to_string())
@@ -1418,6 +1463,26 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 params: Vec::new(),
                 optional: Vec::new(),
                 fields: fields.to_vec(),
+            });
+        }
+        for (brand, vendor, model, products, fields) in vehicles::catalog::CATALOG {
+            let mut all = vec![f("brand", "fixed", true, Some(brand))];
+            all.extend_from_slice(fields);
+            v.push(CatalogEntry {
+                id: Box::leak(format!("vehicle-{brand}").into_boxed_str()),
+                driver: "vehicle",
+                vendor: (*vendor).to_owned(),
+                model: (*model).to_owned(),
+                products: products.iter().map(|p| (*p).to_owned()).collect(),
+                unit: 1,
+                defaults: Default::default(),
+                secret: false,
+                login: false,
+                cloud: true,
+                oauth: vehicles::browser_sign_in(brand),
+                params: Vec::new(),
+                optional: Vec::new(),
+                fields: all,
             });
         }
         v.sort_by(|a, b| (a.vendor.to_lowercase(), &a.model).cmp(&(b.vendor.to_lowercase(), &b.model)));

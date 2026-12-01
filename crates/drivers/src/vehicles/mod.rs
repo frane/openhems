@@ -9,6 +9,7 @@
 pub mod aiways;
 pub mod bluelink;
 pub mod cardata;
+pub mod catalog;
 pub mod connectedcars;
 pub mod ford;
 pub mod mercedes;
@@ -538,6 +539,70 @@ impl OAuthApp {
         );
         let v = cx.json(req).await?;
         cx.state.store_tokens(&v, cx.now)
+    }
+}
+
+/// Brands whose sign-in happens in the household's browser.
+pub fn browser_sign_in(brand: &str) -> bool {
+    psa::brand(brand).is_some()
+        || matches!(
+            brand,
+            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini"
+        )
+}
+
+/// Starts a browser sign-in: the address to open and what [`sign_in_finish`] needs.
+pub async fn sign_in_start(http: &dyn openhems_http::Http, cfg: &VehicleConfig) -> Result<(String, String)> {
+    Ok(match cfg.brand.as_str() {
+        b if psa::brand(b).is_some() => (
+            psa::auth_url(psa::brand(b).expect("checked"), &cfg.region),
+            String::new(),
+        ),
+        "tibber" => tibber::auth_url(cfg),
+        "volvo" => volvo::app(&cfg.client_id).url(&cfg.client_id, &cfg.redirect_uri),
+        "ford" => ford::QUERY.url(&cfg.client_id, &cfg.redirect_uri),
+        "ford_connect" => ford::CONNECT.url(&cfg.client_id, "https://localhost:3000"),
+        "bmw" | "mini" => cardata::device_start(http, cfg).await?,
+        b => return Err(Error::Config(format!("{b} signs in without the browser"))),
+    })
+}
+
+/// Finishes a browser sign-in and returns the refresh token to keep in the configuration.
+pub async fn sign_in_finish(
+    http: &dyn openhems_http::Http,
+    cfg: &VehicleConfig,
+    back: &str,
+    pending: &str,
+) -> Result<String> {
+    match cfg.brand.as_str() {
+        b if psa::brand(b).is_some() => {
+            psa::exchange(http, psa::brand(b).expect("checked"), &cfg.region, back).await
+        }
+        "tibber" => tibber::exchange(http, cfg, back, pending).await,
+        "volvo" => {
+            volvo::app(&cfg.client_id)
+                .exchange(http, &cfg.client_id, &cfg.token, &cfg.redirect_uri, back, pending)
+                .await
+        }
+        "ford" => {
+            ford::QUERY
+                .exchange(http, &cfg.client_id, &cfg.token, &cfg.redirect_uri, back, pending)
+                .await
+        }
+        "ford_connect" => {
+            ford::CONNECT
+                .exchange(
+                    http,
+                    &cfg.client_id,
+                    &cfg.token,
+                    "https://localhost:3000",
+                    back,
+                    pending,
+                )
+                .await
+        }
+        "bmw" | "mini" => cardata::device_finish(http, cfg, pending).await,
+        b => Err(Error::Config(format!("{b} signs in without the browser"))),
     }
 }
 

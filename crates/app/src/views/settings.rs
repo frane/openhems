@@ -393,6 +393,14 @@ fn AddDevice() -> Element {
                     cfg[f.key] = f.default.unwrap_or_default().into();
                     continue;
                 }
+                // Filled by the browser sign-in.
+                if f.kind == "hidden" {
+                    let t = secret();
+                    if !t.trim().is_empty() {
+                        cfg[f.key] = t.trim().into();
+                    }
+                    continue;
+                }
                 let v = params()
                     .get(f.key)
                     .map(|v| v.trim().to_owned())
@@ -553,7 +561,7 @@ fn AddDevice() -> Element {
                         label { "{l.t(\"f_device_id\")}" }
                         input { class: "input", value: "{id}", oninput: move |e| id.set(e.value()) }
                     }
-                    for nf in e.fields.iter().copied().filter(|f| f.kind != "fixed") {
+                    for nf in e.fields.iter().copied().filter(|f| f.kind != "fixed" && f.kind != "hidden") {
                         div { class: "field", key: "{nf.key}",
                             label {
                                 "{field_label(l, nf.key)}"
@@ -637,13 +645,20 @@ fn AddDevice() -> Element {
                                     onclick: move |_| {
                                         let Some(i) = chosen() else { return };
                                         let e = &catalog()[i];
-                                        match openhems_drivers::oauth_start(e.id, &params()) {
-                                            Ok((u, v)) => {
-                                                oauth_url.set(u);
-                                                oauth_verifier.set(v);
-                                            }
-                                            Err(err) => ctx.say(err),
+                                        let id = e.id;
+                                        let mut ps = params();
+                                        for f in e.fields.iter().filter(|f| f.kind == "fixed") {
+                                            ps.insert(f.key.to_owned(), f.default.unwrap_or_default().to_owned());
                                         }
+                                        spawn(async move {
+                                            match openhems_drivers::oauth_start(id, &ps).await {
+                                                Ok((u, v)) => {
+                                                    oauth_url.set(u);
+                                                    oauth_verifier.set(v);
+                                                }
+                                                Err(err) => ctx.say(err),
+                                            }
+                                        });
                                     },
                                     "{l.t(\"oauth_start\")}"
                                 }
@@ -654,8 +669,12 @@ fn AddDevice() -> Element {
                                 button { class: "btn",
                                     onclick: move |_| {
                                         let Some(i) = chosen() else { return };
-                                        let id = catalog()[i].id;
-                                        let ps = params();
+                                        let e = &catalog()[i];
+                                        let id = e.id;
+                                        let mut ps = params();
+                                        for f in e.fields.iter().filter(|f| f.kind == "fixed") {
+                                            ps.insert(f.key.to_owned(), f.default.unwrap_or_default().to_owned());
+                                        }
                                         let back = oauth_back();
                                         let v = oauth_verifier();
                                         spawn(async move {
