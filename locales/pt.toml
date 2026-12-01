@@ -529,6 +529,13 @@
 "last_admin" = "Pelo menos um utilizador tem de poder alterar definições"
 "f_cap_when" = "Só nestas horas (vazio = sempre)"
 "f_cap_second" = "Segundo período"
+"price_tempo" = "Tempo (cores dos dias)"
+"f_blue_off" = "Dia azul, vazio"
+"f_blue_peak" = "Dia azul, ponta"
+"f_white_off" = "Dia branco, vazio"
+"f_white_peak" = "Dia branco, ponta"
+"f_red_off" = "Dia vermelho, vazio"
+"f_red_peak" = "Dia vermelho, ponta"
 
 [code]
 "solar" = "excedente solar"

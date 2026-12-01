@@ -529,6 +529,13 @@
 "last_admin" = "Almeno un utente deve poter cambiare le impostazioni"
 "f_cap_when" = "Solo in questi orari (vuoto = sempre)"
 "f_cap_second" = "Seconda fascia"
+"price_tempo" = "Tempo (colori dei giorni)"
+"f_blue_off" = "Giorno blu, fuori punta"
+"f_blue_peak" = "Giorno blu, punta"
+"f_white_off" = "Giorno bianco, fuori punta"
+"f_white_peak" = "Giorno bianco, punta"
+"f_red_off" = "Giorno rosso, fuori punta"
+"f_red_peak" = "Giorno rosso, punta"
 
 [code]
 "solar" = "eccedenza solare"

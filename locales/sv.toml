@@ -529,6 +529,13 @@
 "last_admin" = "Minst en användare måste kunna ändra inställningar"
 "f_cap_when" = "Bara dessa tider (tomt = alltid)"
 "f_cap_second" = "Andra blocket"
+"price_tempo" = "Tempo (dagsfärger)"
+"f_blue_off" = "Blå dag, låglast"
+"f_blue_peak" = "Blå dag, höglast"
+"f_white_off" = "Vit dag, låglast"
+"f_white_peak" = "Vit dag, höglast"
+"f_red_off" = "Röd dag, låglast"
+"f_red_peak" = "Röd dag, höglast"
 
 [code]
 "solar" = "solöverskott"

@@ -529,6 +529,13 @@
 "last_admin" = "Mindestens ein Benutzer muss Einstellungen ändern dürfen"
 "f_cap_when" = "Nur zu diesen Zeiten (leer = immer)"
 "f_cap_second" = "Zweiter Block"
+"price_tempo" = "Tempo (Tagesfarben)"
+"f_blue_off" = "Blauer Tag, Nebenzeit"
+"f_blue_peak" = "Blauer Tag, Hauptzeit"
+"f_white_off" = "Weißer Tag, Nebenzeit"
+"f_white_peak" = "Weißer Tag, Hauptzeit"
+"f_red_off" = "Roter Tag, Nebenzeit"
+"f_red_peak" = "Roter Tag, Hauptzeit"
 
 [code]
 "solar" = "Sonnenüberschuss"

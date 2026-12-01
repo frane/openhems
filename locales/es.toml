@@ -529,6 +529,13 @@
 "last_admin" = "Al menos un usuario debe poder cambiar los ajustes"
 "f_cap_when" = "Solo en estas horas (vacío = siempre)"
 "f_cap_second" = "Segundo periodo"
+"price_tempo" = "Tempo (colores del día)"
+"f_blue_off" = "Día azul, valle"
+"f_blue_peak" = "Día azul, punta"
+"f_white_off" = "Día blanco, valle"
+"f_white_peak" = "Día blanco, punta"
+"f_red_off" = "Día rojo, valle"
+"f_red_peak" = "Día rojo, punta"
 
 [code]
 "solar" = "excedente solar"

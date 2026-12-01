@@ -529,6 +529,13 @@
 "last_admin" = "Co najmniej jeden użytkownik musi móc zmieniać ustawienia"
 "f_cap_when" = "Tylko w tych godzinach (puste = zawsze)"
 "f_cap_second" = "Drugi blok"
+"price_tempo" = "Tempo (kolory dni)"
+"f_blue_off" = "Dzień niebieski, poza szczytem"
+"f_blue_peak" = "Dzień niebieski, szczyt"
+"f_white_off" = "Dzień biały, poza szczytem"
+"f_white_peak" = "Dzień biały, szczyt"
+"f_red_off" = "Dzień czerwony, poza szczytem"
+"f_red_peak" = "Dzień czerwony, szczyt"
 
 [code]
 "solar" = "nadwyżka słoneczna"

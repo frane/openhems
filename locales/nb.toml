@@ -529,6 +529,13 @@
 "last_admin" = "Minst én bruker må kunne endre innstillinger"
 "f_cap_when" = "Bare på disse tidene (tomt = alltid)"
 "f_cap_second" = "Andre blokk"
+"price_tempo" = "Tempo (dagfarger)"
+"f_blue_off" = "Blå dag, lavlast"
+"f_blue_peak" = "Blå dag, høylast"
+"f_white_off" = "Hvit dag, lavlast"
+"f_white_peak" = "Hvit dag, høylast"
+"f_red_off" = "Rød dag, lavlast"
+"f_red_peak" = "Rød dag, høylast"
 
 [code]
 "solar" = "soloverskudd"

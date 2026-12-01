@@ -28,6 +28,10 @@ pub struct Reading {
     pub phase_current_a: [Option<f64>; 3],
     pub phase_voltage_v: [Option<f64>; 3],
     pub meter_id: Option<String>,
+    /// Tariff period in force (Linky `PTEC`).
+    pub tariff_period: Option<String>,
+    /// Day colour announced for tomorrow (Linky `DEMAIN`).
+    pub tariff_tomorrow: Option<String>,
 }
 
 // ---------------------------------------------------------------- SML
@@ -382,6 +386,8 @@ pub fn tic_reading(frame: &[u8]) -> Reading {
         let num = text.trim().parse::<f64>().ok();
         match label.as_ref() {
             "ADCO" | "ADSC" => r.meter_id = Some(text),
+            "PTEC" => r.tariff_period = Some(text.trim_end_matches('.').to_owned()),
+            "DEMAIN" => r.tariff_tomorrow = Some(text),
             "BASE" | "EAST" => r.import_wh = num,
             "HCHC" => hc[0] = num,
             "HCHP" => hc[1] = num,
@@ -691,6 +697,8 @@ impl Driver for MeterDriver {
             Capability::Reads(Channel::Power),
             Capability::Reads(Channel::EnergyIn),
             Capability::Reads(Channel::EnergyOut),
+            Capability::Reads(Channel::TariffPeriod),
+            Capability::Reads(Channel::TariffTomorrow),
         ];
         for p in Phase::ALL {
             caps.push(Capability::Reads(Channel::PhasePower(p)));
@@ -750,6 +758,12 @@ impl Driver for MeterDriver {
         }
         if let Some(e) = r.export_wh {
             push(Channel::EnergyOut, Value::Energy(Energy::wh(e)));
+        }
+        if let Some(t) = &r.tariff_period {
+            push(Channel::TariffPeriod, Value::Text(t.clone()));
+        }
+        if let Some(t) = &r.tariff_tomorrow {
+            push(Channel::TariffTomorrow, Value::Text(t.clone()));
         }
         for (i, p) in Phase::ALL.iter().enumerate() {
             if let Some(w) = r.phase_power_w[i] {
@@ -901,6 +915,8 @@ mod tic_tests {
         f.extend(group(&["HCHP", "000100000"], false));
         f.extend(group(&["IINST", "005"], false));
         f.extend(group(&["PAPP", "01150"], false));
+        f.extend(group(&["PTEC", "HPJR"], false));
+        f.extend(group(&["DEMAIN", "BLEU"], false));
         // A group with a broken checksum is ignored.
         f.extend(b"\nIMAX 090 X\r");
         f.push(0x03);
@@ -911,6 +927,8 @@ mod tic_tests {
         assert_eq!(r.import_wh, Some(1_334_567.0));
         assert_eq!(r.power_w, Some(1150.0));
         assert_eq!(r.phase_current_a[0], Some(5.0));
+        assert_eq!(r.tariff_period.as_deref(), Some("HPJR"));
+        assert_eq!(r.tariff_tomorrow.as_deref(), Some("BLEU"));
     }
 
     #[test]

@@ -529,6 +529,13 @@
 "last_admin" = "Alespoň jeden uživatel musí moci měnit nastavení"
 "f_cap_when" = "Jen v tyto časy (prázdné = vždy)"
 "f_cap_second" = "Druhý blok"
+"price_tempo" = "Tempo (barvy dnů)"
+"f_blue_off" = "Modrý den, NT"
+"f_blue_peak" = "Modrý den, VT"
+"f_white_off" = "Bílý den, NT"
+"f_white_peak" = "Bílý den, VT"
+"f_red_off" = "Červený den, NT"
+"f_red_peak" = "Červený den, VT"
 
 [code]
 "solar" = "solární přebytek"

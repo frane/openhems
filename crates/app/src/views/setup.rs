@@ -504,6 +504,7 @@ pub fn price_fields() -> Vec<Field> {
             Kind::Select(vec![
                 ("fixed", "price_fixed"),
                 ("time_of_use", "price_tou"),
+                ("tempo", "price_tempo"),
                 ("spot", "price_dynamic"),
                 ("all_in", "price_supplier"),
             ]),
@@ -520,6 +521,18 @@ pub fn price_fields() -> Vec<Field> {
         .show_if("tariff.energy.type", &["time_of_use"]),
         Field::new("tariff.energy.schedule.windows", "f_price_windows", Kind::Windows)
             .show_if("tariff.energy.type", &["time_of_use"]),
+        Field::new("tariff.energy.blue_offpeak", "f_blue_off", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["tempo"]),
+        Field::new("tariff.energy.blue_peak", "f_blue_peak", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["tempo"]),
+        Field::new("tariff.energy.white_offpeak", "f_white_off", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["tempo"]),
+        Field::new("tariff.energy.white_peak", "f_white_peak", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["tempo"]),
+        Field::new("tariff.energy.red_offpeak", "f_red_off", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["tempo"]),
+        Field::new("tariff.energy.red_peak", "f_red_peak", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["tempo"]),
         Field::new("tariff.energy.markup", "f_markup", Kind::Number("/kWh"))
             .show_if("tariff.energy.type", &["spot"]),
         Field::new("tariff.vat", "f_vat", Kind::Number("0–1")).show_if("tariff.energy.type", &["spot"]),

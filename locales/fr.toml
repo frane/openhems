@@ -529,6 +529,13 @@
 "last_admin" = "Au moins un utilisateur doit pouvoir modifier les réglages"
 "f_cap_when" = "Seulement à ces heures (vide = toujours)"
 "f_cap_second" = "Deuxième plage"
+"price_tempo" = "Tempo (couleurs des jours)"
+"f_blue_off" = "Jour bleu, heures creuses"
+"f_blue_peak" = "Jour bleu, heures pleines"
+"f_white_off" = "Jour blanc, heures creuses"
+"f_white_peak" = "Jour blanc, heures pleines"
+"f_red_off" = "Jour rouge, heures creuses"
+"f_red_peak" = "Jour rouge, heures pleines"
 
 [code]
 "solar" = "surplus solaire"

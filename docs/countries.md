@@ -54,8 +54,8 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 - **Price:** Base or peak/off-peak contracts. Enter the off-peak hours of your contract as time-of-use windows.
 - **Power charges:** the subscribed power (kVA) sets the fixed fee and the breaker. Choose **Contracted power** with your subscribed power in kW. OpenHEMS keeps the house below it so the breaker does not trip.
 - **Feed-in:** surplus sale at a fixed price goes under Feed-in.
+- **Tempo:** choose the tariff **Tempo** and enter the six prices. The Linky meter announces today's and tomorrow's colour in historic mode, and OpenHEMS plans with the price of each day's colour. Days not announced yet count as blue.
 - **Meter:** the Linky meter's TIC output, in historic mode (1200 baud) or standard mode (9600 baud). Add it with **Linky TIC** and set the baud rate for standard mode. Tempo and EJP registers are read.
-- **Not yet:** Tempo day colours as prices.
 
 ## Germany
 

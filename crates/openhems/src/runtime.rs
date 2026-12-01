@@ -491,8 +491,12 @@ impl Core {
         let mut spot = self.store.prices("spot", back).unwrap_or_default();
         let ext = openhems_forecast::price::extend(&spot, w.end, &self.cal, Duration::from_secs(3600));
         spot.merge(&ext);
-        let supplier = self.store.prices("supplier", w).unwrap_or_default();
+        let mut supplier = self.store.prices("supplier", w).unwrap_or_default();
         let t = &self.cfg.tariff;
+        // Tempo: final prices from the day colours the meter announces.
+        if let openhems_tariff::EnergyPrice::Tempo { prices } = &t.energy {
+            supplier = prices.curve(w, step, &self.cal, &self.tempo_colours());
+        }
         let import = t.import_curve(
             w,
             step,
@@ -1317,6 +1321,40 @@ impl Core {
                 Flow::net(i, Energy::wh(p.value * 0.25))
             })
             .collect()
+    }
+
+    /// Day colours of a Tempo contract: those remembered from earlier days plus what the
+    /// meter reports for today and tomorrow (kept for the cost of past days).
+    fn tempo_colours(&self) -> BTreeMap<jiff::civil::Date, openhems_tariff::DayColour> {
+        use openhems_tariff::{DayColour, TempoPrices};
+        let mut m: BTreeMap<jiff::civil::Date, DayColour> =
+            self.store.get("tempo_colours").ok().flatten().unwrap_or_default();
+        let before = m.clone();
+        let now = self.clock.now();
+        let today = TempoPrices::day_of(now, &self.cal);
+        let text = |ch: Channel| {
+            self.state
+                .assets
+                .values()
+                .find_map(|s| match s.get(ch).map(|r| &r.value) {
+                    Some(openhems_model::Value::Text(t)) => DayColour::from_meter(t),
+                    _ => None,
+                })
+        };
+        if let Some(c) = text(Channel::TariffPeriod) {
+            m.insert(today, c);
+        }
+        if let (Some(c), Some(d)) = (text(Channel::TariffTomorrow), today.tomorrow().ok()) {
+            m.insert(d, c);
+        }
+        if m != before {
+            // A year of colours is plenty.
+            if let Ok(cut) = today.checked_sub(jiff::Span::new().days(400)) {
+                m.retain(|d, _| *d >= cut);
+            }
+            let _ = self.store.put("tempo_colours", &m, now);
+        }
+        m
     }
 
     /// Devices held off by an active blocking signal.

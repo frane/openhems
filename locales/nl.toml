@@ -529,6 +529,13 @@
 "last_admin" = "Minstens één gebruiker moet instellingen kunnen wijzigen"
 "f_cap_when" = "Alleen op deze tijden (leeg = altijd)"
 "f_cap_second" = "Tweede blok"
+"price_tempo" = "Tempo (dagkleuren)"
+"f_blue_off" = "Blauwe dag, daluren"
+"f_blue_peak" = "Blauwe dag, piekuren"
+"f_white_off" = "Witte dag, daluren"
+"f_white_peak" = "Witte dag, piekuren"
+"f_red_off" = "Rode dag, daluren"
+"f_red_peak" = "Rode dag, piekuren"
 
 [code]
 "solar" = "zonne-overschot"

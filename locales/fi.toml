@@ -529,6 +529,13 @@
 "last_admin" = "Vähintään yhden käyttäjän on voitava muuttaa asetuksia"
 "f_cap_when" = "Vain näinä aikoina (tyhjä = aina)"
 "f_cap_second" = "Toinen jakso"
+"price_tempo" = "Tempo (päivien värit)"
+"f_blue_off" = "Sininen päivä, yö"
+"f_blue_peak" = "Sininen päivä, päivä"
+"f_white_off" = "Valkoinen päivä, yö"
+"f_white_peak" = "Valkoinen päivä, päivä"
+"f_red_off" = "Punainen päivä, yö"
+"f_red_peak" = "Punainen päivä, päivä"
 
 [code]
 "solar" = "aurinkoylijäämä"

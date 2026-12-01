@@ -92,6 +92,12 @@ pub enum Channel {
     Climate,
     /// Identifier of whoever started charging (RFID card, vehicle id), as text.
     Identifier,
+    /// The tariff period the meter reports now, as text (e.g. Linky `HPJB`: peak hours of
+    /// a blue Tempo day).
+    TariffPeriod,
+    /// The day colour the meter announces for tomorrow, as text (Linky `BLEU`, `BLAN`,
+    /// `ROUG`).
+    TariffTomorrow,
 }
 
 impl fmt::Display for Channel {

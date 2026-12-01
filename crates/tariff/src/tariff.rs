@@ -101,6 +101,12 @@ pub enum EnergyPrice {
         #[serde(default)]
         fallback: Option<Price>,
     },
+    /// Day colours announced the day before with final prices per colour and period
+    /// (Tempo in France). The colour curve is passed in as the final price.
+    Tempo {
+        #[serde(flatten)]
+        prices: crate::tempo::TempoPrices,
+    },
 }
 
 fn one() -> f64 {
@@ -320,9 +326,15 @@ impl Tariff {
             EnergyPrice::Fixed { price } => self.net(*price),
             EnergyPrice::TimeOfUse { schedule } => self.net(schedule.price_at(t, cal)),
             EnergyPrice::Spot { factor, markup } => spot? * *factor + self.net(*markup),
-            EnergyPrice::AllIn { fallback } => {
+            EnergyPrice::AllIn { .. } | EnergyPrice::Tempo { .. } => {
                 // Total is given; derive the energy part from it for the breakdown.
-                let total = all_in.or(*fallback)?;
+                let total = match &self.energy {
+                    EnergyPrice::AllIn { fallback } => all_in.or(*fallback)?,
+                    EnergyPrice::Tempo { prices } => {
+                        all_in.unwrap_or_else(|| prices.price(t, cal, crate::tempo::DayColour::Blue))
+                    }
+                    _ => unreachable!(),
+                };
                 let net_total = total * (1.0 / (1.0 + self.vat));
                 let energy = net_total - grid.unwrap_or_default() - levies.unwrap_or_default();
                 let c = Components {
@@ -381,7 +393,7 @@ impl Tariff {
                     EnergyPrice::Spot { .. } => {
                         spot.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final)
                     }
-                    EnergyPrice::AllIn { .. } => match ai {
+                    EnergyPrice::AllIn { .. } | EnergyPrice::Tempo { .. } => match ai {
                         Some(_) => all_in.and_then(|c| c.quality_over(s)).unwrap_or(Quality::Final),
                         None => Quality::Estimated,
                     },

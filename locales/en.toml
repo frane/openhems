@@ -529,6 +529,13 @@
 "last_admin" = "At least one user must be able to change settings"
 "f_cap_when" = "Only at these times (empty = always)"
 "f_cap_second" = "Second block"
+"price_tempo" = "Tempo (day colours)"
+"f_blue_off" = "Blue day, off-peak"
+"f_blue_peak" = "Blue day, peak"
+"f_white_off" = "White day, off-peak"
+"f_white_peak" = "White day, peak"
+"f_red_off" = "Red day, off-peak"
+"f_red_peak" = "Red day, peak"
 
 [code]
 "solar" = "solar surplus"
