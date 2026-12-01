@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, přijmout jakýkoli certifikát (podepsaný sám sebou
 vehicle_as_charger = "Použít jako nabíječku"
 vehicle_as_charger_sub = "Auto si samo nastavuje nabíjecí proud: použij ho jako nabíječku, když nabíjí ze zásuvky nebo z wallboxu bez rozhraní."
 vehicle_as_charger_done = "Auto se teď počítá jako nabíječka, dokud je doma."
+"p_battery" = "Číslo baterie (1 nebo 2)"
 
 [code]
 "solar" = "solární přebytek"

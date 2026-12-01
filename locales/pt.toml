@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, aceitar qualquer certificado (autoassinado na rede de 
 vehicle_as_charger = "Usar como carregador"
 vehicle_as_charger_sub = "O carro ajusta a sua corrente de carga: usa-o como carregador se carregar numa tomada ou num carregador sem interface."
 vehicle_as_charger_done = "O carro conta agora como carregador enquanto está em casa."
+"p_battery" = "Número da bateria (1 ou 2)"
 
 [code]
 "solar" = "excedente solar"

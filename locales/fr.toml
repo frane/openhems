@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, accepter tout certificat (auto-signé dans le réseau 
 vehicle_as_charger = "Utiliser comme borne"
 vehicle_as_charger_sub = "La voiture règle elle-même son courant de charge : utilisez-la comme borne si elle charge sur une prise ou une borne sans interface."
 vehicle_as_charger_done = "La voiture compte maintenant comme borne tant qu’elle est à la maison."
+"p_battery" = "Numéro de batterie (1 ou 2)"
 
 [code]
 "solar" = "surplus solaire"

@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, elk certificaat accepteren (zelf ondertekend in het th
 vehicle_as_charger = "Als laadpunt gebruiken"
 vehicle_as_charger_sub = "De auto stelt zelf zijn laadstroom in: gebruik hem als laadpunt als hij laadt aan een stopcontact of een laadpaal zonder interface."
 vehicle_as_charger_done = "De auto telt nu als laadpunt zolang hij thuis is."
+"p_battery" = "Batterijnummer (1 of 2)"
 
 [code]
 "solar" = "zonne-overschot"

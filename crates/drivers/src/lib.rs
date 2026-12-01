@@ -24,6 +24,7 @@ pub mod fronius;
 pub mod goe;
 pub mod gpio;
 pub mod hoymiles_dtu;
+pub mod kaco_nh3;
 pub mod kasa;
 pub mod keba;
 pub mod knx;
@@ -115,6 +116,10 @@ pub enum DriverConfig {
         port: u16,
         #[serde(default = "unit1")]
         unit: u8,
+    },
+    KacoNh3 {
+        #[serde(flatten)]
+        cfg: kaco_nh3::KacoNh3Config,
     },
     Sigenergy {
         host: String,
@@ -331,6 +336,16 @@ pub fn build_with(
             }),
             *unit,
         )),
+        DriverConfig::KacoNh3 { cfg } => Box::new(
+            kaco_nh3::KacoNh3::new(
+                cfg.clone(),
+                open(&Endpoint::Tcp {
+                    host: cfg.host.clone(),
+                    port: 502,
+                }),
+            )
+            .map_err(|e| e.to_string())?,
+        ),
         DriverConfig::Sigenergy { host, port, unit } => Box::new(sigenergy::Sigenergy::new(
             open(&Endpoint::Tcp {
                 host: host.clone(),
@@ -1098,6 +1113,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[f("token", "password", true, None), f("home", "text", false, None)],
     ),
     (
+        "kaco_nh3",
+        "KACO",
+        "blueplanet hybrid NH3",
+        &["KACO blueplanet hybrid NH3"],
+        &[
+            HOST,
+            f("battery", "number", false, Some("1")),
+            f("serial", "text", false, None),
+            f("charge_w", "number", false, Some("5000")),
+        ],
+    ),
+    (
         "hoymiles_dtu",
         "Hoymiles",
         "DTU-Pro / DTU-Pro-S (Modbus TCP)",
@@ -1365,10 +1392,17 @@ fn modbus_params(
 }
 
 /// All bundled Modbus and HTTP profiles, sorted by vendor and model.
+/// Bundled profiles whose devices a built-in driver serves in full.
+const SUPERSEDED: &[&str] = &["kaco-nh3"];
+
 pub fn catalog() -> &'static [CatalogEntry] {
     static C: std::sync::LazyLock<Vec<CatalogEntry>> = std::sync::LazyLock::new(|| {
         let mut v: Vec<CatalogEntry> = Vec::new();
         for (id, text) in MODBUS_PROFILES {
+            // Profiles a built-in driver extends: the driver is the entry.
+            if SUPERSEDED.contains(id) {
+                continue;
+            }
             if let Ok(p) = openhems_driver::profile::Profile::parse(text) {
                 v.push(CatalogEntry {
                     id,

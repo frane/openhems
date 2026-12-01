@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, godta alle sertifikater (selvsignert i hjemmenettet)"
 vehicle_as_charger = "Bruk som lader"
 vehicle_as_charger_sub = "Bilen styrer selv ladestrømmen: bruk den som lader når den lader fra en stikkontakt eller en ladeboks uten grensesnitt."
 vehicle_as_charger_done = "Bilen teller nå som lader mens den er hjemme."
+"p_battery" = "Batterinummer (1 eller 2)"
 
 [code]
 "solar" = "soloverskudd"

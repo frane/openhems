@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, hyväksy mikä tahansa varmenne (itse allekirjoitettu 
 vehicle_as_charger = "Käytä latauspisteenä"
 vehicle_as_charger_sub = "Auto säätää latausvirtansa itse: käytä sitä latauspisteenä, kun se latautuu pistorasiasta tai laturista ilman liitäntää."
 vehicle_as_charger_done = "Auto lasketaan nyt latauspisteeksi, kun se on kotona."
+"p_battery" = "Akun numero (1 tai 2)"
 
 [code]
 "solar" = "aurinkoylijäämä"

@@ -726,6 +726,7 @@ mqtt_tls_insecure = "TLS, akceptuj każdy certyfikat (samopodpisany w sieci domo
 vehicle_as_charger = "Użyj jako ładowarki"
 vehicle_as_charger_sub = "Samochód sam ustawia prąd ładowania: użyj go jako ładowarki, gdy ładuje się z gniazdka lub ładowarki bez interfejsu."
 vehicle_as_charger_done = "Samochód liczy się teraz jako ładowarka, gdy jest w domu."
+"p_battery" = "Numer baterii (1 lub 2)"
 
 [code]
 "solar" = "nadwyżka słoneczna"
