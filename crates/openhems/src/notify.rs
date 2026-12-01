@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use openhems_http::{Http, Request};
 use openhems_model::{Event, EventKind, Severity};
+use openhems_ui::i18n::{self, Lang};
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 
@@ -32,43 +33,73 @@ pub struct NotifyConfig {
     pub target: Target,
     #[serde(default = "notice")]
     pub min_severity: Severity,
+    /// Language of the messages (`de`, `fr`, …); English when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 fn notice() -> Severity {
     Severity::Notice
 }
 
-/// A one-line text for an event.
-pub fn text(e: &Event) -> (String, String) {
+/// Title and body of a notification for an event, in `lang`.
+pub fn text(e: &Event, lang: Lang) -> (String, String) {
+    let label = |code: &str| match i18n::tr(lang, &format!("code.{code}")) {
+        "" => code.replace('_', " "),
+        s => s.to_owned(),
+    };
+    let time = |s: &str| s.to_owned();
     match &e.kind {
-        EventKind::DeviceOffline { asset, detail } => (format!("{asset} offline"), detail.clone()),
-        EventKind::DeviceFault { asset, fault } => (format!("{asset}: fault"), fault.clone()),
-        EventKind::ForeignWrite { asset, detail } => {
-            (format!("{asset}: changed by someone else"), detail.clone())
+        EventKind::DeviceOffline { asset, detail } => {
+            (format!("{asset}: {}", label("device_offline")), detail.clone())
         }
-        EventKind::GoalAtRisk { goal, detail } => (format!("Goal at risk: {goal}"), detail.clone()),
-        EventKind::GoalMissed { goal, detail } => (format!("Goal missed: {goal}"), detail.clone()),
-        EventKind::GridLimitStarted { limit } => (
-            "Grid operator limit".into(),
-            format!("{:.0} W ({:?})", limit.power.w(), limit.source),
+        EventKind::DeviceFault { asset, fault } => {
+            (format!("{asset}: {}", label("device_fault")), fault.clone())
+        }
+        EventKind::ForeignWrite { asset, detail } => {
+            (format!("{asset}: {}", label("foreign_write")), detail.clone())
+        }
+        EventKind::GoalAtRisk { goal, detail } => {
+            (format!("{}: {goal}", label("goal_at_risk")), detail.clone())
+        }
+        EventKind::GoalMissed { goal, detail } => {
+            (format!("{}: {goal}", label("goal_missed")), detail.clone())
+        }
+        EventKind::GridLimitStarted { limit } => {
+            (label("grid_limit_started"), format!("{:.0} W", limit.power.w()))
+        }
+        EventKind::GridLimitEnded { .. } => (label("grid_limit_ended"), String::new()),
+        EventKind::ControlStateChanged { from, to } => {
+            (label("control_state_changed"), format!("{from:?} → {to:?}"))
+        }
+        EventKind::PlanFailed { detail } => (label("plan_failed"), detail.clone()),
+        EventKind::DataSourceFailed { source, detail } => (
+            format!("{source}: {}", label("data_source_failed")),
+            detail.clone(),
         ),
-        EventKind::GridLimitEnded { .. } => ("Grid operator limit ended".into(), String::new()),
-        EventKind::ControlStateChanged { from, to } => ("Grid control".into(), format!("{from:?} → {to:?}")),
-        EventKind::PlanFailed { detail } => ("Planning failed".into(), detail.clone()),
-        EventKind::DataSourceFailed { source, detail } => (format!("{source} failed"), detail.clone()),
-        EventKind::OwnerOverride { asset, detail } => (format!("{asset}: override"), detail.clone()),
-        EventKind::Message { reason } => ("OpenHEMS".into(), reason.to_string()),
-        other => (
-            "OpenHEMS".into(),
-            serde_json::to_string(other).unwrap_or_default(),
-        ),
+        EventKind::OwnerOverride { asset, detail } => {
+            (format!("{asset}: {}", label("owner_override")), detail.clone())
+        }
+        EventKind::Message { reason } => ("OpenHEMS".into(), i18n::reason(lang, reason, &time)),
+        other => {
+            let v = serde_json::to_value(other).unwrap_or_default();
+            let code = v.get("type").and_then(|t| t.as_str()).unwrap_or("");
+            ("OpenHEMS".into(), label(code))
+        }
     }
 }
 
-pub fn request(t: &Target, e: &Event) -> Request {
+fn lang_of(c: &NotifyConfig) -> Lang {
+    c.language
+        .as_deref()
+        .and_then(Lang::from_code)
+        .unwrap_or(Lang::En)
+}
+
+pub fn request(t: &Target, e: &Event, lang: Lang) -> Request {
     match t {
         Target::Ntfy { url, topic, token } => {
-            let (title, body) = text(e);
+            let (title, body) = text(e, lang);
             let prio = match e.severity {
                 Severity::Error => "high",
                 Severity::Warning => "default",
@@ -104,7 +135,7 @@ pub async fn run(cfg: Vec<NotifyConfig>, http: Arc<dyn Http>, mut events: broadc
             Err(broadcast::error::RecvError::Lagged(_)) => continue,
             Err(_) => return,
         };
-        let key = text(&e).0;
+        let key = text(&e, Lang::En).0;
         if recent
             .get(&key)
             .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(600))
@@ -113,7 +144,7 @@ pub async fn run(cfg: Vec<NotifyConfig>, http: Arc<dyn Http>, mut events: broadc
         }
         let mut sent = false;
         for c in cfg.iter().filter(|c| e.severity >= c.min_severity) {
-            if let Err(err) = http.send(request(&c.target, &e)).await {
+            if let Err(err) = http.send(request(&c.target, &e, lang_of(c))).await {
                 tracing::warn!("notification: {err}");
             }
             sent = true;
@@ -145,13 +176,17 @@ mod tests {
                 token: None,
             },
             &e,
+            Lang::En,
         );
         assert_eq!(r.url, "https://ntfy.sh/house");
         assert!(
             r.headers
                 .iter()
-                .any(|(k, v)| k == "Title" && v == "wallbox offline")
+                .any(|(k, v)| k == "Title" && v == "wallbox: Device not reachable"),
+            "{:?}",
+            r.headers
         );
+        assert_eq!(text(&e, Lang::De).0, "wallbox: Gerät nicht erreichbar");
         assert_eq!(e.severity, Severity::Warning);
     }
 }

@@ -476,10 +476,12 @@ pub fn home_fields() -> Vec<Field> {
             "site.currency",
             "f_currency",
             Kind::Select(
-                ["EUR", "CHF", "GBP", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF"]
-                    .into_iter()
-                    .map(|c| (c, c))
-                    .collect(),
+                [
+                    "EUR", "CHF", "GBP", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RON",
+                ]
+                .into_iter()
+                .map(|c| (c, c))
+                .collect(),
             ),
         )
         .default(json!("EUR")),
@@ -739,6 +741,18 @@ pub fn notify_fields() -> Vec<Field> {
         )
         .default(json!("notice"))
         .show_if("notify.0.kind", ANY),
+        Field::new(
+            "notify.0.language",
+            "language",
+            Kind::Select(
+                openhems_ui::i18n::Lang::ALL
+                    .iter()
+                    .map(|l| (l.code(), l.name()))
+                    .collect(),
+            ),
+        )
+        .default(json!("en"))
+        .show_if("notify.0.kind", &["ntfy"]),
     ]
 }
 
