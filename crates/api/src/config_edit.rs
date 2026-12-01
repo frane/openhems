@@ -115,7 +115,7 @@ pub fn get(cfg: &str, path: &str) -> serde_json::Value {
     serde_json::to_value(cur).unwrap_or(serde_json::Value::Null)
 }
 
-fn json_to_item(v: &serde_json::Value) -> Result<Item, String> {
+fn json_to_item(v: &serde_json::Value, nested: bool) -> Result<Item, String> {
     // Through a one-key document so tables become real tables, not inline ones.
     let t: toml::Value = serde_json::from_value(v.clone()).map_err(|e| e.to_string())?;
     let mut wrap = toml::map::Map::new();
@@ -124,8 +124,11 @@ fn json_to_item(v: &serde_json::Value) -> Result<Item, String> {
     let d = text.parse::<DocumentMut>().map_err(|e| e.to_string())?;
     // A list of tables set at a path stays an inline list (`steps = [{ … }, { … }]`): as
     // `[[…]]` sections it would land after the table it belongs to.
+    // Tables set inside another table are written inline (`settlement = { type = … }`)
+    // next to the other keys of their parent; top-level ones stay sections (`[mqtt]`).
     Ok(match d.get("x").cloned().unwrap_or(Item::None) {
         Item::ArrayOfTables(a) => Item::Value(toml_edit::Value::Array(a.into_array())),
+        Item::Table(t) if nested => Item::Value(toml_edit::Value::InlineTable(t.into_inline_table())),
         i => i,
     })
 }
@@ -172,7 +175,7 @@ pub fn set(cfg: &str, path: &str, v: &serde_json::Value) -> Result<String, Strin
     if v.is_null() {
         t.remove(last);
     } else {
-        let item = json_to_item(v)?;
+        let item = json_to_item(v, !parents.is_empty())?;
         // Keep the comment above an existing key.
         let decor = t.key(last).map(|k| k.leaf_decor().clone());
         t.insert(last, item);

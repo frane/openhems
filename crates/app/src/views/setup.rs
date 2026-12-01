@@ -495,10 +495,70 @@ pub fn mqtt_fields() -> Vec<Field> {
     ]
 }
 
+/// Where the house is: applies the country's template (time zone, currency, price source,
+/// settlement and power charge structure), then reloads the forms.
+#[component]
+pub fn CountryCard(span: &'static str) -> Element {
+    use openhems_api::countries::{COUNTRIES, find};
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut sel = use_signal(String::new);
+    let mut busy = use_signal(|| false);
+    let be2 = be.clone();
+    use_future(move || {
+        let be = be2.clone();
+        async move {
+            if let Some(c) = be.get("site.country").await.as_str() {
+                sel.set(c.to_owned());
+            }
+        }
+    });
+    let apply = move |_| {
+        let be = be.clone();
+        busy.set(true);
+        spawn(async move {
+            let Some(c) = find(&sel()) else { return };
+            match be.set_many(c.settings()).await {
+                Ok(()) => {
+                    ctx.say(l.t("country_applied"));
+                    // The app may restart to apply the price source; reload once it answers.
+                    let _ = document::eval(
+                        "setTimeout(function wait(){fetch('/api/health').then(r=>{if(r.ok)location.reload();else setTimeout(wait,1000)}).catch(()=>setTimeout(wait,1000))},1500)",
+                    );
+                }
+                Err(e) => {
+                    ctx.say(e);
+                    busy.set(false);
+                }
+            }
+        });
+    };
+    rsx! {
+        div { class: "card {span}",
+            h2 { "{l.t(\"s_country\")}" }
+            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"s_country_sub\")}" }
+            div { class: "row",
+                select { class: "input", style: "flex:1", aria_label: "{l.t(\"s_country\")}",
+                    onchange: move |e| sel.set(e.value()),
+                    option { value: "", selected: sel().is_empty(), "—" }
+                    for c in COUNTRIES {
+                        option { value: c.code, selected: sel() == c.code, "{c.name}" }
+                    }
+                }
+                button { class: "btn", disabled: sel().is_empty() || busy(), onclick: apply,
+                    "{l.t(\"apply_country\")}"
+                }
+            }
+        }
+    }
+}
+
 /// Settings forms on the settings page.
 #[component]
 pub fn SettingsForms() -> Element {
     rsx! {
+        CountryCard { span: "span-6" }
         Form { title: "s_home", sub: "s_home_sub", fields: home_fields(), span: "span-6" }
         PriceForm { span: "span-6" }
         Form { title: "s_capacity", sub: "s_capacity_sub", fields: capacity_fields(), span: "span-6" }
@@ -585,6 +645,7 @@ pub fn Wizard(on_done: EventHandler<()>) -> Element {
         div { class: "bento",
             match cur {
                 Step::Home => rsx! {
+                    CountryCard { span: "span-12" }
                     Form { title: "w_step_home", sub: "w_home_sub", fields: home_fields(), span: "span-8" }
                     div { class: "card span-4",
                         h2 { "{l.t(\"w_try_title\")}" }

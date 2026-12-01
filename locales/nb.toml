@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Land"
+"s_country_sub" = "Stiller inn tidssone, valuta, markedsprisen i prisområdet ditt og reglene for salg og effektledd der de gjelder alle. Priser og gebyrer fyller du inn selv."
+"apply_country" = "Bruk"
+"country_applied" = "Landinnstillinger tatt i bruk"
 
 [code]
 "solar" = "soloverskudd"

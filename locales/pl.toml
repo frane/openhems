@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Kraj"
+"s_country_sub" = "Ustawia strefę czasową, walutę, cenę rynkową Twojej strefy oraz zasady oddawania energii i opłat mocowych tam, gdzie są wspólne dla wszystkich. Ceny i opłaty wpisujesz sam."
+"apply_country" = "Zastosuj"
+"country_applied" = "Ustawienia kraju zastosowane"
 
 [code]
 "solar" = "nadwyżka słoneczna"

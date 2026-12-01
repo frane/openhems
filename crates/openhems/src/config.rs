@@ -373,6 +373,9 @@ pub struct SiteConfig {
     pub circuits: Vec<openhems_model::Circuit>,
     #[serde(default)]
     pub meters: openhems_model::MeterRoles,
+    /// Country template applied in the app (see `openhems_api::countries`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
 }
 
 fn eur() -> String {
@@ -420,7 +423,7 @@ impl Config {
         errs.extend(self.tariff.validate());
         if self.tariff.needs_spot() && !self.prices.iter().any(|p| is_spot(&p.provider)) {
             errs.push(
-                "the tariff needs market prices: add a [[prices]] source (awattar, energy_charts, entsoe)"
+                "the tariff needs market prices: add a market price source (Energy-Charts, ENTSO-E, aWATTar, Nord Pool, Energi Data Service, Elering, PSE)"
                     .into(),
             );
         }
@@ -453,11 +456,10 @@ impl Config {
     }
 }
 
+/// Whether the source delivers wholesale market prices (as opposed to final prices).
 pub fn is_spot(p: &ProviderConfig) -> bool {
-    matches!(
-        p,
-        ProviderConfig::Awattar { .. } | ProviderConfig::EnergyCharts { .. } | ProviderConfig::Entsoe { .. }
-    )
+    p.build()
+        .is_ok_and(|b| b.kind() == openhems_tariff::PriceKind::Spot)
 }
 
 /// Replaces `"secret:name"` strings with values from the secrets table.

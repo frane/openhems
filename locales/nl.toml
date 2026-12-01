@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Land"
+"s_country_sub" = "Stelt tijdzone, valuta, de marktprijs van je biedzone en de regels voor teruglevering en capaciteitskosten in waar die voor iedereen gelden. Prijzen en kosten vul je zelf in."
+"apply_country" = "Toepassen"
+"country_applied" = "Landinstellingen toegepast"
 
 [code]
 "solar" = "zonne-overschot"

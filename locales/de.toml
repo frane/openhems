@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Land"
+"s_country_sub" = "Setzt Zeitzone, Währung, den Marktpreis deiner Preiszone und die Regeln für Einspeisung und Leistungspreise, wo sie für alle gleich sind. Preise und Gebühren trägst du selbst ein."
+"apply_country" = "Übernehmen"
+"country_applied" = "Ländereinstellungen übernommen"
 
 [code]
 "solar" = "Sonnenüberschuss"

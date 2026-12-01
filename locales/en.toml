@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Country"
+"s_country_sub" = "Sets time zone, currency, the market price of your bidding zone and the rules for export and power charges where they are the same for everyone. Prices and fees stay yours to enter."
+"apply_country" = "Apply"
+"country_applied" = "Country settings applied"
 
 [code]
 "solar" = "solar surplus"

@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Maa"
+"s_country_sub" = "Asettaa aikavyöhykkeen, valuutan, hinta-alueesi markkinahinnan sekä myynnin ja tehomaksujen säännöt silloin, kun ne ovat kaikille samat. Hinnat ja maksut syötät itse."
+"apply_country" = "Käytä"
+"country_applied" = "Maan asetukset otettu käyttöön"
 
 [code]
 "solar" = "aurinkoylijäämä"

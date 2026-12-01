@@ -233,6 +233,21 @@ fn AddMeter() -> Element {
     let mut port = use_signal(|| "23".to_string());
     let mut baud = use_signal(String::new);
     let mut key = use_signal(String::new);
+    // The usual interface in the house's country.
+    let be_c = be.clone();
+    use_future(move || {
+        let be = be_c.clone();
+        async move {
+            if let Some(c) = be
+                .get("site.country")
+                .await
+                .as_str()
+                .and_then(openhems_api::countries::find)
+            {
+                protocol.set(c.meter.to_owned());
+            }
+        }
+    });
     let protocols = [
         ("p1", "proto_p1"),
         ("dlms", "proto_dlms"),

@@ -2,6 +2,8 @@
 
 Electricity works differently in every country: how the price is made up, what the grid charges for, how export is settled, which meter interface the house has and how the grid operator can step in. This guide shows how to set up OpenHEMS for each country. Everything is set in the app under **Settings**.
 
+Start with **Country**, in the setup or under Settings. It sets the time zone, the currency, the market price of your bidding zone, how export is settled and the structure of power charges where the rules are the same for everyone in the country or region, and it preselects the usual meter interface. Prices, fees and the amounts of power charges differ by supplier and grid operator, so you enter them yourself. The sections below say what the template does and what is left.
+
 The building blocks are the same everywhere:
 
 | Building block | Where in Settings | What it covers |

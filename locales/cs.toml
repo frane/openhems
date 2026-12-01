@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Země"
+"s_country_sub" = "Nastaví časové pásmo, měnu, tržní cenu vaší zóny a pravidla pro přetoky a platby za výkon tam, kde platí pro všechny. Ceny a poplatky zadáte sami."
+"apply_country" = "Použít"
+"country_applied" = "Nastavení země použito"
 
 [code]
 "solar" = "solární přebytek"

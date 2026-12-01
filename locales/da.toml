@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "Land"
+"s_country_sub" = "Indstiller tidszone, valuta, markedsprisen i dit prisområde og reglerne for salg og effektbetaling, hvor de gælder for alle. Priser og gebyrer udfylder du selv."
+"apply_country" = "Anvend"
+"country_applied" = "Landeindstillinger anvendt"
 
 [code]
 "solar" = "solcelleoverskud"

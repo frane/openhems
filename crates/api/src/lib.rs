@@ -22,6 +22,7 @@ use tokio::sync::{broadcast, mpsc, watch};
 
 pub mod auth;
 pub mod config_edit;
+pub mod countries;
 pub mod mqtt;
 pub mod openapi;
 pub mod scene;

@@ -494,6 +494,10 @@
 "proto_sml" = "SML (DE)"
 "proto_tic" = "Linky TIC (FR)"
 "proto_d0" = "D0 (IEC 62056-21)"
+"s_country" = "País"
+"s_country_sub" = "Define fuso horário, moeda, o preço de mercado da tua zona e as regras de injeção e potência onde são iguais para todos. Preços e taxas introduzes tu."
+"apply_country" = "Aplicar"
+"country_applied" = "Definições do país aplicadas"
 
 [code]
 "solar" = "excedente solar"
