@@ -579,6 +579,8 @@
 "p_vin" = "VIN"
 "p_outlet" = "Zásuvka (lišty)"
 "p_ain" = "AIN (číslo aktoru)"
+"p_device_id" = "ID zařízení"
+"p_local_key" = "Lokální klíč"
 
 [code]
 "solar" = "solární přebytek"

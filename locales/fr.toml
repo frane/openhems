@@ -579,6 +579,8 @@
 "p_vin" = "VIN"
 "p_outlet" = "Prise (multiprises)"
 "p_ain" = "AIN (numéro d'actionneur)"
+"p_device_id" = "ID de l'appareil"
+"p_local_key" = "Clé locale"
 
 [code]
 "solar" = "surplus solaire"

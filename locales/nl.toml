@@ -579,6 +579,8 @@
 "p_vin" = "VIN"
 "p_outlet" = "Stopcontact (stekkerdozen)"
 "p_ain" = "AIN (actornummer)"
+"p_device_id" = "Apparaat-ID"
+"p_local_key" = "Lokale sleutel"
 
 [code]
 "solar" = "zonne-overschot"

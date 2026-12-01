@@ -30,6 +30,7 @@ pub mod sigenergy;
 pub mod sunspec;
 pub mod tapo;
 pub mod tesla;
+pub mod tuya;
 pub mod wattpilot;
 
 mod generated {
@@ -104,6 +105,8 @@ pub enum DriverConfig {
     GoE {
         host: String,
     },
+    /// Tuya plugs and chargers over the local protocol.
+    Tuya(tuya::TuyaConfig),
     /// TP-Link Tapo plugs over the local KLAP protocol.
     Tapo(tapo::TapoConfig),
     /// Fronius Wattpilot over its WebSocket API.
@@ -265,6 +268,7 @@ pub fn build_with(
             failsafe_s.map(|s| (s, (failsafe_a.unwrap_or(0.0) * 1000.0) as u32)),
         )),
         DriverConfig::GoE { host } => Box::new(goe::GoE::new(host)),
+        DriverConfig::Tuya(c) => Box::new(tuya::Tuya::new(c.clone())),
         DriverConfig::Tapo(c) => Box::new(tapo::Tapo::new(c.clone())),
         DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
         DriverConfig::Tesla(c) => Box::new(tesla::Tesla::new(c.clone(), shared.state_dir.clone())),
@@ -707,7 +711,7 @@ pub struct CatalogEntry {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NativeField {
     pub key: &'static str,
-    /// `text`, `password` or `number`.
+    /// `text`, `password`, `number`, or `fixed` (not asked; `default` is written).
     pub kind: &'static str,
     pub required: bool,
     pub default: Option<&'static str>,
@@ -776,6 +780,59 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Wattpilot",
         &["Fronius Wattpilot Home", "Fronius Wattpilot Go"],
         &[HOST, f("password", "password", true, None)],
+    ),
+    (
+        "tuya",
+        "Tuya",
+        "Smart plugs (local protocol)",
+        &[
+            "Tuya Smart Plug",
+            "Smart Life plug",
+            "Nedis SmartLife plug",
+            "Blitzwolf plug",
+        ],
+        &[
+            HOST,
+            f("device_id", "text", true, None),
+            f("local_key", "password", true, None),
+            f("kind", "fixed", true, Some("plug")),
+        ],
+    ),
+    (
+        "tuya",
+        "dé",
+        "Wallbox / mobile charger (Tuya)",
+        &[
+            "dé Mobile Wallbox",
+            "dé Portable EV Charger",
+            "dé Wallbox 7 kW",
+            "dé Wallbox 11 kW",
+            "dé Wallbox 22 kW",
+        ],
+        &[
+            HOST,
+            f("device_id", "text", true, None),
+            f("local_key", "password", true, None),
+            f("kind", "fixed", true, Some("depow")),
+        ],
+    ),
+    (
+        "tuya",
+        "Feyree",
+        "Wallbox / portable charger (Tuya)",
+        &[
+            "Feyree Wallbox",
+            "Feyree Portable EV Charger",
+            "Absina Wallbox",
+            "Goodcell EV Charger",
+            "Kolan EV Charger",
+        ],
+        &[
+            HOST,
+            f("device_id", "text", true, None),
+            f("local_key", "password", true, None),
+            f("kind", "fixed", true, Some("feyree")),
+        ],
     ),
     (
         "tapo",
@@ -921,8 +978,13 @@ pub fn catalog() -> &'static [CatalogEntry] {
             }
         }
         for (driver, vendor, model, products, fields) in NATIVE {
+            // Entries that share a driver differ by their fixed setting (e.g. Tuya kinds).
+            let id: &'static str = match fields.iter().find(|f| f.kind == "fixed") {
+                Some(f) => Box::leak(format!("{driver}-{}", f.default.unwrap_or_default()).into_boxed_str()),
+                None => driver,
+            };
             v.push(CatalogEntry {
-                id: driver,
+                id,
                 driver,
                 vendor: (*vendor).to_owned(),
                 model: (*model).to_owned(),

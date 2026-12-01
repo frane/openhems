@@ -325,6 +325,10 @@ fn AddDevice() -> Element {
         if !e.fields.is_empty() {
             cfg = serde_json::json!({ "driver": e.driver });
             for f in &e.fields {
+                if f.kind == "fixed" {
+                    cfg[f.key] = f.default.unwrap_or_default().into();
+                    continue;
+                }
                 let v = params()
                     .get(f.key)
                     .map(|v| v.trim().to_owned())
@@ -462,7 +466,7 @@ fn AddDevice() -> Element {
                         label { "{l.t(\"f_device_id\")}" }
                         input { class: "input", value: "{id}", oninput: move |e| id.set(e.value()) }
                     }
-                    for nf in e.fields.iter().copied() {
+                    for nf in e.fields.iter().copied().filter(|f| f.kind != "fixed") {
                         div { class: "field", key: "{nf.key}",
                             label {
                                 "{field_label(l, nf.key)}"
