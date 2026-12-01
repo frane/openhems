@@ -1,0 +1,86 @@
+# vzlogger (volkszaehler.org logger) local HTTP server.
+#
+# Each value is a channel with its UUID as set in vzlogger.conf.
+id = "vzlogger"
+vendor = "volkszaehler.org"
+model = "vzlogger"
+description = "Grid meter: power, energy and per-phase values by channel UUID"
+url = "http://{host}:8081"
+poll = "2s"
+products = ["vzlogger"]
+optional = ["energy_uuid", "return_energy_uuid", "l1_power_uuid", "l2_power_uuid", "l3_power_uuid", "l1_current_uuid", "l2_current_uuid", "l3_current_uuid", "l1_voltage_uuid", "l2_voltage_uuid", "l3_voltage_uuid"]
+quirks = ["vzlogger's local HTTP server listens on port 8081 by default; energy channels are in Wh."]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/"
+pointer = "/data/[uuid={power_uuid}]/tuples/0/1"
+missing = 0
+
+[[read]]
+channel = "energy_in"
+path = "/"
+pointer = "/data/[uuid={energy_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "energy_out"
+path = "/"
+pointer = "/data/[uuid={return_energy_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/"
+pointer = "/data/[uuid={l1_power_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/"
+pointer = "/data/[uuid={l1_current_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/"
+pointer = "/data/[uuid={l1_voltage_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/"
+pointer = "/data/[uuid={l2_power_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/"
+pointer = "/data/[uuid={l2_current_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/"
+pointer = "/data/[uuid={l2_voltage_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/"
+pointer = "/data/[uuid={l3_power_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/"
+pointer = "/data/[uuid={l3_current_uuid}]/tuples/0/1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/"
+pointer = "/data/[uuid={l3_voltage_uuid}]/tuples/0/1"

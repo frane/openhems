@@ -1,0 +1,23 @@
+# Fronius Ohmpilot through the Solar API of the inverter.
+id = "fronius-ohmpilot"
+vendor = "Fronius"
+model = "Ohmpilot"
+description = "Heating rod controller: power and water temperature (read only)"
+products = ["Fronius Ohmpilot"]
+quirks = ["Read through the Fronius inverter's Solar API; the Ohmpilot number is 0 unless several are installed."]
+
+[[assets]]
+key = "heater"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/solar_api/v1/GetPowerFlowRealtimeData.fcgi"
+pointer = "/Body/Data/Smartloads/Ohmpilots/{ohmpilot}/P_AC_Total"
+missing = 0
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/solar_api/v1/GetPowerFlowRealtimeData.fcgi"
+pointer = "/Body/Data/Smartloads/Ohmpilots/{ohmpilot}/Temperature"

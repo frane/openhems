@@ -1,0 +1,73 @@
+# IAMMETER single-phase meters, or one phase or channel of a three-phase meter.
+#
+# The WEM3080 answers with one row in `Data`, the three-phase meters with a row per phase
+# in `Datas`: voltage, current, power (W), forward and reverse energy (kWh).
+id = "iammeter-1p"
+vendor = "IAMMETER"
+model = "WEM3080 / WEM2067 / one phase of a WEM3080T"
+description = "Meter: power, voltage, current and energy of one channel"
+poll = "2s"
+products = ["IAMMETER WEM3080", "IAMMETER WEM2067", "IAMMETER WEM3080T (1p)", "IAMMETER WEM3046T (1p)"]
+quirks = ["Channel 1 to 3 selects the phase of a three-phase meter; single-phase meters use 1."]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/monitorjson"
+pointer = "/Data/2"
+
+[[read]]
+channel = "power"
+path = "/api/monitorjson"
+pointer = "/Datas/{channel-1}/2"
+
+[[read]]
+channel = "energy_in"
+path = "/api/monitorjson"
+pointer = "/Data/3"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/api/monitorjson"
+pointer = "/Datas/{channel-1}/3"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Data/4"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Datas/{channel-1}/4"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Data/0"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/{channel-1}/0"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Data/1"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/{channel-1}/1"

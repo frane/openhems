@@ -1,0 +1,74 @@
+# ADA P1 Meter (local JSON at /json).
+id = "ada-p1-meter"
+vendor = "ADA"
+model = "P1 Meter"
+description = "Grid meter: power, per-phase voltage and current, energy"
+poll = "2s"
+products = ["ADA P1 Meter"]
+quirks = ["Power and energy are given in kW and kWh, often as text."]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/json"
+pointer = "/instantaneous_power_import"
+scale = 1000.0
+
+[[read]]
+channel = "power"
+path = "/json"
+pointer = "/instantaneous_power_export"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "energy_in"
+path = "/json"
+pointer = "/active_import_energy_total"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/json"
+pointer = "/active_export_energy_total"
+scale = 1000.0
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/json"
+pointer = "/current_phase_Bl1"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/json"
+pointer = "/current_phase_Bl2"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/json"
+pointer = "/current_phase_Bl3"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/json"
+pointer = "/voltage_phase_l1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/json"
+pointer = "/voltage_phase_l2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/json"
+pointer = "/voltage_phase_l3"

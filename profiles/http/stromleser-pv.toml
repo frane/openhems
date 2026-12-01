@@ -1,0 +1,31 @@
+# stromleser.one IR reader on the electricity meter of a PV system (OBIS values).
+id = "stromleser-pv"
+vendor = "stromleser"
+model = "stromleser.one (PV meter)"
+description = "PV meter: power and energy"
+poll = "15s"
+products = ["stromleser.one IR Reader"]
+quirks = ["Values carry their unit (W, kW, Wh, kWh); meters without 16.7.0 report import and export power separately."]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/v1/data"
+pointer = "/16.7.0"
+negate = true
+units = true
+
+[[read]]
+channel = "power"
+path = "/v1/data"
+pointer = "/2.7.0"
+units = true
+
+[[read]]
+channel = "energy_out"
+path = "/v1/data"
+pointer = "/2.8.0"
+units = true

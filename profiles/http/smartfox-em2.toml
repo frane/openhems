@@ -1,0 +1,202 @@
+# Smartfox Pro energy managers (values.xml).
+id = "smartfox-em2"
+vendor = "DAfi"
+model = "Smartfox Pro (values.xml)"
+description = "Grid meter, PV and heating rod power"
+poll = "2s"
+products = ["Smartfox Pro", "Smartfox Pro 2", "Smartfox Pro Light", "Smartfox Pro Light 2", "Smartfox"]
+quirks = ["PV power and energy are the sum of up to five inverters (wr1 to wr5)."]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "heater"
+kind = "meter"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=detailsPowerValue]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/values.xml"
+pointer = "/values/value/[@id=energyValue]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/values.xml"
+pointer = "/values/value/[@id=voltageL1Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/values.xml"
+pointer = "/values/value/[@id=ampereL1Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/values.xml"
+pointer = "/values/value/[@id=powerL1Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/values.xml"
+pointer = "/values/value/[@id=voltageL2Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/values.xml"
+pointer = "/values/value/[@id=ampereL2Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/values.xml"
+pointer = "/values/value/[@id=powerL2Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/values.xml"
+pointer = "/values/value/[@id=voltageL3Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/values.xml"
+pointer = "/values/value/[@id=ampereL3Value]/#text"
+units = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/values.xml"
+pointer = "/values/value/[@id=powerL3Value]/#text"
+units = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr1PowerValue]/#text"
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr2PowerValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr3PowerValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr4PowerValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr5PowerValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr1EnergyValue]/#text"
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr2EnergyValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr3EnergyValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr4EnergyValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/values.xml"
+pointer = "/values/value/[@id=wr5EnergyValue]/#text"
+add = true
+units = true
+missing = 0
+
+[[read]]
+asset = "heater"
+channel = "power"
+path = "/values.xml"
+pointer = "/values/value/[@id=htPowerMeasValue]/#text"
+units = true
+missing = 0

@@ -1,0 +1,112 @@
+# Smartstuff DSMR P1 dongle / DSMR-logger v2 API.
+id = "dsmrlogger-v2"
+vendor = "Smartstuff"
+model = "DSMR P1 Dongle (API v2)"
+description = "Grid meter: power, per-phase values"
+poll = "2s"
+products = ["Smartstuff DSMR P1 Dongle", "DSMR-logger v2"]
+quirks = ["Power is given in kW as delivered and returned; OpenHEMS nets them."]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/v2/sm/actual"
+pointer = "/power_delivered/value"
+scale = 1000.0
+missing = 0
+
+[[read]]
+channel = "power"
+path = "/api/v2/sm/actual"
+pointer = "/power_returned/value"
+scale = 1000.0
+negate = true
+add = true
+missing = 0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/v2/sm/actual"
+pointer = "/power_delivered_l1/value"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/v2/sm/actual"
+pointer = "/power_returned_l1/value"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/v2/sm/actual"
+pointer = "/voltage_l1/value"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/v2/sm/actual"
+pointer = "/current_l1/value"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/v2/sm/actual"
+pointer = "/power_delivered_l2/value"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/v2/sm/actual"
+pointer = "/power_returned_l2/value"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/v2/sm/actual"
+pointer = "/voltage_l2/value"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/v2/sm/actual"
+pointer = "/current_l2/value"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/v2/sm/actual"
+pointer = "/power_delivered_l3/value"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/v2/sm/actual"
+pointer = "/power_returned_l3/value"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/v2/sm/actual"
+pointer = "/voltage_l3/value"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/v2/sm/actual"
+pointer = "/current_l3/value"

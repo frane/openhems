@@ -1,0 +1,82 @@
+# Pstryk.pl three-phase meter, local HTTP API.
+id = "pstryk"
+vendor = "Pstryk"
+model = "3-phase meter"
+description = "Grid meter: power, energy, per-phase values"
+poll = "2s"
+products = ["Pstryk.pl 3-phase meter"]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=0&type=activePower]/value"
+missing = 0
+
+[[read]]
+channel = "energy_in"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=0&type=forwardActiveEnergy]/value"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=1&type=activePower]/value"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=1&type=current]/value"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=1&type=voltage]/value"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=2&type=activePower]/value"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=2&type=current]/value"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=2&type=voltage]/value"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=3&type=activePower]/value"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=3&type=current]/value"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/state"
+pointer = "/multiSensor/sensors/[id=3&type=voltage]/value"
+scale = 0.1

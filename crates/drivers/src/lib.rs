@@ -1049,6 +1049,8 @@ pub fn profile_params(text: &str) -> Vec<String> {
         let Some((name, _)) = rest.split_once('}') else {
             continue;
         };
+        // `{name-1}` asks for the same parameter, used as a 0-based index.
+        let name = name.strip_suffix("-1").unwrap_or(name);
         if !name.is_empty()
             && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             && name.chars().next().is_some_and(|c| c.is_ascii_lowercase())

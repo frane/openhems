@@ -1,0 +1,123 @@
+# whatwatt Go P1/MBus/IR adapter, local report API.
+id = "whatwatt-go"
+vendor = "whatwatt"
+model = "Go"
+description = "Grid meter: power, energy, per-phase values"
+poll = "2s"
+basic_auth = true
+products = ["whatwatt Go"]
+quirks = ["A password set on the device is sent with digest authentication and an empty user name.", "Power is given in kW as import and export; OpenHEMS nets them."]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/positive/total"
+scale = 1000.0
+
+[[read]]
+channel = "power"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/negative/total"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/report"
+pointer = "/report/energy/active/positive/total"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/api/v1/report"
+pointer = "/report/energy/active/negative/total"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/positive/l1"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/negative/l1"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/v1/report"
+pointer = "/report/current/l1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/v1/report"
+pointer = "/report/voltage/l1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/positive/l2"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/negative/l2"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/v1/report"
+pointer = "/report/current/l2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/v1/report"
+pointer = "/report/voltage/l2"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/positive/l3"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/v1/report"
+pointer = "/report/instantaneous_power/active/negative/l3"
+scale = 1000.0
+negate = true
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/v1/report"
+pointer = "/report/current/l3"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/v1/report"
+pointer = "/report/voltage/l3"

@@ -1,0 +1,85 @@
+# IAMMETER three-phase meters (local API /api/monitorjson).
+#
+# `Datas` holds one row per phase and a fourth for the net sum: voltage, current, power
+# (W), forward and reverse energy (kWh).
+id = "iammeter"
+vendor = "IAMMETER"
+model = "WEM3080T / WEM3046T / WEM3050T"
+description = "Grid meter: net power and energy, per-phase values"
+poll = "2s"
+products = ["IAMMETER WEM3080T", "IAMMETER WEM3046T", "IAMMETER WEM3050T"]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/monitorjson"
+pointer = "/Datas/3/2"
+
+[[read]]
+channel = "energy_in"
+path = "/api/monitorjson"
+pointer = "/Datas/3/3"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Datas/3/4"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/0"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/1"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/0"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/1"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/2"

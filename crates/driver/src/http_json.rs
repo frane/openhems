@@ -50,6 +50,13 @@ pub struct JsonRead {
     /// current).
     #[serde(default)]
     pub times: Option<String>,
+    /// Values are text with a unit (`1.2 kW`, `350 W`, `12.5 kWh`, `3 MWh`): converted to
+    /// W and Wh by the unit's prefix.
+    #[serde(default)]
+    pub units: bool,
+    /// Value when the pointer finds nothing (devices that leave out idle values).
+    #[serde(default)]
+    pub missing: Option<f64>,
     /// Devices that answer reads to POST requests (query in the body).
     #[serde(default = "get")]
     pub method: String,
@@ -489,6 +496,10 @@ impl HttpDriver {
         let mut t = t.to_owned();
         for (k, v) in &self.params {
             t = t.replace(&format!("{{{k}}}"), v);
+            // `{name-1}`: a 1-based number the household enters, as a 0-based index.
+            if let Ok(n) = v.trim().parse::<i64>() {
+                t = t.replace(&format!("{{{k}-1}}"), &(n - 1).to_string());
+            }
         }
         t
     }
@@ -695,7 +706,8 @@ impl HttpDriver {
 }
 
 /// An XML document as JSON: each element becomes an object of its children keyed by
-/// name (attributes as `@name`), an element with only text becomes that text, and
+/// name (attributes as `@name`, text beside them as `#text`), an element with only text
+/// becomes that text, and
 /// repeated names become arrays. Read with the same JSON pointers.
 pub fn xml_to_json(xml: &str) -> Option<serde_json::Value> {
     use quick_xml::events::Event;
@@ -748,10 +760,14 @@ pub fn xml_to_json(xml: &str) -> Option<serde_json::Value> {
             }
             Event::CData(t) => stack.last_mut()?.2.push_str(&String::from_utf8_lossy(&t)),
             Event::End(_) => {
-                let (name, m, text) = stack.pop()?;
+                let (name, mut m, text) = stack.pop()?;
                 let v = if m.is_empty() {
                     Value::String(text)
                 } else {
+                    // Text beside attributes is kept as `#text`.
+                    if !text.is_empty() {
+                        m.insert("#text".into(), Value::String(text));
+                    }
                     Value::Object(m)
                 };
                 insert(&mut stack.last_mut()?.1, name, v);
@@ -788,22 +804,28 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
                 lookup(&serde_json::Value::Array(vec![cur.clone()]), &format!("/{seg}"))?;
                 cur
             }
+            // Several conditions are joined with `&` (`[id=0&type=activePower]`).
             serde_json::Value::Array(a) if seg.starts_with('[') && seg.ends_with(']') => {
-                let (k, want) = seg[1..seg.len() - 1].split_once('=')?;
-                let field = |e: &'a serde_json::Value| {
+                let conds: Vec<(&str, &str)> = seg[1..seg.len() - 1]
+                    .split('&')
+                    .map(|c| c.split_once('='))
+                    .collect::<Option<_>>()?;
+                let field = |e: &'a serde_json::Value, k: &str| {
                     k.split('.').try_fold(e, |c, p| match c {
                         serde_json::Value::Array(x) => x.get(p.parse::<usize>().ok()?),
                         _ => c.get(p),
                     })
                 };
                 a.iter().find(|e| {
-                    field(e).is_some_and(|f| match f {
-                        serde_json::Value::String(t) => t == want,
-                        serde_json::Value::Number(n) => {
-                            n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x))
-                        }
-                        serde_json::Value::Bool(b) => want == if *b { "true" } else { "false" },
-                        _ => false,
+                    conds.iter().all(|(k, want)| {
+                        field(e, k).is_some_and(|f| match f {
+                            serde_json::Value::String(t) => t == want,
+                            serde_json::Value::Number(n) => {
+                                n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x))
+                            }
+                            serde_json::Value::Bool(b) => *want == if *b { "true" } else { "false" },
+                            _ => false,
+                        })
                     })
                 })?
             }
@@ -858,6 +880,23 @@ fn typed_hex(s: &str) -> Option<f64> {
 }
 
 /// The number at the start of a text ("1234.5 W" → 1234.5).
+/// A number with a unit as W or Wh (`1.2 kW` = 1200, `5 kWh` = 5000, `7 mW` = 0.007).
+pub fn with_unit(s: &str) -> Option<f64> {
+    let t = s.trim();
+    let n = leading_number(t)?;
+    let unit = t
+        .trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E'))
+        .trim();
+    let f = match unit.chars().next() {
+        Some('k') => 1e3,
+        Some('M') => 1e6,
+        Some('G') => 1e9,
+        Some('m') => 1e-3,
+        _ => 1.0,
+    };
+    Some(n * f)
+}
+
 fn leading_number(s: &str) -> Option<f64> {
     let t = s.trim();
     let end = t
@@ -978,7 +1017,11 @@ impl Driver for HttpDriver {
             let asset = self.asset_of(&r.asset);
             // Text: status and identifiers, flags given as words, labelled words.
             let pointer = self.subst(&r.pointer);
-            let num = pointer_number(doc, &pointer);
+            let num = if r.units {
+                pointer_text(doc, &pointer).and_then(|t| with_unit(&t))
+            } else {
+                pointer_number(doc, &pointer)
+            };
             if text_channel(r.channel) || (num.is_none() && !r.true_when_text.is_empty()) {
                 let Some(t) = pointer_text(doc, &pointer) else {
                     continue;
@@ -991,7 +1034,7 @@ impl Driver for HttpDriver {
                 out.push(ChannelUpdate::new(asset, r.channel, v, now));
                 continue;
             }
-            let Some(mut x) = num else {
+            let Some(mut x) = num.or(r.missing) else {
                 continue;
             };
             if let Some(t) = &r.times {
@@ -1217,6 +1260,20 @@ pub fn method(m: &str) -> Method {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn xml_text_units_and_selectors() {
+        let d = super::xml_to_json(r#"<values><value id="detailsPowerValue">1.25 kW</value><value id="energyValue">12 kWh</value></values>"#).unwrap();
+        let t = super::pointer_text(&d, "/values/value/[@id=detailsPowerValue]/#text").unwrap();
+        assert_eq!(super::with_unit(&t), Some(1250.0));
+        assert_eq!(super::with_unit("350 W"), Some(350.0));
+        assert_eq!(super::with_unit("3 MWh"), Some(3e6));
+        let j = serde_json::json!({"s": [{"id": 0, "type": "current", "value": 1}, {"id": 0, "type": "activePower", "value": 42}]});
+        assert_eq!(
+            super::pointer_number(&j, "/s/[id=0&type=activePower]/value"),
+            Some(42.0)
+        );
+    }
+
     #[test]
     fn oauth_addresses_and_codes() {
         let o = super::OAuth {

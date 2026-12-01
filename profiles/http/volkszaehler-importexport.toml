@@ -1,0 +1,28 @@
+# Volkszähler middleware with separate import and export channels.
+#
+# Base URL: the middleware's data address, e.g. http://<host>:8080/api/data or
+# http://<host>/middleware.php/data.
+id = "volkszaehler-importexport"
+vendor = "Volkszähler"
+model = "Middleware, import and export channels"
+description = "Grid meter: net power from an import and an export channel"
+poll = "5s"
+products = ["Volkszähler HTTP API, Import & Export"]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/{import_uuid}.json?from=now"
+pointer = "/data/tuples/0/1"
+missing = 0
+
+[[read]]
+channel = "power"
+path = "/{export_uuid}.json?from=now"
+pointer = "/data/tuples/0/1"
+negate = true
+add = true
+missing = 0

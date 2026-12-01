@@ -1,0 +1,31 @@
+# Kostal PIKO MP plus and Steca coolcept fleX (measurements.xml).
+id = "kostal-piko-mp-plus"
+vendor = "Kostal"
+model = "PIKO MP plus"
+description = "Inverter: PV power and grid power"
+poll = "2s"
+products = ["Kostal Piko MP Plus", "Steca coolcept fleX"]
+quirks = ["Values missing from the XML (at night) count as 0."]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/measurements.xml"
+pointer = "/root/Device/Measurements/Measurement/[@Type=AC_Power]/@Value"
+missing = 0
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/measurements.xml"
+pointer = "/root/Device/Measurements/Measurement/[@Type=GridPower]/@Value"
+negate = true
+missing = 0
