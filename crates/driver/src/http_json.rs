@@ -46,6 +46,10 @@ pub struct JsonRead {
     /// Add to the previous value of the same asset and channel.
     #[serde(default)]
     pub add: bool,
+    /// Multiply by the number at this pointer in the same document (power from voltage and
+    /// current).
+    #[serde(default)]
+    pub times: Option<String>,
     /// Devices that answer reads to POST requests (query in the body).
     #[serde(default = "get")]
     pub method: String,
@@ -155,9 +159,16 @@ pub struct HttpProfile {
     /// Documented deviations of this device from its API.
     #[serde(default)]
     pub quirks: Vec<String>,
+    /// Further products this profile covers ("Brand Model"), for search and discovery.
+    #[serde(default)]
+    pub products: Vec<String>,
     /// Accept self-signed certificates (local devices that only offer HTTPS).
     #[serde(default)]
     pub insecure: bool,
+    /// Default base URL, `{host}` replaced by the configured host (e.g. `http://{host}:8050`
+    /// for a device on another port, or a fixed cloud address).
+    #[serde(default)]
+    pub url: Option<String>,
     /// Send the last control requests again this often (setpoints with a watchdog).
     #[serde(default, with = "opt_secs")]
     pub refresh: Option<core::time::Duration>,
@@ -411,11 +422,18 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
     for seg in pointer.strip_prefix('/')?.split('/') {
         let seg = seg.replace("~1", "/").replace("~0", "~");
         cur = match cur {
-            // `[key=value]` selects the first element of an array whose field matches.
+            // `[key=value]` selects the first element of an array whose field matches; the
+            // key may be a dotted path into the element (`[model.0.class=Location]`).
             serde_json::Value::Array(a) if seg.starts_with('[') && seg.ends_with(']') => {
                 let (k, want) = seg[1..seg.len() - 1].split_once('=')?;
+                let field = |e: &'a serde_json::Value| {
+                    k.split('.').try_fold(e, |c, p| match c {
+                        serde_json::Value::Array(x) => x.get(p.parse::<usize>().ok()?),
+                        _ => c.get(p),
+                    })
+                };
                 a.iter().find(|e| {
-                    e.get(k).is_some_and(|f| match f {
+                    field(e).is_some_and(|f| match f {
                         serde_json::Value::String(t) => t == want,
                         serde_json::Value::Number(n) => {
                             n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x))
@@ -599,6 +617,10 @@ impl Driver for HttpDriver {
             let Some(mut x) = num else {
                 continue;
             };
+            if let Some(t) = &r.times {
+                let Some(y) = pointer_number(doc, t) else { continue };
+                x *= y;
+            }
             x = x * r.scale + r.offset;
             if r.negate {
                 x = -x;
@@ -620,6 +642,9 @@ impl Driver for HttpDriver {
                 labels: r.labels.clone(),
                 true_when_text: Vec::new(),
                 max_raw: None,
+                shift: 0,
+                mask: None,
+                times: None,
                 every: None,
                 firmware_min: None,
                 firmware_max: None,

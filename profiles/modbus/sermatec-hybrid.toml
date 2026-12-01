@@ -1,0 +1,56 @@
+# Sermatec SMT-5K-TL-LV Hybrid Inverter.
+id = "sermatec-hybrid"
+vendor = "Sermatec"
+model = "SMT-5K-TL-LV Hybrid Inverter"
+description = "Grid meter, PV, battery: power, state of charge"
+products = [
+  "Sermatec SMT-5K-TL-LV Hybrid Inverter",
+  "Sermatec SMT-10K-TL-LV Hybrid Inverter",
+]
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 16407
+type = "i16"
+scale = -1.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 16386
+type = "i16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 16389
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 12291
+type = "u16"

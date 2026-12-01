@@ -1,0 +1,129 @@
+# Zuidwijk SlimmeLezer(+) V2.
+id = "slimmelezer-V2"
+vendor = "Zuidwijk"
+model = "SlimmeLezer(+) V2"
+description = "Grid meter: power, per-phase values, energy"
+
+[headers]
+"content-type" = "application/json"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/sensor/power_consumed"
+pointer = "/value"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/sensor/power_produced"
+pointer = "/value"
+scale = -1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/sensor/energy_consumed_tariff_1"
+pointer = "/value"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/sensor/energy_consumed_tariff_2"
+pointer = "/value"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/sensor/energy_produced_tariff_1"
+pointer = "/value"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/sensor/energy_produced_tariff_2"
+pointer = "/value"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/sensor/current_phase_1"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/sensor/current_phase_2"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/sensor/current_phase_3"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/sensor/power_produced_phase_1"
+pointer = "/value"
+scale = -1000.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/sensor/power_consumed_phase_1"
+pointer = "/value"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/sensor/power_produced_phase_2"
+pointer = "/value"
+scale = -1000.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/sensor/power_consumed_phase_2"
+pointer = "/value"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/sensor/power_produced_phase_3"
+pointer = "/value"
+scale = -1000.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/sensor/power_consumed_phase_3"
+pointer = "/value"
+scale = 1000.0
+add = true

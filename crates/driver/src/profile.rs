@@ -67,6 +67,15 @@ pub struct Read {
     /// Raw values above this are "not available" markers and are skipped.
     #[serde(default)]
     pub max_raw: Option<f64>,
+    /// Bit field: the raw value is shifted right by `shift` and masked with `mask` before
+    /// scaling (status nibbles, packed flags).
+    #[serde(default)]
+    pub shift: u8,
+    #[serde(default)]
+    pub mask: Option<u64>,
+    /// Multiply by the value of another register (e.g. power from voltage and current).
+    #[serde(default)]
+    pub times: Option<Factor>,
     /// Read only every n-th poll (slow-changing values).
     #[serde(default)]
     pub every: Option<u32>,
@@ -82,6 +91,14 @@ pub struct Read {
     /// Devices that report a magnitude and the direction in a status bit.
     #[serde(default)]
     pub sign_from: Option<SignFlag>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Factor {
+    #[serde(flatten)]
+    pub reg: Register,
+    #[serde(default = "one")]
+    pub scale: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -172,6 +189,9 @@ pub struct ControlDef {
     /// SG-Ready over two contacts.
     #[serde(default)]
     pub contacts: Option<[Contact; 2]>,
+    /// Modes set by a series of writes each (e.g. `self_consumption`, `hold`, `charge`).
+    #[serde(default)]
+    pub sequences: BTreeMap<String, Vec<Write>>,
     #[serde(default)]
     pub read_back: Option<Register>,
     #[serde(default)]
@@ -257,6 +277,9 @@ pub struct Profile {
     /// Documented deviations of this device from its protocol.
     #[serde(default)]
     pub quirks: Vec<String>,
+    /// Further products this profile covers ("Brand Model"), for search and discovery.
+    #[serde(default)]
+    pub products: Vec<String>,
     #[serde(default)]
     pub write: WriteMode,
     /// Read contiguous registers in blocks of at most this many (0 = one read per value,
@@ -266,6 +289,19 @@ pub struct Profile {
     /// Power readings below this magnitude are reported as zero (standby noise), W.
     #[serde(default)]
     pub standby_w: Option<f64>,
+    /// Devices with several identical circuits or connectors, each a block of registers
+    /// `stride` apart (the profile describes circuit 1).
+    #[serde(default)]
+    pub circuits: Option<Circuits>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Circuits {
+    pub count: u16,
+    pub stride: u16,
+    /// Registers below this address are shared by all circuits and stay as they are.
+    #[serde(default)]
+    pub from: u16,
 }
 
 fn unit1() -> u8 {
@@ -276,6 +312,69 @@ fn five() -> Duration {
 }
 
 impl Profile {
+    /// The profile for circuit `n` (1-based) of a multi-circuit device.
+    pub fn for_circuit(mut self, n: u16) -> Result<Self> {
+        let Some(c) = self.circuits.clone() else {
+            return if n == 1 {
+                Ok(self)
+            } else {
+                Err(Error::Config(format!("profile {} has one circuit", self.id)))
+            };
+        };
+        if n == 0 || n > c.count {
+            return Err(Error::Config(format!(
+                "profile {}: circuit {n} of 1–{}",
+                self.id, c.count
+            )));
+        }
+        let off = (n - 1) * c.stride;
+        let mv = |r: &mut Register| {
+            if r.address >= c.from {
+                r.address += off;
+            }
+        };
+        let mvw = |ws: &mut Vec<Write>| ws.iter_mut().for_each(|w| mv(&mut w.reg));
+        for r in &mut self.read {
+            mv(&mut r.reg);
+            if let Some(f) = &mut r.times {
+                mv(&mut f.reg);
+            }
+            if let Some(f) = &mut r.sign_from {
+                mv(&mut f.reg);
+            }
+        }
+        for d in &mut self.control {
+            if let Some(r) = &mut d.register {
+                mv(r);
+            }
+            if let Some(r) = &mut d.register_negative {
+                mv(r);
+            }
+            if let Some(r) = &mut d.read_back {
+                mv(r);
+            }
+            d.mirror.iter_mut().for_each(&mv);
+            mvw(&mut d.when_positive);
+            mvw(&mut d.when_negative);
+            mvw(&mut d.when_zero);
+            mvw(&mut d.before);
+            d.sequences.values_mut().for_each(&mvw);
+            if let Some(cs) = &mut d.contacts {
+                for x in cs {
+                    if x.address >= c.from {
+                        x.address += off;
+                    }
+                }
+            }
+        }
+        mvw(&mut self.init);
+        mvw(&mut self.release);
+        if let Some(k) = &mut self.keepalive {
+            mvw(&mut k.writes);
+        }
+        Ok(self)
+    }
+
     pub fn parse(s: &str) -> Result<Self> {
         let p: Profile = toml::from_str(s).map_err(|e| Error::Config(e.to_string()))?;
         p.validate()?;
@@ -303,7 +402,7 @@ impl Profile {
                 )));
             }
             let split = !(c.when_positive.is_empty() && c.when_negative.is_empty() && c.when_zero.is_empty());
-            if c.register.is_none() && c.contacts.is_none() && !split {
+            if c.register.is_none() && c.contacts.is_none() && c.sequences.is_empty() && !split {
                 return Err(Error::Config(format!(
                     "profile {}: control {} has no register",
                     self.id, c.control
@@ -394,15 +493,19 @@ pub fn text_value(ch: Channel, text: &str, read: &Read) -> Value {
 }
 
 /// Engineering number of a control value.
-pub fn control_number(def: &ControlDef, v: &Value) -> Result<f64> {
-    let key = match v {
+/// The key a value has in `values` and `sequences` maps.
+pub fn value_key(v: &Value) -> Option<String> {
+    match v {
         Value::Text(t) => Some(t.clone()),
         Value::Number(n) if n.fract() == 0.0 => Some(format!("{}", *n as i64)),
         Value::SgReady(s) => Some(s.number().to_string()),
         Value::Bool(b) => Some(b.to_string()),
         _ => None,
-    };
-    if let Some(k) = key
+    }
+}
+
+pub fn control_number(def: &ControlDef, v: &Value) -> Result<f64> {
+    if let Some(k) = value_key(v)
         && let Some(x) = def.values.get(&k)
     {
         return Ok(*x);
@@ -724,13 +827,23 @@ impl Driver for ProfileDriver {
                     Err(e) => return Err(e),
                 },
             };
-            let Some(raw) = raw else {
+            let Some(mut raw) = raw else {
                 continue;
             };
             if r.max_raw.is_some_and(|m| raw > m) {
                 continue;
             }
+            if r.shift > 0 || r.mask.is_some() {
+                let bits = (raw as i64 as u64) >> r.shift;
+                raw = (bits & r.mask.unwrap_or(u64::MAX)) as f64;
+            }
             let mut x = raw * r.scale + r.offset;
+            if let Some(f) = &r.times {
+                match self.read_reg(&f.reg).await {
+                    Ok(Some(y)) => x *= y * f.scale,
+                    _ => continue,
+                }
+            }
             if r.negate {
                 x = -x;
             }
@@ -830,6 +943,16 @@ impl Driver for ProfileDriver {
             let rb = Value::SgReady(SgReady::from_contacts(states[0], states[1]));
             return Ok(outcome(value, Some(rb), 0.0));
         }
+        if !def.sequences.is_empty() {
+            let key = value_key(value).ok_or_else(|| Error::Unsupported(format!("{value} for {control}")))?;
+            let seq = def
+                .sequences
+                .get(&key)
+                .ok_or_else(|| Error::Unsupported(format!("{asset}: {control} {key}")))?
+                .clone();
+            self.write_controls(&seq).await?;
+            return Ok(ApplyOutcome::Applied { read_back: None });
+        }
         let mut x = control_number(&def, value)?;
         let negative = x < 0.0;
         let split =
@@ -875,6 +998,12 @@ impl Driver for ProfileDriver {
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
         for def in self.profile.control.clone() {
             let Some(rel) = &def.release else { continue };
+            if let toml::Value::String(k) = rel
+                && let Some(seq) = def.sequences.get(k)
+            {
+                self.write_all(seq).await?;
+                continue;
+            }
             let x = match rel {
                 toml::Value::String(k) => *def
                     .values

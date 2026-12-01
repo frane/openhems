@@ -1,0 +1,55 @@
+# SolarMax MAX.STORAGE / MAX.STORAGE Ultimate.
+id = "solarmax-maxstorage"
+vendor = "SolarMax"
+model = "MAX.STORAGE / MAX.STORAGE Ultimate"
+description = "Grid meter, PV, battery: power, state of charge"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 118
+type = "i32"
+word_order = "little"
+scale = -1.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 110
+type = "i32"
+word_order = "little"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 114
+type = "i32"
+word_order = "little"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 122
+type = "i16"

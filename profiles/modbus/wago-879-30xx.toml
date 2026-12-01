@@ -1,0 +1,108 @@
+# WAGO 879-30xx.
+id = "wago-879-30xx"
+vendor = "WAGO"
+model = "879-30xx"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 20482
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 20484
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 20486
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 20488
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 20492
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 20494
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 20496
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 20498
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 20500
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 20502
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 20504
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 24588
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 24600
+type = "f32"
+scale = 1000.0

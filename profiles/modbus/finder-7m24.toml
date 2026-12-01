@@ -1,0 +1,47 @@
+# Finder 7M.24.
+id = "finder-7m24"
+vendor = "Finder"
+model = "7M.24"
+description = "Single-phase meter: power and energy"
+unit = 1
+poll = "2s"
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 2500
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 2516
+type = "f32"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 2536
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 2752
+type = "f32"
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 2756
+type = "f32"

@@ -1,0 +1,36 @@
+# Deye String inverter.
+id = "deye-string"
+vendor = "Deye"
+model = "String inverter"
+description = "PV: power, energy"
+products = [
+  "Deye String inverter",
+  "Sunsynk String inverter",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 86
+type = "u32"
+word_order = "little"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 63
+type = "u32"
+word_order = "little"
+scale = 100.0

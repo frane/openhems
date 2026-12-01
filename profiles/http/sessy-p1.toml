@@ -1,0 +1,95 @@
+# Sessy Sessy P1.
+id = "sessy-p1"
+vendor = "Sessy"
+model = "Sessy P1"
+description = "Grid meter: power, per-phase values, energy"
+
+[headers]
+"content-type" = "application/json"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v2/p1/details"
+pointer = "/power_total"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/v2/p1/details"
+pointer = "/power_consumed_tariff1"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/v2/p1/details"
+pointer = "/power_consumed_tariff2"
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/v2/p1/details"
+pointer = "/power_produced_tariff1"
+scale = -1.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/v2/p1/details"
+pointer = "/power_produced_tariff2"
+scale = -1.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/api/v2/p1/details"
+pointer = "/current_l1"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/api/v2/p1/details"
+pointer = "/current_l2"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/api/v2/p1/details"
+pointer = "/current_l3"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/api/v2/p1/details"
+pointer = "/voltage_l1"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/api/v2/p1/details"
+pointer = "/voltage_l2"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/api/v2/p1/details"
+pointer = "/voltage_l3"
+scale = 0.001

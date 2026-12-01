@@ -1,0 +1,30 @@
+# GoodWe SDT/DT Inverter.
+id = "goodwe-dt"
+vendor = "GoodWe"
+model = "SDT/DT Inverter"
+description = "PV: power, energy"
+unit = 247
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 781
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 786
+type = "u32"
+scale = 100.0

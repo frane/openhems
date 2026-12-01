@@ -1,0 +1,44 @@
+# SMA Sunny Island (Modbus).
+id = "sma-si-modbus"
+vendor = "SMA"
+model = "Sunny Island (Modbus)"
+description = "Battery: power, state of charge, battery mode control"
+unit = 3
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 30775
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 30845
+type = "u32"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 40151, type = "u32", value = 803.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 40149, type = "i32", value = 0.0 },
+  { table = "holding", address = 40151, type = "u32", value = 802.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 40149, type = "i32", value = -4200.0 },
+  { table = "holding", address = 40151, type = "u32", value = 802.0 },
+]

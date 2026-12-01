@@ -97,7 +97,8 @@ pub fn slug(s: &str) -> String {
 fn http(profile: &str, ip: &str) -> DriverConfig {
     DriverConfig::Http {
         profile: profile.into(),
-        base_url: format!("http://{ip}"),
+        base_url: Some(format!("http://{ip}")),
+        host: None,
         username: None,
         password: None,
         secret: None,
@@ -260,7 +261,8 @@ pub fn classify_mdns(
                 .unwrap_or_else(|| format!("http://{ip}:{port}"));
             f.driver = Some(DriverConfig::Http {
                 profile: "homeassistant-vehicle".into(),
-                base_url: url,
+                base_url: Some(url),
+                host: None,
                 username: None,
                 password: None,
                 secret: None,
@@ -462,6 +464,7 @@ pub async fn probe_modbus(ip: Ipv4Addr, port: u16) -> Option<Found> {
                             profile: "kostal-plenticore".into(),
                             endpoint: tcp(port),
                             unit: Some(unit),
+                            circuit: None,
                         }
                     } else {
                         DriverConfig::Sunspec {
@@ -490,6 +493,7 @@ pub async fn probe_modbus(ip: Ipv4Addr, port: u16) -> Option<Found> {
             profile: "huawei-sun2000".into(),
             endpoint: tcp(port),
             unit: Some(1),
+            circuit: None,
         });
         f.note = None;
         return Some(f);
@@ -519,6 +523,7 @@ pub async fn probe_modbus(ip: Ipv4Addr, port: u16) -> Option<Found> {
                 profile: p.into(),
                 endpoint: tcp(port),
                 unit: Some(255),
+                circuit: None,
             });
             f.note = None;
             return Some(f);

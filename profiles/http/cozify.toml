@@ -1,0 +1,65 @@
+# Cozify HAN Cozify HAN.
+id = "cozify"
+vendor = "Cozify HAN"
+model = "Cozify HAN"
+description = "Grid meter: power, per-phase values"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/meter/data"
+pointer = "/pi/0"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/meter/data"
+pointer = "/pe/0"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/meter/data"
+pointer = "/i/0"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/meter/data"
+pointer = "/i/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/meter/data"
+pointer = "/i/2"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/meter/data"
+pointer = "/u/0"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/meter/data"
+pointer = "/u/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/meter/data"
+pointer = "/u/2"

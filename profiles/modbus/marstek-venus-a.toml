@@ -1,0 +1,115 @@
+# Marstek Venus A.
+id = "marstek-venus-a"
+vendor = "Marstek"
+model = "Venus A"
+description = "PV, battery: power, state of charge"
+products = [
+  "Marstek Venus A",
+  "Marstek Venus D",
+]
+
+[defaults]
+port = 502
+baud = 115200
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30037
+type = "u16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30038
+type = "u16"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30039
+type = "u16"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30040
+type = "u16"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30006
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30037
+type = "u16"
+scale = -0.1
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30038
+type = "u16"
+scale = -0.1
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30039
+type = "u16"
+scale = -0.1
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30040
+type = "u16"
+scale = -0.1
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 32104
+type = "u16"

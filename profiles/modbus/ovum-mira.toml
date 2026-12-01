@@ -1,0 +1,24 @@
+# OVUM MIRA.
+id = "ovum-mira"
+vendor = "OVUM"
+model = "MIRA"
+description = "Heat pump: power, power limit"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 56021
+type = "f32"
+scale = 1000.0
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 55076, type = "i32" }

@@ -1,0 +1,103 @@
+# SofarSolar Inverter.
+id = "sofarsolar"
+vendor = "SofarSolar"
+model = "Inverter"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+products = [
+  "SofarSolar Inverter",
+  "SofarSolar Hybrid Inverter",
+  "ZCS Azzurro Inverter",
+  "ZCS Azzurro Hybrid Inverter",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 530
+type = "i32"
+scale = -0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 519
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 521
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 523
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 544
+type = "u32"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 533
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 540
+type = "u32"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 525
+type = "i16"
+scale = -10.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 528
+type = "u16"

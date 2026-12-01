@@ -1,0 +1,34 @@
+# Marstek Venus E.
+id = "marstek-venus-e"
+vendor = "Marstek"
+model = "Venus E"
+description = "Battery: power, state of charge"
+products = [
+  "Marstek Venus E",
+  "Marstek Venus E Gen 2.0",
+  "Marstek Venus E Gen 3.0",
+  "Marstek Venus C",
+]
+
+[defaults]
+port = 502
+baud = 115200
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 32202
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 32104
+type = "u16"

@@ -1,0 +1,16 @@
+# SunEnergyXT SunEnergyXT 500 / 500 PRO.
+id = "sunenergyxt-500"
+vendor = "SunEnergyXT"
+model = "SunEnergyXT 500 / 500 PRO"
+description = "Grid meter: power"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/read"
+pointer = "/state/reported/GP"
+scale = -1.0

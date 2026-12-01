@@ -3,6 +3,13 @@ vendor = "Eastron"
 model = "SDM120"
 description = "Single-phase meter (Modbus RTU, float registers)"
 unit = 1
+products = [
+  "Eastron SDM120",
+  "Eastron SDM220",
+  "Eastron SDM230",
+  "Weidmüller EM110-RTU-2P",
+  "Weidmüller EM111-RTU-2P",
+]
 poll = "2s"
 
 [defaults]

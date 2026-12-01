@@ -1,0 +1,101 @@
+# Schneider Electric ComPacT NSX (MicroLogic E).
+id = "schneider-micrologic"
+vendor = "Schneider Electric"
+model = "ComPacT NSX (MicroLogic E)"
+description = "Meter: power, per-phase values, energy"
+unit = 255
+products = [
+  "Schneider Electric ComPacT NSX (MicroLogic E)",
+  "Schneider Electric ComPacT NS (MicroLogic P/H)",
+  "Schneider Electric MasterPacT NT/NW (MicroLogic P/H)",
+  "Schneider Electric MasterPacT MTZ (MicroLogic X)",
+]
+
+[defaults]
+port = 502
+baud = 19200
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 32077
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 32103
+type = "u64"
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 32107
+type = "u64"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 32027
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 32029
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 32031
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 32061
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 32063
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 32065
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 32071
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 32073
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 32075
+type = "f32"

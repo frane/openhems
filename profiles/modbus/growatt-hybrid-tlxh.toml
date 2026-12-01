@@ -1,0 +1,136 @@
+# Growatt TL-X(H) Hybrid Inverter.
+id = "growatt-hybrid-tlxh"
+vendor = "Growatt"
+model = "TL-X(H) Hybrid Inverter"
+description = "Grid meter, PV, battery: power, energy, state of charge, battery mode control"
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 3041
+type = "u32"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 3043
+type = "u32"
+scale = -0.1
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 3069
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 3005
+type = "u32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 3009
+type = "u32"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 3013
+type = "u32"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 3017
+type = "u32"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 3053
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 3178
+type = "u32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 3180
+type = "u32"
+scale = -0.1
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 3171
+type = "u16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 3038, type = "u32", value = 536876859.0 },
+  { table = "holding", address = 3049, type = "u16", value = 0.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 3038, type = "u32", value = 2684360507.0 },
+  { table = "holding", address = 3049, type = "u16", value = 0.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 3038, type = "u32", value = 2684360507.0 },
+  { table = "holding", address = 3049, type = "u16", value = 1.0 },
+]

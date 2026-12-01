@@ -1,0 +1,77 @@
+# Siemens 7KT1665.
+id = "siemens-7kt1665"
+vendor = "Siemens"
+model = "7KT1665"
+description = "Meter: power, per-phase values, energy"
+products = [
+  "Siemens 7KT1665",
+  "Siemens 7KT1666 (MID)",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 57
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 6687
+type = "u32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 7
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 9
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 11
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 1
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 3
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 5
+type = "u32"
+scale = 0.01

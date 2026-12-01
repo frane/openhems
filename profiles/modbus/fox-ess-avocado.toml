@@ -1,0 +1,149 @@
+# FoxESS Avocado.
+id = "fox-ess-avocado"
+vendor = "FoxESS"
+model = "Avocado"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+products = [
+  "FoxESS Avocado",
+  "FoxESS MQ2200",
+  "Solakon ONE",
+  "Tepto Avocado Pro",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 39168
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 39625
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 39123
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 39124
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 39125
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 39126
+type = "i32"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 39128
+type = "i32"
+scale = 0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 39130
+type = "i32"
+scale = 0.001
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 39118
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 39149
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 39237
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 39424
+type = "i16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 46001, type = "u16", value = 0.0 },
+  { table = "holding", address = 46609, type = "u16", value = 10.0 },
+  { table = "holding", address = 46610, type = "u16", value = 100.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 46001, type = "u16", value = 5.0 },
+  { table = "holding", address = 46002, type = "u16", value = 60.0 },
+  { table = "holding", address = 46003, type = "i32", value = 0.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 46001, type = "u16", value = 7.0 },
+  { table = "holding", address = 46002, type = "u16", value = 60.0 },
+  { table = "holding", address = 46003, type = "i32", value = 1200.0 },
+]

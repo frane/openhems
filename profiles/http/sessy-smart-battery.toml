@@ -1,0 +1,50 @@
+# Sessy Sessy Smart Battery.
+id = "sessy-smart-battery"
+vendor = "Sessy"
+model = "Sessy Smart Battery"
+description = "Battery: power, per-phase values, state of charge"
+
+[headers]
+"content-type" = "application/json"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/api/v1/power/status"
+pointer = "/sessy/power"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/api/v1/power/status"
+pointer = "/sessy/state_of_charge"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l1"
+path = "/api/v1/power/status"
+pointer = "/renewable_energy_phase1/voltage_rms"
+scale = 0.001
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l2"
+path = "/api/v1/power/status"
+pointer = "/renewable_energy_phase2/voltage_rms"
+scale = 0.001
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l3"
+path = "/api/v1/power/status"
+pointer = "/renewable_energy_phase3/voltage_rms"
+scale = 0.001

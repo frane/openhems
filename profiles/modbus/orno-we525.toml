@@ -1,0 +1,62 @@
+# ORNO OR-WE-525 / OR-WE-526.
+id = "orno-we525"
+vendor = "ORNO"
+model = "OR-WE-525 / OR-WE-526"
+description = "Single-phase meter: power and energy"
+unit = 1
+poll = "2s"
+products = [
+  "ORNO OR-WE-525",
+  "ORNO OR-WE-526",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 256
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 258
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "power"
+table = "input"
+address = 260
+type = "i32"
+
+[[read]]
+channel = "frequency"
+table = "input"
+address = 266
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 270
+type = "u32"
+scale = 10.0
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 280
+type = "u32"
+scale = 10.0

@@ -1,0 +1,257 @@
+# amsleser.no Pow-K.
+id = "amsleser"
+vendor = "amsleser.no"
+model = "Pow-K"
+description = "Grid meter, PV, meter: power, per-phase values, energy"
+products = [
+  "amsleser.no Pow-K",
+  "amsleser.no Pow-U",
+  "amsleser.no Pow-P1",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "charge"
+kind = "meter"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/data.json"
+pointer = "/w"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/data.json"
+pointer = "/ic"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/i"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/i"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/i"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/u"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/u"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/u"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/p"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/p"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/p"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/data.json"
+pointer = "/e"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/data.json"
+pointer = "/ec"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/i"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/i"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/i"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/u"
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/u"
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/u"
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/p"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/p"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/p"
+negate = true
+
+[[read]]
+asset = "charge"
+channel = "power"
+path = "/data.json"
+pointer = "/w"
+
+[[read]]
+asset = "charge"
+channel = "energy_in"
+path = "/data.json"
+pointer = "/ic"
+scale = 1000.0
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/i"
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/i"
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/i"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/u"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/u"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/u"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l1"
+path = "/data.json"
+pointer = "/l1/p"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l2"
+path = "/data.json"
+pointer = "/l2/p"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l3"
+path = "/data.json"
+pointer = "/l3/p"

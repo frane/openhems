@@ -1,0 +1,38 @@
+# Deye Micro inverter.
+id = "deye-mi"
+vendor = "Deye"
+model = "Micro inverter"
+description = "PV: power, energy"
+products = [
+  "Deye Micro inverter",
+  "Bosswerk Micro inverter",
+  "Anker Micro inverter",
+  "Sunsynk Micro inverter",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 86
+type = "u32"
+word_order = "little"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 63
+type = "u32"
+word_order = "little"
+scale = 100.0

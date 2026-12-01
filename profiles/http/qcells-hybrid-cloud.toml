@@ -1,0 +1,54 @@
+# Qcells Hybrid-Inverter (Cloud).
+id = "qcells-hybrid-cloud"
+vendor = "Qcells"
+model = "Hybrid-Inverter (Cloud)"
+description = "Grid meter, PV, battery: power, state of charge"
+url = "https://qhome-ess-g3.q-cells.EU"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+pointer = "/result/feedinpower"
+scale = -1.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+pointer = "/result/powerdc1"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+pointer = "/result/powerdc2"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+pointer = "/result/batPower"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=<tokenid>&sn=<serial>"
+pointer = "/result/soc"

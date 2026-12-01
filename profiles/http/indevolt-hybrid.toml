@@ -1,0 +1,80 @@
+# Indevolt SolidFlex 1200.
+id = "indevolt-hybrid"
+vendor = "Indevolt"
+model = "SolidFlex 1200"
+description = "Grid meter, PV, battery: power, energy, state of charge"
+url = "http://{host}:8080"
+products = [
+  "Indevolt SolidFlex 1200",
+  "Indevolt SolidFlex 2000",
+  "Indevolt SolidFlex 3000 Hybrid",
+  "Indevolt PowerFlex 1200",
+  "Indevolt PowerFlex 2000",
+  "Indevolt PowerFlex 3000 Hybrid",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[2101,2108]}`"
+pointer = "/2101"
+method = "POST"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[2101,2108]}`"
+pointer = "/2108"
+method = "POST"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[2107]}`"
+pointer = "/2107"
+method = "POST"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[1501]}`"
+pointer = "/1501"
+method = "POST"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[1505]}`"
+pointer = "/1505"
+method = "POST"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[6000]}`"
+pointer = "/6000"
+method = "POST"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/rpc/Indevolt.GetData?config=`{\"t\":[6002]}`"
+pointer = "/6002"
+method = "POST"

@@ -1,0 +1,32 @@
+# Senergy SE 4/5/6KTL-S1/G2 Inverter.
+id = "senergy"
+vendor = "Senergy"
+model = "SE 4/5/6KTL-S1/G2 Inverter"
+description = "PV: power, energy"
+products = [
+  "Senergy SE 4/5/6KTL-S1/G2 Inverter",
+  "SolarMax SP Series Inverter",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 4151
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 4129
+type = "u32"
+scale = 1000.0

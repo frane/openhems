@@ -1,0 +1,20 @@
+# Ochsner BWWP Genius 333.
+id = "ochsner-bwwp"
+vendor = "Ochsner"
+model = "BWWP Genius 333"
+description = "Heat pump: hot water temperature"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 2000
+type = "i16"
+scale = 0.1

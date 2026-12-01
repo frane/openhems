@@ -1,0 +1,138 @@
+# Senergy Hybrid Inverter.
+id = "senergy-hybrid"
+vendor = "Senergy"
+model = "Hybrid Inverter"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+products = [
+  "Senergy Hybrid Inverter",
+  "Strong Energy Alfred 10",
+]
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 4864
+type = "i32"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 4866
+type = "i32"
+scale = 0.1
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 4868
+type = "i32"
+scale = 0.1
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 4870
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 4893
+type = "i32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 4895
+type = "i32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 4897
+type = "i32"
+scale = 0.01
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 4168
+type = "u32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 4129
+type = "u32"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 8201
+type = "i32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 8192
+type = "u16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 8448, type = "u16", value = 0.0 },
+  { table = "holding", address = 8524, type = "u16", value = 0.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 8448, type = "u16", value = 3.0 },
+  { table = "holding", address = 8524, type = "u16", value = 0.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 8449, type = "u16", value = 1.0 },
+  { table = "holding", address = 8450, type = "u16", value = 0.0 },
+  { table = "holding", address = 8451, type = "u16", value = 5947.0 },
+  { table = "holding", address = 8448, type = "u16", value = 0.0 },
+  { table = "holding", address = 8524, type = "u16", value = 1.0 },
+]

@@ -1,0 +1,79 @@
+# IBC Solar HomeOne Hybrid Inverter.
+id = "ibc-homeone"
+vendor = "IBC Solar"
+model = "HomeOne Hybrid Inverter"
+description = "Grid meter, PV, battery: power, energy, state of charge"
+unit = 3
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 60038
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 60040
+type = "i32"
+word_order = "little"
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 60042
+type = "i32"
+word_order = "little"
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 1600
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 1604
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 1618
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 1621
+type = "u16"

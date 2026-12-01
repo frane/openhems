@@ -1,0 +1,15 @@
+# Loxone Miniserver.
+id = "loxone"
+vendor = "Loxone"
+model = "Miniserver"
+description = "Meter: power"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/jdev/sps/io/<meterblock>"
+pointer = "/LL/value"
+scale = 1000.0

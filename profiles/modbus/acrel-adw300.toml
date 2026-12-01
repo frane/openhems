@@ -1,0 +1,311 @@
+# Acrel ADW300.
+id = "acrel-adw300"
+vendor = "Acrel"
+model = "ADW300"
+description = "Grid meter, PV, meter: power, per-phase values, energy"
+
+[defaults]
+port = 502
+baud = 1200
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "charge"
+kind = "meter"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 36
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 62
+type = "i32"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 26
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 27
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 28
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 20
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 21
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 22
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 30
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 32
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 34
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 36
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 64
+type = "i32"
+scale = 10.0
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 26
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 27
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 28
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 20
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 21
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 22
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 30
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 32
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 34
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "charge"
+channel = "power"
+table = "holding"
+address = 36
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "energy_in"
+table = "holding"
+address = 62
+type = "i32"
+scale = 10.0
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 26
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 27
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 28
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 20
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 21
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 22
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 30
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 32
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 34
+type = "i32"

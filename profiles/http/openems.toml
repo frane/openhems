@@ -1,0 +1,47 @@
+# OpenEMS REST-API.
+id = "openems"
+vendor = "OpenEMS"
+model = "REST-API"
+description = "Grid meter, PV, battery: power, state of charge"
+products = [
+  "OpenEMS REST-API",
+  "FENECON REST-API",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/channel/_sum/GridActivePower"
+pointer = "/value"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/rest/channel/_sum/ProductionActivePower"
+pointer = "/value"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/channel/_sum/EssDischargePower"
+pointer = "/value"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/rest/channel/_sum/EssSoc"
+pointer = "/value"

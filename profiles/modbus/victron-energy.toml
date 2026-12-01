@@ -1,0 +1,121 @@
+# Victron Energy.
+id = "victron-energy"
+vendor = "Victron"
+model = "Energy"
+description = "Grid meter, PV, battery: power, state of charge"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 820
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 821
+type = "i16"
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 822
+type = "i16"
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 808
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 809
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 810
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 811
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 812
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 813
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 850
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 842
+type = "i16"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 843
+type = "u16"

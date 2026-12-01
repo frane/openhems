@@ -26,271 +26,18 @@ pub mod sigenergy;
 pub mod sunspec;
 pub mod tesla;
 
+mod generated {
+    include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
+}
+
 /// Modbus profiles shipped with OpenHEMS.
-pub const MODBUS_PROFILES: &[(&str, &str)] = &[
-    ("abb-b2x", include_str!("../../../profiles/abb-b2x.toml")),
-    (
-        "abb-terra-ac",
-        include_str!("../../../profiles/abb-terra-ac.toml"),
-    ),
-    ("alfen-eve", include_str!("../../../profiles/alfen-eve.toml")),
-    (
-        "alpha-ess-smile",
-        include_str!("../../../profiles/alpha-ess-smile.toml"),
-    ),
-    (
-        "askoheat-plus",
-        include_str!("../../../profiles/askoheat-plus.toml"),
-    ),
-    ("bender-cc", include_str!("../../../profiles/bender-cc.toml")),
-    ("bg-ds100", include_str!("../../../profiles/bg-ds100.toml")),
-    (
-        "carlo-gavazzi-em24",
-        include_str!("../../../profiles/carlo-gavazzi-em24.toml"),
-    ),
-    (
-        "carlo-gavazzi-em340",
-        include_str!("../../../profiles/carlo-gavazzi-em340.toml"),
-    ),
-    (
-        "cfos-power-brain",
-        include_str!("../../../profiles/cfos-power-brain.toml"),
-    ),
-    (
-        "chint-dtsu666",
-        include_str!("../../../profiles/chint-dtsu666.toml"),
-    ),
-    (
-        "deye-hybrid-3p",
-        include_str!("../../../profiles/deye-hybrid-3p.toml"),
-    ),
-    ("e3dc", include_str!("../../../profiles/e3dc.toml")),
-    (
-        "eastron-sdm120",
-        include_str!("../../../profiles/eastron-sdm120.toml"),
-    ),
-    (
-        "eastron-sdm630",
-        include_str!("../../../profiles/eastron-sdm630.toml"),
-    ),
-    (
-        "eltako-dsz15dm",
-        include_str!("../../../profiles/eltako-dsz15dm.toml"),
-    ),
-    ("em2go-home", include_str!("../../../profiles/em2go-home.toml")),
-    ("etrel-inch", include_str!("../../../profiles/etrel-inch.toml")),
-    ("finder-7m38", include_str!("../../../profiles/finder-7m38.toml")),
-    ("fox-ess-h3", include_str!("../../../profiles/fox-ess-h3.toml")),
-    ("goodwe-et", include_str!("../../../profiles/goodwe-et.toml")),
-    (
-        "growatt-hybrid",
-        include_str!("../../../profiles/growatt-hybrid.toml"),
-    ),
-    (
-        "heidelberg-energy-control",
-        include_str!("../../../profiles/heidelberg-energy-control.toml"),
-    ),
-    (
-        "huawei-sun2000",
-        include_str!("../../../profiles/huawei-sun2000.toml"),
-    ),
-    (
-        "idm-navigator",
-        include_str!("../../../profiles/idm-navigator.toml"),
-    ),
-    (
-        "inepro-pro380",
-        include_str!("../../../profiles/inepro-pro380.toml"),
-    ),
-    ("janitza-b23", include_str!("../../../profiles/janitza-b23.toml")),
-    (
-        "keba-p30-modbus",
-        include_str!("../../../profiles/keba-p30-modbus.toml"),
-    ),
-    (
-        "keba-p40-modbus",
-        include_str!("../../../profiles/keba-p40-modbus.toml"),
-    ),
-    (
-        "kostal-plenticore",
-        include_str!("../../../profiles/kostal-plenticore.toml"),
-    ),
-    (
-        "lambda-heatpump",
-        include_str!("../../../profiles/lambda-heatpump.toml"),
-    ),
-    ("lg-therma-v", include_str!("../../../profiles/lg-therma-v.toml")),
-    (
-        "mennekes-amtron-4you",
-        include_str!("../../../profiles/mennekes-amtron-4you.toml"),
-    ),
-    (
-        "mennekes-amtron-compact",
-        include_str!("../../../profiles/mennekes-amtron-compact.toml"),
-    ),
-    (
-        "modbus-relay-8",
-        include_str!("../../../profiles/modbus-relay-8.toml"),
-    ),
-    (
-        "mypv-ac-thor",
-        include_str!("../../../profiles/mypv-ac-thor.toml"),
-    ),
-    ("mypv-elwa-2", include_str!("../../../profiles/mypv-elwa-2.toml")),
-    ("mypv-elwa-e", include_str!("../../../profiles/mypv-elwa-e.toml")),
-    (
-        "nibe-s-series",
-        include_str!("../../../profiles/nibe-s-series.toml"),
-    ),
-    (
-        "orno-or-we-516",
-        include_str!("../../../profiles/orno-or-we-516.toml"),
-    ),
-    ("peblar", include_str!("../../../profiles/peblar.toml")),
-    (
-        "phoenix-charx",
-        include_str!("../../../profiles/phoenix-charx.toml"),
-    ),
-    (
-        "phoenix-ev-eth",
-        include_str!("../../../profiles/phoenix-ev-eth.toml"),
-    ),
-    (
-        "schneider-charge-pro",
-        include_str!("../../../profiles/schneider-charge-pro.toml"),
-    ),
-    (
-        "schneider-evlink-pro",
-        include_str!("../../../profiles/schneider-evlink-pro.toml"),
-    ),
-    (
-        "schneider-iem3000",
-        include_str!("../../../profiles/schneider-iem3000.toml"),
-    ),
-    (
-        "siemens-pac2200",
-        include_str!("../../../profiles/siemens-pac2200.toml"),
-    ),
-    (
-        "siemens-versicharge",
-        include_str!("../../../profiles/siemens-versicharge.toml"),
-    ),
-    ("sma-battery", include_str!("../../../profiles/sma-battery.toml")),
-    (
-        "socomec-countis",
-        include_str!("../../../profiles/socomec-countis.toml"),
-    ),
-    (
-        "sofar-hyd-g3",
-        include_str!("../../../profiles/sofar-hyd-g3.toml"),
-    ),
-    (
-        "solaredge-storage",
-        include_str!("../../../profiles/solaredge-storage.toml"),
-    ),
-    (
-        "solax-hybrid",
-        include_str!("../../../profiles/solax-hybrid.toml"),
-    ),
-    (
-        "solax-x3-evc",
-        include_str!("../../../profiles/solax-x3-evc.toml"),
-    ),
-    (
-        "solis-hybrid",
-        include_str!("../../../profiles/solis-hybrid.toml"),
-    ),
-    (
-        "stiebel-isg-wpm",
-        include_str!("../../../profiles/stiebel-isg-wpm.toml"),
-    ),
-    (
-        "sungrow-ac-charger",
-        include_str!("../../../profiles/sungrow-ac-charger.toml"),
-    ),
-    ("sungrow-sh", include_str!("../../../profiles/sungrow-sh.toml")),
-    ("varta", include_str!("../../../profiles/varta.toml")),
-    (
-        "vestel-evc04",
-        include_str!("../../../profiles/vestel-evc04.toml"),
-    ),
-    ("victron-gx", include_str!("../../../profiles/victron-gx.toml")),
-    (
-        "wallbe-eco-pro",
-        include_str!("../../../profiles/wallbe-eco-pro.toml"),
-    ),
-    (
-        "webasto-next",
-        include_str!("../../../profiles/webasto-next.toml"),
-    ),
-];
+pub const MODBUS_PROFILES: &[(&str, &str)] = generated::MODBUS_PROFILES;
 
 /// HTTP profiles shipped with OpenHEMS.
-pub const HTTP_PROFILES: &[(&str, &str)] = &[
-    ("ahoydtu", include_str!("../../../profiles/ahoydtu-http.toml")),
-    (
-        "apsystems-ez1",
-        include_str!("../../../profiles/apsystems-ez1-http.toml"),
-    ),
-    (
-        "enphase-envoy",
-        include_str!("../../../profiles/enphase-envoy-http.toml"),
-    ),
-    (
-        "homeassistant-meter",
-        include_str!("../../../profiles/homeassistant-meter-http.toml"),
-    ),
-    (
-        "homeassistant-switch",
-        include_str!("../../../profiles/homeassistant-switch-http.toml"),
-    ),
-    (
-        "homeassistant-vehicle",
-        include_str!("../../../profiles/homeassistant-vehicle-http.toml"),
-    ),
-    (
-        "homewizard-kwh",
-        include_str!("../../../profiles/homewizard-kwh-http.toml"),
-    ),
-    (
-        "homewizard-p1",
-        include_str!("../../../profiles/homewizard-p1-http.toml"),
-    ),
-    (
-        "kostal-piko",
-        include_str!("../../../profiles/kostal-piko-http.toml"),
-    ),
-    ("openevse", include_str!("../../../profiles/openevse-http.toml")),
-    (
-        "powerfox-cloud",
-        include_str!("../../../profiles/powerfox-cloud-http.toml"),
-    ),
-    (
-        "powerfox-local",
-        include_str!("../../../profiles/powerfox-local-http.toml"),
-    ),
-    ("senec", include_str!("../../../profiles/senec-http.toml")),
-    ("smartevse", include_str!("../../../profiles/smartevse-http.toml")),
-    ("smartfox", include_str!("../../../profiles/smartfox-http.toml")),
-    ("sonnen", include_str!("../../../profiles/sonnen-http.toml")),
-    ("tasmota", include_str!("../../../profiles/tasmota-http.toml")),
-    (
-        "tesla-powerwall",
-        include_str!("../../../profiles/tesla-powerwall-http.toml"),
-    ),
-    (
-        "volkszaehler",
-        include_str!("../../../profiles/volkszaehler-http.toml"),
-    ),
-    ("warp", include_str!("../../../profiles/warp-http.toml")),
-    ("youless", include_str!("../../../profiles/youless-http.toml")),
-];
+pub const HTTP_PROFILES: &[(&str, &str)] = generated::HTTP_PROFILES;
 
 /// MQTT profiles shipped with OpenHEMS.
-pub const MQTT_PROFILES: &[(&str, &str)] = &[
-    ("tasmota", include_str!("../../../profiles/tasmota-mqtt.toml")),
-    ("teslamate", include_str!("../../../profiles/teslamate-mqtt.toml")),
-];
+pub const MQTT_PROFILES: &[(&str, &str)] = generated::MQTT_PROFILES;
 
 fn lookup(list: &[(&str, &str)], name: &str, dir: Option<&Path>) -> Result<String, String> {
     if let Some((_, s)) = list.iter().find(|(id, _)| *id == name) {
@@ -321,6 +68,9 @@ pub enum DriverConfig {
         endpoint: Endpoint,
         #[serde(default)]
         unit: Option<u8>,
+        /// Circuit or connector of a multi-circuit device (1-based).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        circuit: Option<u16>,
     },
     Sunspec {
         #[serde(flatten)]
@@ -365,7 +115,11 @@ pub enum DriverConfig {
     },
     Http {
         profile: String,
-        base_url: String,
+        /// Full base URL; when absent, the profile's default URL with `host` filled in.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        base_url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        host: Option<String>,
         #[serde(default)]
         username: Option<String>,
         #[serde(default)]
@@ -453,8 +207,11 @@ pub fn build_with(
             profile,
             endpoint,
             unit,
+            circuit,
         } => Box::new(ProfileDriver::new(
-            modbus_profile(profile, profiles)?,
+            modbus_profile(profile, profiles)?
+                .for_circuit(circuit.unwrap_or(1))
+                .map_err(|e| e.to_string())?,
             open(endpoint),
             *unit,
         )),
@@ -496,6 +253,7 @@ pub fn build_with(
         DriverConfig::Http {
             profile,
             base_url,
+            host,
             username,
             password,
             secret,
@@ -503,8 +261,16 @@ pub fn build_with(
         } => {
             let p =
                 HttpProfile::parse(&lookup(HTTP_PROFILES, profile, profiles)?).map_err(|e| e.to_string())?;
+            let base = match (base_url, host) {
+                (Some(u), _) => u.clone(),
+                (None, Some(h)) => p.url.as_deref().unwrap_or("http://{host}").replace("{host}", h),
+                (None, None) => match p.url.as_deref() {
+                    Some(u) if !u.contains("{host}") => u.to_owned(),
+                    _ => return Err(format!("{profile}: needs `host` or `base_url`")),
+                },
+            };
             let auth = username.clone().zip(password.clone());
-            Box::new(HttpDriver::new(p, base_url, auth, secret.clone()).with_params(params.clone()))
+            Box::new(HttpDriver::new(p, &base, auth, secret.clone()).with_params(params.clone()))
         }
         DriverConfig::Mqtt {
             profile,
@@ -557,7 +323,7 @@ mod tests {
             std::sync::Arc::new(openhems_http::ScriptedHttp::new()),
         );
         for (id, s) in MODBUS_PROFILES {
-            let p = Profile::parse(s).unwrap();
+            let Ok(p) = Profile::parse(s) else { continue };
             let bank = Bank::new();
             let mut d = ProfileDriver::new(p, Box::new(bank.client()), None);
             d.connect(&cx).await.unwrap_or_else(|e| panic!("{id}: {e}"));
@@ -697,16 +463,27 @@ mod tests {
 
     #[test]
     fn bundled_profiles_parse() {
+        let mut errs = Vec::new();
         for (id, s) in MODBUS_PROFILES {
-            let p = Profile::parse(s).unwrap_or_else(|e| panic!("{id}: {e}"));
-            assert_eq!(&p.id, id);
+            match Profile::parse(s) {
+                Ok(p) if &p.id != id => errs.push(format!("{id}: id {} differs from file name", p.id)),
+                Ok(_) => {}
+                Err(e) => errs.push(format!("{id}: {e}")),
+            }
         }
         for (id, s) in HTTP_PROFILES {
-            HttpProfile::parse(s).unwrap_or_else(|e| panic!("{id}: {e}"));
+            match HttpProfile::parse(s) {
+                Ok(p) if &p.id != id => errs.push(format!("{id}: id {} differs from file name", p.id)),
+                Ok(_) => {}
+                Err(e) => errs.push(format!("{id}: {e}")),
+            }
         }
         for (id, s) in MQTT_PROFILES {
-            toml::from_str::<MqttProfile>(s).unwrap_or_else(|e| panic!("{id}: {e}"));
+            if let Err(e) = toml::from_str::<MqttProfile>(s) {
+                errs.push(format!("{id}: {e}"));
+            }
         }
+        assert!(errs.is_empty(), "{}", errs.join("\n"));
     }
 
     #[test]

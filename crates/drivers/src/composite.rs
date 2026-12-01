@@ -151,7 +151,7 @@ mod tests {
 
     #[tokio::test]
     async fn drives_two_relays() {
-        let p = Profile::parse(include_str!("../../../profiles/modbus-relay-8.toml")).unwrap();
+        let p = Profile::parse(include_str!("../../../profiles/modbus/modbus-relay-8.toml")).unwrap();
         let bank = Bank::new();
         let a = ProfileDriver::new(p.clone(), Box::new(bank.client()), None);
         let b = ProfileDriver::new(p, Box::new(bank.client()), None);

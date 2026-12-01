@@ -1,0 +1,76 @@
+# Hager XEM with EMC flow R2.
+id = "hager-flow"
+vendor = "Hager"
+model = "XEM with EMC flow R2"
+description = "Grid meter, PV, battery: power, per-phase values, state of charge"
+unit = 0
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 4099
+type = "u16"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 4100
+type = "u16"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 4101
+type = "u16"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 4102
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 4126
+type = "u32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 4138
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 4146
+type = "u16"

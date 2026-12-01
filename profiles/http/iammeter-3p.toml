@@ -1,0 +1,282 @@
+# IAMMETER WEM3080T.
+id = "iammeter-3p"
+vendor = "IAMMETER"
+model = "WEM3080T"
+description = "Grid meter, PV, meter: power, per-phase values, energy"
+products = [
+  "IAMMETER WEM3080T",
+  "IAMMETER WEM3046T",
+  "IAMMETER WEM3050T",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "charge"
+kind = "meter"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/monitorjson"
+pointer = "/Datas/3/2"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/monitorjson"
+pointer = "/Datas/3/3"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Datas/3/4"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/2"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/2"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/2"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/0"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/0"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/0"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api/monitorjson"
+pointer = "/Datas/3/2"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Datas/3/4"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Datas/3/3"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/2"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/2"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/2"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/1"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/1"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/1"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/0"
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/0"
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/0"
+
+[[read]]
+asset = "charge"
+channel = "power"
+path = "/api/monitorjson"
+pointer = "/Datas/3/2"
+
+[[read]]
+asset = "charge"
+channel = "energy_in"
+path = "/api/monitorjson"
+pointer = "/Datas/3/3"
+scale = 1000.0
+
+[[read]]
+asset = "charge"
+channel = "energy_out"
+path = "/api/monitorjson"
+pointer = "/Datas/3/4"
+scale = 1000.0
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/2"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/2"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/2"
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/1"
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/1"
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/1"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l1"
+path = "/api/monitorjson"
+pointer = "/Datas/0/0"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l2"
+path = "/api/monitorjson"
+pointer = "/Datas/1/0"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l3"
+path = "/api/monitorjson"
+pointer = "/Datas/2/0"

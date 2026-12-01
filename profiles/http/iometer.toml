@@ -1,0 +1,21 @@
+# IOmeter IOmeter.
+id = "iometer"
+vendor = "IOmeter"
+model = "IOmeter"
+description = "Grid meter: power, energy"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v1/reading"
+pointer = "/meter/reading/registers/[obis=01-00:10.07.00*ff]/value"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/v1/reading"
+pointer = "/meter/reading/registers/[obis=01-00:01.08.00*ff]/value"

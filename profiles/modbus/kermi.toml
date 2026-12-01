@@ -1,0 +1,33 @@
+# Bösch x-change.
+id = "kermi"
+vendor = "Bösch"
+model = "x-change"
+description = "Heat pump: power, power limit"
+products = [
+  "Bösch x-change",
+  "Kermi x-center pro",
+]
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "30s"
+repeat = true
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 108
+type = "i16"
+scale = 100.0
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 301, type = "i16" }
+scale = 10.0

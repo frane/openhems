@@ -153,6 +153,9 @@ pub struct MqttProfile {
     /// Replaced in topics by the configured device topic prefix.
     #[serde(default)]
     pub prefix_placeholder: Option<String>,
+    /// Further products this profile covers ("Brand Model").
+    #[serde(default)]
+    pub products: Vec<String>,
     pub assets: Vec<ProfileAsset>,
     #[serde(default)]
     pub read: Vec<TopicRead>,

@@ -1,0 +1,50 @@
+# Siemens Junelight Smart Battery.
+id = "siemens-junelight"
+vendor = "Siemens"
+model = "Junelight Smart Battery"
+description = "Grid meter, PV, battery: power, state of charge"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 14
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 16
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 6
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 8
+type = "i32"

@@ -1,0 +1,15 @@
+# Zendure 3CT.
+id = "zendure-3ct"
+vendor = "Zendure"
+model = "3CT"
+description = "Grid meter: power"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/properties/report"
+pointer = "/total_power"

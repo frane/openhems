@@ -1,0 +1,24 @@
+# Youliq One.
+id = "youliq-one"
+vendor = "Youliq"
+model = "One"
+description = "Battery: power, state of charge"
+url = "https://{host}"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/api/v1/device/live-data"
+pointer = "/ac_inverter_power_w"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/api/v1/device/live-data"
+pointer = "/state_of_charge_percent"

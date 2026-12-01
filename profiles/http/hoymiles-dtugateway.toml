@@ -1,0 +1,23 @@
+# Hoymiles HMS Series with integrated Wifi (via DTU Gateway).
+id = "hoymiles-dtugateway"
+vendor = "Hoymiles"
+model = "HMS Series with integrated Wifi (via DTU Gateway)"
+description = "PV: power, energy"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api/data.json"
+pointer = "/grid/p"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/api/data.json"
+pointer = "/grid/tE"
+scale = 1000.0

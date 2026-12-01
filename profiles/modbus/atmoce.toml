@@ -1,0 +1,144 @@
+# Atmoce MG100 M-gateway.
+id = "atmoce"
+vendor = "Atmoce"
+model = "MG100 M-gateway"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 60073
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 60184
+type = "u64"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 60178
+type = "u64"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 60090
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 60092
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 60094
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 60089
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 60091
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 60093
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 60069
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 60160
+type = "u64"
+scale = 10.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 60071
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 60095
+type = "u16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 60310, type = "u16", value = 2.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 60310, type = "u16", value = 99.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 60312, type = "u16", value = 100.0 },
+  { table = "holding", address = 60311, type = "u16", value = 0.0 },
+  { table = "holding", address = 60310, type = "u16", value = 0.0 },
+]

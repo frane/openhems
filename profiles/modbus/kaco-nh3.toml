@@ -1,0 +1,59 @@
+# KACO blueplanet hybrid NH3.
+id = "kaco-nh3"
+vendor = "KACO"
+model = "blueplanet hybrid NH3"
+description = "Grid meter, PV, battery: power, energy, state of charge"
+unit = 3
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 6433
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 1600
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 1604
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 1618
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 1621
+type = "u16"

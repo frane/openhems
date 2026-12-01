@@ -1,0 +1,92 @@
+# P1Monitor P1 Monitor.
+id = "p1monitor"
+vendor = "P1Monitor"
+model = "P1 Monitor"
+description = "Grid meter: power, per-phase values, energy"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/status/74"
+pointer = "/0/1"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/status/75"
+pointer = "/0/1"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/status/76"
+pointer = "/0/1"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/status/77"
+pointer = "/0/1"
+scale = -1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/status/78"
+pointer = "/0/1"
+scale = -1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/status/79"
+pointer = "/0/1"
+scale = -1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/v1/smartmeter?limit=1"
+pointer = "/0/3"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/v1/smartmeter?limit=1"
+pointer = "/0/4"
+scale = 1000.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/api/v1/status/100"
+pointer = "/0/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/api/v1/status/101"
+pointer = "/0/1"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/api/v1/status/102"
+pointer = "/0/1"

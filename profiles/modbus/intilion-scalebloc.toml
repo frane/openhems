@@ -1,0 +1,113 @@
+# INTILION scalebloc energy.
+id = "intilion-scalebloc"
+vendor = "INTILION"
+model = "scalebloc energy"
+description = "Grid meter, battery: power, per-phase values, state of charge"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 6010
+type = "i16"
+scale = 100.0
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 6012
+type = "i16"
+scale = 100.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 6014
+type = "i16"
+scale = 100.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 6006
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 6007
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 6008
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 6000
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 6001
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 6002
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 5040
+type = "i16"
+scale = 100.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 5002
+type = "u16"
+scale = 0.1

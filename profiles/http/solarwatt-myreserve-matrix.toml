@@ -1,0 +1,30 @@
+# Solarwatt MyReserve Matrix (LAN oder PowerGateway).
+id = "solarwatt-myreserve-matrix"
+vendor = "Solarwatt"
+model = "MyReserve Matrix (LAN oder PowerGateway)"
+description = "Grid meter, PV, battery: power, state of charge"
+url = "http://{host}:8080"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/"
+pointer = "/FData/PGrid"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/"
+pointer = "/SData/SoC"

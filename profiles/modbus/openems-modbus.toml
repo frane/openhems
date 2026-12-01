@@ -1,0 +1,68 @@
+# OpenEMS Modbus-API.
+id = "openems-modbus"
+vendor = "OpenEMS"
+model = "Modbus-API"
+description = "Grid meter, PV, battery: power, energy, state of charge"
+products = [
+  "OpenEMS Modbus-API",
+  "FENECON Modbus-API",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 315
+type = "f32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 359
+type = "f64"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 327
+type = "f32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 367
+type = "f64"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 415
+type = "f32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 302
+type = "u16"

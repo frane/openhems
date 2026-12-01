@@ -1,0 +1,98 @@
+# Tesla Powerwall (pypowerwall-server).
+id = "tesla-powerwall-pypowerwall-server"
+vendor = "Tesla"
+model = "Powerwall (pypowerwall-server)"
+description = "Grid meter, PV, battery: power, per-phase values, energy"
+url = "http://{host}:8675"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/meters/aggregates"
+pointer = "/site/instant_power"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/api/meters/aggregates"
+pointer = "/site/energy_imported"
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/api/meters/aggregates"
+pointer = "/site/energy_exported"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/api/meters/aggregates"
+pointer = "/site/i_a_current"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/api/meters/aggregates"
+pointer = "/site/i_b_current"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/api/meters/aggregates"
+pointer = "/site/i_c_current"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/freq"
+pointer = "/ISLAND_VL1N_Main"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/freq"
+pointer = "/ISLAND_VL2N_Main"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/freq"
+pointer = "/ISLAND_VL3N_Main"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api/meters/aggregates"
+pointer = "/solar/instant_power"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/api/meters/aggregates"
+pointer = "/solar/energy_exported"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/api/meters/aggregates"
+pointer = "/battery/instant_power"
+negate = true

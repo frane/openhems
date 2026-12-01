@@ -1,0 +1,21 @@
+# SolarMax SolarMax SMT.
+id = "solarmax-smt"
+vendor = "SolarMax"
+model = "SolarMax SMT"
+description = "PV: power"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 4151
+type = "u32"
+scale = 0.1
+negate = true

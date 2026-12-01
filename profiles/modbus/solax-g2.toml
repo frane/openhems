@@ -1,0 +1,115 @@
+# Solax X3-MIC G2.
+id = "solax-g2"
+vendor = "Solax"
+model = "X3-MIC G2"
+description = "Grid meter, PV: power, per-phase values, energy"
+products = [
+  "Solax X3-MIC G2",
+  "Solax X3-PRO G2",
+  "Qcells Q.VOLT P5T-X",
+  "Qcells Q.VOLT P17T-X",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1083
+type = "i32"
+word_order = "little"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 1087
+type = "u32"
+word_order = "little"
+scale = 10.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 1038
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 1059
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 1034
+type = "u16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 1035
+type = "u16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 1036
+type = "u16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 1028
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 1029
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 1030
+type = "u16"
+scale = 0.1

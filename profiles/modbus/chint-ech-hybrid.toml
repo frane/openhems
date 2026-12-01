@@ -1,0 +1,69 @@
+# CHINT ECH10K-TH-EU Hybrid Inverter.
+id = "chint-ech-hybrid"
+vendor = "CHINT"
+model = "ECH10K-TH-EU Hybrid Inverter"
+description = "Grid meter, PV, battery: power, per-phase values, state of charge"
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1792
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 2095
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 2096
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 2097
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 1801
+type = "u16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 1539
+type = "u16"

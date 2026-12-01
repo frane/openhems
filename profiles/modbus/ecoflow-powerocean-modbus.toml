@@ -1,0 +1,72 @@
+# EcoFlow PowerOcean Modbus.
+id = "ecoflow-powerocean-modbus"
+vendor = "EcoFlow"
+model = "PowerOcean Modbus"
+description = "Grid meter, PV, battery: power, energy, state of charge"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 40521
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 42161
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 40523
+type = "f32"
+word_order = "little"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 42257
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 40525
+type = "f32"
+word_order = "little"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 40527
+type = "u16"

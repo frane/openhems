@@ -1,0 +1,67 @@
+# B+GE-TECH WS100.
+id = "bgetech-ws100"
+vendor = "B+GE-TECH"
+model = "WS100"
+description = "Grid meter, PV, meter: power, energy"
+
+[defaults]
+baud = 1200
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "charge"
+kind = "meter"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 260
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 270
+type = "i32"
+scale = 10.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 260
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 280
+type = "i32"
+scale = 10.0
+
+[[read]]
+asset = "charge"
+channel = "power"
+table = "holding"
+address = 260
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "energy_in"
+table = "holding"
+address = 270
+type = "i32"
+scale = 10.0

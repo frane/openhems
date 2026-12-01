@@ -1,0 +1,126 @@
+# Solinteg Integ ONE GEN3.
+id = "solinteg-gen3"
+vendor = "Solinteg"
+model = "Integ ONE GEN3"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+unit = 255
+products = [
+  "Solinteg Integ ONE GEN3",
+  "M-TEC Energy Butler GEN3",
+  "Wattsonic 3p AIO Series GEN3",
+  "Sunways STH Series GEN3",
+  "A-Tronix Hybridpower AX2 GEN3",
+  "SunEnergyBox SEB Series GEN3",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 11000
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 10994
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 10996
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 10998
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 31104
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 31102
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 11028
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 31112
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30258
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 33000
+type = "u16"
+scale = 0.01
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 50000, type = "u16", value = 257.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 50000, type = "u16", value = 258.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 50000, type = "u16", value = 259.0 },
+]

@@ -1,0 +1,26 @@
+# Growatt MIN 3000TL-XE (and similar MIN series).
+id = "growatt-min-tlxe"
+vendor = "Growatt"
+model = "MIN 3000TL-XE (and similar MIN series)"
+description = "Meter: power, energy"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 35
+type = "i32"
+scale = 0.1
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 55
+type = "u32"
+scale = 100.0

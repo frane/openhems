@@ -1,0 +1,102 @@
+# Solax X3 Hybrid G2.
+id = "solax-hybrid-g2"
+vendor = "Solax"
+model = "X3 Hybrid G2"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+
+[defaults]
+port = 502
+baud = 19200
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 192
+type = "i32"
+word_order = "little"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 130
+type = "i32"
+word_order = "little"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 132
+type = "i32"
+word_order = "little"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 134
+type = "i32"
+word_order = "little"
+scale = -1.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 10
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 11
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 148
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 22
+type = "i16"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 28
+type = "u16"

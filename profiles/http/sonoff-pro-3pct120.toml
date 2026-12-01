@@ -1,0 +1,289 @@
+# SONOFF Pro-3PCT120.
+id = "sonoff-pro-3pct120"
+vendor = "SONOFF"
+model = "Pro-3PCT120"
+description = "Grid meter, meter, PV: power, per-phase values, energy"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "charge"
+kind = "meter"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_power"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_energy/forward"
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_energy/reverse"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/voltage"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/voltage"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/voltage"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/current"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/current"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/current"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/active_power"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/active_power"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/active_power"
+
+[[read]]
+asset = "charge"
+channel = "power"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_power"
+
+[[read]]
+asset = "charge"
+channel = "energy_in"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_energy/forward"
+
+[[read]]
+asset = "charge"
+channel = "energy_out"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_energy/reverse"
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/voltage"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/voltage"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/voltage"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/current"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/current"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/current"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/active_power"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/active_power"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/active_power"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_power"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_energy/reverse"
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/total_energy/forward"
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/voltage"
+scale = 0.01
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/voltage"
+scale = 0.01
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/voltage"
+scale = 0.01
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/current"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/current"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/current"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l1"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_a/active_power"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l2"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_b/active_power"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l3"
+path = "/rpc/EnergyMeter.GetStatus?id=0"
+pointer = "/result/metrics/phase_c/active_power"
+scale = -1.0
+negate = true

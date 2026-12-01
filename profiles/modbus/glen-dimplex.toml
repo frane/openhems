@@ -1,0 +1,46 @@
+# Glen Dimplex WPM (SG Ready).
+id = "glen-dimplex"
+vendor = "Glen Dimplex"
+model = "WPM (SG Ready)"
+description = "Heat pump: power, hot water temperature, SG Ready, power limit"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 5170
+type = "u16"
+scale = 10.0
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 3
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.2 = [
+  { table = "holding", address = 5167, type = "u16", value = 10.0 },
+]
+sequences.3 = [
+  { table = "holding", address = 5167, type = "u16", value = 11.0 },
+]
+sequences.1 = [
+  { table = "holding", address = 5167, type = "u16", value = 12.0 },
+]
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 5182, type = "i16" }
+scale = 0.1

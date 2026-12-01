@@ -1,0 +1,29 @@
+# Zendure Solarflow AC / Pro.
+id = "zendure-solarflow-battery"
+vendor = "Zendure"
+model = "Solarflow AC / Pro"
+description = "Battery: power, state of charge"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/properties/report"
+pointer = "/properties/packInputPower"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/properties/report"
+pointer = "/properties/outputPackPower"
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/properties/report"
+pointer = "/properties/electricLevel"

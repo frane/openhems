@@ -1,0 +1,29 @@
+# Xtherma Xtherma.
+id = "xtherma"
+vendor = "Xtherma"
+model = "Xtherma"
+description = "Heat pump: hot water temperature, power limit"
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "60s"
+repeat = true
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 124
+type = "i16"
+scale = 10.0
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 71, type = "u16" }

@@ -1,0 +1,117 @@
+# Deye Storage (hybrid) inverter.
+id = "deye-storage"
+vendor = "Deye"
+model = "Storage (hybrid) inverter"
+description = "PV, battery, grid meter: power, energy, state of charge"
+products = [
+  "Deye Storage (hybrid) inverter",
+  "Sunsynk Storage (hybrid) inverter",
+]
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 186
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 187
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 188
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 189
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 96
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 190
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 184
+type = "u16"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 169
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 78
+type = "u16"
+scale = 100.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 80
+type = "u16"
+scale = 6553600.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 81
+type = "u32"
+word_order = "little"
+scale = 100.0

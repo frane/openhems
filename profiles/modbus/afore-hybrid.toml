@@ -1,0 +1,114 @@
+# Afore Hybrid Inverter.
+id = "afore-hybrid"
+vendor = "Afore"
+model = "Hybrid Inverter"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 535
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 510
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 511
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 512
+type = "i16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 529
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 531
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 533
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 1020
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 553
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 1026
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 2007
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 2002
+type = "u16"

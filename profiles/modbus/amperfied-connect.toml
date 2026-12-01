@@ -1,0 +1,140 @@
+# Amperfied wallboxes: the Heidelberg register map plus phase switching.
+id = "amperfied-connect"
+vendor = "Amperfied"
+model = "Wallbox connect.home / connect.business / connect.solar"
+description = "Wallbox on the Heidelberg register map, with 1/3-phase switching (connect.solar)"
+unit = 1
+poll = "5s"
+products = [
+  "Amperfied Wallbox connect.home",
+  "Amperfied Wallbox connect.business",
+  "Amperfied Wallbox connect.solar",
+]
+quirks = [
+  "Max current accepts 0 (pause) or 60–160 (6.0–16.0 A); anything else is rejected.",
+  "Without communication for the watchdog time the charger falls back to the failsafe current.",
+]
+
+[defaults]
+baud = 19200
+parity = "even"
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 5
+labels = { "2" = "A1", "3" = "A2", "4" = "B1", "5" = "B2", "6" = "C1", "7" = "C2", "8" = "derating", "9" = "E", "10" = "F", "11" = "error" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 5
+true_when = [4, 5, 6, 7, 8]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 5
+true_when = [7, 8]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 6
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 7
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 8
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "input"
+address = 9
+type = "i16"
+scale = 0.1
+every = 12
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 10
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 11
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 12
+
+[[read]]
+channel = "power"
+table = "input"
+address = 14
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 15
+type = "u32"
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 261
+scale = 0.1
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 261 }
+scale = 0.1
+min = 0.0
+max = 16.0
+zero_below = 6.0
+tolerance = 0.1
+release = 16.0
+
+[[init]]
+# Watchdog 60 s; failsafe current 0 A (stop when OpenHEMS is gone) is configured
+# per installation, the default keeps the charger's own failsafe setting.
+table = "holding"
+address = 257
+value = 60000
+
+[keepalive]
+every = "20s"
+writes = [{ table = "holding", address = 257, value = 60000 }]
+
+[[read]]
+channel = "phases_in_use"
+table = "input"
+address = 5001
+every = 6
+
+[[control]]
+control = "phases"
+register = { table = "holding", address = 501, write = "multiple" }
+min = 1.0
+max = 3.0

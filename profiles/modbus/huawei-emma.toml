@@ -1,0 +1,155 @@
+# Huawei SmartAssistant (EMMA).
+id = "huawei-emma"
+vendor = "Huawei"
+model = "SmartAssistant (EMMA)"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+unit = 0
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 31657
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 31687
+type = "i64"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 31679
+type = "i64"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 31651
+type = "i32"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 31653
+type = "i32"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 31655
+type = "i32"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 31639
+type = "u32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 31641
+type = "u32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 31643
+type = "u32"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 31665
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 31667
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 31669
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30354
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 30348
+type = "u64"
+scale = 10.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 30360
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 30368
+type = "u16"
+scale = 0.01

@@ -1,0 +1,23 @@
+# M-Tec M-Tec.
+id = "mtec"
+vendor = "M-Tec"
+model = "M-Tec"
+description = "Heat pump: power, power limit"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 707
+type = "i16"
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 1000, type = "i16" }

@@ -1,0 +1,40 @@
+# Powerdog Powerdog.
+id = "powerdog"
+vendor = "Powerdog"
+model = "Powerdog"
+description = "Grid meter, PV: power"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 40026
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 40002
+type = "i32"
+scale = -1.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 40002
+type = "i32"
+negate = true

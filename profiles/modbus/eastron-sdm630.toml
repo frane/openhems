@@ -3,6 +3,13 @@ vendor = "Eastron"
 model = "SDM630"
 description = "Three-phase meter (Modbus RTU, float registers)"
 unit = 1
+products = [
+  "Eastron SDM630",
+  "Eastron SDM72D-M v2",
+  "Eastron SDM54",
+  "Eastron SMART X96-1A",
+  "B+G e-tech SDM630",
+]
 poll = "2s"
 
 [defaults]

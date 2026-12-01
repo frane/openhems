@@ -1,0 +1,112 @@
+# Saia-Burgess Controls ALE3 / AWD3.
+id = "sbc-axx3"
+vendor = "Saia-Burgess Controls"
+model = "ALE3 / AWD3"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+products = [
+  "SBC ALE3",
+  "SBC AWD3",
+]
+quirks = [
+  "Power registers are in units of 10 W and unsigned.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 28
+type = "u32"
+scale = 10.0
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 32
+type = "u32"
+scale = 10.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 36
+type = "u16"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 41
+type = "u16"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 46
+type = "u16"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 37
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 42
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 47
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 38
+type = "u16"
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 43
+type = "u16"
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 48
+type = "u16"
+scale = 10.0
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 51
+type = "u16"
+scale = 10.0

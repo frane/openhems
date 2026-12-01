@@ -1,0 +1,85 @@
+# Anker SOLIX Solarbank Max AC.
+id = "anker-solix-solarbank-max-ac"
+vendor = "Anker"
+model = "SOLIX Solarbank Max AC"
+description = "Grid meter, PV, battery: power, energy, state of charge, battery mode control"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 10012
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 10002
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 10004
+type = "i32"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 10018
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 10008
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 10014
+type = "u16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 10071, type = "i32", value = 0.0 },
+  { table = "holding", address = 10064, type = "u16", value = 0.0 },
+  { table = "holding", address = 60003, type = "u16", value = 1.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 10064, type = "u16", value = 0.0 },
+  { table = "holding", address = 60003, type = "u16", value = 1.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 10064, type = "u16", value = 3.0 },
+  { table = "holding", address = 10071, type = "i32", value = -2500.0 },
+]

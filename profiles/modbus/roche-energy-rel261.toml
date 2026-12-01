@@ -1,0 +1,26 @@
+# Roche Energy REL261.
+id = "roche-energy-rel261"
+vendor = "Roche Energy"
+model = "REL261"
+description = "Battery: power, state of charge"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 30135
+type = "i32"
+scale = 100.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 30004
+type = "u16"
+scale = 0.01

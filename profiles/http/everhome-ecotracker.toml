@@ -1,0 +1,15 @@
+# Everhome Ecotracker.
+id = "everhome-ecotracker"
+vendor = "Everhome"
+model = "Ecotracker"
+description = "Grid meter: power"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/v1/json"
+pointer = "/power"

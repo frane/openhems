@@ -1,0 +1,155 @@
+# Ferroamp EnergyHub.
+id = "ferroamp-energyhub"
+vendor = "Ferroamp"
+model = "EnergyHub"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 3100
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 3068
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "input"
+address = 3064
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 3112
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 3116
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 3120
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 2032
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 2036
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 2040
+type = "f32"
+word_order = "little"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 5100
+type = "f32"
+word_order = "little"
+scale = 1000.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 5064
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 6100
+type = "f32"
+word_order = "little"
+scale = 1000.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 6016
+type = "f32"
+word_order = "little"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 6000, type = "u16", value = 0.0 },
+  { table = "holding", address = 6064, type = "f32", word_order = "little", value = 0.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 6064, type = "f32", word_order = "little", value = 0.0 },
+  { table = "holding", address = 6000, type = "u16", value = 1.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 6064, type = "f32", word_order = "little", value = 0.0 },
+  { table = "holding", address = 6000, type = "u16", value = 1.0 },
+]

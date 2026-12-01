@@ -1,0 +1,65 @@
+# Sonnen comfort.
+id = "sonnenbatterie-eco56"
+vendor = "Sonnen"
+model = "comfort"
+description = "Grid meter, PV, battery: power, energy, state of charge"
+url = "http://{host}:7979"
+products = [
+  "Sonnen comfort",
+  "Sonnen eco 5",
+  "Sonnen eco 6",
+  "Sonnen oem 6.5",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/devices/battery"
+pointer = "/M39"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/devices/battery"
+pointer = "/M38"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/rest/devices/battery"
+pointer = "/M41"
+scale = 1000.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/rest/devices/battery"
+pointer = "/M03"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/rest/devices/battery"
+pointer = "/M37"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/rest/devices/battery"
+pointer = "/M30"

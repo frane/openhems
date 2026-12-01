@@ -1,0 +1,44 @@
+# Solplanet AI-Dongle LAN (local HTTP API).
+id = "solplanet-ai-dongle"
+vendor = "Solplanet"
+model = "AI-Dongle LAN (local HTTP API)"
+description = "Grid meter, PV, battery: power, state of charge"
+url = "http://{host}:8484"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/getdevdata.cgi?device=3&sn=<serial>"
+pointer = "/pac"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/getdevdata.cgi?device=4&sn=<serial>"
+pointer = "/ppv"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/getdevdata.cgi?device=4&sn=<serial>"
+pointer = "/pb"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/getdevdata.cgi?device=4&sn=<serial>"
+pointer = "/soc"

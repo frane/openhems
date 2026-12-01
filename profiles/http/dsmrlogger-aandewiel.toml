@@ -1,0 +1,54 @@
+# Aandewiel DSMR-logger API.
+id = "dsmrlogger-aandewiel"
+vendor = "Aandewiel"
+model = "DSMR-logger API"
+description = "Grid meter: per-phase values"
+
+[headers]
+"content-type" = "application/json"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=voltage_l1]/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=voltage_l2]/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=voltage_l3]/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=current_l1]/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=current_l2]/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=current_l3]/value"

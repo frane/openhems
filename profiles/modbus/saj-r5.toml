@@ -1,0 +1,28 @@
+# SAJ R5 Series Solar Inverter.
+id = "saj-r5"
+vendor = "SAJ"
+model = "R5 Series Solar Inverter"
+description = "PV: power, energy"
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 275
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 305
+type = "u32"
+scale = 10.0

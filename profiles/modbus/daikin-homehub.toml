@@ -1,0 +1,42 @@
+# Daikin HomeHub (SG Ready).
+id = "daikin-homehub"
+vendor = "Daikin"
+model = "HomeHub (SG Ready)"
+description = "Heat pump: power, SG Ready, power limit"
+products = [
+  "Daikin HomeHub (SG Ready)",
+  "Daikin Altherma 4 (SG Ready)",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 50
+type = "i16"
+scale = 10.0
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.2 = [
+  { table = "holding", address = 55, type = "i16", value = 0.0 },
+]
+sequences.3 = [
+  { table = "holding", address = 55, type = "i16", value = 2.0 },
+]
+sequences.1 = [
+  { table = "holding", address = 55, type = "i16", value = 1.0 },
+]
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 56, type = "i16" }
+scale = 0.1

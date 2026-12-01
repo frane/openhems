@@ -1,0 +1,38 @@
+# Eastron SDM72D-M.
+id = "eastron-sdm72"
+vendor = "Eastron"
+model = "SDM72D-M"
+description = "Three-phase meter: power and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "The first generation has no per-phase registers; the v2 works with the SDM630 profile.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 52
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 72
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 74
+type = "f32"
+scale = 1000.0

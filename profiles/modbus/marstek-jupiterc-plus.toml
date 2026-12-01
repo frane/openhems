@@ -1,0 +1,106 @@
+# Marstek Jupiter C Plus Battery Storage.
+id = "marstek-jupiterc-plus"
+vendor = "Marstek"
+model = "Jupiter C Plus Battery Storage"
+description = "PV, battery: power, state of charge"
+
+[defaults]
+baud = 115200
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 3
+type = "u16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 6
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 9
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 12
+type = "u16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 16
+type = "u16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 13
+type = "u16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 3
+type = "u16"
+scale = -1.0
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 6
+type = "u16"
+scale = -1.0
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 9
+type = "u16"
+scale = -1.0
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 12
+type = "u16"
+scale = -1.0
+negate = true
+add = true

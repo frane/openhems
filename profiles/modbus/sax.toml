@@ -1,0 +1,35 @@
+# SAX SAX Power Home (Plus).
+id = "sax"
+vendor = "SAX"
+model = "SAX Power Home (Plus)"
+description = "Grid meter, battery: state of charge, battery mode control"
+unit = 64
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 46
+type = "u16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 43, type = "u16", value = 4600.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 43, type = "u16", value = 0.0 },
+]

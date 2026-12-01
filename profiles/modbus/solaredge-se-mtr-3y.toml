@@ -1,0 +1,120 @@
+# SolarEdge SE-MTR-3Y.
+id = "solaredge-se-mtr-3y"
+vendor = "SolarEdge"
+model = "SE-MTR-3Y"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Floats with the low word first.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 1008
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 1010
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 1012
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 1014
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 1018
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 1020
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 1022
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "frequency"
+table = "input"
+address = 1032
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 1162
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 1164
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 1166
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 1002
+type = "f32"
+word_order = "little"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 1112
+type = "f32"
+word_order = "little"
+scale = 1000.0

@@ -1,0 +1,85 @@
+# SAJ H1 Series Hybrid Solar Inverter.
+id = "saj-h1"
+vendor = "SAJ"
+model = "H1 Series Hybrid Solar Inverter"
+description = "Grid meter, PV, battery: power, energy, state of charge, battery mode control"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 16545
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 16637
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 16549
+type = "i16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 16581
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 16550
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 16495
+type = "u16"
+scale = 0.01
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 12871, type = "u16", value = 0.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 12871, type = "u16", value = 3.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 12871, type = "u16", value = 1.0 },
+  { table = "holding", address = 13828, type = "u16", value = 1.0 },
+  { table = "holding", address = 13830, type = "u16", value = 0.0 },
+  { table = "holding", address = 13831, type = "u16", value = 5947.0 },
+  { table = "holding", address = 13832, type = "u16", value = 32612.0 },
+]

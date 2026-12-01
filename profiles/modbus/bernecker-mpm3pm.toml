@@ -1,0 +1,115 @@
+# Bernecker Engineering MPM3PM.
+id = "bernecker-mpm3pm"
+vendor = "Bernecker Engineering"
+model = "MPM3PM"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 8
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 10
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 12
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 14
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 16
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 18
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 38
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 20
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 22
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 24
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 44
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 2
+type = "u32"
+scale = 10.0
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 4
+type = "u32"
+scale = 10.0

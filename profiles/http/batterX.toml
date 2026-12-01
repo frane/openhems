@@ -1,0 +1,53 @@
+# batterX Home.
+id = "batterX"
+vendor = "batterX"
+model = "Home"
+description = "Grid meter, PV, battery: power, state of charge"
+url = "http://{host}:80"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api.php?get=currentstate"
+pointer = "/2913/0"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api.php?get=currentstate"
+pointer = "/2913/3"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api.php?get=currentstate"
+pointer = "/1634/0"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/api.php?get=currentstate"
+pointer = "/1121/1"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/api.php?get=currentstate"
+pointer = "/1074/1"

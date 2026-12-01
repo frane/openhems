@@ -1,0 +1,31 @@
+# Daikin HomeHub air2air (SG Ready).
+id = "daikin-altherma"
+vendor = "Daikin"
+model = "HomeHub air2air (SG Ready)"
+description = "Heat pump: SG Ready, power limit"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.2 = [
+  { table = "holding", address = 1000, type = "i16", value = 0.0 },
+]
+sequences.3 = [
+  { table = "holding", address = 1000, type = "i16", value = 2.0 },
+]
+sequences.1 = [
+  { table = "holding", address = 1000, type = "i16", value = 1.0 },
+]
+
+[[control]]
+control = "power_limit"
+of = "in"
+register = { table = "holding", address = 1001, type = "i16" }
+scale = 0.1

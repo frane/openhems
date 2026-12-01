@@ -1,0 +1,115 @@
+# Lovato DMG610.
+id = "lovato-dmg610"
+vendor = "Lovato"
+model = "DMG610"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 1
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 3
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 5
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 7
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 9
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 11
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "power"
+table = "input"
+address = 57
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 19
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 21
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 23
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "frequency"
+table = "input"
+address = 49
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 6943
+type = "u64"
+scale = 10.0
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 6947
+type = "u64"
+scale = 10.0

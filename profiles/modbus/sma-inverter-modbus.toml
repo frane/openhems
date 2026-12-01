@@ -1,0 +1,28 @@
+# SMA Wechselrichter (Modbus).
+id = "sma-inverter-modbus"
+vendor = "SMA"
+model = "Wechselrichter (Modbus)"
+description = "PV: power, energy"
+unit = 3
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 30775
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 30513
+type = "u64"

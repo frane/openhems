@@ -1,0 +1,64 @@
+# Buderus Logamatic HMC 20.
+id = "luxtronik"
+vendor = "Buderus"
+model = "Logamatic HMC 20"
+description = "Heat pump: power, energy, hot water temperature, SG Ready"
+products = [
+  "Buderus Logamatic HMC 20",
+  "Buderus Logamatic HMC 20 Z",
+  "alpha innotec",
+  "CTA All-In-One Aeroplus",
+  "Elco",
+  "Nibe AP-AW10",
+  "Roth ThermoAura",
+  "Roth ThermoTerra",
+  "Novelan WPR NET",
+  "Wolf BWL",
+  "Wolf BWS",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 10100
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "power"
+table = "input"
+address = 10301
+type = "u16"
+scale = 100.0
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 10311
+type = "u16"
+scale = 100.0
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.1 = [
+  { table = "holding", address = 10040, type = "u16", value = 2.0 },
+  { table = "holding", address = 10000, type = "u16", value = 0.0 },
+  { table = "holding", address = 10005, type = "u16", value = 0.0 },
+]
+sequences.2 = [
+  { table = "holding", address = 10040, type = "u16", value = 0.0 },
+  { table = "holding", address = 10000, type = "u16", value = 0.0 },
+  { table = "holding", address = 10005, type = "u16", value = 0.0 },
+]
+sequences.3 = [
+  { table = "holding", address = 10040, type = "u16", value = 0.0 },
+]

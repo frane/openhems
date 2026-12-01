@@ -1,0 +1,120 @@
+# Solinteg Integ ONE GEN2.
+id = "solinteg-gen2"
+vendor = "Solinteg"
+model = "Integ ONE GEN2"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+unit = 247
+products = [
+  "Solinteg Integ ONE GEN2",
+  "M-TEC Energy Butler GEN2",
+  "Wattsonic 3p AIO Series GEN2",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 11000
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 10994
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 10996
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 10998
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 41104
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 41102
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 11028
+type = "u32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 41112
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 40258
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 43000
+type = "u16"
+scale = 0.01
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 50000, type = "u16", value = 257.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 50000, type = "u16", value = 258.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 50000, type = "u16", value = 259.0 },
+]

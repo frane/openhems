@@ -1,0 +1,16 @@
+# Zendure Solarflow 800 Pro.
+id = "zendure-solarflow-pro"
+vendor = "Zendure"
+model = "Solarflow 800 Pro"
+description = "PV: power"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/properties/report"
+pointer = "/properties/solarInputPower"
+negate = true

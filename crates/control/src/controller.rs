@@ -561,6 +561,26 @@ impl Controller {
                     );
                     z.valid_until = until;
                     cmds.push(z);
+                } else if accepts(a, Control::Mode) {
+                    // Batteries that only switch modes: hold, forced charge, or their own
+                    // self-consumption (a forced discharge has no mode equivalent).
+                    let w = c.value.as_power().map_or(0.0, |p| p.w());
+                    let m = match c.control {
+                        Control::PowerLimit(Direction::Out) if w <= self.cfg.idle_w => "hold",
+                        Control::PowerSetpoint if w > self.cfg.idle_w => "charge",
+                        Control::PowerSetpoint if w.abs() <= self.cfg.idle_w => "hold",
+                        _ => "self_consumption",
+                    };
+                    let until = c.valid_until;
+                    let mut z = Command::new(
+                        a.id.clone(),
+                        Control::Mode,
+                        Value::Text(m.into()),
+                        c.origin,
+                        c.reason,
+                    );
+                    z.valid_until = until;
+                    cmds.push(z);
                 }
                 // A mode request on a battery without modes: nothing to send; the device
                 // keeps its own behaviour once our setpoints lapse.

@@ -1,0 +1,86 @@
+# Ads-tec StoraXe.
+id = "storaxe"
+vendor = "Ads-tec"
+model = "StoraXe"
+description = "Battery: power, per-phase values, state of charge"
+unit = 2
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 1
+type = "i16"
+scale = 100.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 6
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 7
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 8
+type = "i16"
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 9
+type = "i16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 10
+type = "i16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 11
+type = "i16"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 125
+type = "i16"

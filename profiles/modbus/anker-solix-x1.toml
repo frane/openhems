@@ -1,0 +1,134 @@
+# Anker SOLIX X1 Hybrid Inverter.
+id = "anker-solix-x1"
+vendor = "Anker"
+model = "SOLIX X1 Hybrid Inverter"
+description = "Grid meter, PV, battery: power, per-phase values, state of charge"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 10644
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 10638
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 10640
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 10642
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 10635
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 10636
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 10637
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 10632
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 10633
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 10634
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 10183
+type = "i32"
+word_order = "little"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 10008
+type = "i32"
+word_order = "little"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 10014
+type = "u16"

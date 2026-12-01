@@ -1,0 +1,74 @@
+# ESPHome DLMS Meter Austria.
+id = "esphome-dlms-austria"
+vendor = "ESPHome"
+model = "DLMS Meter Austria"
+description = "Grid meter: power, per-phase values, energy"
+
+[headers]
+"content-type" = "application/json"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/sensor/active_power_taken_from_grid"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/sensor/active_power_put_into_grid"
+pointer = "/value"
+scale = -1.0
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/sensor/active_energy_taken_from_grid"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+path = "/sensor/current_l1"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+path = "/sensor/current_l2"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+path = "/sensor/current_l3"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+path = "/sensor/voltage_l1"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+path = "/sensor/voltage_l2"
+pointer = "/value"
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+path = "/sensor/voltage_l3"
+pointer = "/value"

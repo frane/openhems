@@ -1,0 +1,28 @@
+# Weishaupt WPM (SG Ready).
+id = "weishaupt-wpm"
+vendor = "Weishaupt"
+model = "WPM (SG Ready)"
+description = "Heat pump: SG Ready"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.2 = [
+  { table = "holding", address = 45101, type = "u16", value = 0.0 },
+  { table = "holding", address = 45102, type = "u16", value = 0.0 },
+]
+sequences.3 = [
+  { table = "holding", address = 45101, type = "u16", value = 1.0 },
+  { table = "holding", address = 45102, type = "u16", value = 0.0 },
+]
+sequences.1 = [
+  { table = "holding", address = 45101, type = "u16", value = 0.0 },
+  { table = "holding", address = 45102, type = "u16", value = 1.0 },
+]

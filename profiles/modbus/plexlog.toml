@@ -1,0 +1,68 @@
+# Plexlog Plexlog.
+id = "plexlog"
+vendor = "Plexlog"
+model = "Plexlog"
+description = "Grid meter, PV, battery: power, state of charge"
+
+[defaults]
+port = 503
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 0
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 2
+type = "i32"
+add = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 37
+type = "i32"
+scale = -1.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 0
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 37
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 36
+type = "u16"

@@ -1,0 +1,57 @@
+# SMA Sunny Boy Storage 3.7/5.0/6.0 (Modbus).
+id = "sma-sbs-modbus"
+vendor = "SMA"
+model = "Sunny Boy Storage 3.7/5.0/6.0 (Modbus)"
+description = "Battery: power, state of charge, battery mode control"
+unit = 3
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 30775
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 30845
+type = "u32"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 40236, type = "u32", value = 2424.0 },
+  { table = "holding", address = 40793, type = "u32", value = 0.0 },
+  { table = "holding", address = 40795, type = "u32", value = 4200.0 },
+  { table = "holding", address = 40797, type = "u32", value = 0.0 },
+  { table = "holding", address = 40799, type = "u32", value = 4200.0 },
+  { table = "holding", address = 40801, type = "u32", value = 0.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 40236, type = "u32", value = 2424.0 },
+  { table = "holding", address = 40793, type = "u32", value = 0.0 },
+  { table = "holding", address = 40795, type = "u32", value = 4200.0 },
+  { table = "holding", address = 40797, type = "u32", value = 0.0 },
+  { table = "holding", address = 40799, type = "u32", value = 0.0 },
+  { table = "holding", address = 40801, type = "u32", value = 0.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 40236, type = "u32", value = 2289.0 },
+  { table = "holding", address = 40793, type = "u32", value = 4200.0 },
+  { table = "holding", address = 40795, type = "u32", value = 4200.0 },
+  { table = "holding", address = 40797, type = "u32", value = 0.0 },
+  { table = "holding", address = 40799, type = "u32", value = 0.0 },
+  { table = "holding", address = 40801, type = "u32", value = 0.0 },
+]

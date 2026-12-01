@@ -1,0 +1,124 @@
+# Ginlong Solis Hybrid Inverter (S Series).
+id = "solis-hybrid-s"
+vendor = "Ginlong"
+model = "Solis Hybrid Inverter (S Series)"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery mode control"
+products = [
+  "Ginlong Solis Hybrid Inverter (S Series)",
+  "Ginlong Solis Storage Inverter (S Series)",
+  "Axitec AXIhycon 12-15H",
+]
+
+[defaults]
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 33263
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 33283
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 33252
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 33254
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 33256
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 33257
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 33259
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 33261
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 33057
+type = "u32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 33139
+type = "u16"
+
+[[control]]
+control = "mode"
+release = "self_consumption"
+asset = "battery"
+sequences.self_consumption = [
+  { table = "holding", address = 43110, type = "u16", value = 17.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 43110, type = "u16", value = 17.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 43110, type = "u16", value = 49.0 },
+]

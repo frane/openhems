@@ -1,0 +1,131 @@
+# Sungrow iHomeManager (iHM).
+id = "sungrow-ihm"
+vendor = "Sungrow"
+model = "iHomeManager (iHM)"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+unit = 247
+
+[defaults]
+port = 502
+baud = 9600
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 8156
+type = "i32"
+word_order = "little"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 8175
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "input"
+address = 8177
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 4357
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 4359
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 4361
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 8558
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 8560
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 8562
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 8154
+type = "i32"
+word_order = "little"
+scale = 10.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 8160
+type = "i32"
+word_order = "little"
+scale = 10.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 8162
+type = "u16"
+scale = 0.1

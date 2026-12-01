@@ -1,0 +1,28 @@
+# SMA WebBox.
+id = "sma-webbox"
+vendor = "SMA"
+model = "WebBox"
+description = "PV: power, energy"
+unit = 2
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30775
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 30513
+type = "u64"

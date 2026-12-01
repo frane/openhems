@@ -1,0 +1,101 @@
+# DZG DVH4013.
+id = "dzg-dvh4013"
+vendor = "DZG"
+model = "DVH4013"
+description = "Three-phase meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+quirks = [
+  "Import and export power are separate registers; OpenHEMS combines them.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0
+type = "u32"
+scale = 0.1
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 2
+type = "u32"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 4
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 6
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 8
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 10
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 12
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 14
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 18
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 16384
+type = "u32"
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 16640
+type = "u32"

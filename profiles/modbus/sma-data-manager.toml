@@ -1,0 +1,96 @@
+# SMA Data Manager.
+id = "sma-data-manager"
+vendor = "SMA"
+model = "Data Manager"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+unit = 2
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 31249
+type = "i32"
+scale = -1.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 31535
+type = "i32"
+scale = -0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 31537
+type = "i32"
+scale = -0.001
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 31539
+type = "i32"
+scale = -0.001
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 30775
+type = "i32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 30513
+type = "u64"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 31393
+type = "u32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 31395
+type = "u32"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 30845
+type = "u32"

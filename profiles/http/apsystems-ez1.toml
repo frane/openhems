@@ -3,6 +3,7 @@ id = "apsystems-ez1"
 vendor = "APsystems"
 model = "EZ1-M"
 description = "Micro inverter: power, energy, output limit"
+url = "http://{host}:8050"
 poll = "10s"
 quirks = [
   "Enable \"Local mode\" in the AP EasyPower app.",

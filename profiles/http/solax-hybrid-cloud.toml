@@ -1,0 +1,39 @@
+# Solax Hybrid-Inverter (Cloud).
+id = "solax-hybrid-cloud"
+vendor = "Solax"
+model = "Hybrid-Inverter (Cloud)"
+description = "Grid meter, PV, battery: power, state of charge"
+url = "https://www.solaxcloud.com"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=&sn="
+pointer = "/result/feedinpower"
+scale = -1.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=&sn="
+pointer = "/result/batPower"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=&sn="
+pointer = "/result/soc"

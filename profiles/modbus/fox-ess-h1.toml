@@ -1,0 +1,49 @@
+# FoxESS H1 Series Hybrid Inverter.
+id = "fox-ess-h1"
+vendor = "FoxESS"
+model = "H1 Series Hybrid Inverter"
+description = "PV, battery: power, state of charge"
+unit = 247
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 11002
+type = "i16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 11005
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 11008
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 11036
+type = "i16"

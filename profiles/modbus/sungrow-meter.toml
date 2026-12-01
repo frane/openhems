@@ -1,0 +1,336 @@
+# Sungrow DTSU666 (80 A).
+id = "sungrow-meter"
+vendor = "Sungrow"
+model = "DTSU666 (80 A)"
+description = "Grid meter, PV, meter: power, per-phase values, energy"
+unit = 254
+products = [
+  "Sungrow DTSU666 (80 A)",
+  "CHINT DTSU666 (Sungrow firmware)",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "charge"
+kind = "meter"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 362
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 10
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 20
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 100
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 101
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 102
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 97
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 98
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 99
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 356
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 358
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 360
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 362
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 20
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 10
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 100
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 101
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 102
+type = "u16"
+scale = 0.01
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 97
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 98
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 99
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 356
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 358
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 360
+type = "i32"
+scale = -1.0
+negate = true
+
+[[read]]
+asset = "charge"
+channel = "power"
+table = "holding"
+address = 362
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "energy_in"
+table = "holding"
+address = 10
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "charge"
+channel = "energy_out"
+table = "holding"
+address = 20
+type = "u32"
+scale = 10.0
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 100
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 101
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 102
+type = "u16"
+scale = 0.01
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 97
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 98
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "charge"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 99
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 356
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 358
+type = "i32"
+
+[[read]]
+asset = "charge"
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 360
+type = "i32"
