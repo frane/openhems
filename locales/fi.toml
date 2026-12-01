@@ -601,6 +601,8 @@
 "p_client_id" = "Asiakastunnus"
 "p_installation_id" = "Asennuksen tunnus"
 "p_gateway_serial" = "Yhdyskäytävän sarjanumero"
+"p_realm" = "Realm"
+"p_system" = "Järjestelmän tunnus"
 
 [code]
 "solar" = "aurinkoylijäämä"

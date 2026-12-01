@@ -601,6 +601,8 @@
 "p_client_id" = "Klient-ID"
 "p_installation_id" = "Installasjons-ID"
 "p_gateway_serial" = "Gatewayens serienummer"
+"p_realm" = "Realm"
+"p_system" = "System-ID"
 
 [code]
 "solar" = "soloverskudd"

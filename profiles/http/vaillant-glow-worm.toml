@@ -1,0 +1,63 @@
+# Glow-worm heat pumps and boilers through the Glow-worm cloud API (same platform as myVAILLANT).
+id = "vaillant-glow-worm"
+vendor = "Glow-worm"
+model = "MiGo Link"
+description = "Heat pump through the cloud: hot water boost as SG Ready, power"
+url = "https://api.vaillant-group.com/service-connected-control/end-user-app-api/v1"
+poll = "60s"
+refresh = "15m"
+products = [
+  "Glow-worm MiGo Link",
+]
+quirks = [
+  "Sign in with the app account. The sign-in page sends the browser on to an address starting with enduservaillant.page.link://login, which the browser cannot open: copy it from the developer tools (network tab, the last redirect) and paste it here.",
+  "The system ID is the one of the home in the app (the API's /homes list).",
+  "SG Ready normal ends the hot water boost, recommended and forced on start it; OpenHEMS starts it again every 15 minutes while it should run. Blocking is not available.",
+  "Power is the sum of the devices of the home energy management (MPC) where the system has one.",
+]
+
+[oauth]
+authorize = "https://identity.vaillant-group.com/auth/realms/glow-worm-b2c/protocol/openid-connect/auth"
+token = "https://identity.vaillant-group.com/auth/realms/glow-worm-b2c/protocol/openid-connect/token"
+client_id = "myvaillant"
+redirect_uri = "enduservaillant.page.link://login"
+scope = "openid offline_access"
+
+[headers]
+"Accept" = "application/json, text/plain, */*"
+"Accept-Language" = "en-GB"
+"x-app-identifier" = "VAILLANT"
+"x-client-locale" = "en-GB"
+"x-idm-identifier" = "KEYCLOAK"
+"ocp-apim-subscription-key" = "1e0a2f3511fb4c5bbb1c7f9fedd20b1c"
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+path = "/hem/{system}/mpc"
+pointer = "/devices/0/currentPower"
+
+[[read]]
+channel = "power"
+path = "/hem/{system}/mpc"
+pointer = "/devices/1/currentPower"
+add = true
+
+[[read]]
+channel = "power"
+path = "/hem/{system}/mpc"
+pointer = "/devices/2/currentPower"
+add = true
+
+[[control]]
+control = "sg_ready"
+method = "DELETE"
+path = "/systems/{system}/tli/domestic-hot-water/255/boost"
+
+[control.sequences]
+"2" = [{ method = "DELETE", path = "/systems/{system}/tli/domestic-hot-water/255/boost" }]
+"3" = [{ method = "POST", path = "/systems/{system}/tli/domestic-hot-water/255/boost", body = "{}" }]
+"4" = [{ method = "POST", path = "/systems/{system}/tli/domestic-hot-water/255/boost", body = "{}" }]

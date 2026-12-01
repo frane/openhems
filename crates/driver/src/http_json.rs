@@ -1089,6 +1089,11 @@ impl Driver for HttpDriver {
             for c in &seq {
                 self.call(cx, c, 0.0, None).await?;
             }
+            // A single request is repeated on refresh like any other control.
+            if let [c] = seq.as_slice() {
+                self.last
+                    .insert((asset.to_owned(), control), (c.clone(), 0.0, None));
+            }
             return Ok(ApplyOutcome::Applied { read_back: None });
         }
         let text = key.as_ref().and_then(|k| def.values.get(k)).cloned();
