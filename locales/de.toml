@@ -639,6 +639,13 @@
 "f_co2_source" = "CO2-Quelle des Netzes"
 "fc_co2_country" = "Aus der Ländereinstellung"
 "f_postcode" = "Postleitzahl"
+"f_temp_source" = "Prognose der Außentemperatur"
+"fc_temp_weather" = "Vom Wetterdienst"
+"f_second_source" = "Zweite Preisquelle (Ersatz und Verlängerung)"
+"price_no_second" = "Keine"
+"f_partner" = "Partner-ID"
+"f_nmi" = "NMI (Zählerkennung)"
+"f_circuit" = "Stromkreis (z. B. E1)"
 
 [code]
 "solar" = "Sonnenüberschuss"

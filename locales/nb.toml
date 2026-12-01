@@ -639,6 +639,13 @@
 "f_co2_source" = "Nettets CO2-kilde"
 "fc_co2_country" = "Etter valgt land"
 "f_postcode" = "Postnummer"
+"f_temp_source" = "Prognose for utetemperatur"
+"fc_temp_weather" = "Fra værtjenesten"
+"f_second_source" = "Andre priskilde (reserve og forlengelse)"
+"price_no_second" = "Ingen"
+"f_partner" = "Partner-ID"
+"f_nmi" = "NMI (måler-ID)"
+"f_circuit" = "Kurs (f.eks. E1)"
 
 [code]
 "solar" = "soloverskudd"

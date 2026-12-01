@@ -498,6 +498,40 @@ pub fn home_fields() -> Vec<Field> {
 }
 
 pub fn price_fields() -> Vec<Field> {
+    let mut v = price_fields_base();
+    v.extend(SECOND_SOURCE.iter().cloned());
+    v
+}
+
+/// A second market price source: used where the first one has no prices (its fallback and
+/// its extension beyond what it has published).
+static SECOND_SOURCE: std::sync::LazyLock<Vec<Field>> = std::sync::LazyLock::new(|| {
+    let to1 = |p: &'static str| -> &'static str {
+        match p.strip_prefix("prices.0.") {
+            Some(rest) => Box::leak(format!("prices.1.{rest}").into_boxed_str()),
+            None => p,
+        }
+    };
+    price_fields_base()
+        .into_iter()
+        .filter(|f| f.path.starts_with("prices.0."))
+        .map(|mut f| {
+            if f.path == "prices.0.provider" {
+                if let Kind::Select(opts) = &mut f.kind {
+                    opts.insert(0, ("", "price_no_second"));
+                }
+                f.label = "f_second_source";
+                f.default = Json::Null;
+                f.clears = Some("prices.1");
+            }
+            f.path = to1(f.path);
+            f.show_if = f.show_if.map(|(p, v)| (to1(p), v));
+            f
+        })
+        .collect()
+});
+
+fn price_fields_base() -> Vec<Field> {
     const SPOT: &[&str] = &["spot", "all_in"];
     vec![
         Field::new(
@@ -602,6 +636,7 @@ pub fn price_fields() -> Vec<Field> {
                 ("octopus_de", "Octopus Energy Deutschland"),
                 ("octopus_it", "Octopus Energy Italia"),
                 ("amber", "Amber (AU)"),
+                ("localvolts", "Localvolts (AU)"),
                 ("smart_energy", "smartENERGY (AT)"),
                 ("ekz", "EKZ (CH)"),
                 ("groupe_e", "Groupe E (CH)"),
@@ -667,6 +702,11 @@ pub fn price_fields() -> Vec<Field> {
             .show_if("prices.0.provider", &["epexprijzen", "enever", "stromligning"]),
         Field::new("prices.0.contract", "f_contract", Kind::Text).show_if("prices.0.provider", &["spotty"]),
         Field::new("prices.0.site", "f_site", Kind::Text).show_if("prices.0.provider", &["amber"]),
+        Field::new("prices.0.partner", "f_partner", Kind::Text).show_if("prices.0.provider", &["localvolts"]),
+        Field::new("prices.0.nmi", "f_nmi", Kind::Text).show_if("prices.0.provider", &["localvolts"]),
+        Field::new("prices.0.channel", "f_circuit", Kind::Text)
+            .default(json!("E1"))
+            .show_if("prices.0.provider", &["localvolts"]),
         Field::new("prices.0.home", "f_home_id", Kind::Text).show_if("prices.0.provider", &["tibber"]),
         Field::new("prices.0.currency", "f_price_currency", Kind::Text).show_if(
             "prices.0.provider",
@@ -700,6 +740,7 @@ pub fn price_fields() -> Vec<Field> {
                 "spotovyradar",
                 "pstryk",
                 "voltcast",
+                "localvolts",
             ],
         ),
         Field::new("prices.0.email", "f_email", Kind::Text)
@@ -735,6 +776,16 @@ pub fn forecast_fields() -> Vec<Field> {
             .show_if("forecast.weather.0.provider", &["open_meteo"]),
         Field::new("forecast.weather.0.api_key", "f_token", Kind::Secret)
             .show_if("forecast.weather.0.provider", &["open_meteo"]),
+        Field::new(
+            "forecast.temperature.provider",
+            "f_temp_source",
+            Kind::Select(vec![("", "fc_temp_weather"), ("pvnode", "pvnode")]),
+        )
+        .clears("forecast.temperature"),
+        Field::new("forecast.temperature.site", "f_site", Kind::Text)
+            .show_if("forecast.temperature.provider", &["pvnode"]),
+        Field::new("forecast.temperature.api_key", "f_token", Kind::Secret)
+            .show_if("forecast.temperature.provider", &["pvnode"]),
         Field::new(
             PV,
             "f_pv_source",

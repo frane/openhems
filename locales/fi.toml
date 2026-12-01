@@ -639,6 +639,13 @@
 "f_co2_source" = "Verkon CO2-lähde"
 "fc_co2_country" = "Valitun maan mukaan"
 "f_postcode" = "Postinumero"
+"f_temp_source" = "Ulkolämpötilan ennuste"
+"fc_temp_weather" = "Sääpalvelusta"
+"f_second_source" = "Toinen hintalähde (varalla ja jatkoksi)"
+"price_no_second" = "Ei mitään"
+"f_partner" = "Kumppanitunnus"
+"f_nmi" = "NMI (mittarin tunnus)"
+"f_circuit" = "Piiri (esim. E1)"
 
 [code]
 "solar" = "aurinkoylijäämä"

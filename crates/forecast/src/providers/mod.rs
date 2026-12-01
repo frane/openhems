@@ -90,6 +90,67 @@ pub enum PvConfig {
     },
 }
 
+/// A separate outdoor temperature forecast that replaces the weather service's temperature
+/// (for heat pump planning).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "snake_case")]
+pub enum TemperatureConfig {
+    /// pvnode (site id and API key), 15-minute values.
+    Pvnode { site: String, api_key: String },
+    /// Any JSON API with temperatures in °C.
+    Json {
+        #[serde(flatten)]
+        spec: Box<openhems_tariff::series::SeriesSpec>,
+    },
+}
+
+impl TemperatureConfig {
+    pub fn spec(&self) -> openhems_tariff::series::SeriesSpec {
+        match self {
+            Self::Pvnode { site, api_key } => openhems_tariff::series::SeriesSpec {
+                url: format!(
+                    "https://api.pvnode.com/v2/forecast/{site}?include=weather&forecast_days=2&past_days=0&timezone=utc"
+                ),
+                headers: [("Authorization".to_string(), format!("Bearer {api_key}"))].into(),
+                items: "/values".into(),
+                start: "/timestamp".into(),
+                value: "/temp".into(),
+                scale: 1.0,
+                step_minutes: 15,
+                ..Default::default()
+            },
+            Self::Json { spec } => (**spec).clone(),
+        }
+    }
+
+    /// Fetches the temperatures and writes them into the weather forecast; intervals the
+    /// temperature source does not cover keep the weather service's value.
+    pub async fn apply(&self, http: &dyn Http, now: Timestamp, w: &mut WeatherForecast) -> Result<(), Error> {
+        let rows = openhems_tariff::series::fetch(&self.spec(), http, now)
+            .await
+            .map_err(|e| Error::Parse(e.to_string()))?;
+        overlay_temperature(w, &rows);
+        Ok(())
+    }
+}
+
+/// Replaces each weather point's temperature by the time-weighted mean of the rows.
+pub fn overlay_temperature(w: &mut WeatherForecast, rows: &[(Interval, f64)]) {
+    for p in &mut w.points {
+        let (mut sum, mut d) = (0.0, 0.0);
+        for (iv, c) in rows {
+            if let Some(i) = iv.intersection(&p.interval) {
+                let s = i.duration().as_secs_f64();
+                sum += c * s;
+                d += s;
+            }
+        }
+        if d > 0.0 {
+            p.temperature = openhems_units::Temperature::celsius(sum / d);
+        }
+    }
+}
+
 /// PV power forecast from a JSON series.
 pub struct JsonPv {
     pub id: String,

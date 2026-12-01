@@ -639,6 +639,13 @@
 "f_co2_source" = "Zdroj CO2 sítě"
 "fc_co2_country" = "Podle zvolené země"
 "f_postcode" = "PSČ"
+"f_temp_source" = "Předpověď venkovní teploty"
+"fc_temp_weather" = "Z meteorologické služby"
+"f_second_source" = "Druhý zdroj cen (záloha a doplnění)"
+"price_no_second" = "Žádný"
+"f_partner" = "ID partnera"
+"f_nmi" = "NMI (identifikátor elektroměru)"
+"f_circuit" = "Okruh (např. E1)"
 
 [code]
 "solar" = "solární přebytek"

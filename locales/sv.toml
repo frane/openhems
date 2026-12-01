@@ -639,6 +639,13 @@
 "f_co2_source" = "Nätets CO2-källa"
 "fc_co2_country" = "Enligt valt land"
 "f_postcode" = "Postnummer"
+"f_temp_source" = "Prognos för utetemperatur"
+"fc_temp_weather" = "Från vädertjänsten"
+"f_second_source" = "Andra priskälla (reserv och förlängning)"
+"price_no_second" = "Ingen"
+"f_partner" = "Partner-id"
+"f_nmi" = "NMI (mätar-id)"
+"f_circuit" = "Krets (t.ex. E1)"
 
 [code]
 "solar" = "solöverskott"

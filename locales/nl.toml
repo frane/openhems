@@ -639,6 +639,13 @@
 "f_co2_source" = "CO2-bron van het net"
 "fc_co2_country" = "Volgens het gekozen land"
 "f_postcode" = "Postcode"
+"f_temp_source" = "Voorspelling buitentemperatuur"
+"fc_temp_weather" = "Van de weerdienst"
+"f_second_source" = "Tweede prijsbron (reserve en aanvulling)"
+"price_no_second" = "Geen"
+"f_partner" = "Partner-ID"
+"f_nmi" = "NMI (meteridentificatie)"
+"f_circuit" = "Groep (bv. E1)"
 
 [code]
 "solar" = "zonne-overschot"

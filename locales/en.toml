@@ -639,6 +639,13 @@
 "f_co2_source" = "Grid CO2 source"
 "fc_co2_country" = "From the country setting"
 "f_postcode" = "Postcode"
+"f_temp_source" = "Outdoor temperature forecast"
+"fc_temp_weather" = "From the weather service"
+"f_second_source" = "Second price source (fallback and extension)"
+"price_no_second" = "None"
+"f_partner" = "Partner ID"
+"f_nmi" = "NMI (meter identifier)"
+"f_circuit" = "Circuit (e.g. E1)"
 
 [code]
 "solar" = "solar surplus"

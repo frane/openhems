@@ -639,6 +639,13 @@
 "f_co2_source" = "Source CO2 du réseau"
 "fc_co2_country" = "Selon le pays choisi"
 "f_postcode" = "Code postal"
+"f_temp_source" = "Prévision de température extérieure"
+"fc_temp_weather" = "Du service météo"
+"f_second_source" = "Deuxième source de prix (secours et prolongation)"
+"price_no_second" = "Aucune"
+"f_partner" = "ID partenaire"
+"f_nmi" = "NMI (identifiant du compteur)"
+"f_circuit" = "Circuit (p. ex. E1)"
 
 [code]
 "solar" = "surplus solaire"

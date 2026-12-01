@@ -217,6 +217,27 @@ impl JsonPrices {
         }
     }
 
+    /// Localvolts (AU): price of the chosen circuit (e.g. E1) per 5-minute interval in
+    /// ct/kWh; times mark the interval end.
+    pub fn localvolts(token: &str, partner: &str, nmi: &str, channel: &str) -> Self {
+        let mut p = Self::simple(
+            "localvolts",
+            format!("https://api.localvolts.com/v2/customer/interval?NMI={nmi}&from=current&to=1day"),
+            "",
+            "/intervalEnd",
+            None,
+            "/flexUp",
+            5,
+            PriceUnit::CentsPerKwh,
+            PriceKind::AllIn,
+        )
+        .with_header("Authorization", format!("apikey {token}"))
+        .with_header("partner", partner.into());
+        p.spec.filter = Some(format!("circuit={channel}"));
+        p.spec.time_is_end = true;
+        p
+    }
+
     /// lekker Energie (NL): prices in ct/kWh.
     pub fn lekker(token: &str) -> Self {
         Self::simple(
@@ -535,5 +556,24 @@ mod tests {
             pts[0].interval.end.as_second() - pts[0].interval.start.as_second(),
             900
         );
+    }
+}
+
+#[cfg(test)]
+mod localvolts_tests {
+    #[test]
+    fn circuit_and_interval_end() {
+        let p = super::JsonPrices::localvolts("k", "p", "123", "E1");
+        let b =
+            br#"[{"circuit":"E1","intervalEnd":"2026-12-01T00:05:00Z","intervalDuration":"5","flexUp":31.5},
+            {"circuit":"B1","intervalEnd":"2026-12-01T00:05:00Z","intervalDuration":"5","flexUp":9.0}]"#;
+        let r = openhems_tariff_parse(&p, b);
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[0].0.start.to_string(), "2026-12-01T00:00:00Z");
+        assert!((r[0].1 - 31.5).abs() < 1e-9);
+    }
+
+    fn openhems_tariff_parse(p: &super::JsonPrices, b: &[u8]) -> Vec<(openhems_units::Interval, f64)> {
+        crate::series::parse(&p.spec, b).unwrap()
     }
 }

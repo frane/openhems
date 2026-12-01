@@ -8,7 +8,7 @@ use openhems_api::auth::{Token, User};
 use openhems_api::mqtt::MqttConfig;
 use openhems_control::Mode;
 use openhems_drivers::DriverConfig;
-use openhems_forecast::providers::{PvConfig, WeatherConfig};
+use openhems_forecast::providers::{PvConfig, TemperatureConfig, WeatherConfig};
 use openhems_model::{Asset, AssetId, ConsumptionControl, ExportRules, RecurringGoal, Site};
 use openhems_planner::Objective;
 use openhems_tariff::{ProviderConfig, Tariff};
@@ -65,6 +65,9 @@ pub struct ForecastConfig {
     pub weather: Vec<WeatherConfig>,
     #[serde(default)]
     pub pv: Vec<PvConfig>,
+    /// Separate outdoor temperature forecast.
+    #[serde(default)]
+    pub temperature: Option<TemperatureConfig>,
     /// Carbon intensity source.
     #[serde(default)]
     pub co2: Option<openhems_forecast::carbon::CarbonConfig>,

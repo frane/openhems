@@ -1784,6 +1784,7 @@ async fn price_task(
         return;
     }
     let mut next = vec![tokio::time::Instant::now(); providers.len()];
+    let mut until: Vec<Option<jiff::Timestamp>> = vec![None; providers.len()];
     let mut invoices_at = tokio::time::Instant::now();
     let mut days_at = tokio::time::Instant::now();
     loop {
@@ -1826,6 +1827,25 @@ async fn price_task(
                         PriceKind::Spot => "spot",
                         PriceKind::AllIn => "supplier",
                     };
+                    // Sources are listed by priority: a later source of the same kind only
+                    // adds prices after those an earlier source last delivered.
+                    let after = (0..i)
+                        .filter(|&j| providers[j].kind() == p.kind())
+                        .filter_map(|j| until[j])
+                        .max();
+                    let c = match after {
+                        Some(t) => openhems_tariff::PriceCurve::new(
+                            c.points()
+                                .iter()
+                                .filter(|x| x.interval.start >= t)
+                                .cloned()
+                                .collect(),
+                        ),
+                        None => c,
+                    };
+                    if let Some(end) = c.span().map(|s| s.end) {
+                        until[i] = Some(until[i].map_or(end, |u: jiff::Timestamp| u.max(end)));
+                    }
                     let _ = store.save_prices(kind, &c);
                     if cfg.store.journal {
                         let _ = store.journal(now, &format!("prices:{kind}"), &c);
@@ -1880,9 +1900,17 @@ async fn forecast_task(
     sim: Option<openhems_sim::World>,
 ) {
     let loc = &cfg.site.location;
-    let weather: Vec<_> = cfg
-        .forecast
-        .weather
+    // Without a chosen weather service, Open-Meteo (free, worldwide); a simulated household
+    // keeps its simulated sky.
+    let chosen = if cfg.forecast.weather.is_empty() && sim.is_none() {
+        vec![openhems_forecast::providers::WeatherConfig::OpenMeteo {
+            models: None,
+            api_key: None,
+        }]
+    } else {
+        cfg.forecast.weather.clone()
+    };
+    let weather: Vec<_> = chosen
         .iter()
         .map(|w| w.build(loc.latitude, loc.longitude))
         .collect();
@@ -1901,7 +1929,12 @@ async fn forecast_task(
         let mut got = false;
         for w in &weather {
             match w.forecast(http.as_ref(), now).await {
-                Ok(f) => {
+                Ok(mut f) => {
+                    if let Some(t) = &cfg.forecast.temperature
+                        && let Err(e) = t.apply(http.as_ref(), now, &mut f).await
+                    {
+                        tracing::warn!("temperature forecast: {e}");
+                    }
                     let _ = core.send(CoreMsg::Weather(f)).await;
                     got = true;
                     break;

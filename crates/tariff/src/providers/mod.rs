@@ -121,6 +121,14 @@ pub enum ProviderConfig {
         token: String,
         site: String,
     },
+    /// Localvolts (Australia): API key, partner id, NMI and circuit.
+    Localvolts {
+        token: String,
+        partner: String,
+        nmi: String,
+        #[serde(default = "e1")]
+        channel: String,
+    },
     /// REE ESIOS (Spain): PVPC by default (indicator 1001), region "Península",
     /// "Canarias", "Baleares", "Ceuta" or "Melilla".
     Esios {
@@ -405,6 +413,12 @@ impl ProviderConfig {
                 token.as_deref(),
             )),
             Self::Lekker { token } => Box::new(json::JsonPrices::lekker(token)),
+            Self::Localvolts {
+                token,
+                partner,
+                nmi,
+                channel,
+            } => Box::new(json::JsonPrices::localvolts(token, partner, nmi, channel)),
             Self::Elpriser {
                 zone,
                 currency,
@@ -505,6 +519,10 @@ pub(crate) fn intervals_from_starts(starts: &[Timestamp], fallback: Duration) ->
 /// Keeps the points overlapping `w`.
 pub(crate) fn clip(points: Vec<PricePoint>, w: Interval) -> PriceCurve {
     PriceCurve::new(points.into_iter().filter(|p| p.interval.overlaps(&w)).collect())
+}
+
+fn e1() -> String {
+    "E1".into()
 }
 
 #[cfg(test)]
