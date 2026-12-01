@@ -8,14 +8,14 @@ The building blocks are the same everywhere:
 
 | Building block | Where in Settings | What it covers |
 |---|---|---|
-| Electricity price | Electricity price | Fixed price, dynamic (market price plus markup and VAT) or the supplier's final price, and the price source |
+| Electricity price | Electricity price | Fixed price, time of use, dynamic (market price plus markup, grid fee, levies and VAT) or the supplier's final price, and the price source |
 | Feed-in | Electricity price | Remuneration, no remuneration at negative prices, costs per kWh fed in |
 | Settlement | Electricity price | Every kWh as it flows, net metering (export cancels import at a ratio) or net billing (export earns a credit, capped at the bill, with an optional payout share) |
 | Power charges | Power charges | A price per kW on the monthly peak or on the average of the highest peaks, stepped charges by peak, or contracted power that also caps the import |
 | Grid operator | Grid operator | Feed-in cap, the power allowed while a control signal is active |
 | Meter | Add a meter | P1 (DSMR), HAN/DLMS (plain or encrypted), SML, Linky TIC, D0 |
 
-Time-of-use prices and time-variable grid fees are kept in the settings file for now (`tariff.energy` with `type = "time_of_use"` and `tariff.grid_fee` windows). They will move into the app.
+Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a dynamic tariff) are rows of times with their own price: from, to, every day or only Monday to Friday or weekends, all year or only October to March or April to September. Outside all rows the price at other times applies.
 
 ## Austria
 

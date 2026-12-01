@@ -485,3 +485,11 @@ textarea.input.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, mon
 .editor-pop { margin-top: 10px; flex-basis: 100%; }
 .row.between.dev-head { flex-wrap: wrap; }
 .card.flat { box-shadow: none; border: 1px solid var(--border); padding: 14px; }
+
+/* Time windows of a tariff: from – to, days, season, price, remove. */
+.windows { display: grid; gap: 8px; }
+.window-row { display: grid; grid-template-columns: 1fr auto 1fr 6em auto; gap: 6px; align-items: center;
+  padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.window-row .input { min-width: 0; }
+.window-row .days { grid-column: 1 / 4; }
+.window-row .season { grid-column: 4 / 6; }

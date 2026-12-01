@@ -24,6 +24,8 @@ pub enum Kind {
     Bool,
     /// Brackets of a stepped charge, written `2=120; 5=190; =420` (up to kW = amount).
     Steps,
+    /// Time windows with a price each (time of use, time-variable grid fees).
+    Windows,
 }
 
 #[derive(Clone, PartialEq)]
@@ -92,6 +94,20 @@ fn num_text(v: &Json) -> String {
     }
 }
 
+/// Whether a field is shown: its condition holds and the field it depends on is shown too.
+fn shown_in(fields: &[Field], vals: &BTreeMap<&'static str, Json>, f: &Field, depth: u8) -> bool {
+    let Some((p, vs)) = f.show_if else {
+        return true;
+    };
+    if !vs.contains(&as_text(vals.get(p).unwrap_or(&Json::Null)).as_str()) {
+        return false;
+    }
+    match fields.iter().find(|x| x.path == p) {
+        Some(parent) if depth < 4 => shown_in(fields, vals, parent, depth + 1),
+        _ => true,
+    }
+}
+
 /// A card with fields that are saved together.
 #[component]
 pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'static str) -> Element {
@@ -115,10 +131,7 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
             values.set(m);
         }
     });
-    let visible = |f: &Field| match f.show_if {
-        Some((p, vs)) => vs.contains(&as_text(values.read().get(p).unwrap_or(&Json::Null)).as_str()),
-        None => true,
-    };
+    let visible = |f: &Field| shown_in(&fields, &values.read(), f, 0);
     let save = {
         let fields = fields.clone();
         move |_| {
@@ -127,10 +140,7 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
             busy.set(true);
             spawn(async move {
                 let vals = values.read().clone();
-                let shown = |f: &Field| match f.show_if {
-                    Some((p, vs)) => vs.contains(&as_text(vals.get(p).unwrap_or(&Json::Null)).as_str()),
-                    None => true,
-                };
+                let shown = |f: &Field| shown_in(&fields, &vals, f, 0);
                 let out: Vec<(String, Json)> = fields
                     .iter()
                     .filter(|f| shown(f))
@@ -244,6 +254,12 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                 }
             }
         },
+        Kind::Windows => rsx! {
+            div { class: "field", style: "grid-column:1/-1",
+                label { "{label}" }
+                WindowsInput { value: value.clone(), on_change }
+            }
+        },
         Kind::Steps => rsx! {
             div { class: "field",
                 label { "{label}" }
@@ -268,6 +284,114 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                 }
             }
         },
+    }
+}
+
+const DAYS: [(&str, &[u8]); 3] = [
+    ("days_all", &[]),
+    ("days_weekdays", &[1, 2, 3, 4, 5]),
+    ("days_weekend", &[6, 7]),
+];
+const SEASONS: [(&str, &[u8]); 3] = [
+    ("season_all", &[]),
+    ("season_winter", &[10, 11, 12, 1, 2, 3]),
+    ("season_summer", &[4, 5, 6, 7, 8, 9]),
+];
+
+fn list_u8(v: &Json) -> Vec<u8> {
+    v.as_array()
+        .map(|a| a.iter().filter_map(|x| x.as_u64().map(|n| n as u8)).collect())
+        .unwrap_or_default()
+}
+
+/// Rows of `from`–`to` = price, on all days, weekdays or weekends, all year, in winter or in
+/// summer. The first matching row wins; outside all rows the default price applies.
+#[component]
+fn WindowsInput(value: Json, on_change: EventHandler<Json>) -> Element {
+    let ctx = use_context::<Ctx>();
+    let l = ctx.l;
+    let rows: Vec<Json> = value.as_array().cloned().unwrap_or_default();
+    let set = move |rows: Vec<Json>| {
+        on_change.call(if rows.is_empty() {
+            Json::Null
+        } else {
+            Json::Array(rows)
+        })
+    };
+    rsx! {
+        div { class: "windows",
+            for (i, w) in rows.iter().enumerate() {
+                {
+                    let rows_a = rows.clone();
+                    let rows_b = rows.clone();
+                    let rows_c = rows.clone();
+                    let rows_d = rows.clone();
+                    let rows_e = rows.clone();
+                    let rows_f = rows.clone();
+                    let days = list_u8(&w["weekdays"]);
+                    let months = list_u8(&w["months"]);
+                    let edit = move |mut rows: Vec<Json>, k: &str, v: Json| {
+                        if v.is_null() || v.as_array().is_some_and(Vec::is_empty) {
+                            if let Some(o) = rows[i].as_object_mut() {
+                                o.remove(k);
+                            }
+                        } else {
+                            rows[i][k] = v;
+                        }
+                        set(rows);
+                    };
+                    rsx! {
+                        div { class: "window-row",
+                            input { class: "input", r#type: "time", value: "{as_text(&w[\"from\"])}",
+                                oninput: move |e| edit(rows_a.clone(), "from", json!(e.value())) }
+                            span { class: "faint", "–" }
+                            input { class: "input", r#type: "time", value: "{as_text(&w[\"to\"])}",
+                                oninput: move |e| edit(rows_b.clone(), "to", json!(e.value())) }
+                            input { class: "input num", r#type: "number", step: "any", value: "{num_text(&w[\"price\"])}",
+                                aria_label: "{l.t(\"f_price_kwh\")}",
+                                oninput: move |e| edit(rows_e.clone(), "price", e.value().trim().parse::<f64>().map_or(Json::Null, |n| json!(n))) }
+                            button { class: "btn soft small", aria_label: "{l.t(\"remove\")}",
+                                onclick: move |_| {
+                                    let mut r = rows_f.clone();
+                                    r.remove(i);
+                                    set(r);
+                                },
+                                "×"
+                            }
+                            select { class: "input days",
+                                onchange: move |e| {
+                                    let d = DAYS.iter().find(|(k, _)| *k == e.value()).map_or(&[][..], |(_, d)| d);
+                                    edit(rows_c.clone(), "weekdays", json!(d));
+                                },
+                                for (k, d) in DAYS {
+                                    option { value: k, selected: days == d, "{l.t(k)}" }
+                                }
+                            }
+                            select { class: "input season",
+                                onchange: move |e| {
+                                    let m = SEASONS.iter().find(|(k, _)| *k == e.value()).map_or(&[][..], |(_, m)| m);
+                                    edit(rows_d.clone(), "months", json!(m));
+                                },
+                                for (k, m) in SEASONS {
+                                    option { value: k, selected: months == m, "{l.t(k)}" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            button { class: "btn soft small",
+                onclick: {
+                    let rows = rows.clone();
+                    move |_| {
+                        let mut r = rows.clone();
+                        r.push(json!({ "from": "22:00", "to": "06:00", "price": 0.0 }));
+                        set(r);
+                    }
+                },
+                "+ {l.t(\"add_window\")}"
+            }
+        }
     }
 }
 
@@ -335,6 +459,7 @@ pub fn price_fields() -> Vec<Field> {
             "f_price_kind",
             Kind::Select(vec![
                 ("fixed", "price_fixed"),
+                ("time_of_use", "price_tou"),
                 ("spot", "price_dynamic"),
                 ("all_in", "price_supplier"),
             ]),
@@ -342,9 +467,25 @@ pub fn price_fields() -> Vec<Field> {
         .default(json!("fixed")),
         Field::new("tariff.energy.price", "f_price_kwh", Kind::Number("/kWh"))
             .show_if("tariff.energy.type", &["fixed"]),
+        Field::new(
+            "tariff.energy.schedule.default",
+            "f_price_other",
+            Kind::Number("/kWh"),
+        )
+        .default(json!(0.0))
+        .show_if("tariff.energy.type", &["time_of_use"]),
+        Field::new("tariff.energy.schedule.windows", "f_price_windows", Kind::Windows)
+            .show_if("tariff.energy.type", &["time_of_use"]),
         Field::new("tariff.energy.markup", "f_markup", Kind::Number("/kWh"))
             .show_if("tariff.energy.type", &["spot"]),
         Field::new("tariff.vat", "f_vat", Kind::Number("0–1")).show_if("tariff.energy.type", &["spot"]),
+        Field::new("tariff.grid_fee.default", "f_grid_fee", Kind::Number("/kWh"))
+            .default(json!(0.0))
+            .show_if("tariff.energy.type", &["spot", "all_in"]),
+        Field::new("tariff.grid_fee.windows", "f_grid_fee_windows", Kind::Windows)
+            .show_if("tariff.energy.type", &["spot", "all_in"]),
+        Field::new("tariff.levies", "f_levies", Kind::Number("/kWh"))
+            .show_if("tariff.energy.type", &["spot", "all_in"]),
         Field::new(
             "tariff.export.type",
             "f_feed_in_kind",
