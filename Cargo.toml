@@ -51,6 +51,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 good_lp = { version = "1.15", default-features = false, features = ["microlp"] }
 clap = { version = "4", features = ["derive", "env"] }
 tokio-tungstenite = "0.26"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
 mdns-sd = "0.13"
 argon2 = "0.5"
 rand = "0.8"

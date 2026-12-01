@@ -1,0 +1,29 @@
+# Solaranzeige (Raspberry Pi solar monitor) publishing over MQTT.
+id = "solaranzeige"
+vendor = "Solaranzeige"
+model = "MQTT"
+description = "Grid and PV power"
+prefix_placeholder = "%topic%"
+products = ["Solaranzeige"]
+quirks = ["The topic prefix is the one set in Solaranzeige, usually \"solaranzeige/box1\"."]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+# Positive while feeding in.
+[[read]]
+asset = "grid"
+channel = "power"
+topic = "%topic%/einspeisung_bezug"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+topic = "%topic%/pv_leistung"
+negate = true

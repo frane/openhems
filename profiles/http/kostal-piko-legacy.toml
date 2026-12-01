@@ -1,0 +1,21 @@
+# Kostal PIKO inverters of the first generation (web page with basic authentication).
+id = "kostal-piko-legacy"
+vendor = "Kostal"
+model = "PIKO (legacy web interface)"
+description = "PV: current AC power read from the status page"
+poll = "10s"
+basic_auth = true
+products = ["Kostal Piko (legacy)"]
+quirks = ["The power is read from the status page; at night the page shows no number and the power counts as 0."]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/"
+pointer = ""
+regex = '(?s)aktuell</td>\s+<td[^>]+>\s+(\d+)</td>'
+negate = true
+missing = 0

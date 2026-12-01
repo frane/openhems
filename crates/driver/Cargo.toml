@@ -9,6 +9,7 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
+regex.workspace = true
 openhems-units.workspace = true
 openhems-model.workspace = true
 openhems-http.workspace = true

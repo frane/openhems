@@ -57,6 +57,10 @@ pub struct JsonRead {
     /// Read the number after the last occurrence of this text (`"ON|1234.5 W"` with `|`).
     #[serde(default)]
     pub after: Option<String>,
+    /// For HTML or text pages: the number in the first group of this regular expression
+    /// (or the whole match), searched in the text at `pointer`.
+    #[serde(default)]
+    pub regex: Option<String>,
     /// Flip the sign while the number at this pointer is not zero (direction flags).
     #[serde(default)]
     pub negate_if: Option<String>,
@@ -727,6 +731,10 @@ impl HttpDriver {
             resp.check()?;
             // Plain-text answers (a bare state or number) become a JSON string or number,
             // read with the empty pointer.
+            // Pages read with a regular expression stay text.
+            if r.regex.is_some() {
+                return Ok(serde_json::Value::String(resp.text()));
+            }
             let doc = serde_json::from_slice(&resp.body).unwrap_or_else(|_| {
                 let t = resp.text();
                 let t = t.trim();
@@ -1113,7 +1121,13 @@ impl Driver for HttpDriver {
             {
                 continue;
             }
-            let key = format!("{} {} {}", r.method, r.path, r.body.as_deref().unwrap_or(""));
+            let key = format!(
+                "{} {} {} {}",
+                r.method,
+                r.path,
+                r.body.as_deref().unwrap_or(""),
+                r.regex.is_some()
+            );
             if !cache.contains_key(&key) {
                 let v = self.read_doc(cx, &r).await?;
                 cache.insert(key.clone(), v);
@@ -1123,6 +1137,16 @@ impl Driver for HttpDriver {
             // Text: status and identifiers, flags given as words, labelled words.
             let pointer = self.subst(&r.pointer);
             let num = match (&r.after, r.units) {
+                _ if r.regex.is_some() => pointer_text(doc, &pointer).and_then(|t| {
+                    let re = regex::Regex::new(r.regex.as_deref().unwrap_or_default()).ok()?;
+                    let c = re.captures(&t)?;
+                    let m = c.get(1).or_else(|| c.get(0))?.as_str();
+                    if r.units {
+                        with_unit(m)
+                    } else {
+                        leading_number(m.trim())
+                    }
+                }),
                 (Some(sep), units) => pointer_text(doc, &pointer).and_then(|t| {
                     let part = t.rsplit_once(sep.as_str()).map_or(t.as_str(), |(_, b)| b);
                     if units {
