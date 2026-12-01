@@ -2,7 +2,9 @@
 id = "sessy-smart-battery"
 vendor = "Sessy"
 model = "Sessy Smart Battery"
-description = "Battery: power, per-phase values, state of charge"
+description = "Battery: power, per-phase values, state of charge, battery control"
+# The local API asks for the user and password printed on the dongle.
+basic_auth = true
 
 [headers]
 "content-type" = "application/json"
@@ -48,3 +50,30 @@ of = "l3"
 path = "/api/v1/power/status"
 pointer = "/renewable_energy_phase3/voltage_rms"
 scale = 0.001
+
+# Normal strategy, or API strategy with a setpoint of 0 W to hold.
+[[control]]
+control = "mode"
+asset = "battery"
+path = "/api/v1/power/active_strategy"
+release_to = "self_consumption"
+sequences.self_consumption = [
+  { method = "POST", path = "/api/v1/power/active_strategy", body = "{\"strategy\": \"POWER_STRATEGY_NOM\"}" },
+]
+sequences.hold = [
+  { method = "POST", path = "/api/v1/power/active_strategy", body = "{\"strategy\": \"POWER_STRATEGY_API\"}" },
+  { method = "POST", path = "/api/v1/power/setpoint", body = "{\"setpoint\": 0}" },
+]
+
+# Charge or discharge at a given power under the API strategy; the setpoint counts
+# charging negative.
+[[control]]
+control = "power_setpoint"
+asset = "battery"
+method = "POST"
+path = "/api/v1/power/setpoint"
+body = "{\"setpoint\": {int}}"
+scale = -1.0
+before_each = [
+  { method = "POST", path = "/api/v1/power/active_strategy", body = "{\"strategy\": \"POWER_STRATEGY_API\"}" },
+]

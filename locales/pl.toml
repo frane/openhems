@@ -694,6 +694,8 @@
 "p_charge_w" = "Moc ładowania z sieci (W)"
 "p_access_key" = "Klucz dostępu"
 "p_secret_key" = "Klucz tajny"
+"p_circuit" = "Obwód lub złącze (1, 2, …)"
+"p_nominal_power" = "Moc znamionowa (W)"
 
 [code]
 "solar" = "nadwyżka słoneczna"

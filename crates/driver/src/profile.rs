@@ -210,6 +210,9 @@ pub struct ControlDef {
     /// Writes needed before this control works (e.g. enable remote control).
     #[serde(default)]
     pub before: Vec<Write>,
+    /// Writes made before every value (a mode register that other controls change too).
+    #[serde(default)]
+    pub before_each: Vec<Write>,
     /// The register is stored in flash: the write policy must budget it.
     #[serde(default)]
     pub flash: bool,
@@ -221,6 +224,16 @@ pub struct ControlDef {
     /// a request gets the highest stage at or below it.
     #[serde(default)]
     pub stages: Vec<[f64; 2]>,
+    /// The device takes the value in % of its nominal power, read from this register
+    /// (times `percent_of_scale` for W). `scale` then applies to the percentage.
+    #[serde(default)]
+    pub percent_of: Option<Register>,
+    #[serde(default = "one")]
+    pub percent_of_scale: f64,
+    /// The device takes the value in % of its nominal power, which it does not report:
+    /// the user enters it with the device.
+    #[serde(default)]
+    pub percent_of_nominal: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -233,6 +246,18 @@ pub struct Write {
     /// flags); `value` is then ignored.
     #[serde(default)]
     pub set_bits: Option<u64>,
+    /// Write the raw value of this register instead of `value` (e.g. a reserve raised to
+    /// the current state of charge to hold the battery).
+    #[serde(default)]
+    pub from: Option<Register>,
+    /// Write a value that changes on every write and keepalive (a watchdog the device
+    /// expects to see moving); `value` is then ignored.
+    #[serde(default)]
+    pub heartbeat: bool,
+    /// Factor applied to the raw value of `from` (a state of charge in % written to a
+    /// reserve in 0.1 %).
+    #[serde(default = "one")]
+    pub from_scale: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -354,7 +379,14 @@ impl Profile {
                 r.address += r.stride.map_or(off, |s| (n - 1) * s);
             }
         };
-        let mvw = |ws: &mut Vec<Write>| ws.iter_mut().for_each(|w| mv(&mut w.reg));
+        let mvw = |ws: &mut Vec<Write>| {
+            ws.iter_mut().for_each(|w| {
+                mv(&mut w.reg);
+                if let Some(f) = &mut w.from {
+                    mv(f);
+                }
+            })
+        };
         for r in &mut self.read {
             mv(&mut r.reg);
             if let Some(f) = &mut r.times {
@@ -377,11 +409,15 @@ impl Profile {
             if let Some(r) = &mut d.read_back {
                 mv(r);
             }
+            if let Some(r) = &mut d.percent_of {
+                mv(r);
+            }
             d.mirror.iter_mut().for_each(&mv);
             mvw(&mut d.when_positive);
             mvw(&mut d.when_negative);
             mvw(&mut d.when_zero);
             mvw(&mut d.before);
+            mvw(&mut d.before_each);
             d.sequences.values_mut().for_each(&mvw);
             if let Some(cs) = &mut d.contacts {
                 for x in cs {
@@ -619,6 +655,15 @@ pub struct ProfileDriver {
     unsupported: BTreeMap<(Table, u16), u64>,
     /// Control writes in the order they were made, for `keepalive.repeat`.
     last: Vec<(Register, f64)>,
+    /// Nominal power entered by the user, W (controls with `percent_of_nominal`).
+    nominal_w: Option<f64>,
+    /// Registers last written as a heartbeat: keepalive writes a new value.
+    heartbeats: Vec<Register>,
+}
+
+/// A value between 1 and 30000 that changes every second.
+fn heartbeat() -> f64 {
+    (jiff::Timestamp::now().as_second().rem_euclid(30000) + 1) as f64
 }
 
 /// The leading number of a firmware string ("3.52.1" → 3.52, "v352" → 352).
@@ -648,7 +693,15 @@ impl ProfileDriver {
             prepared: Default::default(),
             unsupported: BTreeMap::new(),
             last: Vec::new(),
+            nominal_w: None,
+            heartbeats: Vec::new(),
         }
+    }
+
+    /// Nominal power of the device in W, for controls given in % of it.
+    pub fn with_nominal(mut self, w: Option<f64>) -> Self {
+        self.nominal_w = w;
+        self
     }
 
     fn firmware_ok(&self, min: Option<f64>, max: Option<f64>) -> bool {
@@ -705,7 +758,16 @@ impl ProfileDriver {
                 }
                 continue;
             }
-            self.write_reg(&w.reg, w.value).await?;
+            let v = match &w.from {
+                Some(r) => {
+                    self.read_reg(r)
+                        .await?
+                        .ok_or_else(|| Error::Protocol(format!("no value at {}", r.address)))?
+                        * w.from_scale
+                }
+                None => w.value,
+            };
+            self.write_reg(&w.reg, v).await?;
         }
         Ok(())
     }
@@ -721,7 +783,23 @@ impl ProfileDriver {
 
     async fn write_controls(&mut self, writes: &[Write]) -> Result<()> {
         for w in writes {
-            self.write_control(&w.reg, w.value).await?;
+            if w.heartbeat {
+                self.write_control(&w.reg, heartbeat()).await?;
+                self.heartbeats.push(w.reg.clone());
+                continue;
+            }
+            self.heartbeats
+                .retain(|x| (x.table, x.address) != (w.reg.table, w.reg.address));
+            let v = match &w.from {
+                Some(r) => {
+                    self.read_reg(r)
+                        .await?
+                        .ok_or_else(|| Error::Protocol(format!("no value at {}", r.address)))?
+                        * w.from_scale
+                }
+                None => w.value,
+            };
+            self.write_control(&w.reg, v).await?;
         }
         Ok(())
     }
@@ -963,6 +1041,9 @@ impl Driver for ProfileDriver {
         if !def.before.is_empty() && self.prepared.insert((asset.to_owned(), control)) {
             self.write_all(&def.before).await?;
         }
+        if !def.before_each.is_empty() {
+            self.write_controls(&def.before_each).await?;
+        }
         if let Some(contacts) = &def.contacts {
             let s = value
                 .as_sg_ready()
@@ -1028,6 +1109,29 @@ impl Driver for ProfileDriver {
             (Some(r), true) => r.clone(),
             _ => def.register.clone().expect("validated"),
         };
+        // Nominal power for devices that take a percentage.
+        let nominal = match &def.percent_of {
+            None if def.percent_of_nominal => {
+                let n = self
+                    .nominal_w
+                    .filter(|n| *n > 0.0)
+                    .ok_or_else(|| Error::Config("nominal power of the device not set".into()))?;
+                x = x / n * 100.0;
+                Some(n)
+            }
+            Some(r) => {
+                let n = self
+                    .read_reg(r)
+                    .await?
+                    .map(|n| n * def.percent_of_scale)
+                    .filter(|n| *n > 0.0)
+                    .ok_or_else(|| Error::Protocol(format!("no nominal power at {}", r.address)))?;
+                x = x / n * 100.0;
+                Some(n)
+            }
+            None => None,
+        };
+        let watts = |p: f64| nominal.map_or(p, |n| p * n / 100.0);
         let raw = to_raw(&def, x);
         self.write_control(&reg, raw).await?;
         for m in &def.mirror {
@@ -1041,10 +1145,11 @@ impl Driver for ProfileDriver {
         let rb = self
             .read_reg(&rb_reg)
             .await?
-            .map(|r| control_value(control, from_raw(&def, r), &def));
+            .map(|r| control_value(control, watts(from_raw(&def, r)), &def));
         // The value actually requested after clamping.
-        let effective = control_value(control, from_raw(&def, raw), &def);
-        Ok(outcome(&effective, rb, def.tolerance.max(def.scale.abs() / 2.0)))
+        let effective = control_value(control, watts(from_raw(&def, raw)), &def);
+        let tolerance = def.tolerance.max(watts(def.scale.abs() / 2.0));
+        Ok(outcome(&effective, rb, tolerance))
     }
 
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
@@ -1083,6 +1188,7 @@ impl Driver for ProfileDriver {
         self.write_all(&rel).await?;
         self.prepared.clear();
         self.last.clear();
+        self.heartbeats.clear();
         Ok(())
     }
 
@@ -1102,7 +1208,11 @@ impl Driver for ProfileDriver {
             self.write_all(&k.writes).await?;
             if k.repeat {
                 for (r, raw) in self.last.clone() {
-                    self.write_reg(&r, raw).await?;
+                    let beat = self
+                        .heartbeats
+                        .iter()
+                        .any(|x| (x.table, x.address) == (r.table, r.address));
+                    self.write_reg(&r, if beat { heartbeat() } else { raw }).await?;
                 }
             }
             self.last_keepalive = Some(now);
@@ -1227,6 +1337,90 @@ value = 0
         );
         assert!(u.iter().any(|x| x.channel == Channel::EnergyIn
             && x.value == Value::Energy(openhems_units::Energy::wh(5000.0))));
+    }
+
+    #[tokio::test]
+    async fn percent_of_nominal_and_soc_copy() {
+        // Sungrow: 10 kW nominal in 0.1 kW, a 4 kW limit is 40 % in 0.1 %.
+        let p = Profile::parse(include_str!("../../../profiles/modbus/sungrow-inverter.toml")).unwrap();
+        let bank = Bank::new();
+        bank.set(1, Table::Input, 5000, &[100]);
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        let cx = cx();
+        drv.connect(&cx).await.unwrap();
+        let o = drv
+            .apply(
+                &cx,
+                "pv",
+                Control::PowerLimit(openhems_model::Direction::Out),
+                &Value::Power(Power::watts(4000.0)),
+            )
+            .await
+            .unwrap();
+        assert!(matches!(o, ApplyOutcome::Applied { .. }), "{o:?}");
+        assert_eq!(bank.get(1, Table::Holding, 5006, 2), vec![170, 400]);
+        drv.release(&cx).await.unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 5006, 1), vec![85]);
+
+        // Victron: hold copies the state of charge in % into the ESS minimum in 0.1 %.
+        let p = Profile::parse(include_str!("../../../profiles/modbus/victron-energy.toml")).unwrap();
+        let bank = Bank::new();
+        bank.set(100, Table::Input, 843, &[57]);
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        drv.connect(&cx).await.unwrap();
+        drv.apply(&cx, "battery", Control::Mode, &Value::Text("hold".into()))
+            .await
+            .unwrap();
+        assert_eq!(bank.get(100, Table::Holding, 2901, 1), vec![570]);
+    }
+
+    #[tokio::test]
+    async fn heartbeat_and_mode_before_each_value() {
+        let p = Profile::parse(include_str!("../../../profiles/modbus/solarmax-maxstorage.toml")).unwrap();
+        let bank = Bank::new();
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None);
+        let cx = cx();
+        drv.connect(&cx).await.unwrap();
+        drv.apply(&cx, "battery", Control::Mode, &Value::Text("hold".into()))
+            .await
+            .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 140, 2), vec![0, 0]);
+        assert_ne!(bank.get(1, Table::Holding, 142, 1), vec![0]);
+
+        // Solplanet: the custom mode goes in before every setpoint, charging counts negative.
+        let p = Profile::parse(include_str!("../../../profiles/modbus/solplanet-modbus.toml")).unwrap();
+        let bank = Bank::new();
+        let mut drv = ProfileDriver::new(p, Box::new(bank.client()), None).with_nominal(Some(5000.0));
+        drv.connect(&cx).await.unwrap();
+        drv.apply(
+            &cx,
+            "battery",
+            Control::Mode,
+            &Value::Text("self_consumption".into()),
+        )
+        .await
+        .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 1103, 1), vec![2]);
+        drv.apply(
+            &cx,
+            "battery",
+            Control::PowerSetpoint,
+            &Value::Power(Power::watts(1500.0)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 1103, 1), vec![4]);
+        assert_eq!(bank.get(1, Table::Holding, 1152, 1), vec![(-1500i16) as u16]);
+        drv.apply(
+            &cx,
+            "pv",
+            Control::PowerLimit(openhems_model::Direction::Out),
+            &Value::Power(Power::watts(3000.0)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(bank.get(1, Table::Holding, 5402, 1), vec![6000]);
+        assert_eq!(bank.get(1, Table::Holding, 4000, 1), vec![1]);
     }
 
     #[tokio::test]

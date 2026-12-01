@@ -2,16 +2,12 @@
 id = "solarwatt-myreserve-matrix"
 vendor = "Solarwatt"
 model = "MyReserve Matrix (LAN oder PowerGateway)"
-description = "Grid meter, PV, battery: power, state of charge"
+description = "Grid meter and battery: power, state of charge (read only)"
 url = "http://{host}:8080"
 
 [[assets]]
 key = "grid"
 kind = "grid"
-
-[[assets]]
-key = "pv"
-kind = "pv"
 
 [[assets]]
 key = "battery"
@@ -28,3 +24,12 @@ asset = "battery"
 channel = "soc"
 path = "/"
 pointer = "/SData/SoC"
+
+# Battery current times voltage, positive while discharging.
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/"
+pointer = "/FData/IBat"
+times = "/FData/VBat"
+negate = true

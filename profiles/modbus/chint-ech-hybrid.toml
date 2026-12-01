@@ -61,6 +61,17 @@ address = 1801
 type = "u16"
 negate = true
 
+# Voltage (0.1 V) times current (0.1 A, positive while discharging).
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 1537
+type = "i16"
+scale = 0.1
+times = { table = "input", address = 1536, type = "u16", scale = 0.1 }
+negate = true
+
 [[read]]
 asset = "battery"
 channel = "soc"

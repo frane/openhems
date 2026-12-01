@@ -490,6 +490,27 @@ fn AddDevice() -> Element {
             if let Ok(u) = unit().trim().parse::<u8>() {
                 cfg["unit"] = u.into();
             }
+            let ps = params();
+            if e.params.iter().any(|k| k == "circuit")
+                && let Some(c) = ps.get("circuit").and_then(|v| v.trim().parse::<u16>().ok())
+            {
+                cfg["circuit"] = c.into();
+            }
+            if e.params.iter().any(|k| k == "nominal_power") {
+                match ps
+                    .get("nominal_power")
+                    .and_then(|v| v.trim().replace(',', ".").parse::<f64>().ok())
+                {
+                    Some(w) if w > 0.0 => cfg["nominal_power"] = w.into(),
+                    _ => {
+                        return ctx.say(format!(
+                            "{}: {}",
+                            l.t("f_param_missing"),
+                            param_label(l, "nominal_power")
+                        ));
+                    }
+                }
+            }
         }
         spawn(async move {
             let driver = match serde_json::from_value(cfg) {

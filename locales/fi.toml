@@ -694,6 +694,8 @@
 "p_charge_w" = "Latausteho verkosta (W)"
 "p_access_key" = "Käyttöavain"
 "p_secret_key" = "Salainen avain"
+"p_circuit" = "Piiri tai liitin (1, 2, …)"
+"p_nominal_power" = "Nimellisteho (W)"
 
 [code]
 "solar" = "aurinkoylijäämä"

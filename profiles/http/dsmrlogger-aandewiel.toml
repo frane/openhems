@@ -2,7 +2,7 @@
 id = "dsmrlogger-aandewiel"
 vendor = "Aandewiel"
 model = "DSMR-logger API"
-description = "Grid meter: per-phase values"
+description = "Grid meter: power, per-phase values"
 
 [headers]
 "content-type" = "application/json"
@@ -52,3 +52,81 @@ channel = "phase_current"
 of = "l3"
 path = "/api/v1/sm/actual"
 pointer = "/actual/[name=current_l3]/value"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_delivered]/value"
+scale = 1000.0
+missing = 0
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_returned]/value"
+scale = 1000.0
+missing = 0
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_delivered_l1]/value"
+scale = 1000.0
+missing = 0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_returned_l1]/value"
+scale = 1000.0
+missing = 0
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_delivered_l2]/value"
+scale = 1000.0
+missing = 0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_returned_l2]/value"
+scale = 1000.0
+missing = 0
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_delivered_l3]/value"
+scale = 1000.0
+missing = 0
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+path = "/api/v1/sm/actual"
+pointer = "/actual/[name=power_returned_l3]/value"
+scale = 1000.0
+missing = 0
+negate = true
+add = true

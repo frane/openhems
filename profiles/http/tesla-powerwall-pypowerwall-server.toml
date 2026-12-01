@@ -96,3 +96,9 @@ channel = "power"
 path = "/api/meters/aggregates"
 pointer = "/battery/instant_power"
 negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/api/system_status/soe"
+pointer = "/percentage"

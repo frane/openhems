@@ -4,6 +4,9 @@ vendor = "SONOFF"
 model = "Pro-3PCT120"
 description = "Grid meter, meter, PV: power, per-phase values, energy"
 
+basic_auth = true
+quirks = ["The device asks for digest authentication with the user name admin and its password."]
+
 [[assets]]
 key = "grid"
 kind = "grid"

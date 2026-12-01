@@ -132,3 +132,19 @@ channel = "soc"
 table = "input"
 address = 10014
 type = "u16"
+
+# Self-consumption, or charging from the grid in third-party control. The X1 has no way
+# to hold the battery while still storing PV surplus, so hold is not offered. The X1
+# limits the charge power to what the battery accepts.
+[[control]]
+control = "mode"
+asset = "battery"
+release = "self_consumption"
+sequences.self_consumption = [
+  { table = "holding", address = 10064, type = "u16", value = 0.0 },
+  { table = "holding", address = 10071, type = "i32", word_order = "little", value = 0.0, write = "multiple" },
+]
+sequences.charge = [
+  { table = "holding", address = 10071, type = "i32", word_order = "little", value = -10000.0, write = "multiple" },
+  { table = "holding", address = 10064, type = "u16", value = 3.0 },
+]

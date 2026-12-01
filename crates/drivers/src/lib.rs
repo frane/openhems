@@ -95,6 +95,9 @@ pub enum DriverConfig {
         /// Circuit or connector of a multi-circuit device (1-based).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         circuit: Option<u16>,
+        /// Nominal power in W, for devices that take limits in % of it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nominal_power: Option<f64>,
     },
     Sunspec {
         #[serde(flatten)]
@@ -295,13 +298,17 @@ pub fn build_with(
             endpoint,
             unit,
             circuit,
-        } => Box::new(ProfileDriver::new(
-            modbus_profile(profile, profiles)?
-                .for_circuit(circuit.unwrap_or(1))
-                .map_err(|e| e.to_string())?,
-            open(endpoint),
-            *unit,
-        )),
+            nominal_power,
+        } => Box::new(
+            ProfileDriver::new(
+                modbus_profile(profile, profiles)?
+                    .for_circuit(circuit.unwrap_or(1))
+                    .map_err(|e| e.to_string())?,
+                open(endpoint),
+                *unit,
+            )
+            .with_nominal(*nominal_power),
+        ),
         DriverConfig::Sunspec {
             endpoint,
             unit,
@@ -1288,6 +1295,22 @@ impl CatalogEntry {
     }
 }
 
+/// Settings a Modbus profile asks for beyond the connection: the circuit of a
+/// multi-circuit device, the nominal power for limits in % of it.
+fn modbus_params(
+    circuits: &Option<openhems_driver::profile::Circuits>,
+    control: &[openhems_driver::profile::ControlDef],
+) -> Vec<String> {
+    let mut v = Vec::new();
+    if circuits.is_some() {
+        v.push("circuit".to_owned());
+    }
+    if control.iter().any(|c| c.percent_of_nominal) {
+        v.push("nominal_power".to_owned());
+    }
+    v
+}
+
 /// All bundled Modbus and HTTP profiles, sorted by vendor and model.
 pub fn catalog() -> &'static [CatalogEntry] {
     static C: std::sync::LazyLock<Vec<CatalogEntry>> = std::sync::LazyLock::new(|| {
@@ -1306,8 +1329,12 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     login: false,
                     cloud: false,
                     oauth: false,
-                    params: Vec::new(),
-                    optional: Vec::new(),
+                    params: modbus_params(&p.circuits, &p.control),
+                    optional: if p.circuits.is_some() {
+                        vec!["circuit".into()]
+                    } else {
+                        Vec::new()
+                    },
                     fields: Vec::new(),
                 });
             }

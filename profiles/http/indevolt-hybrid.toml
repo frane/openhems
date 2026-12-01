@@ -28,14 +28,14 @@ kind = "battery"
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[2101,2108]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B2101%2C2108%5D%7D"
 pointer = "/2101"
 method = "POST"
 
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[2101,2108]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B2101%2C2108%5D%7D"
 pointer = "/2108"
 method = "POST"
 negate = true
@@ -44,7 +44,7 @@ add = true
 [[read]]
 asset = "grid"
 channel = "energy_in"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[2107]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B2107%5D%7D"
 pointer = "/2107"
 method = "POST"
 scale = 1000.0
@@ -52,7 +52,7 @@ scale = 1000.0
 [[read]]
 asset = "pv"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[1501]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B1501%5D%7D"
 pointer = "/1501"
 method = "POST"
 negate = true
@@ -60,14 +60,14 @@ negate = true
 [[read]]
 asset = "pv"
 channel = "energy_out"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[1505]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B1505%5D%7D"
 pointer = "/1505"
 method = "POST"
 
 [[read]]
 asset = "battery"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[6000]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B6000%5D%7D"
 pointer = "/6000"
 method = "POST"
 negate = true
@@ -75,6 +75,6 @@ negate = true
 [[read]]
 asset = "battery"
 channel = "soc"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[6002]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B6002%5D%7D"
 pointer = "/6002"
 method = "POST"

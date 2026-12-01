@@ -9,6 +9,8 @@ products = [
   "Axitec AXIhycon 12-15H",
 ]
 
+quirks = ["Hold raises the battery reserve to the current state of charge; normal operation sets it back to 10 %."]
+
 [defaults]
 baud = 9600
 
@@ -102,6 +104,15 @@ address = 33057
 type = "u32"
 negate = true
 
+# Power as a magnitude; the direction register is 0 while charging, 1 while discharging.
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 33149
+type = "i32"
+sign_from = { table = "input", address = 33135, bit = 0, negative_when_set = true }
+
 [[read]]
 asset = "battery"
 channel = "soc"
@@ -115,9 +126,12 @@ release = "self_consumption"
 asset = "battery"
 sequences.self_consumption = [
   { table = "holding", address = 43110, type = "u16", value = 17.0 },
+  { table = "holding", address = 43024, type = "u16", value = 10.0 },
 ]
+# Hold: battery reserve raised to the current state of charge.
 sequences.hold = [
   { table = "holding", address = 43110, type = "u16", value = 17.0 },
+  { table = "holding", address = 43024, type = "u16", from = { table = "input", address = 33139, type = "u16" } },
 ]
 sequences.charge = [
   { table = "holding", address = 43110, type = "u16", value = 49.0 },

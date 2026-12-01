@@ -694,6 +694,8 @@
 "p_charge_w" = "Ladeleistung aus dem Netz (W)"
 "p_access_key" = "Access Key"
 "p_secret_key" = "Secret Key"
+"p_circuit" = "Kreis oder Ladepunkt (1, 2, …)"
+"p_nominal_power" = "Nennleistung (W)"
 
 [code]
 "solar" = "Sonnenüberschuss"

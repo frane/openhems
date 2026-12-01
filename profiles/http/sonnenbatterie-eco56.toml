@@ -2,8 +2,10 @@
 id = "sonnenbatterie-eco56"
 vendor = "Sonnen"
 model = "comfort"
-description = "Grid meter, PV, battery: power, energy, state of charge"
+description = "Grid meter, PV, battery: power, energy, state of charge, battery control"
 url = "http://{host}:7979"
+# Slave mode stops charging three minutes after the last power request.
+refresh = "30s"
 products = [
   "Sonnen comfort",
   "Sonnen eco 5",
@@ -63,3 +65,46 @@ asset = "battery"
 channel = "soc"
 path = "/rest/devices/battery"
 pointer = "/M30"
+
+# Charging and discharging power; values above the inverter maximum (S65) are glitches.
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/devices/battery"
+pointer = "/M35"
+at_most = "/S65"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/devices/battery"
+pointer = "/M34"
+at_most = "/S65"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+path = "/rest/devices/battery"
+pointer = "/M31"
+scale = 1000.0
+
+# Automatic, or standby to hold.
+[[control]]
+control = "mode"
+asset = "battery"
+path = "/rest/devices/battery/C06"
+release_to = "self_consumption"
+sequences.self_consumption = [{ method = "PUT", path = "/rest/devices/battery/C06", body = "10" }]
+sequences.hold = [{ method = "PUT", path = "/rest/devices/battery/C06", body = "20" }]
+
+# Charging power in slave mode. Discharging on request is not offered.
+[[control]]
+control = "power_setpoint"
+asset = "battery"
+method = "PUT"
+path = "/rest/devices/battery/C24"
+body = "{int}"
+min = 0.0
+before_each = [{ method = "PUT", path = "/rest/devices/battery/C06", body = "55" }]

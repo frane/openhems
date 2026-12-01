@@ -63,3 +63,10 @@ channel = "phase_voltage"
 of = "l3"
 path = "/meter/data"
 pointer = "/u/2"
+
+# kWh, given as text.
+[[read]]
+channel = "energy_in"
+path = "/meter/data"
+pointer = "/ic"
+scale = 1000.0

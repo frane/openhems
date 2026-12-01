@@ -64,6 +64,10 @@ pub struct JsonRead {
     /// Flip the sign while the number at this pointer is not zero (direction flags).
     #[serde(default)]
     pub negate_if: Option<String>,
+    /// Count the value as 0 while it is above the number at this pointer (devices that
+    /// report implausible values now and then).
+    #[serde(default)]
+    pub at_most: Option<String>,
     /// Value when the pointer finds nothing (devices that leave out idle values).
     #[serde(default)]
     pub missing: Option<f64>,
@@ -291,6 +295,9 @@ pub struct JsonControl {
     /// Requests needed once before the control works (e.g. switch to manual mode).
     #[serde(default)]
     pub before: Vec<Call>,
+    /// Requests made before every value (a mode other controls change too).
+    #[serde(default)]
+    pub before_each: Vec<Call>,
     /// Read-back location after writing.
     #[serde(default)]
     pub read_back: Option<(String, String)>,
@@ -301,6 +308,9 @@ pub struct JsonControl {
     /// Request that hands control back on release (instead of writing `release`).
     #[serde(default)]
     pub release_call: Option<Call>,
+    /// Sequence run on release (a battery back to self-consumption).
+    #[serde(default)]
+    pub release_to: Option<String>,
 }
 
 fn get() -> String {
@@ -941,9 +951,17 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
             // `[key=value]` selects the first element of an array whose field matches; the
             // key may be a dotted path into the element (`[model.0.class=Location]`).
             // A selector on a single object (XML with one repeated element) tests the object.
-            serde_json::Value::Object(_) if seg.starts_with('[') && seg.ends_with(']') => {
-                lookup(&serde_json::Value::Array(vec![cur.clone()]), &format!("/{seg}"))?;
-                cur
+            // ... and otherwise the object's values (outputs keyed by name).
+            serde_json::Value::Object(m) if seg.starts_with('[') && seg.ends_with(']') => {
+                if lookup(&serde_json::Value::Array(vec![cur.clone()]), &format!("/{seg}")).is_some() {
+                    cur
+                } else {
+                    let probe = format!("/{seg}");
+                    m.values().find(|v| {
+                        v.is_object()
+                            && lookup(&serde_json::Value::Array(vec![(*v).clone()]), &probe).is_some()
+                    })?
+                }
             }
             // Several conditions are joined with `&` (`[id=0&type=activePower]`); `*` in the
             // key path tries every element of an array (`[deviceModel.*.deviceClass=…]`);
@@ -1203,6 +1221,11 @@ impl Driver for HttpDriver {
             let Some(mut x) = num.or(r.missing) else {
                 continue;
             };
+            if let Some(m) = &r.at_most
+                && pointer_number(doc, &self.subst(m)).is_some_and(|m| x > m)
+            {
+                x = 0.0;
+            }
             if let Some(t) = &r.times {
                 let Some(y) = pointer_number(doc, &self.subst(t)) else {
                     continue;
@@ -1287,6 +1310,9 @@ impl Driver for HttpDriver {
             for c in &def.before {
                 self.call(cx, c, 0.0, None).await?;
             }
+        }
+        for c in &def.before_each {
+            self.call(cx, c, 0.0, None).await?;
         }
         // Enumerated values.
         let key = match value {
@@ -1376,7 +1402,11 @@ impl Driver for HttpDriver {
 
     async fn release(&mut self, cx: &DriverCx) -> Result<()> {
         for def in self.profile.control.clone() {
-            if let Some(c) = &def.release_call {
+            if let Some(seq) = def.release_to.as_ref().and_then(|k| def.sequences.get(k)) {
+                for c in seq {
+                    self.call(cx, c, 0.0, None).await?;
+                }
+            } else if let Some(c) = &def.release_call {
                 self.call(cx, c, 0.0, None).await?;
             } else if let Some(v) = def.release {
                 let c = Call {
@@ -1587,6 +1617,53 @@ release = 0
         let sent = http.sent();
         assert_eq!(sent.len(), 3, "one GET for both reads");
         assert_eq!(sent[1].url, "http://192.0.2.5/rpc/Switch.Set?id=0&on=true");
+    }
+
+    #[tokio::test]
+    async fn sonnen_glitch_filter_slave_mode_and_release() {
+        let http = Arc::new(ScriptedHttp::new());
+        // Charging 1200 W; the discharge value is a glitch above the inverter maximum.
+        http.on(
+            "/rest/devices/battery",
+            Response::ok(r#"{"M03":0,"M30":50,"M31":10,"M34":65535,"M35":1200,"M37":1,"M38":0,"M39":0,"M41":1,"S65":4600}"#),
+        );
+        struct C;
+        impl crate::Clock for C {
+            fn now(&self) -> jiff::Timestamp {
+                "2026-12-01T10:00:00Z".parse().unwrap()
+            }
+        }
+        let cx = DriverCx::new(Arc::new(C), http.clone());
+        let p = HttpProfile::parse(include_str!("../../../profiles/http/sonnenbatterie-eco56.toml")).unwrap();
+        let mut d = HttpDriver::new(p, "http://192.0.2.7:7979", None, None);
+        let u = d.poll(&cx).await.unwrap();
+        assert!(u.iter().any(|x| x.asset == "battery"
+            && x.channel == Channel::Power
+            && x.value == Value::Power(openhems_units::Power::watts(1200.0))));
+        http.on("C06", Response::ok(""));
+        http.on("C24", Response::ok(""));
+        d.apply(
+            &cx,
+            "battery",
+            Control::PowerSetpoint,
+            &Value::Power(openhems_units::Power::watts(2500.0)),
+        )
+        .await
+        .unwrap();
+        http.on("C06", Response::ok(""));
+        d.release(&cx).await.unwrap();
+        let sent = http.sent();
+        let puts: Vec<(&str, String)> = sent[1..]
+            .iter()
+            .map(|r| {
+                let body = r.body.as_deref().map(String::from_utf8_lossy).unwrap_or_default();
+                (r.url.rsplit('/').next().unwrap(), body.into_owned())
+            })
+            .collect();
+        assert_eq!(
+            puts,
+            vec![("C06", "55".into()), ("C24", "2500".into()), ("C06", "10".into())]
+        );
     }
 
     #[test]

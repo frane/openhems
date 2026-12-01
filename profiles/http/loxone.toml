@@ -1,8 +1,13 @@
-# Loxone Miniserver.
+# Loxone Miniserver: a meter block (and for a battery its state-of-charge block) read
+# through the web service with the Miniserver user.
 id = "loxone"
 vendor = "Loxone"
 model = "Miniserver"
-description = "Meter: power"
+description = "Meter: power, energy and (for a battery) state of charge of a meter block"
+basic_auth = true
+optional = ["socblock"]
+products = ["Loxone Miniserver", "Loxone Miniserver Go"]
+quirks = ["Power is in kW and energy in kWh as the meter block reports them; for a PV meter or battery set the sign in the block."]
 
 [[assets]]
 key = "meter"
@@ -10,6 +15,24 @@ kind = "meter"
 
 [[read]]
 channel = "power"
-path = "/jdev/sps/io/<meterblock>"
+path = "/jdev/sps/io/{meterblock}"
 pointer = "/LL/value"
 scale = 1000.0
+
+# The meter reading is output Mrc or, on newer blocks, Mr.
+[[read]]
+channel = "energy_in"
+path = "/jdev/sps/io/{meterblock}/all"
+pointer = "/LL/[name=Mrc]/value"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/jdev/sps/io/{meterblock}/all"
+pointer = "/LL/[name=Mr]/value"
+scale = 1000.0
+
+[[read]]
+channel = "soc"
+path = "/jdev/sps/io/{socblock}"
+pointer = "/LL/value"

@@ -4,6 +4,10 @@ vendor = "KACO"
 model = "blueplanet hybrid NH3"
 description = "Grid meter, PV, battery: power, energy, state of charge"
 unit = 3
+quirks = [
+  "Grid energy and per-phase values come from the SunSpec meter model: add the inverter a second time as a SunSpec device on unit 3.",
+  "Battery control is not offered: the inverter takes its battery mode only through the stick's debug interface together with a schedule change.",
+]
 
 [defaults]
 port = 502

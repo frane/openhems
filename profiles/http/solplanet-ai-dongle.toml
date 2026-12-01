@@ -2,7 +2,8 @@
 id = "solplanet-ai-dongle"
 vendor = "Solplanet"
 model = "AI-Dongle LAN (local HTTP API)"
-description = "Grid meter, PV, battery: power, state of charge"
+description = "Grid meter, PV, battery: power, state of charge, battery control"
+quirks = ["Charging from the grid asks the inverter for 5000 W; it charges with what the battery accepts."]
 url = "http://{host}:8484"
 
 [[assets]]
@@ -42,3 +43,22 @@ asset = "battery"
 channel = "soc"
 path = "/getdevdata.cgi?device=4&sn=<serial>"
 pointer = "/soc"
+
+# Battery working mode and setpoint as Modbus frames through the dongle's debug
+# endpoint: normal mode, or custom mode at 0 W (hold) or 5000 W charging.
+[[control]]
+control = "mode"
+asset = "battery"
+path = "/fdbg.cgi"
+release_to = "self_consumption"
+sequences.self_consumption = [
+  { method = "POST", path = "/fdbg.cgi", body = "{\"data\":\"0306044f0002390e\"}", content_type = "application/json" },
+]
+sequences.hold = [
+  { method = "POST", path = "/fdbg.cgi", body = "{\"data\":\"0306044f0004b90c\"}", content_type = "application/json" },
+  { method = "POST", path = "/fdbg.cgi", body = "{\"data\":\"03060480000088f0\"}", content_type = "application/json" },
+]
+sequences.charge = [
+  { method = "POST", path = "/fdbg.cgi", body = "{\"data\":\"0306044f0004b90c\"}", content_type = "application/json" },
+  { method = "POST", path = "/fdbg.cgi", body = "{\"data\":\"03060480ec78c412\"}", content_type = "application/json" },
+]

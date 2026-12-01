@@ -2,7 +2,9 @@
 id = "solplanet-modbus"
 vendor = "Solplanet"
 model = "Hybrid inverter (Modbus TCP)"
-description = "Grid meter, PV, battery: power, energy, state of charge, battery mode control"
+description = "Grid meter, PV, battery: power, energy, state of charge, battery control, feed-in limit"
+# Release ends active power control.
+release = [{ table = "holding", address = 4000, type = "u16", value = 0.0 }]
 
 [defaults]
 port = 502
@@ -68,7 +70,24 @@ sequences.hold = [
   { table = "holding", address = 1103, type = "u16", value = 4.0 },
   { table = "holding", address = 1152, type = "i16", value = 0.0 },
 ]
-sequences.charge = [
-  { table = "holding", address = 1103, type = "u16", value = 4.0 },
-  { table = "holding", address = 1152, type = "i16", value = 0.0 },
-]
+
+# Charge or discharge at a given power in custom mode; the register counts charging
+# negative.
+[[control]]
+control = "power_setpoint"
+asset = "battery"
+before_each = [{ table = "holding", address = 1103, type = "u16", value = 4.0 }]
+register = { table = "holding", address = 1152, type = "i16" }
+negate = true
+
+# Feed-in limit in 0.01 % of the nominal power, while active power control is on.
+[[control]]
+asset = "pv"
+control = "power_limit"
+of = "out"
+before_each = [{ table = "holding", address = 4000, type = "u16", value = 1.0 }]
+register = { table = "holding", address = 5402, type = "u16" }
+scale = 0.01
+min = 0.0
+max = 100.0
+percent_of_nominal = true

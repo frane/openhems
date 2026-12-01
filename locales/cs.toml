@@ -694,6 +694,8 @@
 "p_charge_w" = "Nabíjecí výkon ze sítě (W)"
 "p_access_key" = "Přístupový klíč"
 "p_secret_key" = "Tajný klíč"
+"p_circuit" = "Okruh nebo konektor (1, 2, …)"
+"p_nominal_power" = "Jmenovitý výkon (W)"
 
 [code]
 "solar" = "solární přebytek"

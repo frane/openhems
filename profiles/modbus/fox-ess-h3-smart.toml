@@ -2,11 +2,15 @@
 id = "fox-ess-h3-smart"
 vendor = "FoxESS"
 model = "H3-Pro/Smart Series Hybrid Inverter"
-description = "Grid meter, PV, battery: power, energy, state of charge"
+description = "Grid meter, PV, battery: power, energy, state of charge, battery control"
 unit = 247
 products = [
   "FoxESS H3-Pro/Smart Series Hybrid Inverter",
   "A-Tronix AX Plus Hybrid Inverter",
+]
+quirks = [
+  "Normal operation and hold set the battery charge and discharge current limits; normal operation restores both to 50 A, the H3-Pro/Smart default.",
+  "Hold blocks discharging through the discharge current limit. Remote control with a 0 W target would curtail PV as well.",
 ]
 
 [defaults]
@@ -125,3 +129,41 @@ channel = "soc"
 table = "holding"
 address = 37612
 type = "i16"
+
+# Normal: self use without remote control. Hold: self use with no discharge current.
+[[control]]
+control = "mode"
+asset = "battery"
+release = "self_consumption"
+sequences.self_consumption = [
+  { table = "holding", address = 46001, type = "u16", value = 0.0 },
+  { table = "holding", address = 49203, type = "u16", value = 1.0 },
+  { table = "holding", address = 46608, type = "u16", value = 500.0 },
+  { table = "holding", address = 46607, type = "u16", value = 500.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 46001, type = "u16", value = 0.0 },
+  { table = "holding", address = 49203, type = "u16", value = 1.0 },
+  { table = "holding", address = 46608, type = "u16", value = 0.0 },
+  { table = "holding", address = 46607, type = "u16", value = 500.0 },
+]
+
+# Charge or discharge at a given power through remote control. Back-up work mode is
+# the fallback should the 60 s remote timeout run out; the register counts charging
+# negative.
+[[control]]
+control = "power_setpoint"
+asset = "battery"
+before_each = [
+  { table = "holding", address = 49203, type = "u16", value = 3.0 },
+  { table = "holding", address = 46002, type = "u16", value = 60.0 },
+  { table = "holding", address = 46607, type = "u16", value = 500.0 },
+  { table = "holding", address = 46608, type = "u16", value = 500.0 },
+  { table = "holding", address = 46001, type = "u16", value = 1.0 },
+]
+register = { table = "holding", address = 46003, type = "i32", write = "multiple" }
+negate = true
+
+[keepalive]
+every = "25s"
+repeat = true

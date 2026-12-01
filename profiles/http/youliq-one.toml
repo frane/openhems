@@ -2,8 +2,10 @@
 id = "youliq-one"
 vendor = "Youliq"
 model = "One"
-description = "Battery: power, state of charge"
+description = "Battery: power, state of charge, battery control"
 url = "https://{host}"
+# The device serves a self-signed certificate.
+insecure = true
 
 [[assets]]
 key = "battery"
@@ -14,11 +16,30 @@ asset = "battery"
 channel = "power"
 path = "/api/v1/device/live-data"
 pointer = "/ac_inverter_power_w"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "battery"
 channel = "soc"
 path = "/api/v1/device/live-data"
 pointer = "/state_of_charge_percent"
+
+# PV surplus mode, or a manual inverter setpoint of 0 W to hold.
+[[control]]
+control = "mode"
+asset = "battery"
+path = "/api/v1/device/config"
+release_to = "self_consumption"
+sequences.self_consumption = [
+  { method = "PATCH", path = "/api/v1/device/config", body = "{\"operating_mode\":\"pv_surplus\"}" },
+]
+sequences.hold = [
+  { method = "PATCH", path = "/api/v1/device/config", body = "{\"operating_mode\":\"manual_setpoint\",\"inverter_manual_setpoint_w\":0}" },
+]
+
+# Manual inverter setpoint, positive while charging.
+[[control]]
+control = "power_setpoint"
+asset = "battery"
+method = "PATCH"
+path = "/api/v1/device/config"
+body = "{\"operating_mode\":\"manual_setpoint\",\"inverter_manual_setpoint_w\":{int}}"

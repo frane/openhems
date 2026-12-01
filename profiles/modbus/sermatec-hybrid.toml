@@ -48,6 +48,17 @@ type = "i16"
 negate = true
 add = true
 
+# Voltage (0.1 V) times current (0.1 A, positive while discharging).
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 12289
+type = "i16"
+scale = 0.1
+times = { table = "holding", address = 12288, type = "u16", scale = 0.1 }
+negate = true
+
 [[read]]
 asset = "battery"
 channel = "soc"

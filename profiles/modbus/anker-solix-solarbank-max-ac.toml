@@ -4,6 +4,7 @@ vendor = "Anker"
 model = "SOLIX Solarbank Max AC"
 description = "Grid meter, PV, battery: power, energy, state of charge, battery mode control"
 
+quirks = ["Hold raises the backup SoC to the current state of charge; normal operation sets it back to 0 %."]
 [defaults]
 port = 502
 
@@ -74,10 +75,13 @@ sequences.self_consumption = [
   { table = "holding", address = 10071, type = "i32", value = 0.0 },
   { table = "holding", address = 10064, type = "u16", value = 0.0 },
   { table = "holding", address = 60003, type = "u16", value = 1.0 },
+  { table = "holding", address = 60002, type = "u16", value = 0.0 },
 ]
+# Hold: self-consumption with the backup SoC raised to the current state of charge.
 sequences.hold = [
   { table = "holding", address = 10064, type = "u16", value = 0.0 },
   { table = "holding", address = 60003, type = "u16", value = 1.0 },
+  { table = "holding", address = 60002, type = "u16", from = { table = "input", address = 10014, type = "u16" } },
 ]
 sequences.charge = [
   { table = "holding", address = 10064, type = "u16", value = 3.0 },

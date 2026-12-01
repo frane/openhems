@@ -694,6 +694,8 @@
 "p_charge_w" = "Puissance de charge depuis le réseau (W)"
 "p_access_key" = "Clé d'accès"
 "p_secret_key" = "Clé secrète"
+"p_circuit" = "Circuit ou connecteur (1, 2, …)"
+"p_nominal_power" = "Puissance nominale (W)"
 
 [code]
 "solar" = "surplus solaire"

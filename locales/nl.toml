@@ -694,6 +694,8 @@
 "p_charge_w" = "Laadvermogen uit het net (W)"
 "p_access_key" = "Access key"
 "p_secret_key" = "Secret key"
+"p_circuit" = "Groep of aansluiting (1, 2, …)"
+"p_nominal_power" = "Nominaal vermogen (W)"
 
 [code]
 "solar" = "zonne-overschot"

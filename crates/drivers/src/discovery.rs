@@ -466,6 +466,7 @@ pub async fn probe_modbus(ip: Ipv4Addr, port: u16) -> Option<Found> {
                             endpoint: tcp(port),
                             unit: Some(unit),
                             circuit: None,
+                            nominal_power: None,
                         }
                     } else {
                         DriverConfig::Sunspec {
@@ -495,6 +496,7 @@ pub async fn probe_modbus(ip: Ipv4Addr, port: u16) -> Option<Found> {
             endpoint: tcp(port),
             unit: Some(1),
             circuit: None,
+            nominal_power: None,
         });
         f.note = None;
         return Some(f);
@@ -525,6 +527,7 @@ pub async fn probe_modbus(ip: Ipv4Addr, port: u16) -> Option<Found> {
                 endpoint: tcp(port),
                 unit: Some(255),
                 circuit: None,
+                nominal_power: None,
             });
             f.note = None;
             return Some(f);

@@ -2,8 +2,10 @@
 id = "indevolt-battery"
 vendor = "Indevolt"
 model = "SolidFlex 2000 Eco"
-description = "Grid meter, battery: power, energy, state of charge"
+description = "Grid meter, battery: power, energy, state of charge, battery control"
 url = "http://{host}:8080"
+# User and password are optional (digest authentication).
+basic_auth = true
 products = [
   "Indevolt SolidFlex 2000 Eco",
   "Indevolt SolidFlex 3000 AC",
@@ -22,14 +24,14 @@ kind = "battery"
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[2101,2108]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B2101%2C2108%5D%7D"
 pointer = "/2101"
 method = "POST"
 
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[2101,2108]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B2101%2C2108%5D%7D"
 pointer = "/2108"
 method = "POST"
 negate = true
@@ -38,7 +40,7 @@ add = true
 [[read]]
 asset = "grid"
 channel = "energy_in"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[2107]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B2107%5D%7D"
 pointer = "/2107"
 method = "POST"
 scale = 1000.0
@@ -46,7 +48,7 @@ scale = 1000.0
 [[read]]
 asset = "battery"
 channel = "power"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[6000]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B6000%5D%7D"
 pointer = "/6000"
 method = "POST"
 negate = true
@@ -54,6 +56,28 @@ negate = true
 [[read]]
 asset = "battery"
 channel = "soc"
-path = "/rpc/Indevolt.GetData?config=`{\"t\":[6002]}`"
+path = "/rpc/Indevolt.GetData?config=%7B%22t%22%3A%5B6002%5D%7D"
 pointer = "/6002"
 method = "POST"
+
+# Self-consumption (the default mode), standby in real-time control to hold, charging
+# from the grid at 2400 W up to 100 %. Grid charging is set before the mode: the device
+# drops a mode written while that setting is pending.
+[[control]]
+control = "mode"
+asset = "battery"
+path = "/"
+release_to = "self_consumption"
+sequences.self_consumption = [
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A1143%2C%22v%22%3A%5B0%5D%7D" },
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A47005%2C%22v%22%3A%5B1%5D%7D" },
+]
+sequences.hold = [
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A47005%2C%22v%22%3A%5B4%5D%7D" },
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A47015%2C%22v%22%3A%5B0%2C50%2C10%5D%7D" },
+]
+sequences.charge = [
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A1143%2C%22v%22%3A%5B1%5D%7D" },
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A47005%2C%22v%22%3A%5B4%5D%7D" },
+  { method = "POST", path = "/rpc/Indevolt.SetData?config=%7B%22f%22%3A16%2C%22t%22%3A47015%2C%22v%22%3A%5B1%2C2400%2C100%5D%7D" },
+]

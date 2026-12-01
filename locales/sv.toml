@@ -694,6 +694,8 @@
 "p_charge_w" = "Laddeffekt från nätet (W)"
 "p_access_key" = "Åtkomstnyckel"
 "p_secret_key" = "Hemlig nyckel"
+"p_circuit" = "Krets eller uttag (1, 2, …)"
+"p_nominal_power" = "Märkeffekt (W)"
 
 [code]
 "solar" = "solöverskott"

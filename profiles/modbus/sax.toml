@@ -16,6 +16,25 @@ kind = "grid"
 key = "battery"
 kind = "battery"
 
+# Power as u16 with an offset of 16384 (grid: positive import; battery: positive while
+# discharging).
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 48
+type = "u16"
+offset = -16384.0
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 47
+type = "u16"
+offset = -16384.0
+negate = true
+
 [[read]]
 asset = "battery"
 channel = "soc"

@@ -4,6 +4,7 @@ vendor = "Solax"
 model = "Hybrid-Inverter (Cloud)"
 description = "Grid meter, PV, battery: power, state of charge"
 url = "https://www.solaxcloud.com"
+poll = "150s"
 
 [[assets]]
 key = "grid"
@@ -20,14 +21,14 @@ kind = "battery"
 [[read]]
 asset = "grid"
 channel = "power"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=&sn="
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={secret}&sn={serial}"
 pointer = "/result/feedinpower"
 scale = -1.0
 
 [[read]]
 asset = "battery"
 channel = "power"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=&sn="
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={secret}&sn={serial}"
 pointer = "/result/batPower"
 scale = -1.0
 negate = true
@@ -35,5 +36,22 @@ negate = true
 [[read]]
 asset = "battery"
 channel = "soc"
-path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId=&sn="
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={secret}&sn={serial}"
 pointer = "/result/soc"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={secret}&sn={serial}"
+pointer = "/result/powerdc1"
+negate = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={secret}&sn={serial}"
+pointer = "/result/powerdc2"
+negate = true
+add = true
+missing = 0

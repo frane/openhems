@@ -2,7 +2,8 @@
 id = "solarmax-maxstorage"
 vendor = "SolarMax"
 model = "MAX.STORAGE / MAX.STORAGE Ultimate"
-description = "Grid meter, PV, battery: power, state of charge"
+description = "Grid meter, PV, battery: power, state of charge, battery hold"
+quirks = ["Hold sets registers 140 and 141 to 0 and keeps a changing value in 142, which the storage watches; normal operation writes 7000, 7000 and 0."]
 
 [defaults]
 port = 502
@@ -53,3 +54,22 @@ channel = "soc"
 table = "input"
 address = 122
 type = "i16"
+
+[[control]]
+control = "mode"
+asset = "battery"
+release = "self_consumption"
+sequences.self_consumption = [
+  { table = "holding", address = 140, type = "i16", value = 7000.0, write = "multiple" },
+  { table = "holding", address = 141, type = "i16", value = 7000.0, write = "multiple" },
+  { table = "holding", address = 142, type = "i16", value = 0.0, write = "multiple" },
+]
+sequences.hold = [
+  { table = "holding", address = 140, type = "i16", value = 0.0, write = "multiple" },
+  { table = "holding", address = 141, type = "i16", value = 0.0, write = "multiple" },
+  { table = "holding", address = 142, type = "i16", heartbeat = true, write = "multiple" },
+]
+
+[keepalive]
+every = "25s"
+repeat = true

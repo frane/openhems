@@ -2,7 +2,11 @@
 id = "solax-hybrid-g2"
 vendor = "Solax"
 model = "X3 Hybrid G2"
-description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge"
+description = "Grid meter, PV, battery: power, per-phase values, energy, state of charge, battery control"
+quirks = [
+  "Normal operation and hold set the battery current limits; normal operation restores both to 25 A.",
+  "A battery that has gone to sleep (inverter status 9) is not woken before charging.",
+]
 
 [defaults]
 port = 502
@@ -100,3 +104,38 @@ channel = "soc"
 table = "input"
 address = 28
 type = "u16"
+
+# Self use with both current limits at 25 A, or no discharge current to hold. Both
+# leave manual mode.
+[[control]]
+control = "mode"
+asset = "battery"
+release = "self_consumption"
+sequences.self_consumption = [
+  { table = "holding", address = 81, type = "u16", value = 0.0 },
+  { table = "holding", address = 31, type = "u16", value = 0.0 },
+  { table = "holding", address = 36, type = "u16", value = 250.0 },
+  { table = "holding", address = 37, type = "u16", value = 250.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 81, type = "u16", value = 0.0 },
+  { table = "holding", address = 36, type = "u16", value = 250.0 },
+  { table = "holding", address = 37, type = "u16", value = 0.0 },
+]
+
+# Manual mode at a given power, positive while charging. Manual mode falls back to self
+# use unless the power is written again within its 120 s timeout.
+[[control]]
+control = "power_setpoint"
+asset = "battery"
+before_each = [
+  { table = "holding", address = 159, type = "i16", value = 120.0 },
+  { table = "holding", address = 81, type = "u16", value = 1.0 },
+  { table = "holding", address = 36, type = "u16", value = 250.0 },
+  { table = "holding", address = 37, type = "u16", value = 250.0 },
+]
+register = { table = "holding", address = 0x52, type = "i16" }
+
+[keepalive]
+every = "30s"
+repeat = true

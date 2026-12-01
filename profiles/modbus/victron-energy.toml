@@ -2,7 +2,10 @@
 id = "victron-energy"
 vendor = "Victron"
 model = "Energy"
-description = "Grid meter, PV, battery: power, state of charge"
+description = "Grid meter, PV, battery: power, state of charge, battery control through the ESS minimum state of charge"
+# The GX device answers for the system on unit 100.
+unit = 100
+quirks = ["Battery control sets the ESS minimum state of charge: 10 % in normal operation, the current state of charge to hold, 100 % to charge from the grid. The value you set in the GX menu is overwritten."]
 
 [defaults]
 port = 502
@@ -110,8 +113,6 @@ channel = "power"
 table = "input"
 address = 842
 type = "i16"
-scale = -1.0
-negate = true
 
 [[read]]
 asset = "battery"
@@ -119,3 +120,17 @@ channel = "soc"
 table = "input"
 address = 843
 type = "u16"
+
+[[control]]
+control = "mode"
+asset = "battery"
+release = "self_consumption"
+sequences.self_consumption = [
+  { table = "holding", address = 2901, type = "u16", value = 100.0 },
+]
+sequences.hold = [
+  { table = "holding", address = 2901, type = "u16", from = { table = "input", address = 843, type = "u16" }, from_scale = 10.0 },
+]
+sequences.charge = [
+  { table = "holding", address = 2901, type = "u16", value = 1000.0 },
+]
