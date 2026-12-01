@@ -23,6 +23,7 @@ pub mod renault;
 pub mod skoda;
 pub mod smarthello;
 pub mod tibber;
+pub mod toyota;
 pub mod tronity;
 pub mod volvo;
 pub mod vwgroup;
@@ -567,6 +568,8 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "ford" => Box::new(ford::Ford::new(true)),
         "ford_connect" => Box::new(ford::Ford::new(false)),
         "smart_hello" => Box::new(smarthello::SmartHello::default()),
+        "toyota" => Box::new(toyota::Toyota::new(false)),
+        "lexus" => Box::new(toyota::Toyota::new(true)),
         "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
