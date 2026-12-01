@@ -1,6 +1,6 @@
-# OpenHEMS — Architecture
+# openHEMS — Architecture
 
-How OpenHEMS meets [requirements.md](requirements.md). References like R-7.1 and L5 point
+How openHEMS meets [requirements.md](requirements.md). References like R-7.1 and L5 point
 there.
 
 ## 1. Principles
@@ -123,8 +123,8 @@ Every cycle (default 1 s, at most 2 s):
 - Minimum interval between writes; daily write budget for flash-backed registers (L5).
 - Read-back verification; up to two retries; then the command is marked `ignored` with
   the device's answer (L7, R-3.3).
-- Foreign-write detection: a read-back that differs from what OpenHEMS last wrote, without
-  OpenHEMS writing, raises a conflict event and pauses writing to that point (L4).
+- Foreign-write detection: a read-back that differs from what openHEMS last wrote, without
+  openHEMS writing, raises a conflict event and pauses writing to that point (L4).
 - Every command has a lifetime; a device-side watchdog/failsafe is configured when
   available (Modbus watchdog registers, EEBUS failsafe values, OCPP charging profile
   validity) (L6).
@@ -448,7 +448,7 @@ rollups and costs (R-1.5).
 - `jiff` for time zones and calendar arithmetic; intervals `[start, end)` in UTC.
 - Tariff windows, days and months are computed in the site's time zone, so 23- and
   25-hour days come out right (L12).
-- OpenHEMS checks the host clock (NTP sync status) and reports device clock drift (L20).
+- openHEMS checks the host clock (NTP sync status) and reports device clock drift (L20).
 
 ## 13. Security
 
@@ -464,7 +464,7 @@ rollups and costs (R-1.5).
 - Driver tests against simulators speaking the real protocol (Modbus server, HTTP mock,
   OCPP client, EEBUS peer) and against captured traffic.
 - hemslab as the test bench: its simulated heat pumps, inverters, batteries and
-  wallboxes (EEBUS, Modbus/SunSpec, OCPP) run next to OpenHEMS in CI and in local
+  wallboxes (EEBUS, Modbus/SunSpec, OCPP) run next to openHEMS in CI and in local
   development; `openhems simulate` can start a hemslab site from a scenario file.
 - Scenario tests: a simulated home over a day (sun, clouds, prices, car arrival, limit
   from the grid operator) asserting costs, goals met and limits honoured.

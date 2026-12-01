@@ -23,7 +23,7 @@ use i18n::{Lang, t};
 
 const CSS: &str = include_str!("app.css");
 const ICON: &str = include_str!("icon.svg");
-const MANIFEST: &str = r##"{"name":"OpenHEMS","short_name":"OpenHEMS","start_url":"/","display":"standalone","background_color":"#0f1720","theme_color":"#0f1720","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}"##;
+const MANIFEST: &str = r##"{"name":"openHEMS","short_name":"openHEMS","start_url":"/","display":"standalone","background_color":"#FAF7EF","theme_color":"#FAF7EF","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"},{"src":"/app/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/app/icon-512.png","sizes":"512x512","type":"image/png"}]}"##;
 
 pub fn router(state: AppState) -> Router {
     Router::new()
@@ -153,8 +153,8 @@ fn page(c: &Ctx, active: &str, title: &str, refresh: Option<u32>, body: &str) ->
     let _ = write!(
         h,
         r##"<!doctype html><html lang="{}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{} · OpenHEMS</title><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg"><meta name="theme-color" content="#0f1720">{}</head><body><header><a class="brand" href="/">OpenHEMS</a><nav>"##,
+<title>{} · openHEMS</title><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg"><meta name="theme-color" content="#0f1720">{}</head><body><header><a class="brand" href="/">openHEMS</a><nav>"##,
         c.lang.code(),
         esc(title),
         refresh.map_or(String::new(), |r| format!(

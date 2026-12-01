@@ -13,7 +13,7 @@ pub async fn commissioning(cfg: &Config) -> String {
     let mut s = String::new();
     let now = jiff::Timestamp::now();
     let _ = writeln!(s, "# Commissioning report: {}\n", cfg.site.name);
-    let _ = writeln!(s, "Created {now} by OpenHEMS {}.\n", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(s, "Created {now} by openHEMS {}.\n", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(s, "## Site\n");
     let _ = writeln!(s, "- Time zone: {}", cfg.site.timezone);
     let _ = writeln!(
@@ -50,7 +50,7 @@ pub async fn commissioning(cfg: &Config) -> String {
             DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { charge_point, .. }) => {
                 let _ = writeln!(
                     s,
-                    "OCPP charge point `{charge_point}`: connects to OpenHEMS while running.\n"
+                    "OCPP charge point `{charge_point}`: connects to openHEMS while running.\n"
                 );
                 continue;
             }

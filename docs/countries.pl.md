@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | **Polski** | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-Prąd działa w każdym kraju inaczej: z czego składa się cena, za co płaci się sieci, jak rozlicza się oddawanie energii, jaki interfejs ma licznik i jak może interweniować operator sieci. Ten przewodnik pokazuje, jak ustawić OpenHEMS w każdym kraju. Wszystko ustawia się w aplikacji, w **Ustawieniach**.
+Prąd działa w każdym kraju inaczej: z czego składa się cena, za co płaci się sieci, jak rozlicza się oddawanie energii, jaki interfejs ma licznik i jak może interweniować operator sieci. Ten przewodnik pokazuje, jak ustawić openHEMS w każdym kraju. Wszystko ustawia się w aplikacji, w **Ustawieniach**.
 
 Zacznij od **Kraj**, w konfiguracji startowej lub w Ustawieniach. Ustawia strefę czasową, walutę, cenę rynkową Twojej strefy, rozliczanie oddawanej energii i strukturę opłat mocowych tam, gdzie zasady są wspólne dla wszystkich w kraju lub regionie, oraz wstępnie wybiera typowy interfejs licznika. Ceny, opłaty i kwoty opłat mocowych zależą od sprzedawcy i operatora sieci, więc wpisujesz je sam. Poniższe sekcje mówią, co robi szablon i co zostaje do zrobienia.
 
@@ -29,7 +29,7 @@ Ceny strefowe (taryfa **Strefowa (G12)**) i zmienne opłaty dystrybucyjne (przy 
 ## Belgia
 
 - **Cena:** umowy dynamiczne podążają za ceną day-ahead BE (Energy-Charts lub ENTSO-E, strefa `BE`).
-- **Opłaty mocowe (Flandria):** taryfa mocowa to cena za kW i rok od najwyższego szczytu kwadransowego w każdym miesiącu, co najmniej 2,5 kW. Wybierz **Cena za kW szczytu**, za **Rok**, okres pomiaru **15 min**, minimum **2,5**. OpenHEMS unika wtedy nowych szczytów miesięcznych, gdy kosztują więcej, niż oszczędzają.
+- **Opłaty mocowe (Flandria):** taryfa mocowa to cena za kW i rok od najwyższego szczytu kwadransowego w każdym miesiącu, co najmniej 2,5 kW. Wybierz **Cena za kW szczytu**, za **Rok**, okres pomiaru **15 min**, minimum **2,5**. openHEMS unika wtedy nowych szczytów miesięcznych, gdy kosztują więcej, niż oszczędzają.
 - **Oddawanie:** opłatę za oddaną kWh wpisz w **Koszty oddawania**.
 - **Licznik:** licznik cyfrowy ma port P1 po aktywacji przez operatora. Dodaj go jako **P1**.
 
@@ -58,9 +58,9 @@ Ceny strefowe (taryfa **Strefowa (G12)**) i zmienne opłaty dystrybucyjne (przy 
 ## Francja
 
 - **Cena:** umowy Base lub szczyt/poza szczytem. Wpisz godziny poza szczytem z umowy jako przedziały.
-- **Opłaty mocowe:** moc umowna (kVA) wyznacza opłatę stałą i wyłącznik. Wybierz **Moc umowna** z mocą w kW. OpenHEMS utrzymuje dom poniżej niej, żeby wyłącznik nie zadziałał.
+- **Opłaty mocowe:** moc umowna (kVA) wyznacza opłatę stałą i wyłącznik. Wybierz **Moc umowna** z mocą w kW. openHEMS utrzymuje dom poniżej niej, żeby wyłącznik nie zadziałał.
 - **Oddawanie:** sprzedaż nadwyżki po stałej cenie wpisz w Oddawanie.
-- **Tempo:** wybierz taryfę **Tempo (kolory dni)** i wpisz sześć cen. Licznik Linky w trybie historycznym podaje kolor dzisiejszego i jutrzejszego dnia, a OpenHEMS planuje z ceną koloru każdego dnia. Dni jeszcze nieogłoszone liczą się jako niebieskie.
+- **Tempo:** wybierz taryfę **Tempo (kolory dni)** i wpisz sześć cen. Licznik Linky w trybie historycznym podaje kolor dzisiejszego i jutrzejszego dnia, a openHEMS planuje z ceną koloru każdego dnia. Dni jeszcze nieogłoszone liczą się jako niebieskie.
 - **Licznik:** wyjście TIC licznika Linky w trybie historycznym (1200 bodów) lub standardowym (9600 bodów). Dodaj go jako **Linky TIC** i ustaw prędkość dla trybu standardowego. Odczytywane są rejestry Tempo i EJP.
 
 ## Hiszpania
@@ -103,7 +103,7 @@ Ceny strefowe (taryfa **Strefowa (G12)**) i zmienne opłaty dystrybucyjne (przy 
 ## Szwajcaria
 
 - **Cena:** taryfy dynamiczne EKZ (nazwa taryfy, np. `400D`) i Groupe E.
-- **Sterowanie centralne:** zakłady energetyczne mogą blokować pompy ciepła i bojlery na kilka godzin dziennie. Podłącz styk odbiornika do wejścia i wpisz go w Operator sieci jako **Sygnał blokady** z blokowanymi urządzeniami. OpenHEMS trzyma je wyłączone, dopóki sygnał jest aktywny.
+- **Sterowanie centralne:** zakłady energetyczne mogą blokować pompy ciepła i bojlery na kilka godzin dziennie. Podłącz styk odbiornika do wejścia i wpisz go w Operator sieci jako **Sygnał blokady** z blokowanymi urządzeniami. openHEMS trzyma je wyłączone, dopóki sygnał jest aktywny.
 
 ## Szwecja
 
@@ -114,7 +114,7 @@ Ceny strefowe (taryfa **Strefowa (G12)**) i zmienne opłaty dystrybucyjne (przy 
 ## Włochy
 
 - **Cena:** pasma F1, F2 i F3 to przedziały. Umowy dynamiczne podążają za strefową ceną day-ahead (ENTSO-E, strefa Twojego regionu).
-- **Opłaty mocowe:** moc umowna z tolerancją to **Moc umowna**. OpenHEMS utrzymuje dom poniżej niej.
+- **Opłaty mocowe:** moc umowna z tolerancją to **Moc umowna**. openHEMS utrzymuje dom poniżej niej.
 
 ## Brakuje Twojego kraju?
 

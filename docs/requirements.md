@@ -1,18 +1,18 @@
-# OpenHEMS — Requirements
+# openHEMS — Requirements
 
-OpenHEMS is a home energy management system: it measures, plans and controls every
+openHEMS is a home energy management system: it measures, plans and controls every
 energy device of a home — PV, battery, heat pump, wallbox and car, appliances, smart
 plugs and meters — against the electricity tariff, the weather and the rules of the
 grid operator. It runs locally as a single program, written entirely in Rust.
 
-This document states what OpenHEMS must do and why. [architecture.md](architecture.md)
+This document states what openHEMS must do and why. [architecture.md](architecture.md)
 describes how.
 
 ## 1. Goals
 
 1. **One system for the whole home.** Every device is an equal citizen. No device type
    (the car, the battery, the heat pump) shapes the model of all the others.
-2. **Plan, then act, and show both.** OpenHEMS plans ahead (prices, weather, needs),
+2. **Plan, then act, and show both.** openHEMS plans ahead (prices, weather, needs),
    executes the plan in real time against what actually happens, and explains every
    decision in plain words.
 3. **Local first, cloud where it helps.** Measuring, planning and control run in the
@@ -31,7 +31,7 @@ describes how.
 Each lesson comes from how home energy management has gone wrong in practice. Each one
 turns into requirements below (referenced as L1 … L24).
 
-| # | What went wrong | What OpenHEMS does instead |
+| # | What went wrong | What openHEMS does instead |
 |---|---|---|
 | L1 | Systems modelled around one device type (usually the charge point); a heat pump or a boiler becomes a fake charge point. | A generic asset model with capabilities (§4.2). |
 | L2 | Either purely reactive threshold rules (no foresight), or optimisers that compute a plan but leave applying it to the user. | Planner and real-time controller as two layers of one system (§4.5, §4.6). |
@@ -52,7 +52,7 @@ turns into requirements below (referenced as L1 … L24).
 | L17 | Charging with current below the minimum, frequent phase switching wearing contactors, unknown vehicle state of charge. | Charging rules with hysteresis, switch limits and plans by target and deadline (§4.4.4). |
 | L18 | Grid-operator control (§14a EnWG) exists on paper only: registrations without a working signal path, no record of what was limited. | Signal paths via EEBUS or relay input, guaranteed minimum power, compliance log (§4.9). |
 | L19 | PV feeding in at negative prices without remuneration; static feed-in caps ignored. | Feed-in limits and negative-price handling (§4.9). |
-| L20 | Device clocks drift (a heat pump controller running an hour off) and schedules on the device fire at the wrong time. | OpenHEMS is the time authority; device schedules are not relied on (§4.7). |
+| L20 | Device clocks drift (a heat pump controller running an hour off) and schedules on the device fire at the wrong time. | openHEMS is the time authority; device schedules are not relied on (§4.7). |
 | L21 | Industrial protocols without authentication exposed on the home network; web UIs without login. | Authentication, TLS, per-device read-only mode, trust management (§5). |
 | L22 | Open projects that stall: monolithic code, no simulator, no tests, contributions too hard. | Small core, driver SDK, simulators for every driver, tests at every layer (§4.13, §5). |
 | L23 | Dated or developer-only user interfaces. | A modern, fast, mobile-first UI for owners, with an expert view for installers (§4.11). |
@@ -64,7 +64,7 @@ turns into requirements below (referenced as L1 … L24).
   18:00, room temperatures), sees costs and savings.
 - **Installer**: sets up devices, verifies wiring and protocols, documents grid
   operator compliance.
-- **Developer**: adds drivers, tariffs, forecasts; integrates OpenHEMS with other
+- **Developer**: adds drivers, tariffs, forecasts; integrates openHEMS with other
   systems.
 - **Grid operator** (indirectly): sends limits through the control box.
 - **Supplier** (indirectly): provides prices and invoices.
@@ -146,7 +146,7 @@ turns into requirements below (referenced as L1 … L24).
   with the driver and are documented. (L7)
 - R-3.5 Capture: any driver can record its protocol traffic to a file; the simulator can
   replay it. (L7, L22)
-- R-3.6 Read-only mode per device: OpenHEMS measures but never writes. (L4, L21)
+- R-3.6 Read-only mode per device: openHEMS measures but never writes. (L4, L21)
 
 ### 4.4 Control behaviour per asset kind
 
@@ -167,7 +167,7 @@ turns into requirements below (referenced as L1 … L24).
 
 #### 4.4.3 Heat pump and heating rod
 - R-4.6 Control paths, best first: EEBUS, documented setpoints over Modbus, SG-Ready
-  states via two relays, on/off. Each path has its own semantics; OpenHEMS never pretends
+  states via two relays, on/off. Each path has its own semantics; openHEMS never pretends
   an SG-Ready "recommendation" is a power setpoint. (L4, L16)
 - R-4.6a **SG-Ready** as a full protocol, not a switch: two contacts, four states with
   their defined meanings — 1 *blocked* (1:0; utility block, limited in duration and
@@ -175,7 +175,7 @@ turns into requirements below (referenced as L1 … L24).
   3 *recommended on* (0:1; raises setpoints, uses surplus), 4 *forced on* (1:1; starts
   the compressor and/or rods to the limit temperatures). Driven by relays, by Modbus
   registers that emulate the contacts, or by the SG-Ready successor over EEBUS where the
-  heat pump supports it. OpenHEMS enforces the duration and frequency limits of state 1,
+  heat pump supports it. openHEMS enforces the duration and frequency limits of state 1,
   minimum dwell times per state, and returns to state 2 when it releases control. The
   heat pump's response (power, temperatures) is measured to learn what each state
   actually does on this device.
@@ -231,7 +231,7 @@ turns into requirements below (referenced as L1 … L24).
 
 ### 4.7 Commanding devices safely
 
-- R-7.1 Exactly one writer per control point inside OpenHEMS; arbitration by precedence:
+- R-7.1 Exactly one writer per control point inside openHEMS; arbitration by precedence:
   safety > grid operator > owner override > plan > default. (L4)
 - R-7.2 Detect foreign writes (another controller changed the setpoint) and report the
   conflict instead of fighting it. (L4)
@@ -241,8 +241,8 @@ turns into requirements below (referenced as L1 … L24).
   configured wherever the device offers them. (L6)
 - R-7.5 On shutdown, restart and crash recovery, all forced states are released to the
   device's default behaviour. (L6)
-- R-7.6 OpenHEMS keeps time; device clocks are checked and their drift reported;
-  schedules are executed by OpenHEMS, not stored in devices. (L20)
+- R-7.6 openHEMS keeps time; device clocks are checked and their drift reported;
+  schedules are executed by openHEMS, not stored in devices. (L20)
 
 ### 4.8 Tariffs, costs and invoices
 
@@ -309,13 +309,13 @@ turns into requirements below (referenced as L1 … L24).
   need only a declarative profile. (L22)
 - R-13.5 Simulator for every driver kind; scenario tests with a virtual clock. (L22)
 - R-13.6 hemslab (simulated EEBUS, Modbus/SunSpec and OCPP devices with real behaviour)
-  is the reference test bench: OpenHEMS runs against it in CI, and devices OpenHEMS
+  is the reference test bench: openHEMS runs against it in CI, and devices openHEMS
   needs are added to hemslab.
 
 ### 4.14 Data sources
 
 Every good source is supported; where a source needs an account or API key, the user
-enters it in the setup and OpenHEMS uses it. Sources are pluggable, can be combined and
+enters it in the setup and openHEMS uses it. Sources are pluggable, can be combined and
 are compared against measurements so the best one wins per site.
 
 - R-14.1 **Prices**: supplier APIs (Nomos-based tariffs, Tibber, Octopus, others as
@@ -342,14 +342,14 @@ are compared against measurements so the best one wins per site.
 |---|---|
 | Fieldbus | Modbus TCP, Modbus RTU and ASCII (RS-485, USB adapters), Modbus RTU over TCP, Modbus UDP; SunSpec on top of Modbus |
 | Energy device interop | EEBUS (SHIP/SPINE; LPC, LPP, MPC, MGCP, e-mobility, HVAC and heat pump use cases), SG-Ready (relay contacts and Modbus), SEMP (appliance energy management over UPnP/HTTP), Matter (electrical power/energy measurement, device energy management) |
-| E-mobility | OCPP 1.6J, 2.0.1, 2.1 (OpenHEMS as central system); ISO 15118 data where the charger passes it on; vendor local APIs (HTTP, UDP); vehicle cloud APIs (OAuth2) |
+| E-mobility | OCPP 1.6J, 2.0.1, 2.1 (openHEMS as central system); ISO 15118 data where the charger passes it on; vendor local APIs (HTTP, UDP); vehicle cloud APIs (OAuth2) |
 | Grid operator | §14a and EEG signals via EEBUS (LPC/LPP) from the control box, via relay or digital input (FNN control box, ripple control receiver), smart meter gateway CLS channel |
 | Metering | SML (smart meter optical/RS-485 interface), IEC 62056-21 (D0 optical), DLMS/COSEM, DSMR/P1, M-Bus and wireless M-Bus, S0 pulse inputs, OBIS codes |
 | Home and building | KNX (KNXnet/IP tunnelling and routing), BACnet/IP, eBUS and EMS heating buses through their network gateways, Zigbee and Z-Wave through their MQTT gateways, Thread/Matter, BLE where devices offer nothing else |
 | IP / IoT | HTTP/REST/JSON, WebSocket, MQTT 3.1.1 and 5, CoAP, mDNS/DNS-SD, UPnP/SSDP, vendor local APIs of smart relays, inverters and batteries, ESPHome native API |
 | Demand response | OpenADR 2.0b and 3.0, IEEE 2030.5 |
 | Cloud | vendor REST/MQTT clouds for heat pumps, wallboxes, inverters, batteries and vehicles; OAuth2, API keys, token refresh, rate limits |
-| Integration out | REST, WebSocket, MQTT (Home Assistant discovery), Prometheus, Modbus TCP server (OpenHEMS as a meter/controller for other systems), EEBUS (OpenHEMS as energy manager) |
+| Integration out | REST, WebSocket, MQTT (Home Assistant discovery), Prometheus, Modbus TCP server (openHEMS as a meter/controller for other systems), EEBUS (openHEMS as energy manager) |
 
 Each protocol has a transport crate with a sans-I/O core and a simulator (R-13.5).
 
@@ -372,7 +372,7 @@ What a home energy system can do once it measures everything and plans ahead:
   self-sufficiency, CO₂, comfort. Answers tariff and investment questions with
   measured data instead of brochures.
 - R-16.3 **Counterfactual savings.** "What would the same days have cost without
-  OpenHEMS?" computed from the recorded data, not estimated.
+  openHEMS?" computed from the recorded data, not estimated.
 - R-16.4 **Diagnostics.** Detect device problems from data: heat pump short-cycling,
   falling efficiency, defrost anomalies, pressure or flow problems where measured,
   recurring fault codes with their time pattern, PV underperformance against the

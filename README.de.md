@@ -1,12 +1,12 @@
-# OpenHEMS
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/openHEMS-reverse.svg"><img src="docs/assets/openHEMS-primary.svg" alt="openHEMS" width="288"></picture></h1>
 
-OpenHEMS steuert die Energie in deinem Haus: Solaranlage, Hausspeicher, Wärmepumpe, Wallbox und Auto. Es plant die nächsten 36 Stunden nach Strompreis und Wetter und schaltet deine Geräte so, dass du möglichst viel eigenen Strom nutzt und den Rest kaufst, wenn er günstig ist.
+openHEMS steuert die Energie in deinem Haus: Solaranlage, Hausspeicher, Wärmepumpe, Wallbox und Auto. Es plant die nächsten 36 Stunden nach Strompreis und Wetter und schaltet deine Geräte so, dass du möglichst viel eigenen Strom nutzt und den Rest kaufst, wenn er günstig ist.
 
 Es läuft auf einem kleinen Rechner zu Hause. Ein Raspberry Pi reicht. Kein Cloud-Konto, kein Abo.
 
 [English](README.md) | **Deutsch**
 
-![OpenHEMS](docs/screenshots/home.webp)
+![openHEMS](docs/screenshots/home.webp)
 
 > **Stand: früh.** Alles läuft gegen das eingebaute simulierte Haus. Echte Geräte sind nach der Dokumentation der Hersteller umgesetzt und müssen noch an der Hardware getestet werden. [Sag uns](https://github.com/frane/openhems/issues) bitte, was funktioniert.
 
@@ -33,7 +33,7 @@ openhems run
 
 Öffne **http://localhost:8080**. Eine kurze Einrichtung fragt nach deinem Zuhause, deinen Geräten und deinem Strompreis. Wenn du dich erst umsehen willst, starte das simulierte Haus mit Solaranlage, Speicher, Wärmepumpe und E-Auto und wechsle später zu deinem eigenen.
 
-Alles wird in der App unter **Einstellungen** gesetzt, von der Gerätesuche im Netzwerk bis zur Preisquelle und MQTT. OpenHEMS speichert die Einstellungen in einer Datei neben sich, du musst sie nie von Hand bearbeiten.
+Alles wird in der App unter **Einstellungen** gesetzt, von der Gerätesuche im Netzwerk bis zur Preisquelle und MQTT. openHEMS speichert die Einstellungen in einer Datei neben sich, du musst sie nie von Hand bearbeiten.
 
 Die [Anleitung zum Einstieg](docs/getting-started.md) führt dich durch, die [Installation](docs/install.md) beschreibt den Betrieb als Dienst auf einem Raspberry Pi.
 

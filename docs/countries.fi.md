@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | **Suomi**
 
-Sähkö toimii joka maassa eri tavalla: miten hinta muodostuu, mistä verkko laskuttaa, miten myyty sähkö hyvitetään, mikä liitäntä mittarissa on ja miten verkkoyhtiö voi puuttua kulutukseen. Tämä ohje näyttää, miten OpenHEMS asetetaan kussakin maassa. Kaikki asetetaan sovelluksessa kohdassa **Asetukset**.
+Sähkö toimii joka maassa eri tavalla: miten hinta muodostuu, mistä verkko laskuttaa, miten myyty sähkö hyvitetään, mikä liitäntä mittarissa on ja miten verkkoyhtiö voi puuttua kulutukseen. Tämä ohje näyttää, miten openHEMS asetetaan kussakin maassa. Kaikki asetetaan sovelluksessa kohdassa **Asetukset**.
 
 Aloita kohdasta **Maa**, käyttöönotossa tai Asetuksissa. Se asettaa aikavyöhykkeen, valuutan, hinta-alueesi markkinahinnan, myydyn sähkön hyvityksen ja tehomaksujen rakenteen silloin, kun säännöt ovat samat kaikille maassa tai alueella, ja esivalitsee tavallisen mittariliitännän. Hinnat, maksut ja tehomaksujen summat vaihtelevat myyjän ja verkkoyhtiön mukaan, joten syötät ne itse. Alla olevat osiot kertovat, mitä malli tekee ja mitä jää tehtäväksi.
 
@@ -29,7 +29,7 @@ Aikasidonnaiset hinnat (tariffi **Aikasidonnainen**) ja aikasidonnaiset siirtoma
 ## Belgia
 
 - **Hinta:** pörssisähkösopimukset seuraavat BE:n day-ahead-hintaa (Energy-Charts tai ENTSO-E, alue `BE`).
-- **Tehomaksut (Flanderi):** kapasiteettitariffi laskuttaa hinnan per kW ja vuosi kunkin kuukauden korkeimmasta varttihuipusta, vähintään 2,5 kW. Valitse **Hinta per kW huippua**, per **Vuosi**, mittausväli **15 min**, vähintään **2,5**. OpenHEMS välttää silloin uusia kuukausihuippuja, kun ne maksavat enemmän kuin säästävät.
+- **Tehomaksut (Flanderi):** kapasiteettitariffi laskuttaa hinnan per kW ja vuosi kunkin kuukauden korkeimmasta varttihuipusta, vähintään 2,5 kW. Valitse **Hinta per kW huippua**, per **Vuosi**, mittausväli **15 min**, vähintään **2,5**. openHEMS välttää silloin uusia kuukausihuippuja, kun ne maksavat enemmän kuin säästävät.
 - **Myynti:** syöttömaksu per kWh kuuluu kohtaan **Myynnin kulut**.
 - **Mittari:** digitaalisessa mittarissa on P1-portti, kun verkkoyhtiö on aktivoinut sen. Lisää se valinnalla **P1**.
 
@@ -42,7 +42,7 @@ Aikasidonnaiset hinnat (tariffi **Aikasidonnainen**) ja aikasidonnaiset siirtoma
 ## Italia
 
 - **Hinta:** aikavyöhykkeet F1, F2 ja F3 ovat aikaikkunoita. Pörssisähkösopimukset seuraavat alueellista day-ahead-hintaa (ENTSO-E, alueesi vyöhyke).
-- **Tehomaksut:** sopimusteho toleransseineen on **Sopimusteho**. OpenHEMS pitää talon sen alla.
+- **Tehomaksut:** sopimusteho toleransseineen on **Sopimusteho**. openHEMS pitää talon sen alla.
 
 ## Itävalta
 
@@ -71,9 +71,9 @@ Aikasidonnaiset hinnat (tariffi **Aikasidonnainen**) ja aikasidonnaiset siirtoma
 ## Ranska
 
 - **Hinta:** Base- tai huippu/yö-sopimukset. Syötä sopimuksen yötunnit aikaikkunoiksi.
-- **Tehomaksut:** tilattu teho (kVA) määrää perusmaksun ja pääkatkaisijan. Valitse **Sopimusteho** tehollasi kW:na. OpenHEMS pitää talon sen alla, jotta katkaisija ei laukea.
+- **Tehomaksut:** tilattu teho (kVA) määrää perusmaksun ja pääkatkaisijan. Valitse **Sopimusteho** tehollasi kW:na. openHEMS pitää talon sen alla, jotta katkaisija ei laukea.
 - **Myynti:** ylijäämän myynti kiinteään hintaan kuuluu kohtaan Myynti.
-- **Tempo:** valitse tariffi **Tempo (päivien värit)** ja syötä kuusi hintaa. Linky-mittari ilmoittaa historiallisessa tilassa tämän päivän ja huomisen värin, ja OpenHEMS suunnittelee kunkin päivän värin hinnalla. Päivät, joita ei ole vielä ilmoitettu, lasketaan sinisiksi.
+- **Tempo:** valitse tariffi **Tempo (päivien värit)** ja syötä kuusi hintaa. Linky-mittari ilmoittaa historiallisessa tilassa tämän päivän ja huomisen värin, ja openHEMS suunnittelee kunkin päivän värin hinnalla. Päivät, joita ei ole vielä ilmoitettu, lasketaan sinisiksi.
 - **Mittari:** Linky-mittarin TIC-lähtö historiallisessa tilassa (1200 baudia) tai vakiotilassa (9600 baudia). Lisää se valinnalla **Linky TIC** ja aseta vakiotilan siirtonopeus. Tempo- ja EJP-rekisterit luetaan.
 
 ## Ruotsi
@@ -98,7 +98,7 @@ Aikasidonnaiset hinnat (tariffi **Aikasidonnainen**) ja aikasidonnaiset siirtoma
 ## Sveitsi
 
 - **Hinta:** EKZ:n (tariffin nimi, esim. `400D`) ja Groupe E:n pörssisähkötariffit.
-- **Kauko-ohjaus:** sähköyhtiöt voivat estää lämpöpumput ja lämminvesivaraajat muutamaksi tunniksi päivässä. Kytke vastaanottimen kosketin tuloon ja syötä se kohtaan Verkkoyhtiö nimellä **Estosignaali** niiden laitteiden kanssa, jotka se estää. OpenHEMS pitää ne pois päältä niin kauan kuin signaali on aktiivinen.
+- **Kauko-ohjaus:** sähköyhtiöt voivat estää lämpöpumput ja lämminvesivaraajat muutamaksi tunniksi päivässä. Kytke vastaanottimen kosketin tuloon ja syötä se kohtaan Verkkoyhtiö nimellä **Estosignaali** niiden laitteiden kanssa, jotka se estää. openHEMS pitää ne pois päältä niin kauan kuin signaali on aktiivinen.
 
 ## Tanska
 

@@ -29,7 +29,7 @@ impl SgReadyRelays {
 impl Driver for SgReadyRelays {
     fn describe(&self) -> DeviceDescription {
         DeviceDescription {
-            vendor: "OpenHEMS".into(),
+            vendor: "openHEMS".into(),
             model: "SG-Ready via two contacts".into(),
             serial: None,
             firmware: None,

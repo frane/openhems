@@ -1,4 +1,4 @@
-# OpenHEMS documentation
+# openHEMS documentation
 
 ## Start here
 
@@ -9,6 +9,6 @@
 ## For developers
 
 - [Architecture](architecture.md): how the parts fit together.
-- [Requirements](requirements.md): what OpenHEMS has to do, in detail.
+- [Requirements](requirements.md): what openHEMS has to do, in detail.
 
 More guides follow: using the app, devices, grid operator signals and the API.

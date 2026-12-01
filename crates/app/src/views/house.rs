@@ -13,7 +13,7 @@ use openhems_model::AssetKind;
 use crate::fmt;
 use crate::text::Locale;
 
-pub const BRAND: &str = "#0e5e63";
+pub const BRAND: &str = "#1914bf";
 const SOLAR: &str = "#f5a524";
 const BATTERY: &str = "#3baa6e";
 const GRID: &str = "#8792a5";

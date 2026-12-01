@@ -14,7 +14,7 @@ openhems run
 
 The first build takes a few minutes. [Installation](install.md) has other ways, including a Raspberry Pi.
 
-On its first start OpenHEMS writes a settings file, `openhems.toml`, into the current folder and keeps its data in a database next to it. Open **http://localhost:8080**.
+On its first start openHEMS writes a settings file, `openhems.toml`, into the current folder and keeps its data in a database next to it. Open **http://localhost:8080**.
 
 ## 2. The setup
 
@@ -22,11 +22,11 @@ The app opens with a short setup in four steps.
 
 **Your home.** Name, location, time zone, currency and the grid connection: single- or three-phase and the main fuse per phase. The location drives the solar forecast. Any map app shows the coordinates. The main fuse is the limit for everything together.
 
-**Devices.** OpenHEMS searches your network for inverters, batteries, wallboxes, heat pumps and meters. Tap **Add** next to each one and choose what it is used as. You can skip this and add devices later.
+**Devices.** openHEMS searches your network for inverters, batteries, wallboxes, heat pumps and meters. Tap **Add** next to each one and choose what it is used as. You can skip this and add devices later.
 
 **Electricity price.** A fixed price, a dynamic tariff with the market price of your bidding zone plus your supplier's markup and VAT, or a supplier that publishes the final price. Feed-in remuneration goes here too.
 
-**Done.** OpenHEMS restarts once to apply everything and starts planning.
+**Done.** openHEMS restarts once to apply everything and starts planning.
 
 ### Just looking?
 
@@ -40,17 +40,17 @@ Everything from the setup can be changed under **Settings**:
 - **Home**, **Electricity price**, **Grid operator**: the same fields as in the setup, plus the feed-in cap and the power that stays allowed while your grid operator's control signal is active.
 - **Network**: the address and port of the app, OCPP for charge points, EEBUS.
 - **MQTT and Home Assistant**: broker, login and discovery, so every device shows up in Home Assistant by itself.
-- **Data and logs**: how long OpenHEMS keeps what.
+- **Data and logs**: how long openHEMS keeps what.
 - **Language**: the language of the app on this device.
 
-Changes to the network or MQTT restart OpenHEMS. The app reloads by itself when it is back.
+Changes to the network or MQTT restart openHEMS. The app reloads by itself when it is back.
 
 ## 4. Try it without risk
 
-Start OpenHEMS with `openhems dry-run` instead of `openhems run`. It measures, plans and decides as usual, but never writes to a device. Leave it running for a day and look at **Activity** in the app to see what it would have done and why.
+Start openHEMS with `openhems dry-run` instead of `openhems run`. It measures, plans and decides as usual, but never writes to a device. Leave it running for a day and look at **Activity** in the app to see what it would have done and why.
 
-Before OpenHEMS controls a device, `openhems probe <device>` reads it once and prints what it reports. Use it to check that the values and their signs are right.
+Before openHEMS controls a device, `openhems probe <device>` reads it once and prints what it reports. Use it to check that the values and their signs are right.
 
 ## 5. Keep it running
 
-When everything works, run OpenHEMS [as a service](install.md#run-as-a-service) so it starts with the computer.
+When everything works, run openHEMS [as a service](install.md#run-as-a-service) so it starts with the computer.

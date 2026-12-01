@@ -257,7 +257,7 @@ fn Rail() -> Element {
     rsx! {
         aside { class: "rail",
             div { class: "brand",
-                div { class: "wordmark", "Open" span { "HEMS" } }
+                div { class: "wordmark", dangerous_inner_html: crate::WORDMARK }
                 div { class: "faint", style: "font-size:12px;font-weight:500", "{name}" }
             }
             for p in Page::ALL {

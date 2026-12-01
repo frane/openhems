@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | **Čeština** | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-Elektřina funguje v každé zemi jinak: z čeho se skládá cena, za co si účtuje síť, jak se vyúčtují přetoky, jaké rozhraní má elektroměr a jak může zasáhnout distributor. Tento návod ukazuje, jak OpenHEMS nastavit pro každou zemi. Vše se nastavuje v aplikaci v **Nastavení**.
+Elektřina funguje v každé zemi jinak: z čeho se skládá cena, za co si účtuje síť, jak se vyúčtují přetoky, jaké rozhraní má elektroměr a jak může zasáhnout distributor. Tento návod ukazuje, jak openHEMS nastavit pro každou zemi. Vše se nastavuje v aplikaci v **Nastavení**.
 
 Začněte volbou **Země** při prvním nastavení nebo v Nastavení. Nastaví časové pásmo, měnu, tržní cenu vaší zóny, vyúčtování přetoků a strukturu plateb za výkon tam, kde jsou pravidla pro všechny v zemi nebo regionu stejná, a předvybere obvyklé rozhraní elektroměru. Ceny, poplatky a částky plateb za výkon se liší podle dodavatele a distributora, ty zadáte sami. Oddíly níže říkají, co šablona udělá a co zbývá.
 
@@ -22,7 +22,7 @@ Dvoutarifní ceny (tarif **Dvoutarif (NT/VT)**) a časově proměnné distribuč
 ## Belgie
 
 - **Cena:** dynamické smlouvy sledují cenu day-ahead BE (Energy-Charts nebo ENTSO-E, zóna `BE`).
-- **Platby za výkon (Flandry):** kapacitní tarif účtuje cenu za kW a rok z nejvyšší čtvrthodinové špičky každého měsíce, nejméně 2,5 kW. Zvolte **Cena za kW špičky**, za **Rok**, interval měření **15 min**, minimum **2,5**. OpenHEMS pak nové měsíční špičky nevytváří, když stojí víc, než ušetří.
+- **Platby za výkon (Flandry):** kapacitní tarif účtuje cenu za kW a rok z nejvyšší čtvrthodinové špičky každého měsíce, nejméně 2,5 kW. Zvolte **Cena za kW špičky**, za **Rok**, interval měření **15 min**, minimum **2,5**. openHEMS pak nové měsíční špičky nevytváří, když stojí víc, než ušetří.
 - **Přetoky:** poplatek za dodanou kWh patří do **Poplatky za přetoky**.
 - **Elektroměr:** digitální elektroměr má port P1, jakmile ho distributor aktivuje. Přidejte ho jako **P1**.
 
@@ -51,15 +51,15 @@ Dvoutarifní ceny (tarif **Dvoutarif (NT/VT)**) a časově proměnné distribuč
 ## Francie
 
 - **Cena:** smlouvy Base nebo špička/mimo špičku. Zadejte hodiny mimo špičku jako časová okna.
-- **Platby za výkon:** sjednaný výkon (kVA) určuje pevný poplatek a jistič. Zvolte **Rezervovaný výkon** s výkonem v kW. OpenHEMS drží dům pod ním, aby jistič nevypadl.
+- **Platby za výkon:** sjednaný výkon (kVA) určuje pevný poplatek a jistič. Zvolte **Rezervovaný výkon** s výkonem v kW. openHEMS drží dům pod ním, aby jistič nevypadl.
 - **Přetoky:** prodej přebytku za pevnou cenu patří pod Přetoky.
-- **Tempo:** zvolte tarif **Tempo (barvy dnů)** a zadejte šest cen. Elektroměr Linky v historickém režimu hlásí barvu dneška a zítřka a OpenHEMS plánuje s cenou barvy každého dne. Dny, které ještě nejsou ohlášené, se počítají jako modré.
+- **Tempo:** zvolte tarif **Tempo (barvy dnů)** a zadejte šest cen. Elektroměr Linky v historickém režimu hlásí barvu dneška a zítřka a openHEMS plánuje s cenou barvy každého dne. Dny, které ještě nejsou ohlášené, se počítají jako modré.
 - **Elektroměr:** výstup TIC elektroměru Linky v historickém režimu (1200 Bd) nebo standardním režimu (9600 Bd). Přidejte ho jako **Linky TIC** a pro standardní režim nastavte přenosovou rychlost. Čtou se registry Tempo a EJP.
 
 ## Itálie
 
 - **Cena:** pásma F1, F2 a F3 jsou časová okna. Dynamické smlouvy sledují zonální cenu day-ahead (ENTSO-E, zóna vašeho regionu).
-- **Platby za výkon:** sjednaný výkon s tolerancí je **Rezervovaný výkon**. OpenHEMS drží dům pod ním.
+- **Platby za výkon:** sjednaný výkon s tolerancí je **Rezervovaný výkon**. openHEMS drží dům pod ním.
 
 ## Německo
 
@@ -114,7 +114,7 @@ Dvoutarifní ceny (tarif **Dvoutarif (NT/VT)**) a časově proměnné distribuč
 ## Švýcarsko
 
 - **Cena:** dynamické tarify EKZ (název tarifu, např. `400D`) a Groupe E.
-- **HDO:** dodavatelé mohou tepelná čerpadla a bojlery na několik hodin denně blokovat. Připojte kontakt přijímače na vstup a zadejte ho v Provozovatel distribuční soustavy jako **Blokovací signál** se zařízeními, která blokuje. OpenHEMS je drží vypnutá, dokud je signál aktivní.
+- **HDO:** dodavatelé mohou tepelná čerpadla a bojlery na několik hodin denně blokovat. Připojte kontakt přijímače na vstup a zadejte ho v Provozovatel distribuční soustavy jako **Blokovací signál** se zařízeními, která blokuje. openHEMS je drží vypnutá, dokud je signál aktivní.
 
 ## Chybí vaše země?
 

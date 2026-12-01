@@ -1,12 +1,12 @@
-# OpenHEMS
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/openHEMS-reverse.svg"><img src="docs/assets/openHEMS-primary.svg" alt="openHEMS" width="288"></picture></h1>
 
-OpenHEMS runs the energy in your house: solar panels, home battery, heat pump, wallbox and car. It plans the next 36 hours against your electricity price and the weather, then switches your devices so you use as much of your own power as possible and buy the rest when it is cheap.
+openHEMS runs the energy in your house: solar panels, home battery, heat pump, wallbox and car. It plans the next 36 hours against your electricity price and the weather, then switches your devices so you use as much of your own power as possible and buy the rest when it is cheap.
 
 It runs on a small computer at home. A Raspberry Pi is enough. No cloud account, no subscription.
 
 **English** | [Deutsch](README.de.md)
 
-![OpenHEMS](docs/screenshots/home.webp)
+![openHEMS](docs/screenshots/home.webp)
 
 > **Status: early.** Everything runs against the built-in simulated house. Real devices are supported from their manufacturers' documentation and still need testing on the hardware. Please [tell us](https://github.com/frane/openhems/issues) what works.
 
@@ -33,9 +33,9 @@ openhems run
 
 Open **http://localhost:8080**. A short setup asks for your home, your devices and your electricity price. If you only want to look around first, start the simulated house with solar panels, battery, heat pump and an electric car, and switch to your own later.
 
-Everything is set in the app under **Settings**, from finding devices on your network to the price source and MQTT. OpenHEMS keeps the settings in a file next to it, so you never need to edit it by hand.
+Everything is set in the app under **Settings**, from finding devices on your network to the price source and MQTT. openHEMS keeps the settings in a file next to it, so you never need to edit it by hand.
 
-The [getting started guide](docs/getting-started.md) walks you through it, and [installation](docs/install.md) covers running OpenHEMS as a service on a Raspberry Pi.
+The [getting started guide](docs/getting-started.md) walks you through it, and [installation](docs/install.md) covers running openHEMS as a service on a Raspberry Pi.
 
 ## Works with
 

@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | **Español** | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-La electricidad funciona distinto en cada país: cómo se compone el precio, qué cobra la red, cómo se liquida el vertido, qué interfaz tiene el contador y cómo puede intervenir la distribuidora. Esta guía muestra cómo configurar OpenHEMS en cada país. Todo se ajusta en la app, en **Ajustes**.
+La electricidad funciona distinto en cada país: cómo se compone el precio, qué cobra la red, cómo se liquida el vertido, qué interfaz tiene el contador y cómo puede intervenir la distribuidora. Esta guía muestra cómo configurar openHEMS en cada país. Todo se ajusta en la app, en **Ajustes**.
 
 Empieza por **País**, en la configuración inicial o en Ajustes. Fija la zona horaria, la moneda, el precio de mercado de tu zona, la liquidación del vertido y la estructura del término de potencia donde las reglas son iguales para todos en el país o la región, y preselecciona la interfaz de contador habitual. Precios, cargos e importes del término de potencia dependen de la comercializadora y la distribuidora, así que los introduces tú. Las secciones de abajo dicen qué hace la plantilla y qué queda por hacer.
 
@@ -36,7 +36,7 @@ Los precios por periodos (tarifa **Por periodos**) y los peajes de red variables
 ## Bélgica
 
 - **Precio:** los contratos dinámicos siguen el precio day-ahead BE (Energy-Charts o ENTSO-E, zona `BE`).
-- **Término de potencia (Flandes):** la tarifa de capacidad cobra un precio por kW y año sobre el pico cuartohorario más alto de cada mes, con un mínimo de 2,5 kW. Elige **Precio por kW de pico**, por **Año**, intervalo de medida **15 min**, mínimo **2,5**. OpenHEMS evita entonces nuevos picos mensuales cuando cuestan más de lo que ahorran.
+- **Término de potencia (Flandes):** la tarifa de capacidad cobra un precio por kW y año sobre el pico cuartohorario más alto de cada mes, con un mínimo de 2,5 kW. Elige **Precio por kW de pico**, por **Año**, intervalo de medida **15 min**, mínimo **2,5**. openHEMS evita entonces nuevos picos mensuales cuando cuestan más de lo que ahorran.
 - **Vertido:** la tarifa de inyección por kWh va en **Costes de vertido**.
 - **Contador:** el contador digital tiene un puerto P1 cuando la distribuidora lo activa. Añádelo con **P1**.
 
@@ -71,15 +71,15 @@ Los precios por periodos (tarifa **Por periodos**) y los peajes de red variables
 ## Francia
 
 - **Precio:** contratos Base u horas punta / valle. Introduce las horas valle de tu contrato como franjas.
-- **Término de potencia:** la potencia suscrita (kVA) fija la cuota fija y el interruptor. Elige **Potencia contratada** con tu potencia en kW. OpenHEMS mantiene la casa por debajo para que no salte el interruptor.
+- **Término de potencia:** la potencia suscrita (kVA) fija la cuota fija y el interruptor. Elige **Potencia contratada** con tu potencia en kW. openHEMS mantiene la casa por debajo para que no salte el interruptor.
 - **Vertido:** la venta del excedente a precio fijo va en Vertido.
-- **Tempo:** elige la tarifa **Tempo (colores del día)** e introduce los seis precios. El contador Linky anuncia en modo histórico el color de hoy y de mañana, y OpenHEMS planifica con el precio del color de cada día. Los días aún no anunciados cuentan como azules.
+- **Tempo:** elige la tarifa **Tempo (colores del día)** e introduce los seis precios. El contador Linky anuncia en modo histórico el color de hoy y de mañana, y openHEMS planifica con el precio del color de cada día. Los días aún no anunciados cuentan como azules.
 - **Contador:** la salida TIC del Linky en modo histórico (1200 baudios) o estándar (9600 baudios). Añádelo con **Linky TIC** y fija los baudios para el modo estándar. Se leen los registros Tempo y EJP.
 
 ## Italia
 
 - **Precio:** las franjas F1, F2 y F3 son franjas horarias. Los contratos dinámicos siguen el precio day-ahead zonal (ENTSO-E, zona de tu región).
-- **Término de potencia:** la potencia comprometida con su tolerancia es **Potencia contratada**. OpenHEMS mantiene la casa por debajo.
+- **Término de potencia:** la potencia comprometida con su tolerancia es **Potencia contratada**. openHEMS mantiene la casa por debajo.
 
 ## Noruega
 
@@ -114,7 +114,7 @@ Los precios por periodos (tarifa **Por periodos**) y los peajes de red variables
 ## Suiza
 
 - **Precio:** tarifas dinámicas de EKZ (nombre de tarifa, p. ej. `400D`) y Groupe E.
-- **Telemando centralizado:** las eléctricas pueden bloquear bombas de calor y termos unas horas al día. Conecta el contacto del receptor a una entrada e introdúcelo en Distribuidora como **Señal de bloqueo** con los dispositivos que bloquea. OpenHEMS los mantiene apagados mientras la señal está activa.
+- **Telemando centralizado:** las eléctricas pueden bloquear bombas de calor y termos unas horas al día. Conecta el contacto del receptor a una entrada e introdúcelo en Distribuidora como **Señal de bloqueo** con los dispositivos que bloquea. openHEMS los mantiene apagados mientras la señal está activa.
 
 ## ¿Falta tu país?
 

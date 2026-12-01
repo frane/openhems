@@ -80,11 +80,11 @@ pub fn text(e: &Event, lang: Lang) -> (String, String) {
         EventKind::OwnerOverride { asset, detail } => {
             (format!("{asset}: {}", label("owner_override")), detail.clone())
         }
-        EventKind::Message { reason } => ("OpenHEMS".into(), i18n::reason(lang, reason, &time)),
+        EventKind::Message { reason } => ("openHEMS".into(), i18n::reason(lang, reason, &time)),
         other => {
             let v = serde_json::to_value(other).unwrap_or_default();
             let code = v.get("type").and_then(|t| t.as_str()).unwrap_or("");
-            ("OpenHEMS".into(), label(code))
+            ("openHEMS".into(), label(code))
         }
     }
 }

@@ -150,7 +150,7 @@ pub async fn run(
     let mut announced: BTreeSet<String> = BTreeSet::new();
     while live.changed().await.is_ok() {
         let l = live.borrow_and_update().clone();
-        let device = serde_json::json!({ "identifiers": ["openhems"], "name": "OpenHEMS", "manufacturer": "OpenHEMS" });
+        let device = serde_json::json!({ "identifiers": ["openhems"], "name": "openHEMS", "manufacturer": "openHEMS" });
         for (id, st) in &l.state.assets {
             for (ch, r) in &st.readings {
                 let Some(v) = publish_value(*ch, &r.value) else {
@@ -233,7 +233,7 @@ pub async fn run(
             let t = format!("{}/balance/{name}", cfg.topic);
             if cfg.discovery && announced.insert(format!("balance_{name}")) {
                 let c = serde_json::json!({
-                    "name": format!("OpenHEMS {}", name.replace('_', " ")),
+                    "name": format!("openHEMS {}", name.replace('_', " ")),
                     "unique_id": format!("openhems_balance_{name}"),
                     "state_topic": t, "device_class": "power", "unit_of_measurement": "W", "state_class": "measurement",
                     "availability_topic": format!("{}/status", cfg.topic),

@@ -1039,7 +1039,7 @@ impl Core {
                 Decision::Conflict { device, ours } => {
                     self.event(EventKind::ForeignWrite {
                         asset: cmd.asset.clone(),
-                        detail: format!("{}: device holds {device}, OpenHEMS wrote {ours}", cmd.control),
+                        detail: format!("{}: device holds {device}, openHEMS wrote {ours}", cmd.control),
                     });
                 }
             }

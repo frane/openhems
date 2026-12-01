@@ -261,7 +261,7 @@ pub fn document() -> Value {
     json!({
         "openapi": "3.1.0",
         "info": {
-            "title": "OpenHEMS API",
+            "title": "openHEMS API",
             "version": env!("CARGO_PKG_VERSION"),
             "description": "Measure, plan and control a home's energy. Authenticate with a session cookie (POST /api/login) or `Authorization: Bearer <token>`. Viewers read, operators control, admins configure.",
             "license": { "name": "Apache-2.0", "identifier": "Apache-2.0" }

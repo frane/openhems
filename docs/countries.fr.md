@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | **Français** | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-L'électricité fonctionne différemment dans chaque pays : la composition du prix, ce que le réseau facture, le règlement de l'injection, l'interface du compteur et la façon dont le gestionnaire de réseau peut intervenir. Ce guide montre comment configurer OpenHEMS pour chaque pays. Tout se règle dans l'application, sous **Réglages**.
+L'électricité fonctionne différemment dans chaque pays : la composition du prix, ce que le réseau facture, le règlement de l'injection, l'interface du compteur et la façon dont le gestionnaire de réseau peut intervenir. Ce guide montre comment configurer openHEMS pour chaque pays. Tout se règle dans l'application, sous **Réglages**.
 
 Commencez par **Pays**, dans la mise en route ou sous Réglages. Il règle le fuseau horaire, la devise, le prix de marché de votre zone, le règlement de l'injection et la structure des tarifs de puissance quand les règles sont les mêmes pour tous dans le pays ou la région, et présélectionne l'interface de compteur habituelle. Les prix, frais et montants des tarifs de puissance dépendent du fournisseur et du gestionnaire de réseau, vous les saisissez vous-même. Les sections ci-dessous disent ce que fait le modèle et ce qu'il reste à faire.
 
@@ -36,7 +36,7 @@ Les prix heures pleines / creuses (tarif **Heures pleines / creuses**) et les ta
 ## Belgique
 
 - **Prix :** les contrats dynamiques suivent le prix day-ahead BE (Energy-Charts ou ENTSO-E, zone `BE`).
-- **Tarifs de puissance (Flandre) :** le tarif capacitaire facture un prix par kW et par an sur la pointe quart-horaire la plus haute de chaque mois, au minimum 2,5 kW. Choisissez **Prix par kW de pointe**, par **Année**, intervalle de mesure **15 min**, minimum **2,5**. OpenHEMS évite alors de nouvelles pointes mensuelles quand elles coûtent plus qu'elles ne rapportent.
+- **Tarifs de puissance (Flandre) :** le tarif capacitaire facture un prix par kW et par an sur la pointe quart-horaire la plus haute de chaque mois, au minimum 2,5 kW. Choisissez **Prix par kW de pointe**, par **Année**, intervalle de mesure **15 min**, minimum **2,5**. openHEMS évite alors de nouvelles pointes mensuelles quand elles coûtent plus qu'elles ne rapportent.
 - **Injection :** le tarif d'injection par kWh va dans **Frais d'injection**.
 - **Compteur :** le compteur numérique a un port P1 une fois activé par le gestionnaire de réseau. Ajoutez-le avec **P1**.
 
@@ -65,15 +65,15 @@ Les prix heures pleines / creuses (tarif **Heures pleines / creuses**) et les ta
 ## France
 
 - **Prix :** offres Base ou heures pleines / creuses. Saisissez les heures creuses de votre contrat comme plages horaires.
-- **Tarifs de puissance :** la puissance souscrite (kVA) fixe l'abonnement et le disjoncteur. Choisissez **Puissance souscrite** avec votre puissance en kW. OpenHEMS maintient la maison en dessous pour que le disjoncteur ne saute pas.
+- **Tarifs de puissance :** la puissance souscrite (kVA) fixe l'abonnement et le disjoncteur. Choisissez **Puissance souscrite** avec votre puissance en kW. openHEMS maintient la maison en dessous pour que le disjoncteur ne saute pas.
 - **Injection :** la vente du surplus à prix fixe va sous Injection.
-- **Tempo :** choisissez le tarif **Tempo (couleurs des jours)** et saisissez les six prix. Le compteur Linky annonce en mode historique la couleur du jour et du lendemain, et OpenHEMS planifie avec le prix de la couleur de chaque jour. Les jours pas encore annoncés comptent comme bleus.
+- **Tempo :** choisissez le tarif **Tempo (couleurs des jours)** et saisissez les six prix. Le compteur Linky annonce en mode historique la couleur du jour et du lendemain, et openHEMS planifie avec le prix de la couleur de chaque jour. Les jours pas encore annoncés comptent comme bleus.
 - **Compteur :** la sortie TIC du Linky en mode historique (1200 bauds) ou standard (9600 bauds). Ajoutez-le avec **Linky TIC** et réglez le débit pour le mode standard. Les index Tempo et EJP sont lus.
 
 ## Italie
 
 - **Prix :** les plages F1, F2 et F3 sont des plages horaires. Les offres dynamiques suivent le prix day-ahead zonal (ENTSO-E, zone de votre région).
-- **Tarifs de puissance :** la puissance engagée avec sa tolérance est **Puissance souscrite**. OpenHEMS maintient la maison en dessous.
+- **Tarifs de puissance :** la puissance engagée avec sa tolérance est **Puissance souscrite**. openHEMS maintient la maison en dessous.
 
 ## Norvège
 
@@ -108,7 +108,7 @@ Les prix heures pleines / creuses (tarif **Heures pleines / creuses**) et les ta
 ## Suisse
 
 - **Prix :** offres dynamiques d'EKZ (nom du tarif, p. ex. `400D`) et de Groupe E.
-- **Télécommande centralisée :** les distributeurs peuvent bloquer pompes à chaleur et chauffe-eau quelques heures par jour. Raccordez le contact du récepteur à une entrée et saisissez-le sous Gestionnaire de réseau comme **Signal de blocage** avec les appareils qu'il bloque. OpenHEMS les maintient éteints tant que le signal est actif.
+- **Télécommande centralisée :** les distributeurs peuvent bloquer pompes à chaleur et chauffe-eau quelques heures par jour. Raccordez le contact du récepteur à une entrée et saisissez-le sous Gestionnaire de réseau comme **Signal de blocage** avec les appareils qu'il bloque. openHEMS les maintient éteints tant que le signal est actif.
 
 ## Tchéquie
 

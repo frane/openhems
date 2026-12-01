@@ -323,7 +323,7 @@ pub struct SimInverter(pub World);
 impl Driver for SimInverter {
     fn describe(&self) -> DeviceDescription {
         DeviceDescription {
-            vendor: "OpenHEMS".into(),
+            vendor: "openHEMS".into(),
             model: "Simulated hybrid inverter".into(),
             serial: Some("SIM-INV".into()),
             firmware: None,
@@ -457,7 +457,7 @@ pub struct SimCharger(pub World);
 impl Driver for SimCharger {
     fn describe(&self) -> DeviceDescription {
         DeviceDescription {
-            vendor: "OpenHEMS".into(),
+            vendor: "openHEMS".into(),
             model: "Simulated charger".into(),
             serial: Some("SIM-EVSE".into()),
             firmware: None,
@@ -561,7 +561,7 @@ pub struct SimHeatPump(pub World);
 impl Driver for SimHeatPump {
     fn describe(&self) -> DeviceDescription {
         DeviceDescription {
-            vendor: "OpenHEMS".into(),
+            vendor: "openHEMS".into(),
             model: "Simulated heat pump".into(),
             serial: Some("SIM-HP".into()),
             firmware: None,
@@ -643,7 +643,7 @@ pub struct SimRelays(pub World);
 impl Driver for SimRelays {
     fn describe(&self) -> DeviceDescription {
         DeviceDescription {
-            vendor: "OpenHEMS".into(),
+            vendor: "openHEMS".into(),
             model: "Simulated relays".into(),
             serial: None,
             firmware: None,

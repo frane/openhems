@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | **Dansk** | [Suomi](countries.fi.md)
 
-Strøm fungerer forskelligt i hvert land: hvordan prisen er sammensat, hvad nettet tager betaling for, hvordan salg afregnes, hvilken grænseflade måleren har, og hvordan netselskabet kan gribe ind. Denne vejledning viser, hvordan du sætter OpenHEMS op i hvert land. Alt indstilles i appen under **Indstillinger**.
+Strøm fungerer forskelligt i hvert land: hvordan prisen er sammensat, hvad nettet tager betaling for, hvordan salg afregnes, hvilken grænseflade måleren har, og hvordan netselskabet kan gribe ind. Denne vejledning viser, hvordan du sætter openHEMS op i hvert land. Alt indstilles i appen under **Indstillinger**.
 
 Begynd med **Land**, i opsætningen eller under Indstillinger. Det indstiller tidszone, valuta, markedsprisen i dit prisområde, afregningen af salg og strukturen for effektbetaling, hvor reglerne gælder for alle i landet eller regionen, og forvælger den sædvanlige målergrænseflade. Priser, gebyrer og beløb for effektbetaling varierer mellem elselskab og netselskab, så dem udfylder du selv. Afsnittene nedenfor siger, hvad skabelonen gør, og hvad der er tilbage.
 
@@ -22,7 +22,7 @@ Tidsafhængige priser (tarif **Tidsafhængig**) og tidsafhængige nettariffer (m
 ## Belgien
 
 - **Pris:** timeprisaftaler følger BE-day-ahead-prisen (Energy-Charts eller ENTSO-E, zone `BE`).
-- **Effektbetaling (Flandern):** kapacitetstariffen tager en pris pr. kW og år på månedens højeste kvartersspids, mindst 2,5 kW. Vælg **Pris pr. kW spids**, pr. **År**, måleinterval **15 min**, mindst **2,5**. OpenHEMS undgår så nye månedsspidser, når de koster mere, end de sparer.
+- **Effektbetaling (Flandern):** kapacitetstariffen tager en pris pr. kW og år på månedens højeste kvartersspids, mindst 2,5 kW. Vælg **Pris pr. kW spids**, pr. **År**, måleinterval **15 min**, mindst **2,5**. openHEMS undgår så nye månedsspidser, når de koster mere, end de sparer.
 - **Salg:** indfødningsgebyret pr. kWh hører til **Omkostning ved salg**.
 - **Måler:** den digitale måler har en P1-port, når netselskabet har aktiveret den. Tilføj den med **P1**.
 
@@ -45,9 +45,9 @@ Tidsafhængige priser (tarif **Tidsafhængig**) og tidsafhængige nettariffer (m
 ## Frankrig
 
 - **Pris:** Base- eller spids/lavlast-aftaler. Udfyld aftalens lavlasttimer som tidsvinduer.
-- **Effektbetaling:** den abonnerede effekt (kVA) bestemmer fast afgift og hovedafbryder. Vælg **Aftalt effekt** med din effekt i kW. OpenHEMS holder huset under den, så afbryderen ikke slår fra.
+- **Effektbetaling:** den abonnerede effekt (kVA) bestemmer fast afgift og hovedafbryder. Vælg **Aftalt effekt** med din effekt i kW. openHEMS holder huset under den, så afbryderen ikke slår fra.
 - **Salg:** salg af overskud til fast pris hører under Salg.
-- **Tempo:** vælg tariffen **Tempo (dagsfarver)** og udfyld de seks priser. Linky-måleren melder i historisk tilstand dagens og morgendagens farve, og OpenHEMS planlægger med prisen for hver dags farve. Dage, der endnu ikke er annonceret, tæller som blå.
+- **Tempo:** vælg tariffen **Tempo (dagsfarver)** og udfyld de seks priser. Linky-måleren melder i historisk tilstand dagens og morgendagens farve, og openHEMS planlægger med prisen for hver dags farve. Dage, der endnu ikke er annonceret, tæller som blå.
 - **Måler:** Linky-målerens TIC-udgang i historisk tilstand (1200 baud) eller standardtilstand (9600 baud). Tilføj den med **Linky TIC** og indstil baudraten for standardtilstand. Tempo- og EJP-registre aflæses.
 
 ## Holland
@@ -60,7 +60,7 @@ Tidsafhængige priser (tarif **Tidsafhængig**) og tidsafhængige nettariffer (m
 ## Italien
 
 - **Pris:** tidsbåndene F1, F2 og F3 er tidsvinduer. Timeprisaftaler følger den zonale day-ahead-pris (ENTSO-E, zonen for din region).
-- **Effektbetaling:** den aftalte effekt med tolerance er **Aftalt effekt**. OpenHEMS holder huset under den.
+- **Effektbetaling:** den aftalte effekt med tolerance er **Aftalt effekt**. openHEMS holder huset under den.
 
 ## Norge
 
@@ -82,7 +82,7 @@ Tidsafhængige priser (tarif **Tidsafhængig**) og tidsafhængige nettariffer (m
 ## Schweiz
 
 - **Pris:** timepristariffer fra EKZ (tarifnavn, f.eks. `400D`) og Groupe E.
-- **Fjernstyring:** elselskaber kan spærre varmepumper og varmtvandsbeholdere nogle timer om dagen. Forbind modtagerens kontakt til en indgang og udfyld den under Netselskab som **Spærresignal** med de enheder, den spærrer. OpenHEMS holder dem slukket, så længe signalet er aktivt.
+- **Fjernstyring:** elselskaber kan spærre varmepumper og varmtvandsbeholdere nogle timer om dagen. Forbind modtagerens kontakt til en indgang og udfyld den under Netselskab som **Spærresignal** med de enheder, den spærrer. openHEMS holder dem slukket, så længe signalet er aktivt.
 
 ## Spanien
 

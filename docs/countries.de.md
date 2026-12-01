@@ -2,7 +2,7 @@
 
 [English](countries.md) | **Deutsch** | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-Strom funktioniert in jedem Land anders: wie sich der Preis zusammensetzt, wofür das Netz Geld nimmt, wie Einspeisung abgerechnet wird, welche Zählerschnittstelle das Haus hat und wie der Netzbetreiber eingreifen kann. Diese Anleitung zeigt, wie du OpenHEMS für jedes Land einrichtest. Alles wird in der App unter **Einstellungen** gesetzt.
+Strom funktioniert in jedem Land anders: wie sich der Preis zusammensetzt, wofür das Netz Geld nimmt, wie Einspeisung abgerechnet wird, welche Zählerschnittstelle das Haus hat und wie der Netzbetreiber eingreifen kann. Diese Anleitung zeigt, wie du openHEMS für jedes Land einrichtest. Alles wird in der App unter **Einstellungen** gesetzt.
 
 Fang mit **Land** an, in der Einrichtung oder unter Einstellungen. Es setzt Zeitzone, Währung, den Marktpreis deiner Preiszone, die Abrechnung der Einspeisung und die Struktur der Leistungspreise, wo die Regeln für alle im Land oder in der Region gleich sind, und wählt die übliche Zählerschnittstelle vor. Preise, Gebühren und die Beträge der Leistungspreise unterscheiden sich je nach Anbieter und Netzbetreiber, die trägst du selbst ein. Die Abschnitte unten sagen, was die Vorlage setzt und was bleibt.
 
@@ -22,7 +22,7 @@ Zeitabhängige Preise (Tarif **Zeitabhängig (HT/NT)**) und zeitvariable Netzent
 ## Belgien
 
 - **Preis:** dynamische Verträge folgen dem BE-Day-Ahead-Preis (Energy-Charts oder ENTSO-E, Zone `BE`).
-- **Leistungspreise (Flandern):** der Kapazitätstarif kostet einen Preis pro kW und Jahr auf die höchste Viertelstundenspitze jedes Monats, mindestens 2,5 kW. Wähle **Preis pro kW der Spitze**, pro **Jahr**, Messintervall **15 min**, mindestens **2,5**. OpenHEMS vermeidet dann neue Monatsspitzen, wenn sie mehr kosten, als sie sparen.
+- **Leistungspreise (Flandern):** der Kapazitätstarif kostet einen Preis pro kW und Jahr auf die höchste Viertelstundenspitze jedes Monats, mindestens 2,5 kW. Wähle **Preis pro kW der Spitze**, pro **Jahr**, Messintervall **15 min**, mindestens **2,5**. openHEMS vermeidet dann neue Monatsspitzen, wenn sie mehr kosten, als sie sparen.
 - **Einspeisung:** die Einspeisegebühr pro kWh gehört in **Einspeisekosten**.
 - **Zähler:** der digitale Zähler hat einen P1-Port, sobald der Netzbetreiber ihn freischaltet. Füge ihn mit **P1** hinzu.
 
@@ -52,15 +52,15 @@ Zeitabhängige Preise (Tarif **Zeitabhängig (HT/NT)**) und zeitvariable Netzent
 ## Frankreich
 
 - **Preis:** Base- oder HP/HC-Verträge. Trage die Nebenzeiten deines Vertrags als Zeitfenster ein.
-- **Leistungspreise:** die abonnierte Leistung (kVA) bestimmt Grundgebühr und Sicherung. Wähle **Vereinbarte Leistung** mit deiner Leistung in kW. OpenHEMS hält das Haus darunter, damit die Sicherung nicht auslöst.
+- **Leistungspreise:** die abonnierte Leistung (kVA) bestimmt Grundgebühr und Sicherung. Wähle **Vereinbarte Leistung** mit deiner Leistung in kW. openHEMS hält das Haus darunter, damit die Sicherung nicht auslöst.
 - **Einspeisung:** Überschussverkauf zum Festpreis gehört unter Einspeisung.
-- **Tempo:** wähle den Tarif **Tempo (Tagesfarben)** und trage die sechs Preise ein. Der Linky-Zähler meldet im historischen Modus die Farbe von heute und morgen, und OpenHEMS plant mit dem Preis der Farbe jedes Tages. Noch nicht angekündigte Tage zählen als blau.
+- **Tempo:** wähle den Tarif **Tempo (Tagesfarben)** und trage die sechs Preise ein. Der Linky-Zähler meldet im historischen Modus die Farbe von heute und morgen, und openHEMS plant mit dem Preis der Farbe jedes Tages. Noch nicht angekündigte Tage zählen als blau.
 - **Zähler:** der TIC-Ausgang des Linky-Zählers im historischen Modus (1200 Baud) oder Standardmodus (9600 Baud). Füge ihn mit **Linky TIC** hinzu und setze für den Standardmodus die Baudrate. Tempo- und EJP-Zählwerke werden gelesen.
 
 ## Italien
 
 - **Preis:** die Zeitbänder F1, F2 und F3 sind Zeitfenster. Dynamische Verträge folgen dem zonalen Day-Ahead-Preis (ENTSO-E, Zone deiner Region).
-- **Leistungspreise:** die vereinbarte Leistung mit ihrer Toleranz ist **Vereinbarte Leistung**. OpenHEMS hält das Haus darunter.
+- **Leistungspreise:** die vereinbarte Leistung mit ihrer Toleranz ist **Vereinbarte Leistung**. openHEMS hält das Haus darunter.
 
 ## Niederlande
 
@@ -102,7 +102,7 @@ Zeitabhängige Preise (Tarif **Zeitabhängig (HT/NT)**) und zeitvariable Netzent
 ## Schweiz
 
 - **Preis:** dynamische Tarife von EKZ (Tarifname, z. B. `400D`) und Groupe E.
-- **Rundsteuerung:** Versorger können Wärmepumpen und Boiler einige Stunden am Tag sperren. Schließ den Kontakt des Empfängers an einen Eingang an und trag ihn unter Netzbetreiber als **Sperrsignal** mit den gesperrten Geräten ein. OpenHEMS hält sie aus, solange das Signal aktiv ist.
+- **Rundsteuerung:** Versorger können Wärmepumpen und Boiler einige Stunden am Tag sperren. Schließ den Kontakt des Empfängers an einen Eingang an und trag ihn unter Netzbetreiber als **Sperrsignal** mit den gesperrten Geräten ein. openHEMS hält sie aus, solange das Signal aktiv ist.
 
 ## Spanien
 

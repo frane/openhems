@@ -1,5 +1,5 @@
-/* OpenHEMS
-   Neutral surfaces and hairlines; colour only for data: solar, battery, grid, use.
+/* openHEMS (CI 1.0: ultramarine on ivory, ink for text and values, planning yellow for
+   planned windows). Colour otherwise only for data: solar, battery, grid, heat.
    One typeface: Mona Sans (SIL OFL), tabular figures for every number. */
 
 @font-face {
@@ -22,22 +22,23 @@
 }
 
 :root {
-  --bg: #f2f4f3;
-  --surface: #ffffff;
-  --border: #e4e7eb;
-  --rule: #eef0f3;
-  --ink: #12171a;
-  --ink-2: #5b6472;
-  --ink-3: #959ead;
+  --bg: #faf7ef;
+  --surface: #fffdf8;
+  --border: #e7e2d4;
+  --rule: #f0ebdf;
+  --ink: #171727;
+  --ink-2: #555467;
+  --ink-3: #9997a6;
   --solar: #f5a524;
   --battery: #3baa6e;
   --grid: #8a94a3;
-  --use: #0e5e63;
-  --brand: #0e5e63;
-  --brand-ink: #0a4649;
-  --brand-tint: #e2eeee;
+  --use: #1914bf;
+  --brand: #1914bf;
+  --brand-ink: #110d8f;
+  --brand-tint: #e7e6f8;
+  --schedule: #f9d56c;
   --heat: #d9573c;
-  --tint: #f5f6f8;
+  --tint: #f3efe4;
   --bad: #c9372c;
   --radius: 20px;
   --font: "Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -66,8 +67,8 @@ a { color: inherit; }
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; background: linear-gradient(90deg, var(--surface) 219px, var(--border) 219px, var(--border) 220px, transparent 220px); }
 .rail { position: sticky; top: 0; height: 100vh; padding: 24px 12px; display: flex; flex-direction: column; gap: 1px; }
 .brand { display: flex; flex-direction: column; gap: 3px; padding: 2px 10px 24px; }
-.wordmark { font-weight: 700; font-size: 18px; letter-spacing: -0.035em; line-height: 1; color: var(--ink); }
-.wordmark span { font-weight: 400; letter-spacing: -0.01em; color: var(--brand); }
+.wordmark { display: block; width: 144px; margin-bottom: 6px; }
+.wordmark svg { display: block; width: 100%; height: auto; }
 .nav-item {
   display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 8px; width: 100%;
   color: var(--ink-2); cursor: pointer; border: 0; background: transparent; text-align: left; font-weight: 520; font-size: 14px;
@@ -220,7 +221,7 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .rb-money .saved { color: var(--battery); }
 /* Charging slots */
 .slots { margin-top: 12px; border-top: 1px solid var(--rule); }
-.slot { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.8fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.slot { box-shadow: inset 3px 0 0 var(--schedule); padding-left: 10px !important; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.8fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
 .slot .t { font-weight: 600; } .slot .s { color: var(--brand-ink); font-weight: 600; } .slot .k, .slot .c { color: var(--ink-2); text-align: right; }
 .next-block { padding: 8px 4px 0; }
 
@@ -385,7 +386,7 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 /* ---------- Forms ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 12.5px; color: var(--ink-2); font-weight: 540; }
-.input, select.input, textarea.input { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 8px 10px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.input, select.input, textarea.input { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 8px 10px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
 .input:focus { border-color: var(--use); box-shadow: 0 0 0 3px rgba(14, 94, 99, 0.18); }
 textarea.input.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; min-height: 420px; width: 100%; line-height: 1.5; }
 .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }

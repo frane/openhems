@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-Electricity works differently in every country: how the price is made up, what the grid charges for, how export is settled, which meter interface the house has and how the grid operator can step in. This guide shows how to set up OpenHEMS for each country. Everything is set in the app under **Settings**.
+Electricity works differently in every country: how the price is made up, what the grid charges for, how export is settled, which meter interface the house has and how the grid operator can step in. This guide shows how to set up openHEMS for each country. Everything is set in the app under **Settings**.
 
 Start with **Country**, in the setup or under Settings. It sets the time zone, the currency, the market price of your bidding zone, how export is settled and the structure of power charges where the rules are the same for everyone in the country or region, and it preselects the usual meter interface. Prices, fees and the amounts of power charges differ by supplier and grid operator, so you enter them yourself. The sections below say what the template does and what is left.
 
@@ -29,7 +29,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## Belgium
 
 - **Price:** dynamic contracts follow the BE day-ahead price (Energy-Charts or ENTSO-E, zone `BE`).
-- **Power charges (Flanders):** the capacity tariff charges a price per kW and year on the highest quarter-hour peak of each month, with a minimum of 2.5 kW. Choose **Price per kW of the peak**, per **Year**, measuring interval **15 min**, minimum **2.5**. OpenHEMS then avoids new monthly peaks when they cost more than they save.
+- **Power charges (Flanders):** the capacity tariff charges a price per kW and year on the highest quarter-hour peak of each month, with a minimum of 2.5 kW. Choose **Price per kW of the peak**, per **Year**, measuring interval **15 min**, minimum **2.5**. openHEMS then avoids new monthly peaks when they cost more than they save.
 - **Feed-in:** the injection charge per kWh goes into **Feed-in costs**.
 - **Meter:** the digital meter has a P1 port once activated with the grid operator. Add it with **P1**.
 
@@ -54,9 +54,9 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## France
 
 - **Price:** Base or peak/off-peak contracts. Enter the off-peak hours of your contract as time-of-use windows.
-- **Power charges:** the subscribed power (kVA) sets the fixed fee and the breaker. Choose **Contracted power** with your subscribed power in kW. OpenHEMS keeps the house below it so the breaker does not trip.
+- **Power charges:** the subscribed power (kVA) sets the fixed fee and the breaker. Choose **Contracted power** with your subscribed power in kW. openHEMS keeps the house below it so the breaker does not trip.
 - **Feed-in:** surplus sale at a fixed price goes under Feed-in.
-- **Tempo:** choose the tariff **Tempo** and enter the six prices. The Linky meter announces today's and tomorrow's colour in historic mode, and OpenHEMS plans with the price of each day's colour. Days not announced yet count as blue.
+- **Tempo:** choose the tariff **Tempo** and enter the six prices. The Linky meter announces today's and tomorrow's colour in historic mode, and openHEMS plans with the price of each day's colour. Days not announced yet count as blue.
 - **Meter:** the Linky meter's TIC output, in historic mode (1200 baud) or standard mode (9600 baud). Add it with **Linky TIC** and set the baud rate for standard mode. Tempo and EJP registers are read.
 
 ## Germany
@@ -69,7 +69,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## Italy
 
 - **Price:** time bands F1, F2 and F3 are time-of-use windows. Dynamic contracts follow the zonal day-ahead price (ENTSO-E, zone of your region).
-- **Power charges:** the committed power with its tolerance is **Contracted power**. OpenHEMS keeps the house below it.
+- **Power charges:** the committed power with its tolerance is **Contracted power**. openHEMS keeps the house below it.
 
 ## Netherlands
 
@@ -110,7 +110,7 @@ Time-of-use prices (tariff **Time of use**) and time-variable grid fees (with a 
 ## Switzerland
 
 - **Price:** dynamic tariffs from EKZ (tariff name, e.g. `400D`) and Groupe E.
-- **Ripple control:** utilities can block heat pumps and boilers for a few hours a day. Connect the receiver's contact to an input and enter it under Grid operator as **Blocking signal** with the devices it blocks. OpenHEMS keeps them off while the signal is active and plans again when it ends.
+- **Ripple control:** utilities can block heat pumps and boilers for a few hours a day. Connect the receiver's contact to an input and enter it under Grid operator as **Blocking signal** with the devices it blocks. openHEMS keeps them off while the signal is active and plans again when it ends.
 
 ## Estonia, Latvia, Lithuania
 

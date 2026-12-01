@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | **Svenska** | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-El fungerar olika i varje land: hur priset är uppbyggt, vad nätet tar betalt för, hur såld el avräknas, vilket gränssnitt elmätaren har och hur nätägaren kan gripa in. Den här guiden visar hur du ställer in OpenHEMS för varje land. Allt ställs in i appen under **Inställningar**.
+El fungerar olika i varje land: hur priset är uppbyggt, vad nätet tar betalt för, hur såld el avräknas, vilket gränssnitt elmätaren har och hur nätägaren kan gripa in. Den här guiden visar hur du ställer in openHEMS för varje land. Allt ställs in i appen under **Inställningar**.
 
 Börja med **Land**, i installationen eller under Inställningar. Det ställer in tidszon, valuta, marknadspriset i ditt elområde, avräkningen av såld el och strukturen för effektavgifter där reglerna gäller alla i landet eller regionen, och förväljer det vanliga mätargränssnittet. Priser, avgifter och belopp för effektavgifter skiljer sig mellan elhandlare och nätägare, så dem fyller du i själv. Avsnitten nedan säger vad mallen gör och vad som återstår.
 
@@ -22,7 +22,7 @@ Tidstariffer (tariff **Tidstariff**) och tidsberoende nätavgifter (med timpris)
 ## Belgien
 
 - **Pris:** timprisavtal följer BE-dagen-före-priset (Energy-Charts eller ENTSO-E, zon `BE`).
-- **Effektavgifter (Flandern):** kapacitetstariffen tar ett pris per kW och år på månadens högsta kvartstopp, minst 2,5 kW. Välj **Pris per kW topp**, per **År**, mätintervall **15 min**, minst **2,5**. OpenHEMS undviker då nya månadstoppar när de kostar mer än de sparar.
+- **Effektavgifter (Flandern):** kapacitetstariffen tar ett pris per kW och år på månadens högsta kvartstopp, minst 2,5 kW. Välj **Pris per kW topp**, per **År**, mätintervall **15 min**, minst **2,5**. openHEMS undviker då nya månadstoppar när de kostar mer än de sparar.
 - **Såld el:** inmatningsavgiften per kWh hör till **Kostnad för såld el**.
 - **Elmätare:** den digitala mätaren har en P1-port när nätägaren aktiverat den. Lägg till den med **P1**.
 
@@ -45,15 +45,15 @@ Tidstariffer (tariff **Tidstariff**) och tidsberoende nätavgifter (med timpris)
 ## Frankrike
 
 - **Pris:** Base- eller hög/låglastavtal. Fyll i avtalets låglasttimmar som tidsfönster.
-- **Effektavgifter:** den abonnerade effekten (kVA) styr fast avgift och huvudbrytare. Välj **Avtalad effekt** med din effekt i kW. OpenHEMS håller huset under den så att brytaren inte löser ut.
+- **Effektavgifter:** den abonnerade effekten (kVA) styr fast avgift och huvudbrytare. Välj **Avtalad effekt** med din effekt i kW. openHEMS håller huset under den så att brytaren inte löser ut.
 - **Såld el:** försäljning av överskott till fast pris hör till Såld el.
-- **Tempo:** välj tariffen **Tempo (dagsfärger)** och fyll i de sex priserna. Linky-mätaren meddelar i historiskt läge dagens och morgondagens färg, och OpenHEMS planerar med priset för varje dags färg. Dagar som ännu inte annonserats räknas som blå.
+- **Tempo:** välj tariffen **Tempo (dagsfärger)** och fyll i de sex priserna. Linky-mätaren meddelar i historiskt läge dagens och morgondagens färg, och openHEMS planerar med priset för varje dags färg. Dagar som ännu inte annonserats räknas som blå.
 - **Elmätare:** Linky-mätarens TIC-utgång i historiskt läge (1200 baud) eller standardläge (9600 baud). Lägg till den med **Linky TIC** och ställ in baudhastigheten för standardläget. Tempo- och EJP-register läses.
 
 ## Italien
 
 - **Pris:** tidsbanden F1, F2 och F3 är tidsfönster. Timprisavtal följer det zonala dagen-före-priset (ENTSO-E, zonen för din region).
-- **Effektavgifter:** den avtalade effekten med tolerans är **Avtalad effekt**. OpenHEMS håller huset under den.
+- **Effektavgifter:** den avtalade effekten med tolerans är **Avtalad effekt**. openHEMS håller huset under den.
 
 ## Nederländerna
 
@@ -82,7 +82,7 @@ Tidstariffer (tariff **Tidstariff**) och tidsberoende nätavgifter (med timpris)
 ## Schweiz
 
 - **Pris:** timpristariffer från EKZ (tariffnamn, t.ex. `400D`) och Groupe E.
-- **Rundstyrning:** elbolag kan spärra värmepumpar och varmvattenberedare några timmar om dagen. Anslut mottagarens kontakt till en ingång och fyll i den under Nätägare som **Spärrsignal** med enheterna den spärrar. OpenHEMS håller dem avstängda så länge signalen är aktiv.
+- **Rundstyrning:** elbolag kan spärra värmepumpar och varmvattenberedare några timmar om dagen. Anslut mottagarens kontakt till en ingång och fyll i den under Nätägare som **Spärrsignal** med enheterna den spärrar. openHEMS håller dem avstängda så länge signalen är aktiv.
 
 ## Spanien
 

@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | **Nederlands** | [Français](countries.fr.md) | [Italiano](countries.it.md) | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-Elektriciteit werkt in elk land anders: hoe de prijs is opgebouwd, waarvoor het net rekent, hoe teruglevering wordt verrekend, welke meterinterface het huis heeft en hoe de netbeheerder kan ingrijpen. Deze handleiding laat zien hoe je OpenHEMS per land instelt. Alles stel je in de app in onder **Instellingen**.
+Elektriciteit werkt in elk land anders: hoe de prijs is opgebouwd, waarvoor het net rekent, hoe teruglevering wordt verrekend, welke meterinterface het huis heeft en hoe de netbeheerder kan ingrijpen. Deze handleiding laat zien hoe je openHEMS per land instelt. Alles stel je in de app in onder **Instellingen**.
 
 Begin met **Land**, in de installatie of onder Instellingen. Het stelt tijdzone, valuta, de marktprijs van je biedzone, de verrekening van teruglevering en de structuur van capaciteitskosten in waar de regels voor iedereen in het land of de regio gelden, en kiest de gebruikelijke meterinterface vooraf. Prijzen, kosten en de bedragen van capaciteitskosten verschillen per leverancier en netbeheerder, die vul je zelf in. De paragrafen hieronder zeggen wat het sjabloon doet en wat overblijft.
 
@@ -22,7 +22,7 @@ Dag/nachtprijzen (tarief **Dag/nacht**) en tijdsafhankelijke netbeheerkosten (bi
 ## België
 
 - **Prijs:** dynamische contracten volgen de BE-day-aheadprijs (Energy-Charts of ENTSO-E, zone `BE`).
-- **Capaciteitskosten (Vlaanderen):** het capaciteitstarief rekent een prijs per kW en jaar op de hoogste kwartierpiek van elke maand, minstens 2,5 kW. Kies **Prijs per kW piek**, per **Jaar**, meetinterval **15 min**, minimaal **2,5**. OpenHEMS vermijdt dan nieuwe maandpieken als die meer kosten dan ze opleveren.
+- **Capaciteitskosten (Vlaanderen):** het capaciteitstarief rekent een prijs per kW en jaar op de hoogste kwartierpiek van elke maand, minstens 2,5 kW. Kies **Prijs per kW piek**, per **Jaar**, meetinterval **15 min**, minimaal **2,5**. openHEMS vermijdt dan nieuwe maandpieken als die meer kosten dan ze opleveren.
 - **Teruglevering:** het injectietarief per kWh hoort in **Terugleverkosten**.
 - **Meter:** de digitale meter heeft een P1-poort zodra de netbeheerder hem activeert. Voeg hem toe met **P1**.
 
@@ -52,15 +52,15 @@ Dag/nachtprijzen (tarief **Dag/nacht**) en tijdsafhankelijke netbeheerkosten (bi
 ## Frankrijk
 
 - **Prijs:** Base- of piek/dalcontracten. Vul de daluren van je contract in als tijdvakken.
-- **Capaciteitskosten:** het afgenomen vermogen (kVA) bepaalt het vaste tarief en de hoofdschakelaar. Kies **Gecontracteerd vermogen** met je vermogen in kW. OpenHEMS houdt het huis eronder zodat de schakelaar niet uitvalt.
+- **Capaciteitskosten:** het afgenomen vermogen (kVA) bepaalt het vaste tarief en de hoofdschakelaar. Kies **Gecontracteerd vermogen** met je vermogen in kW. openHEMS houdt het huis eronder zodat de schakelaar niet uitvalt.
 - **Teruglevering:** verkoop van het overschot tegen een vaste prijs hoort onder Teruglevering.
-- **Tempo:** kies het tarief **Tempo (dagkleuren)** en vul de zes prijzen in. De Linky-meter meldt in historische modus de kleur van vandaag en morgen, en OpenHEMS plant met de prijs van de kleur van elke dag. Dagen die nog niet zijn aangekondigd tellen als blauw.
+- **Tempo:** kies het tarief **Tempo (dagkleuren)** en vul de zes prijzen in. De Linky-meter meldt in historische modus de kleur van vandaag en morgen, en openHEMS plant met de prijs van de kleur van elke dag. Dagen die nog niet zijn aangekondigd tellen als blauw.
 - **Meter:** de TIC-uitgang van de Linky-meter in historische modus (1200 baud) of standaardmodus (9600 baud). Voeg hem toe met **Linky TIC** en stel voor de standaardmodus de baudrate in. Tempo- en EJP-telwerken worden gelezen.
 
 ## Italië
 
 - **Prijs:** de tijdsbanden F1, F2 en F3 zijn tijdvakken. Dynamische contracten volgen de zonale day-aheadprijs (ENTSO-E, zone van je regio).
-- **Capaciteitskosten:** het vastgelegde vermogen met zijn tolerantie is **Gecontracteerd vermogen**. OpenHEMS houdt het huis eronder.
+- **Capaciteitskosten:** het vastgelegde vermogen met zijn tolerantie is **Gecontracteerd vermogen**. openHEMS houdt het huis eronder.
 
 ## Nederland
 
@@ -114,7 +114,7 @@ Dag/nachtprijzen (tarief **Dag/nacht**) en tijdsafhankelijke netbeheerkosten (bi
 ## Zwitserland
 
 - **Prijs:** dynamische tarieven van EKZ (tariefnaam, bijv. `400D`) en Groupe E.
-- **Rimpelsignaal:** energiebedrijven kunnen warmtepompen en boilers enkele uren per dag blokkeren. Sluit het contact van de ontvanger aan op een ingang en voer het onder Netbeheerder in als **Blokkeersignaal** met de apparaten die het blokkeert. OpenHEMS houdt ze uit zolang het signaal actief is.
+- **Rimpelsignaal:** energiebedrijven kunnen warmtepompen en boilers enkele uren per dag blokkeren. Sluit het contact van de ontvanger aan op een ingang en voer het onder Netbeheerder in als **Blokkeersignaal** met de apparaten die het blokkeert. openHEMS houdt ze uit zolang het signaal actief is.
 
 ## Ontbreekt jouw land?
 

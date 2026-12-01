@@ -96,7 +96,7 @@ fn failsafe() -> f64 {
     4200.0
 }
 fn product() -> String {
-    "OpenHEMS".into()
+    "openHEMS".into()
 }
 
 /// What the service publishes for the runtime and drivers.
@@ -415,8 +415,8 @@ pub async fn start(cfg: EebusConfig) -> std::result::Result<Eebus, String> {
     }
     let mdns = if cfg.mdns {
         let record = eebus::ship::ShipTxtRecord::new(ship_id.clone(), ski)
-            .with_brand("OpenHEMS")
-            .with_model("OpenHEMS")
+            .with_brand("openHEMS")
+            .with_model("openHEMS")
             .with_device_type("EnergyManagementSystem");
         match eebus::mdns::Mdns::new() {
             Ok(mut m) => {

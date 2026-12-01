@@ -2,7 +2,7 @@
 
 [English](countries.md) | [Deutsch](countries.de.md) | [Nederlands](countries.nl.md) | [Français](countries.fr.md) | **Italiano** | [Español](countries.es.md) | [Português](countries.pt.md) | [Polski](countries.pl.md) | [Čeština](countries.cs.md) | [Svenska](countries.sv.md) | [Norsk](countries.nb.md) | [Dansk](countries.da.md) | [Suomi](countries.fi.md)
 
-L'elettricità funziona in modo diverso in ogni paese: come si compone il prezzo, cosa fa pagare la rete, come si regola l'immissione, quale interfaccia ha il contatore e come può intervenire il gestore di rete. Questa guida mostra come configurare OpenHEMS per ogni paese. Tutto si imposta nell'app sotto **Impostazioni**.
+L'elettricità funziona in modo diverso in ogni paese: come si compone il prezzo, cosa fa pagare la rete, come si regola l'immissione, quale interfaccia ha il contatore e come può intervenire il gestore di rete. Questa guida mostra come configurare openHEMS per ogni paese. Tutto si imposta nell'app sotto **Impostazioni**.
 
 Inizia da **Paese**, nella configurazione iniziale o sotto Impostazioni. Imposta fuso orario, valuta, il prezzo di mercato della tua zona, la regolazione dell'immissione e la struttura dei corrispettivi di potenza dove le regole valgono per tutti nel paese o nella regione, e preseleziona l'interfaccia del contatore abituale. Prezzi, oneri e importi dei corrispettivi di potenza cambiano da fornitore a fornitore e da gestore a gestore, quindi li inserisci tu. Le sezioni qui sotto dicono cosa fa il modello e cosa resta da fare.
 
@@ -29,7 +29,7 @@ I prezzi a fasce (tariffa **Fasce orarie**) e gli oneri di rete variabili (con t
 ## Belgio
 
 - **Prezzo:** i contratti dinamici seguono il prezzo day-ahead BE (Energy-Charts o ENTSO-E, zona `BE`).
-- **Corrispettivi di potenza (Fiandre):** la tariffa di capacità fa pagare un prezzo per kW e anno sul picco quartorario più alto di ogni mese, almeno 2,5 kW. Scegli **Prezzo per kW di picco**, per **Anno**, intervallo di misura **15 min**, minimo **2,5**. OpenHEMS evita allora nuovi picchi mensili quando costano più di quanto fanno risparmiare.
+- **Corrispettivi di potenza (Fiandre):** la tariffa di capacità fa pagare un prezzo per kW e anno sul picco quartorario più alto di ogni mese, almeno 2,5 kW. Scegli **Prezzo per kW di picco**, per **Anno**, intervallo di misura **15 min**, minimo **2,5**. openHEMS evita allora nuovi picchi mensili quando costano più di quanto fanno risparmiare.
 - **Immissione:** la tariffa di immissione per kWh va in **Costi di immissione**.
 - **Contatore:** il contatore digitale ha una porta P1 una volta attivata dal gestore. Aggiungilo con **P1**.
 
@@ -58,9 +58,9 @@ I prezzi a fasce (tariffa **Fasce orarie**) e gli oneri di rete variabili (con t
 ## Francia
 
 - **Prezzo:** contratti Base o ore piene / ore vuote. Inserisci le ore vuote del contratto come fasce.
-- **Corrispettivi di potenza:** la potenza sottoscritta (kVA) determina la quota fissa e l'interruttore. Scegli **Potenza impegnata** con la tua potenza in kW. OpenHEMS tiene la casa sotto quel valore perché l'interruttore non scatti.
+- **Corrispettivi di potenza:** la potenza sottoscritta (kVA) determina la quota fissa e l'interruttore. Scegli **Potenza impegnata** con la tua potenza in kW. openHEMS tiene la casa sotto quel valore perché l'interruttore non scatti.
 - **Immissione:** la vendita dell'eccedenza a prezzo fisso va sotto Immissione.
-- **Tempo:** scegli la tariffa **Tempo (colori dei giorni)** e inserisci i sei prezzi. Il contatore Linky annuncia in modalità storica il colore di oggi e di domani, e OpenHEMS pianifica con il prezzo del colore di ogni giorno. I giorni non ancora annunciati contano come blu.
+- **Tempo:** scegli la tariffa **Tempo (colori dei giorni)** e inserisci i sei prezzi. Il contatore Linky annuncia in modalità storica il colore di oggi e di domani, e openHEMS pianifica con il prezzo del colore di ogni giorno. I giorni non ancora annunciati contano come blu.
 - **Contatore:** l'uscita TIC del Linky in modalità storica (1200 baud) o standard (9600 baud). Aggiungilo con **Linky TIC** e imposta il baud rate per la modalità standard. Vengono letti i registri Tempo ed EJP.
 
 ## Germania
@@ -73,7 +73,7 @@ I prezzi a fasce (tariffa **Fasce orarie**) e gli oneri di rete variabili (con t
 ## Italia
 
 - **Prezzo:** le fasce F1, F2 e F3 sono fasce orarie. I contratti dinamici seguono il prezzo day-ahead zonale (ENTSO-E, zona della tua regione).
-- **Corrispettivi di potenza:** la potenza impegnata con la sua tolleranza è **Potenza impegnata**. OpenHEMS tiene la casa sotto quel valore.
+- **Corrispettivi di potenza:** la potenza impegnata con la sua tolleranza è **Potenza impegnata**. openHEMS tiene la casa sotto quel valore.
 
 ## Norvegia
 
@@ -114,7 +114,7 @@ I prezzi a fasce (tariffa **Fasce orarie**) e gli oneri di rete variabili (con t
 ## Svizzera
 
 - **Prezzo:** tariffe dinamiche di EKZ (nome della tariffa, ad es. `400D`) e Groupe E.
-- **Telecomando centralizzato:** le aziende elettriche possono bloccare pompe di calore e boiler per alcune ore al giorno. Collega il contatto del ricevitore a un ingresso e inseriscilo sotto Gestore di rete come **Segnale di blocco** con i dispositivi che blocca. OpenHEMS li tiene spenti finché il segnale è attivo.
+- **Telecomando centralizzato:** le aziende elettriche possono bloccare pompe di calore e boiler per alcune ore al giorno. Collega il contatto del ricevitore a un ingresso e inseriscilo sotto Gestore di rete come **Segnale di blocco** con i dispositivi che blocca. openHEMS li tiene spenti finché il segnale è attivo.
 
 ## Manca il tuo paese?
 
