@@ -349,8 +349,10 @@ pub fn parse_read(table: Table, count: u16, pdu: &[u8]) -> Result<Vec<u16>> {
         .ok_or_else(|| Error::Protocol("short data".into()))?;
     Ok(match table {
         Table::Holding | Table::Input => data
-            .chunks_exact(2)
-            .map(|c| u16::from_be_bytes([c[0], c[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_be_bytes(*c))
             .collect(),
         Table::Coil | Table::Discrete => (0..count as usize)
             .map(|i| u16::from((data[i / 8] >> (i % 8)) & 1))
