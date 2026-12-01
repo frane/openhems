@@ -374,8 +374,8 @@ mod tests {
         let ups = d.poll(&cx).await.unwrap();
         let w = |asset: &str| {
             ups.iter()
-                .filter(|u| u.asset == asset && u.channel == Channel::Power)
-                .last()
+                .rev()
+                .find(|u| u.asset == asset && u.channel == Channel::Power)
                 .and_then(|u| u.value.as_power())
                 .map(|p| p.w())
         };
