@@ -554,6 +554,15 @@
 "help_start" = "Erste Schritte"
 "help_countries" = "Dein Land"
 "help_issue" = "Problem melden"
+"add_device" = "Gerät hinzufügen"
+"add_device_sub" = "Jedes Gerät, das OpenHEMS kennt, für alles, was die Suche nicht findet: Marke oder Modell eintippen."
+"f_search_profile" = "Marke oder Modell"
+"no_profile_match" = "Kein passendes Gerät"
+"transport_rtu_tcp" = "RTU über TCP (Gateway)"
+"transport_solarman" = "WLAN-Logger (Solarman)"
+"f_unit" = "Modbus-Unit"
+"f_logger_serial" = "Seriennummer des Loggers"
+"f_secret" = "API-Schlüssel oder Token"
 
 [code]
 "solar" = "Sonnenüberschuss"

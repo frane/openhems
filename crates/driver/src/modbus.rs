@@ -101,6 +101,15 @@ pub enum Endpoint {
         #[serde(default = "port502")]
         port: u16,
     },
+    /// Modbus RTU frames wrapped in the Solarman V5 protocol of Wi-Fi data loggers (Deye,
+    /// Sofar, Solis and others), TCP port 8899, addressed by the logger's serial number.
+    Solarman {
+        host: String,
+        #[serde(default = "port8899")]
+        port: u16,
+        /// Serial number of the data logger (printed on the stick).
+        logger_serial: u32,
+    },
     Rtu {
         device: String,
         #[serde(default = "baud")]
@@ -114,6 +123,9 @@ pub enum Endpoint {
 
 fn port502() -> u16 {
     502
+}
+fn port8899() -> u16 {
+    8899
 }
 fn baud() -> u32 {
     9600
@@ -195,6 +207,9 @@ impl Client {
                     tokio_modbus::client::rtu::attach(port)
                 }
                 Endpoint::Udp { .. } => return Err(Error::Config("use UdpClient for Modbus UDP".into())),
+                Endpoint::Solarman { .. } => {
+                    return Err(Error::Config("use SolarmanClient for Solarman loggers".into()));
+                }
             };
             self.ctx = Some(ctx);
         }
@@ -461,10 +476,202 @@ impl Bus for UdpClient {
     }
 }
 
+// ---- Solarman V5. ----
+
+/// CRC-16/Modbus.
+pub fn crc16_modbus(data: &[u8]) -> u16 {
+    let mut crc: u16 = 0xffff;
+    for &b in data {
+        crc ^= u16::from(b);
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xa001
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    crc
+}
+
+/// An RTU frame: unit, PDU, CRC (little endian).
+pub fn rtu_frame(unit: u8, pdu: &[u8]) -> Vec<u8> {
+    let mut f = vec![unit];
+    f.extend_from_slice(pdu);
+    let c = crc16_modbus(&f);
+    f.extend_from_slice(&c.to_le_bytes());
+    f
+}
+
+/// The PDU of an RTU response after checking its CRC.
+pub fn parse_rtu(frame: &[u8]) -> Result<&[u8]> {
+    if frame.len() < 4 {
+        return Err(Error::Device("short RTU frame".into()));
+    }
+    let (body, crc) = frame.split_at(frame.len() - 2);
+    if crc16_modbus(body).to_le_bytes() != crc {
+        return Err(Error::Device("RTU checksum mismatch".into()));
+    }
+    Ok(&body[1..])
+}
+
+/// A Solarman V5 request: header (start, length, control 0x4510, sequence, logger serial),
+/// payload (frame type 2, sensor type, three zero time fields, the RTU frame), checksum
+/// over everything after the start byte, end 0x15.
+pub fn solarman_request(seq: u16, logger_serial: u32, rtu: &[u8]) -> Vec<u8> {
+    let mut payload = vec![0x02, 0x00, 0x00];
+    payload.extend_from_slice(&[0; 12]);
+    payload.extend_from_slice(rtu);
+    let mut f = vec![0xa5];
+    f.extend_from_slice(&(payload.len() as u16).to_le_bytes());
+    f.extend_from_slice(&0x4510u16.to_le_bytes());
+    f.extend_from_slice(&seq.to_le_bytes());
+    f.extend_from_slice(&logger_serial.to_le_bytes());
+    f.extend_from_slice(&payload);
+    let sum = f[1..].iter().fold(0u8, |a, b| a.wrapping_add(*b));
+    f.push(sum);
+    f.push(0x15);
+    f
+}
+
+/// The RTU frame of a Solarman V5 response (control 0x1510): payload after frame type,
+/// status and three time fields. Other frames (heartbeats) give `None`.
+pub fn solarman_response(frame: &[u8]) -> Result<Option<Vec<u8>>> {
+    if frame.len() < 13 || frame[0] != 0xa5 || frame[frame.len() - 1] != 0x15 {
+        return Err(Error::Device("not a Solarman frame".into()));
+    }
+    let len = usize::from(u16::from_le_bytes([frame[1], frame[2]]));
+    if frame.len() != 11 + len + 2 {
+        return Err(Error::Device("Solarman length mismatch".into()));
+    }
+    let sum = frame[1..frame.len() - 2]
+        .iter()
+        .fold(0u8, |a, b| a.wrapping_add(*b));
+    if sum != frame[frame.len() - 2] {
+        return Err(Error::Device("Solarman checksum mismatch".into()));
+    }
+    if u16::from_le_bytes([frame[3], frame[4]]) != 0x1510 {
+        return Ok(None);
+    }
+    let payload = &frame[11..11 + len];
+    Ok(payload.get(14..).map(<[u8]>::to_vec))
+}
+
+pub struct SolarmanClient {
+    host: String,
+    port: u16,
+    serial: u32,
+    stream: Option<tokio::net::TcpStream>,
+    seq: u16,
+    pub timeout: Duration,
+}
+
+impl SolarmanClient {
+    pub fn new(host: &str, port: u16, serial: u32) -> Self {
+        Self {
+            host: host.into(),
+            port,
+            serial,
+            stream: None,
+            seq: 0,
+            timeout: Duration::from_secs(5),
+        }
+    }
+
+    async fn call(&mut self, unit: u8, pdu: Vec<u8>) -> Result<Vec<u8>> {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        if self.stream.is_none() {
+            let s = tokio::time::timeout(
+                self.timeout,
+                tokio::net::TcpStream::connect((self.host.as_str(), self.port)),
+            )
+            .await
+            .map_err(|_| Error::Timeout)?
+            .map_err(|e| Error::Connect(e.to_string()))?;
+            self.stream = Some(s);
+        }
+        self.seq = self.seq.wrapping_add(1);
+        let req = solarman_request(self.seq, self.serial, &rtu_frame(unit, &pdu));
+        let timeout = self.timeout;
+        let s = self.stream.as_mut().expect("set");
+        let r = async {
+            s.write_all(&req)
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
+            loop {
+                let mut head = [0u8; 11];
+                s.read_exact(&mut head)
+                    .await
+                    .map_err(|e| Error::Connect(e.to_string()))?;
+                let len = usize::from(u16::from_le_bytes([head[1], head[2]]));
+                let mut rest = vec![0u8; len + 2];
+                s.read_exact(&mut rest)
+                    .await
+                    .map_err(|e| Error::Connect(e.to_string()))?;
+                let mut frame = head.to_vec();
+                frame.extend(rest);
+                if let Some(rtu) = solarman_response(&frame)? {
+                    return parse_rtu(&rtu).map(<[u8]>::to_vec);
+                }
+            }
+        };
+        match tokio::time::timeout(timeout, r).await {
+            Ok(Ok(p)) => Ok(p),
+            Ok(Err(e)) => {
+                self.stream = None;
+                Err(e)
+            }
+            Err(_) => {
+                self.stream = None;
+                Err(Error::Timeout)
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl Bus for SolarmanClient {
+    async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
+        let p = self.call(unit, read_pdu(table, addr, count)).await?;
+        parse_read(table, count, &p)
+    }
+    async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        let p = self.call(unit, write_pdu(addr, words)).await?;
+        if p.first().is_some_and(|f| f & 0x80 != 0) {
+            return Err(Error::Device(format!(
+                "Modbus exception {}",
+                p.get(1).copied().unwrap_or(0)
+            )));
+        }
+        Ok(())
+    }
+    async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()> {
+        let mut pdu = vec![5];
+        pdu.extend_from_slice(&addr.to_be_bytes());
+        pdu.extend_from_slice(&(if on { 0xFF00u16 } else { 0 }).to_be_bytes());
+        let p = self.call(unit, pdu).await?;
+        if p.first().is_some_and(|f| f & 0x80 != 0) {
+            return Err(Error::Device("Modbus exception".into()));
+        }
+        Ok(())
+    }
+    async fn reset(&mut self) {
+        self.stream = None;
+    }
+    fn describe(&self) -> String {
+        format!("solarman://{}:{} (logger {})", self.host, self.port, self.serial)
+    }
+}
+
 /// Opens the right client for an endpoint.
 pub fn open(endpoint: &Endpoint) -> Box<dyn Bus> {
     match endpoint {
         Endpoint::Udp { host, port } => Box::new(UdpClient::new(host, *port)),
+        Endpoint::Solarman {
+            host,
+            port,
+            logger_serial,
+        } => Box::new(SolarmanClient::new(host, *port, *logger_serial)),
         e => Box::new(Client::new(e.clone())),
     }
 }
@@ -678,5 +885,53 @@ mod tests {
         assert_eq!(c.read(1, Table::Holding, 10, 3).await.unwrap(), vec![10, 11, 12]);
         c.write_registers(1, 5, &[9]).await.unwrap();
         assert!(c.read(1, Table::Input, 0, 1).await.is_err());
+    }
+}
+
+#[cfg(test)]
+mod solarman_tests {
+    use super::*;
+
+    #[test]
+    fn crc_of_a_known_request() {
+        // Read 10 holding registers from 0x0000 at unit 1: 01 03 00 00 00 0A C5 CD.
+        assert_eq!(
+            rtu_frame(1, &[3, 0, 0, 0, 10]),
+            vec![1, 3, 0, 0, 0, 10, 0xc5, 0xcd]
+        );
+    }
+
+    #[test]
+    fn request_and_response_frames() {
+        let rtu = rtu_frame(1, &read_pdu(Table::Holding, 0x0200, 2));
+        let req = solarman_request(7, 2_712_345_678, &rtu);
+        assert_eq!(req[0], 0xa5);
+        assert_eq!(u16::from_le_bytes([req[1], req[2]]) as usize, 15 + rtu.len());
+        assert_eq!(&req[3..5], &[0x10, 0x45]);
+        assert_eq!(u32::from_le_bytes(req[7..11].try_into().unwrap()), 2_712_345_678);
+        assert_eq!(*req.last().unwrap(), 0x15);
+        // A response with two registers 0x0102, 0x0304.
+        let resp_rtu = rtu_frame(1, &[3, 4, 1, 2, 3, 4]);
+        let mut payload = vec![0x02, 0x01];
+        payload.extend_from_slice(&[0; 12]);
+        payload.extend_from_slice(&resp_rtu);
+        let mut f = vec![0xa5];
+        f.extend_from_slice(&(payload.len() as u16).to_le_bytes());
+        f.extend_from_slice(&0x1510u16.to_le_bytes());
+        f.extend_from_slice(&7u16.to_le_bytes());
+        f.extend_from_slice(&2_712_345_678u32.to_le_bytes());
+        f.extend_from_slice(&payload);
+        let sum = f[1..].iter().fold(0u8, |a, b| a.wrapping_add(*b));
+        f.extend_from_slice(&[sum, 0x15]);
+        let rtu = solarman_response(&f).unwrap().unwrap();
+        let pdu = parse_rtu(&rtu).unwrap();
+        assert_eq!(parse_read(Table::Holding, 2, pdu).unwrap(), vec![0x0102, 0x0304]);
+        // A heartbeat (another control code) is skipped.
+        let mut hb = f.clone();
+        hb[3] = 0x10;
+        hb[4] = 0x47;
+        let n = hb.len();
+        hb[n - 2] = hb[1..n - 2].iter().fold(0u8, |a, b| a.wrapping_add(*b));
+        assert!(solarman_response(&hb).unwrap().is_none());
     }
 }

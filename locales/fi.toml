@@ -554,6 +554,15 @@
 "help_start" = "Aloitus"
 "help_countries" = "Oma maasi"
 "help_issue" = "Ilmoita ongelmasta"
+"add_device" = "Lisää laite"
+"add_device_sub" = "Jokainen OpenHEMSin tuntema laite niille, joita haku ei löydä: kirjoita merkki tai malli."
+"f_search_profile" = "Merkki tai malli"
+"no_profile_match" = "Ei sopivaa laitetta"
+"transport_rtu_tcp" = "RTU TCP:n yli (yhdyskäytävä)"
+"transport_solarman" = "Wi-Fi-loggeri (Solarman)"
+"f_unit" = "Modbus-osoite"
+"f_logger_serial" = "Loggerin sarjanumero"
+"f_secret" = "API-avain tai tunniste"
 
 [code]
 "solar" = "aurinkoylijäämä"

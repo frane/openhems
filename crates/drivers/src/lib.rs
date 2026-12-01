@@ -665,3 +665,84 @@ mod tests {
         assert!(build(&c, None).is_ok());
     }
 }
+
+/// A bundled device profile, for choosing one by hand.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CatalogEntry {
+    pub id: &'static str,
+    /// `modbus` or `http`.
+    pub driver: &'static str,
+    pub vendor: String,
+    pub model: String,
+    pub products: Vec<String>,
+    /// Default Modbus unit id, TCP port and serial settings of the profile.
+    pub unit: u8,
+    pub defaults: std::collections::BTreeMap<String, toml::Value>,
+    /// The HTTP profile uses a secret (API key, token).
+    pub secret: bool,
+}
+
+impl CatalogEntry {
+    /// Whether all words of `q` occur in vendor, model, products or id.
+    pub fn matches(&self, q: &str) -> bool {
+        let hay = format!(
+            "{} {} {} {}",
+            self.vendor,
+            self.model,
+            self.products.join(" "),
+            self.id
+        )
+        .to_lowercase();
+        q.split_whitespace().all(|w| hay.contains(&w.to_lowercase()))
+    }
+}
+
+/// All bundled Modbus and HTTP profiles, sorted by vendor and model.
+pub fn catalog() -> &'static [CatalogEntry] {
+    static C: std::sync::LazyLock<Vec<CatalogEntry>> = std::sync::LazyLock::new(|| {
+        let mut v: Vec<CatalogEntry> = Vec::new();
+        for (id, text) in MODBUS_PROFILES {
+            if let Ok(p) = openhems_driver::profile::Profile::parse(text) {
+                v.push(CatalogEntry {
+                    id,
+                    driver: "modbus",
+                    vendor: p.vendor,
+                    model: p.model,
+                    products: p.products,
+                    unit: p.unit,
+                    defaults: p.defaults,
+                    secret: false,
+                });
+            }
+        }
+        for (id, text) in HTTP_PROFILES {
+            if let Ok(p) = HttpProfile::parse(text) {
+                let secret = text.contains("{secret}");
+                v.push(CatalogEntry {
+                    id,
+                    driver: "http",
+                    vendor: p.vendor,
+                    model: p.model,
+                    products: p.products,
+                    unit: 1,
+                    defaults: Default::default(),
+                    secret,
+                });
+            }
+        }
+        v.sort_by(|a, b| (a.vendor.to_lowercase(), &a.model).cmp(&(b.vendor.to_lowercase(), &b.model)));
+        v
+    });
+    &C
+}
+
+#[cfg(test)]
+mod catalog_tests {
+    #[test]
+    fn catalog_lists_profiles() {
+        let c = super::catalog();
+        assert!(c.len() > 100, "{}", c.len());
+        assert!(c.iter().any(|e| e.id == "solarmanager-local" && e.secret));
+        assert!(c.iter().any(|e| e.matches("thermondo")));
+    }
+}

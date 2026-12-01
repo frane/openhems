@@ -554,6 +554,15 @@
 "help_start" = "První kroky"
 "help_countries" = "Vaše země"
 "help_issue" = "Nahlásit problém"
+"add_device" = "Přidat zařízení"
+"add_device_sub" = "Každé zařízení, které OpenHEMS zná, pro ta, která hledání nenajde: napište značku nebo model."
+"f_search_profile" = "Značka nebo model"
+"no_profile_match" = "Žádné odpovídající zařízení"
+"transport_rtu_tcp" = "RTU přes TCP (brána)"
+"transport_solarman" = "Wi-Fi logger (Solarman)"
+"f_unit" = "Modbus adresa"
+"f_logger_serial" = "Sériové číslo loggeru"
+"f_secret" = "API klíč nebo token"
 
 [code]
 "solar" = "solární přebytek"

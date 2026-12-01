@@ -554,6 +554,15 @@
 "help_start" = "Aan de slag"
 "help_countries" = "Jouw land"
 "help_issue" = "Probleem melden"
+"add_device" = "Apparaat toevoegen"
+"add_device_sub" = "Elk apparaat dat OpenHEMS kent, voor wat het zoeken niet vindt: typ merk of model."
+"f_search_profile" = "Merk of model"
+"no_profile_match" = "Geen passend apparaat"
+"transport_rtu_tcp" = "RTU via TCP (gateway)"
+"transport_solarman" = "Wifi-logger (Solarman)"
+"f_unit" = "Modbus-unit"
+"f_logger_serial" = "Serienummer van de logger"
+"f_secret" = "API-sleutel of token"
 
 [code]
 "solar" = "zonne-overschot"

@@ -554,6 +554,15 @@
 "help_start" = "Primeros pasos"
 "help_countries" = "Tu país"
 "help_issue" = "Informar de un problema"
+"add_device" = "Añadir un dispositivo"
+"add_device_sub" = "Todos los dispositivos que OpenHEMS conoce, para los que la búsqueda no encuentra: escribe marca o modelo."
+"f_search_profile" = "Marca o modelo"
+"no_profile_match" = "Ningún dispositivo coincide"
+"transport_rtu_tcp" = "RTU sobre TCP (pasarela)"
+"transport_solarman" = "Registrador Wi-Fi (Solarman)"
+"f_unit" = "Unidad Modbus"
+"f_logger_serial" = "Número de serie del registrador"
+"f_secret" = "Clave de API o token"
 
 [code]
 "solar" = "excedente solar"

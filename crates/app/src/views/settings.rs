@@ -48,6 +48,7 @@ pub fn SettingsPage() -> Element {
         div { class: "bento",
             if be.is_admin() {
                 FindDevices {}
+                AddDevice {}
                 AddMeter {}
                 YourDevices {}
                 Users {}
@@ -236,6 +237,199 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
                         },
                         Icon { name: "plus" } "{l.t(\"add\")}"
                     }
+                }
+            }
+        }
+    }
+}
+
+/// Any bundled profile, chosen by hand: for devices a search does not find.
+#[component]
+fn AddDevice() -> Element {
+    use openhems_drivers::catalog;
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let mut query = use_signal(String::new);
+    let mut chosen = use_signal(|| None::<usize>);
+    let mut id = use_signal(String::new);
+    let mut transport = use_signal(|| "tcp".to_string());
+    let mut host = use_signal(String::new);
+    let mut port = use_signal(String::new);
+    let mut unit = use_signal(String::new);
+    let mut device = use_signal(|| "/dev/ttyUSB0".to_string());
+    let mut baud = use_signal(String::new);
+    let mut logger = use_signal(String::new);
+    let mut secret = use_signal(String::new);
+    let hits: Vec<(usize, String)> = if query().trim().len() < 2 {
+        Vec::new()
+    } else {
+        catalog()
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.matches(&query()))
+            .take(12)
+            .map(|(i, e)| (i, format!("{} {}", e.vendor, e.model)))
+            .collect()
+    };
+    let mut choose = move |i: usize| {
+        let e = &catalog()[i];
+        chosen.set(Some(i));
+        id.set(e.id.to_owned());
+        unit.set(e.unit.to_string());
+        port.set(e.defaults.get("port").map(|v| v.to_string()).unwrap_or_default());
+        baud.set(e.defaults.get("baud").map(|v| v.to_string()).unwrap_or_default());
+        transport.set(
+            if e.defaults.contains_key("baud") && !e.defaults.contains_key("port") {
+                "rtu".into()
+            } else {
+                "tcp".into()
+            },
+        );
+    };
+    let add = move |_| {
+        let Some(i) = chosen() else { return };
+        let e = &catalog()[i];
+        let be = be.clone();
+        let mut cfg = serde_json::json!({ "driver": e.driver, "profile": e.id });
+        if e.driver == "http" {
+            cfg["host"] = host().trim().into();
+            if !secret().trim().is_empty() {
+                cfg["secret"] = secret().trim().into();
+            }
+        } else {
+            cfg["transport"] = transport().into();
+            match transport().as_str() {
+                "rtu" => {
+                    cfg["device"] = device().into();
+                    if let Ok(b) = baud().trim().parse::<u32>() {
+                        cfg["baud"] = b.into();
+                    }
+                    if let Some(p) = e.defaults.get("parity").and_then(|v| v.as_str()) {
+                        cfg["parity"] = p.into();
+                    }
+                }
+                t => {
+                    cfg["host"] = host().trim().into();
+                    let default_port = match t {
+                        "solarman" => 8899,
+                        "rtu_over_tcp" => 8899,
+                        _ => 502,
+                    };
+                    cfg["port"] = port().trim().parse::<u16>().unwrap_or(default_port).into();
+                    if t == "solarman" {
+                        match logger().trim().parse::<u32>() {
+                            Ok(n) => cfg["logger_serial"] = n.into(),
+                            Err(_) => return ctx.say(l.t("f_logger_serial")),
+                        }
+                    }
+                }
+            }
+            if let Ok(u) = unit().trim().parse::<u8>() {
+                cfg["unit"] = u.into();
+            }
+        }
+        spawn(async move {
+            let driver = match serde_json::from_value(cfg) {
+                Ok(d) => d,
+                Err(e) => return ctx.say(e.to_string()),
+            };
+            let dev = NewDevice {
+                id: slug(&id()),
+                driver,
+                read_only: false,
+            };
+            match be.add_device(dev).await {
+                Ok(()) => ctx.say(format!("{} · {}", l.t("added"), id())),
+                Err(e) => ctx.say(e),
+            }
+        });
+    };
+    let entry = chosen().map(|i| &catalog()[i]);
+    rsx! {
+        div { class: "card span-6",
+            h2 { "{l.t(\"add_device\")}" }
+            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"add_device_sub\")}" }
+            input { class: "input", r#type: "search", placeholder: "{l.t(\"f_search_profile\")}",
+                value: "{query}", oninput: move |e| query.set(e.value()) }
+            if !hits.is_empty() && entry.is_none_or(|e| !e.matches(&query())) {
+                div { class: "list", style: "margin-top:8px",
+                    for (i, name) in hits {
+                        div { class: "li", style: "cursor:pointer", onclick: move |_| choose(i),
+                            div { class: "what", div { class: "t", "{name}" } }
+                        }
+                    }
+                }
+            } else if query().trim().len() >= 2 && entry.is_none() {
+                div { class: "faint", style: "margin-top:8px", "{l.t(\"no_profile_match\")}" }
+            }
+            if let Some(e) = entry {
+                div { class: "dev-sub", style: "margin:10px 0", "{e.vendor} {e.model}" }
+                div { class: "form-grid",
+                    div { class: "field",
+                        label { "{l.t(\"f_device_id\")}" }
+                        input { class: "input", value: "{id}", oninput: move |e| id.set(e.value()) }
+                    }
+                    if e.driver == "modbus" {
+                        div { class: "field",
+                            label { "{l.t(\"f_transport\")}" }
+                            select { class: "input",
+                                onchange: move |e| {
+                                    let t = e.value();
+                                    // Solarman loggers listen on 8899, Modbus TCP on 502.
+                                    match (t.as_str(), port().trim()) {
+                                        ("solarman", "" | "502") => port.set("8899".into()),
+                                        ("tcp", "8899") => port.set("502".into()),
+                                        _ => {}
+                                    }
+                                    transport.set(t);
+                                },
+                                for (v, k) in [("tcp", "transport_tcp"), ("rtu", "transport_serial"), ("rtu_over_tcp", "transport_rtu_tcp"), ("solarman", "transport_solarman")] {
+                                    option { value: v, selected: transport() == v, "{l.t(k)}" }
+                                }
+                            }
+                        }
+                        div { class: "field",
+                            label { "{l.t(\"f_unit\")}" }
+                            input { class: "input num", r#type: "number", value: "{unit}", oninput: move |e| unit.set(e.value()) }
+                        }
+                    }
+                    if e.driver == "modbus" && transport() == "rtu" {
+                        div { class: "field",
+                            label { "{l.t(\"f_serial_device\")}" }
+                            input { class: "input", value: "{device}", oninput: move |e| device.set(e.value()) }
+                        }
+                        div { class: "field",
+                            label { "{l.t(\"f_baud\")}" }
+                            input { class: "input num", r#type: "number", value: "{baud}", oninput: move |e| baud.set(e.value()) }
+                        }
+                    } else {
+                        div { class: "field",
+                            label { "{l.t(\"f_host\")}" }
+                            input { class: "input", value: "{host}", placeholder: "192.168.1.50", oninput: move |e| host.set(e.value()) }
+                        }
+                        if e.driver == "modbus" {
+                            div { class: "field",
+                                label { "{l.t(\"f_port\")}" }
+                                input { class: "input num", r#type: "number", value: "{port}", oninput: move |e| port.set(e.value()) }
+                            }
+                        }
+                    }
+                    if e.driver == "modbus" && transport() == "solarman" {
+                        div { class: "field",
+                            label { "{l.t(\"f_logger_serial\")}" }
+                            input { class: "input num", r#type: "number", value: "{logger}", oninput: move |e| logger.set(e.value()) }
+                        }
+                    }
+                    if e.secret {
+                        div { class: "field",
+                            label { "{l.t(\"f_secret\")}" }
+                            input { class: "input", r#type: "password", autocomplete: "off", value: "{secret}", oninput: move |e| secret.set(e.value()) }
+                        }
+                    }
+                }
+                div { class: "row", style: "margin-top:14px",
+                    button { class: "btn", onclick: add, Icon { name: "plus" } "{l.t(\"add\")}" }
                 }
             }
         }
