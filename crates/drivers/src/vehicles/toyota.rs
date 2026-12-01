@@ -1,4 +1,5 @@
-//! Toyota and Lexus through the MyToyota / Lexus Link app cloud (Europe).
+//! Toyota and Lexus through the MyToyota / Lexus Link app cloud (Europe), and the Subaru
+//! Solterra, which shares that platform.
 
 use async_trait::async_trait;
 use hmac::Mac;
@@ -10,17 +11,45 @@ use super::{CloudVehicle, Cx, VehicleStatus, at, num};
 
 const LOGIN: &str = "https://b2c-login.toyota-europe.com";
 const API: &str = "https://ctpa-oneapi.tceu-ctp-prd.toyotaconnectedeurope.io";
-const AUTHENTICATE: &str =
-    "json/realms/root/realms/tme/authenticate?authIndexType=service&authIndexValue=oneapp";
-const AUTHORIZE: &str = "oauth2/realms/root/realms/tme/authorize?client_id=oneapp&scope=openid+profile+write&response_type=code&redirect_uri=com.toyota.oneapp:/oauth2Callback&code_challenge=plain&code_challenge_method=plain";
-const TOKEN: &str = "oauth2/realms/root/realms/tme/access_token";
-const REDIRECT: &str = "com.toyota.oneapp:/oauth2Callback";
 const API_KEY: &str = "tTZipv6liF74PwMfk9Ed68AQ0bISswwf3iHQdqcF";
-const CLIENT_REF_KEY: &str = "3e0b15f6c9c87fbd";
+
+/// What differs between the brands on the platform.
+pub struct Platform {
+    realm: &'static str,
+    client_id: &'static str,
+    redirect: &'static str,
+    /// Client credentials for the sign-in service.
+    basic: (&'static str, &'static str),
+    ref_key: &'static str,
+    /// The vehicle goes into the query instead of a header.
+    vin_in_query: bool,
+}
+
+const TOYOTA: Platform = Platform {
+    realm: "tme",
+    client_id: "oneapp",
+    redirect: "com.toyota.oneapp:/oauth2Callback",
+    basic: ("oneapp", "oneapp"),
+    ref_key: "3e0b15f6c9c87fbd",
+    vin_in_query: false,
+};
+
+const SUBARU: Platform = Platform {
+    realm: "alliance-subaru",
+    client_id: "8c4921b0b08901fef389ce1af49c4e10.subaru.com",
+    redirect: "com.subaru.oneapp:/oauth2Callback",
+    basic: (
+        "8c4921b0b08901fef389ce1af49c4e10.subaru.com",
+        "Ihcdr5xbhHbTR2OZ8gQkv256brhSb7",
+    ),
+    ref_key: "2.19.0",
+    vin_in_query: true,
+};
 
 pub struct Toyota {
-    /// `T` or `L`.
+    /// `T`, `L` or `S`.
     brand: &'static str,
+    p: &'static Platform,
     vin: Option<String>,
 }
 
@@ -28,20 +57,43 @@ impl Toyota {
     pub fn new(lexus: bool) -> Self {
         Self {
             brand: if lexus { "L" } else { "T" },
+            p: &TOYOTA,
             vin: None,
         }
     }
 
+    pub fn subaru() -> Self {
+        Self {
+            brand: "S",
+            p: &SUBARU,
+            vin: None,
+        }
+    }
+
+    fn authenticate(&self) -> String {
+        format!(
+            "{LOGIN}/json/realms/root/realms/{}/authenticate?authIndexType=service&authIndexValue=oneapp",
+            self.p.realm
+        )
+    }
+
+    fn token_url(&self) -> String {
+        format!("{LOGIN}/oauth2/realms/root/realms/{}/access_token", self.p.realm)
+    }
+
     async fn login(&mut self, cx: &mut Cx<'_>) -> Result<String> {
         cx.session.clear_cookies();
-        let url = format!("{LOGIN}/{AUTHENTICATE}");
+        let url = self.authenticate();
+        let (bu, bp) = self.p.basic;
         let mut auth = cx
             .json(
                 Request::post(url.clone())
-                    .basic("oneapp", "oneapp")
+                    .basic(bu, bp)
                     .header("Accept", "application/json")
                     .header("X-Brand", self.brand)
-                    .header("X-Region", "EU"),
+                    .header("Brand", self.brand)
+                    .header("X-Region", "EU")
+                    .header("Region", "EU"),
             )
             .await?;
         let mut token_id = None;
@@ -60,9 +112,7 @@ impl Toyota {
                     _ => {}
                 }
             }
-            auth = cx
-                .json(Request::post(url.clone()).basic("oneapp", "oneapp").json(&a))
-                .await?;
+            auth = cx.json(Request::post(url.clone()).basic(bu, bp).json(&a)).await?;
             if let Some(m) = auth["message"]
                 .as_str()
                 .filter(|_| auth["code"].as_i64().is_some_and(|c| c >= 400))
@@ -74,8 +124,11 @@ impl Toyota {
         let done = cx
             .session
             .follow(
-                Request::get(format!("{LOGIN}/{AUTHORIZE}"))
-                    .basic("oneapp", "oneapp")
+                Request::get(format!(
+                    "{LOGIN}/oauth2/realms/root/realms/{}/authorize?client_id={}&scope=openid+profile+write&response_type=code&redirect_uri={}&code_challenge=plain&code_challenge_method=plain",
+                    self.p.realm, self.p.client_id, self.p.redirect
+                ))
+                .basic(bu, bp)
                     .header("Cookie", format!("iPlanetDirectoryPro={tid}")),
                 |u| web::param(u, "code").is_some(),
             )
@@ -84,12 +137,12 @@ impl Toyota {
             web::param(&done.url, "code").ok_or_else(|| Error::Device("no code after sign-in".into()))?;
         let v = cx
             .json(
-                Request::post(format!("{LOGIN}/{TOKEN}"))
-                    .basic("oneapp", "oneapp")
+                Request::post(self.token_url())
+                    .basic(self.p.basic.0, self.p.basic.1)
                     .form(&[
-                        ("client_id", "oneapp"),
+                        ("client_id", self.p.client_id),
                         ("code", &code),
-                        ("redirect_uri", REDIRECT),
+                        ("redirect_uri", self.p.redirect),
                         ("grant_type", "authorization_code"),
                         ("code_verifier", "plain"),
                     ]),
@@ -116,11 +169,11 @@ impl Toyota {
         if let Some(r) = cx.state.str("refresh_token").map(str::to_owned)
             && let Ok(v) = cx
                 .json(
-                    Request::post(format!("{LOGIN}/{TOKEN}"))
-                        .basic("oneapp", "oneapp")
+                    Request::post(self.token_url())
+                        .basic(self.p.basic.0, self.p.basic.1)
                         .form(&[
-                            ("client_id", "oneapp"),
-                            ("redirect_uri", REDIRECT),
+                            ("client_id", self.p.client_id),
+                            ("redirect_uri", self.p.redirect),
                             ("grant_type", "refresh_token"),
                             ("code_verifier", "plain"),
                             ("refresh_token", &r),
@@ -137,7 +190,7 @@ impl Toyota {
     async fn get(&mut self, cx: &mut Cx<'_>, path: &str, vin: Option<&str>) -> Result<serde_json::Value> {
         let t = self.token(cx).await?;
         let uuid = cx.state.str("uuid").unwrap_or("").to_owned();
-        let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(CLIENT_REF_KEY.as_bytes()).expect("hmac");
+        let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(self.p.ref_key.as_bytes()).expect("hmac");
         mac.update(uuid.as_bytes());
         let client_ref: String = mac
             .finalize()
@@ -145,16 +198,20 @@ impl Toyota {
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect();
-        let mut r = Request::get(format!("{API}/{path}"))
+        let url = match vin {
+            Some(v) if self.p.vin_in_query => format!("{API}/{path}?vin={v}"),
+            _ => format!("{API}/{path}"),
+        };
+        let mut r = Request::get(url)
             .bearer(&t)
             .header("Accept", "application/json")
             .header("x-guid", uuid)
             .header("x-api-key", API_KEY)
             .header("x-client-ref", client_ref)
-            .header("x-appversion", CLIENT_REF_KEY)
+            .header("x-appversion", self.p.ref_key)
             .header("x-channel", "ONEAPP")
             .header("X-Appbrand", self.brand);
-        if let Some(v) = vin {
+        if let Some(v) = vin.filter(|_| !self.p.vin_in_query) {
             r = r.header("vin", v.to_owned());
         }
         let res = cx.json(r).await;
@@ -190,7 +247,12 @@ pub fn parse(v: &serde_json::Value) -> VehicleStatus {
 #[async_trait]
 impl CloudVehicle for Toyota {
     fn vendor(&self) -> String {
-        if self.brand == "L" { "Lexus" } else { "Toyota" }.into()
+        match self.brand {
+            "L" => "Lexus",
+            "S" => "Subaru",
+            _ => "Toyota",
+        }
+        .into()
     }
 
     async fn status(&mut self, cx: &mut Cx<'_>) -> Result<VehicleStatus> {

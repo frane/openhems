@@ -12,6 +12,7 @@ pub mod cardata;
 pub mod catalog;
 pub mod connectedcars;
 pub mod ford;
+pub mod jlr;
 pub mod mercedes;
 pub mod myskoda;
 pub mod nissan;
@@ -631,12 +632,14 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "zero" => Box::new(zero::Zero::default()),
         "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
         "aiways" => Box::new(aiways::Aiways::default()),
+        "subaru" => Box::new(toyota::Toyota::subaru()),
         "ford" => Box::new(ford::Ford::new(true)),
         "ford_connect" => Box::new(ford::Ford::new(false)),
         "smart_hello" => Box::new(smarthello::SmartHello::default()),
         "toyota" => Box::new(toyota::Toyota::new(false)),
         "lexus" => Box::new(toyota::Toyota::new(true)),
         "mg" => Box::new(saic::Saic::new(cfg.region.eq_ignore_ascii_case("au"))),
+        "jlr" => Box::new(jlr::Jlr::default()),
         "volvo" => Box::new(volvo::Volvo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
