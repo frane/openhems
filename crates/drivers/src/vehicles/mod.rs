@@ -20,6 +20,7 @@ pub mod niu;
 pub mod octopus;
 pub mod ovms;
 pub mod polestar;
+pub mod porsche;
 pub mod psa;
 pub mod renault;
 pub mod saic;
@@ -632,6 +633,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "zero" => Box::new(zero::Zero::default()),
         "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
         "aiways" => Box::new(aiways::Aiways::default()),
+        "porsche" => Box::new(porsche::Porsche::default()),
         "subaru" => Box::new(toyota::Toyota::subaru()),
         "ford" => Box::new(ford::Ford::new(true)),
         "ford_connect" => Box::new(ford::Ford::new(false)),
