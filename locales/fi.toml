@@ -665,6 +665,8 @@
 "p_l3_power_uuid" = "UUID: L3 teho"
 "p_l3_current_uuid" = "UUID: L3 virta"
 "p_l3_voltage_uuid" = "UUID: L3 jännite"
+"p_site" = "Kohteen tai järjestelmän tunnus"
+"p_instance" = "Akun instanssi"
 
 [code]
 "solar" = "aurinkoylijäämä"

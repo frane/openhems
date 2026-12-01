@@ -1,4 +1,4 @@
-# Matismart MPM4000 measuring a PV system (production counted positive).
+# Matismart MPM4000 measuring a PV system.
 #
 # Up to four measuring channels; choose the channel as the circuit.
 id = "matismart-mpm4000-pv"
@@ -25,19 +25,19 @@ asset = "pv"
 channel = "power"
 address = 1034
 type = "f32"
-scale = -1000.0
+scale = 1000.0
 
 # Wh.
 [[read]]
 asset = "pv"
 channel = "energy_in"
-address = 2528
+address = 2512
 type = "i64"
 
 [[read]]
 asset = "pv"
 channel = "energy_out"
-address = 2512
+address = 2528
 type = "i64"
 
 [[read]]
@@ -46,7 +46,7 @@ channel = "phase_power"
 of = "l1"
 address = 1028
 type = "f32"
-scale = -1000.0
+scale = 1000.0
 
 [[read]]
 asset = "pv"
@@ -68,7 +68,7 @@ channel = "phase_power"
 of = "l2"
 address = 1030
 type = "f32"
-scale = -1000.0
+scale = 1000.0
 
 [[read]]
 asset = "pv"
@@ -90,7 +90,7 @@ channel = "phase_power"
 of = "l3"
 address = 1032
 type = "f32"
-scale = -1000.0
+scale = 1000.0
 
 [[read]]
 asset = "pv"

@@ -665,6 +665,8 @@
 "p_l3_power_uuid" = "UUID: L3 vermogen"
 "p_l3_current_uuid" = "UUID: L3 stroom"
 "p_l3_voltage_uuid" = "UUID: L3 spanning"
+"p_site" = "Site- of installatie-ID"
+"p_instance" = "Batterij-instantie"
 
 [code]
 "solar" = "zonne-overschot"

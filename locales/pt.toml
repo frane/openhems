@@ -665,6 +665,8 @@
 "p_l3_power_uuid" = "UUID: L3 potência"
 "p_l3_current_uuid" = "UUID: L3 corrente"
 "p_l3_voltage_uuid" = "UUID: L3 tensão"
+"p_site" = "ID do local ou instalação"
+"p_instance" = "Instância da bateria"
 
 [code]
 "solar" = "excedente solar"

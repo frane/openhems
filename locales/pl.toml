@@ -665,6 +665,8 @@
 "p_l3_power_uuid" = "UUID: L3 moc"
 "p_l3_current_uuid" = "UUID: L3 prąd"
 "p_l3_voltage_uuid" = "UUID: L3 napięcie"
+"p_site" = "ID lokalizacji lub instalacji"
+"p_instance" = "Instancja baterii"
 
 [code]
 "solar" = "nadwyżka słoneczna"

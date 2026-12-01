@@ -1,0 +1,20 @@
+# Solax inverters through SolaxCloud (token ID from the SolaxCloud portal, serial number of
+# the Wi-Fi dongle).
+id = "solax-inverter-cloud"
+vendor = "Solax"
+model = "Inverter (SolaxCloud)"
+description = "PV: AC power from the cloud"
+url = "https://www.solaxcloud.com"
+poll = "150s"
+products = ["Solax Inverter (Cloud)"]
+quirks = ["The cloud updates every few minutes; values below 10 W are noise."]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/proxyApp/proxy/api/getRealtimeInfo.do?tokenId={secret}&sn={serial}"
+pointer = "/result/acpower"
+negate = true

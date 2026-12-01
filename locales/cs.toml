@@ -665,6 +665,8 @@
 "p_l3_power_uuid" = "UUID: L3 výkon"
 "p_l3_current_uuid" = "UUID: L3 proud"
 "p_l3_voltage_uuid" = "UUID: L3 napětí"
+"p_site" = "ID lokality nebo instalace"
+"p_instance" = "Instance baterie"
 
 [code]
 "solar" = "solární přebytek"

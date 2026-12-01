@@ -20,6 +20,7 @@ asset = "pv"
 channel = "power"
 path = "/measurements.xml"
 pointer = "/root/Device/Measurements/Measurement/[@Type=AC_Power]/@Value"
+negate = true
 missing = 0
 
 [[read]]

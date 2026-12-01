@@ -1,0 +1,27 @@
+# Victron batteries through the VRM portal (access token, installation ID and battery
+# instance).
+id = "victron-vrm"
+vendor = "Victron Energy"
+model = "Battery (VRM portal)"
+description = "Battery: power and state of charge from VRM (read only)"
+url = "https://vrmapi.victronenergy.com"
+poll = "60s"
+products = ["Victron VRM battery", "Azimut Energy"]
+
+[headers]
+X-Authorization = "Token {secret}"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+channel = "power"
+path = "/v2/installations/{site}/widgets/BatterySummary?instance={instance}"
+pointer = "/records/data/47/valueFloat"
+times = "/records/data/49/valueFloat"
+
+[[read]]
+channel = "soc"
+path = "/v2/installations/{site}/widgets/BatterySummary?instance={instance}"
+pointer = "/records/data/51/valueFloat"

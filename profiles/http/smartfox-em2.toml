@@ -110,6 +110,7 @@ asset = "pv"
 channel = "power"
 path = "/values.xml"
 pointer = "/values/value/[@id=wr1PowerValue]/#text"
+negate = true
 units = true
 missing = 0
 
@@ -118,6 +119,7 @@ asset = "pv"
 channel = "power"
 path = "/values.xml"
 pointer = "/values/value/[@id=wr2PowerValue]/#text"
+negate = true
 add = true
 units = true
 missing = 0
@@ -127,6 +129,7 @@ asset = "pv"
 channel = "power"
 path = "/values.xml"
 pointer = "/values/value/[@id=wr3PowerValue]/#text"
+negate = true
 add = true
 units = true
 missing = 0
@@ -136,6 +139,7 @@ asset = "pv"
 channel = "power"
 path = "/values.xml"
 pointer = "/values/value/[@id=wr4PowerValue]/#text"
+negate = true
 add = true
 units = true
 missing = 0
@@ -145,6 +149,7 @@ asset = "pv"
 channel = "power"
 path = "/values.xml"
 pointer = "/values/value/[@id=wr5PowerValue]/#text"
+negate = true
 add = true
 units = true
 missing = 0

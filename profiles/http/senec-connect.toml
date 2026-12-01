@@ -1,0 +1,78 @@
+# SENEC.Connect cloud API (subscription key from the SENEC developer portal).
+#
+# With several systems on the account, the serial number or system ID picks one; without
+# it the first system is read.
+id = "senec-connect"
+vendor = "SENEC"
+model = "Home V4 / P4 / E4 (SENEC.Connect cloud)"
+description = "Grid, PV and battery: power and state of charge (read only)"
+url = "https://apim-eds-gwc-prod.azure-api.net"
+poll = "30s"
+optional = ["serial"]
+products = ["SENEC .Connect (Cloud)", "SENEC .Home V4", "SENEC .Home P4", "SENEC .Home E4"]
+
+[headers]
+Ocp-Apim-Subscription-Key = "{secret}"
+Accept = "application/json"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/0/meter/grid_power"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/0/meter/production"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/0/battery/power"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/0/battery/state_of_charge"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/[bessNameplate.serial_number={serial}]/meter/grid_power"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/[bessNameplate.serial_number={serial}]/meter/production"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/[bessNameplate.serial_number={serial}]/battery/power"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/senec-connect/v1/systems/device-data/general"
+pointer = "/[bessNameplate.serial_number={serial}]/battery/state_of_charge"

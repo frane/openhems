@@ -1,0 +1,81 @@
+# Solarwatt EnergyManager (classic) with MyReserve, local Kiwigrid API.
+id = "solarwatt"
+vendor = "Solarwatt"
+model = "EnergyManager / MyReserve"
+description = "Grid, PV and battery: power, energy, state of charge (read only)"
+products = ["Solarwatt MyReserve", "Solarwatt EnergyManager", "Solarwatt EnergyManager Pro"]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/PowerIn/value"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/PowerOut/value"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/WorkIn/value"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/PowerProduced/value"
+negate = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/WorkProduced/value"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/PowerReleased/value"
+negate = true
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/PowerBuffered/value"
+add = true
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.batteryconverter.BatteryConverter]/tagValues/StateOfCharge/value"
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+path = "/rest/kiwigrid/wizard/devices"
+pointer = "/result/items/[deviceModel.*.deviceClass=com.kiwigrid.devices.location.Location]/tagValues/WorkReleased/value"
+

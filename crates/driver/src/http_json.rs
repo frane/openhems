@@ -54,6 +54,9 @@ pub struct JsonRead {
     /// W and Wh by the unit's prefix.
     #[serde(default)]
     pub units: bool,
+    /// Read the number after the last occurrence of this text (`"ON|1234.5 W"` with `|`).
+    #[serde(default)]
+    pub after: Option<String>,
     /// Value when the pointer finds nothing (devices that leave out idle values).
     #[serde(default)]
     pub missing: Option<f64>,
@@ -788,6 +791,46 @@ fn url_path(url: &str) -> String {
         .map_or_else(|| "/".to_owned(), |i| after[i..].to_owned())
 }
 
+/// The values at a dotted key path; `*` stands for every element of an array.
+fn fields<'a>(v: &'a serde_json::Value, path: &[&str]) -> Vec<&'a serde_json::Value> {
+    let Some((first, rest)) = path.split_first() else {
+        return vec![v];
+    };
+    match v {
+        serde_json::Value::Array(x) if *first == "*" => x.iter().flat_map(|e| fields(e, rest)).collect(),
+        serde_json::Value::Array(x) => first
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| x.get(i))
+            .map(|e| fields(e, rest))
+            .unwrap_or_default(),
+        _ => v.get(*first).map(|e| fields(e, rest)).unwrap_or_default(),
+    }
+}
+
+/// Whether `text` matches `pattern`, where `*` stands for any text.
+pub fn glob_match(pattern: &str, text: &str) -> bool {
+    let parts: Vec<&str> = pattern.split('*').collect();
+    if parts.len() == 1 {
+        return pattern == text;
+    }
+    let (first, last) = (parts[0], parts[parts.len() - 1]);
+    if !text.starts_with(first)
+        || !text[first.len()..].ends_with(last)
+        || text.len() < first.len() + last.len()
+    {
+        return false;
+    }
+    let mut rest = &text[first.len()..text.len() - last.len()];
+    for p in &parts[1..parts.len() - 1] {
+        match rest.find(p) {
+            Some(i) => rest = &rest[i + p.len()..],
+            None => return false,
+        }
+    }
+    true
+}
+
 /// Resolves a JSON pointer; negative array indices count from the end.
 pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_json::Value> {
     if pointer.is_empty() {
@@ -804,21 +847,23 @@ pub fn lookup<'a>(v: &'a serde_json::Value, pointer: &str) -> Option<&'a serde_j
                 lookup(&serde_json::Value::Array(vec![cur.clone()]), &format!("/{seg}"))?;
                 cur
             }
-            // Several conditions are joined with `&` (`[id=0&type=activePower]`).
+            // Several conditions are joined with `&` (`[id=0&type=activePower]`); `*` in the
+            // key path tries every element of an array (`[deviceModel.*.deviceClass=…]`);
+            // `~=` compares with a pattern where `*` stands for any text.
             serde_json::Value::Array(a) if seg.starts_with('[') && seg.ends_with(']') => {
-                let conds: Vec<(&str, &str)> = seg[1..seg.len() - 1]
+                let conds: Vec<(&str, bool, &str)> = seg[1..seg.len() - 1]
                     .split('&')
-                    .map(|c| c.split_once('='))
-                    .collect::<Option<_>>()?;
-                let field = |e: &'a serde_json::Value, k: &str| {
-                    k.split('.').try_fold(e, |c, p| match c {
-                        serde_json::Value::Array(x) => x.get(p.parse::<usize>().ok()?),
-                        _ => c.get(p),
+                    .map(|c| {
+                        c.split_once("~=")
+                            .map(|(k, v)| (k, true, v))
+                            .or_else(|| c.split_once('=').map(|(k, v)| (k, false, v)))
                     })
-                };
+                    .collect::<Option<_>>()?;
                 a.iter().find(|e| {
-                    conds.iter().all(|(k, want)| {
-                        field(e, k).is_some_and(|f| match f {
+                    conds.iter().all(|(k, glob, want)| {
+                        let path: Vec<&str> = k.split('.').collect();
+                        fields(e, &path).iter().any(|f| match f {
+                            serde_json::Value::String(t) if *glob => glob_match(want, t),
                             serde_json::Value::String(t) => t == want,
                             serde_json::Value::Number(n) => {
                                 n.as_f64().is_some_and(|x| want.parse::<f64>() == Ok(x))
@@ -1017,10 +1062,17 @@ impl Driver for HttpDriver {
             let asset = self.asset_of(&r.asset);
             // Text: status and identifiers, flags given as words, labelled words.
             let pointer = self.subst(&r.pointer);
-            let num = if r.units {
-                pointer_text(doc, &pointer).and_then(|t| with_unit(&t))
-            } else {
-                pointer_number(doc, &pointer)
+            let num = match (&r.after, r.units) {
+                (Some(sep), units) => pointer_text(doc, &pointer).and_then(|t| {
+                    let part = t.rsplit_once(sep.as_str()).map_or(t.as_str(), |(_, b)| b);
+                    if units {
+                        with_unit(part)
+                    } else {
+                        leading_number(part)
+                    }
+                }),
+                (None, true) => pointer_text(doc, &pointer).and_then(|t| with_unit(&t)),
+                (None, false) => pointer_number(doc, &pointer),
             };
             if text_channel(r.channel) || (num.is_none() && !r.true_when_text.is_empty()) {
                 let Some(t) = pointer_text(doc, &pointer) else {
@@ -1267,6 +1319,16 @@ mod tests {
         assert_eq!(super::with_unit(&t), Some(1250.0));
         assert_eq!(super::with_unit("350 W"), Some(350.0));
         assert_eq!(super::with_unit("3 MWh"), Some(3e6));
+        assert!(super::glob_match(
+            "kiwigrid_location_*_power_in",
+            "kiwigrid_location_standard_ab12_harmonized_power_in"
+        ));
+        assert!(!super::glob_match("a*_in", "a_out"));
+        let k = serde_json::json!([{"deviceModel": [{"deviceClass": "x"}, {"deviceClass": "Loc"}], "v": 7}]);
+        assert_eq!(
+            super::pointer_number(&k, "/[deviceModel.*.deviceClass=Loc]/v"),
+            Some(7.0)
+        );
         let j = serde_json::json!({"s": [{"id": 0, "type": "current", "value": 1}, {"id": 0, "type": "activePower", "value": 42}]});
         assert_eq!(
             super::pointer_number(&j, "/s/[id=0&type=activePower]/value"),

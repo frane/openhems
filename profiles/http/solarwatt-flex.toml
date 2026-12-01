@@ -1,0 +1,90 @@
+# Solarwatt Manager flex, local openHAB REST items.
+#
+# Item states have the form `…|1234.5 W`; the number after the last `|` counts.
+id = "solarwatt-flex"
+vendor = "Solarwatt"
+model = "Manager flex"
+description = "Grid, PV and battery: power, energy, state of charge (read only)"
+products = ["Solarwatt Manager flex"]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_power_in]/state"
+after = "|"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_power_out]/state"
+negate = true
+add = true
+after = "|"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_work_in_total]/state"
+after = "|"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_power_produced]/state"
+negate = true
+after = "|"
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_work_produced_total]/state"
+after = "|"
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_power_released]/state"
+negate = true
+after = "|"
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_power_buffered]/state"
+add = true
+after = "|"
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/rest/items"
+pointer = "/[name~=*_batteryChannel_state_of_charge]/state"
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+path = "/rest/items"
+pointer = "/[name~=kiwigrid_location_standard_*_harmonized_work_released_total]/state"
+after = "|"

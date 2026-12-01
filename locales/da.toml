@@ -665,6 +665,8 @@
 "p_l3_power_uuid" = "UUID: L3 effekt"
 "p_l3_current_uuid" = "UUID: L3 strøm"
 "p_l3_voltage_uuid" = "UUID: L3 spænding"
+"p_site" = "Site- eller anlægs-id"
+"p_instance" = "Batteriinstans"
 
 [code]
 "solar" = "solcelleoverskud"

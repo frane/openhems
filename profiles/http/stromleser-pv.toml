@@ -15,13 +15,13 @@ kind = "pv"
 channel = "power"
 path = "/v1/data"
 pointer = "/16.7.0"
-negate = true
 units = true
 
 [[read]]
 channel = "power"
 path = "/v1/data"
 pointer = "/2.7.0"
+negate = true
 units = true
 
 [[read]]
