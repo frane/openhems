@@ -5,8 +5,9 @@ model = "ET / EH / BT hybrid"
 description = "PV, grid and battery; feed-in limit; battery charge from the grid and hold through the EMS mode"
 unit = 247
 poll = "5s"
+products = ["GoodWe ET/EH/BT/BH Hybrid Inverter (WiFi)"]
 quirks = [
-  "Modbus TCP works with the LAN dongle (LS4) or the inverter's port; the Wi-Fi kit only speaks GoodWe's UDP protocol.",
+  "Modbus TCP works with the LAN dongle (LS4) or the inverter's port; with the Wi-Fi kit choose the GoodWe Wi-Fi transport (UDP 8899, same unit 247).",
   "EMS power set (47512) must be written with function 16.",
   "Battery power is positive while discharging.",
   "Energy totals in 0.1 kWh (meter totals in 0.01 kWh).",

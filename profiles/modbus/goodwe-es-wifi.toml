@@ -1,0 +1,51 @@
+# GoodWe ES / EM hybrid inverters over the Wi-Fi module (AA55 over UDP 8899).
+id = "goodwe-es-wifi"
+vendor = "GoodWe"
+model = "ES / EM hybrid (Wi-Fi)"
+description = "Grid, PV and battery: power and state of charge"
+unit = 127
+products = ["GoodWe ES Hybrid Inverter (WiFi)", "GoodWe EM Hybrid Inverter (WiFi)"]
+quirks = ["Choose the GoodWe Wi-Fi transport; the inverter answers on UDP port 8899 at unit 127."]
+
+[defaults]
+transport = "aa55"
+port = 8899
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+address = 29964
+type = "i32"
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 29958
+type = "i32"
+negate = true
+
+# Positive while discharging.
+[[read]]
+asset = "battery"
+channel = "power"
+address = 29970
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+address = 29966
+type = "u16"

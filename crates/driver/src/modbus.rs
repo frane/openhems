@@ -110,6 +110,13 @@ pub enum Endpoint {
         /// Serial number of the data logger (printed on the stick).
         logger_serial: u32,
     },
+    /// GoodWe inverters over their Wi-Fi module: an RTU frame per UDP datagram to port
+    /// 8899, answered with `AA 55` before the unit address.
+    Aa55 {
+        host: String,
+        #[serde(default = "port8899")]
+        port: u16,
+    },
     Rtu {
         device: String,
         #[serde(default = "baud")]
@@ -222,6 +229,7 @@ impl Client {
                     tokio_modbus::client::rtu::attach(port)
                 }
                 Endpoint::Udp { .. } => return Err(Error::Config("use UdpClient for Modbus UDP".into())),
+                Endpoint::Aa55 { .. } => return Err(Error::Config("use Aa55Client for AA55".into())),
                 Endpoint::Solarman { .. } => {
                     return Err(Error::Config("use SolarmanClient for Solarman loggers".into()));
                 }
@@ -491,6 +499,79 @@ impl Bus for UdpClient {
     }
     fn describe(&self) -> String {
         format!("udp://{}:{}", self.host, self.port)
+    }
+}
+
+// ---- GoodWe AA55 over UDP. ----
+
+pub struct Aa55Client {
+    host: String,
+    port: u16,
+    sock: Option<tokio::net::UdpSocket>,
+    pub timeout: Duration,
+}
+
+impl Aa55Client {
+    pub fn new(host: &str, port: u16) -> Self {
+        Self {
+            host: host.into(),
+            port,
+            sock: None,
+            timeout: Duration::from_secs(2),
+        }
+    }
+
+    async fn call(&mut self, unit: u8, pdu: Vec<u8>) -> Result<Vec<u8>> {
+        if self.sock.is_none() {
+            let s = tokio::net::UdpSocket::bind("0.0.0.0:0")
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
+            s.connect((self.host.as_str(), self.port))
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
+            self.sock = Some(s);
+        }
+        let sock = self.sock.as_ref().expect("set");
+        sock.send(&rtu_frame(unit, &pdu))
+            .await
+            .map_err(|e| Error::Connect(e.to_string()))?;
+        let mut buf = [0u8; 600];
+        let n = tokio::time::timeout(self.timeout, sock.recv(&mut buf))
+            .await
+            .map_err(|_| Error::Timeout)?
+            .map_err(|e| Error::Connect(e.to_string()))?;
+        aa55_pdu(&buf[..n]).map(<[u8]>::to_vec)
+    }
+}
+
+/// The PDU of an `AA 55` answer (function code onwards, without the CRC).
+pub fn aa55_pdu(b: &[u8]) -> Result<&[u8]> {
+    if b.len() < 6 || b[0] != 0xAA || b[1] != 0x55 {
+        return Err(Error::Protocol("not an AA55 answer".into()));
+    }
+    if b[3] & 0x80 != 0 {
+        return Err(Error::Device(format!("Modbus exception {}", b[4])));
+    }
+    Ok(&b[3..b.len() - 2])
+}
+
+#[async_trait]
+impl Bus for Aa55Client {
+    async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
+        let p = self.call(unit, read_pdu(table, addr, count)).await?;
+        parse_read(table, count, &p)
+    }
+    async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        self.call(unit, write_pdu(addr, words)).await.map(|_| ())
+    }
+    async fn write_coil(&mut self, _unit: u8, _addr: u16, _on: bool) -> Result<()> {
+        Err(Error::Unsupported("coils over AA55".into()))
+    }
+    async fn reset(&mut self) {
+        self.sock = None;
+    }
+    fn describe(&self) -> String {
+        format!("aa55://{}:{}", self.host, self.port)
     }
 }
 
@@ -857,6 +938,7 @@ impl Bus for AsciiClient {
 pub fn open(endpoint: &Endpoint) -> Box<dyn Bus> {
     match endpoint {
         Endpoint::Udp { host, port } => Box::new(UdpClient::new(host, *port)),
+        Endpoint::Aa55 { host, port } => Box::new(Aa55Client::new(host, *port)),
         Endpoint::Solarman {
             host,
             port,
@@ -998,6 +1080,14 @@ pub fn attach_tcp<T: AsyncRead + AsyncWrite + Send + Unpin + std::fmt::Debug + '
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn aa55_answers() {
+        let ans = [0xAA, 0x55, 0x7F, 0x03, 0x04, 0x00, 0x01, 0x00, 0x02, 0x12, 0x34];
+        let p = super::aa55_pdu(&ans).unwrap();
+        assert_eq!(super::parse_read(super::Table::Holding, 2, p).unwrap(), vec![1, 2]);
+        assert!(super::aa55_pdu(&[0xAA, 0x55, 0x7F, 0x83, 0x02, 0, 0]).is_err());
+    }
+
     #[test]
     fn ascii_frame_round_trip() {
         // Read holding register 0x04 of unit 1: 01 03 0004 0001, LRC F7.

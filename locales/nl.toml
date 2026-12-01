@@ -675,6 +675,7 @@
 "transport_ws" = "WebSocket (P1-dongle)"
 "f_ws_address" = "Adres (host of ws://host/pad)"
 "p_uuid" = "Kanaal-UUID"
+"transport_aa55" = "GoodWe wifi (UDP 8899)"
 
 [code]
 "solar" = "zonne-overschot"

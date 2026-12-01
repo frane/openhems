@@ -1,0 +1,31 @@
+# GoodWe SDT / DT / DNS string inverters over the Wi-Fi module (AA55 over UDP 8899).
+id = "goodwe-dt-wifi"
+vendor = "GoodWe"
+model = "SDT / DT / DNS (Wi-Fi)"
+description = "PV: power and total energy"
+unit = 127
+products = ["GoodWe SDT/DT Inverter (WiFi)", "GoodWe DNS Inverter (WiFi)"]
+quirks = ["Choose the GoodWe Wi-Fi transport; the inverter answers on UDP port 8899 at unit 127."]
+
+[defaults]
+transport = "aa55"
+port = 8899
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+address = 30127
+type = "i32"
+negate = true
+
+# 0.1 kWh.
+[[read]]
+asset = "pv"
+channel = "energy_out"
+address = 30145
+type = "u32"
+scale = 100.0
