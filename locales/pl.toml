@@ -684,6 +684,16 @@
 "diagnose_stop" = "Zatrzymaj nagrywanie"
 "diagnose_download" = "Pobierz plik diagnostyczny"
 "diagnose_how" = "Jak zgłosić błąd"
+"p_account" = "Konto w aplikacji (e-mail)"
+"p_region" = "Region (EU lub global)"
+"p_node" = "Adres węzła (np. c-6-b1, puste: szukaj)"
+"p_redirect_uri" = "Adres przekierowania twojej aplikacji"
+"p_reserve" = "Rezerwa awaryjna w normalnej pracy (%)"
+"p_min_soc" = "Najniższy stan naładowania (%)"
+"p_max_soc" = "Najwyższy stan naładowania (%)"
+"p_charge_w" = "Moc ładowania z sieci (W)"
+"p_access_key" = "Klucz dostępu"
+"p_secret_key" = "Klucz tajny"
 
 [code]
 "solar" = "nadwyżka słoneczna"

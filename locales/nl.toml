@@ -684,6 +684,16 @@
 "diagnose_stop" = "Opname stoppen"
 "diagnose_download" = "Diagnosebestand downloaden"
 "diagnose_how" = "Zo meld je een fout"
+"p_account" = "App-account (e-mail)"
+"p_region" = "Regio (EU of global)"
+"p_node" = "Knooppuntadres (bv. c-6-b1, leeg: zoeken)"
+"p_redirect_uri" = "Doorstuuradres van je app"
+"p_reserve" = "Back-upreserve bij normaal gebruik (%)"
+"p_min_soc" = "Laagste laadtoestand (%)"
+"p_max_soc" = "Hoogste laadtoestand (%)"
+"p_charge_w" = "Laadvermogen uit het net (W)"
+"p_access_key" = "Access key"
+"p_secret_key" = "Secret key"
 
 [code]
 "solar" = "zonne-overschot"

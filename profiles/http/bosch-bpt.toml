@@ -1,0 +1,100 @@
+# Bosch BPT-S 5 Hybrid, local web interface.
+#
+# The start page carries a session id (WUI_SID); the overview is a POST to
+# ipcclient.fcgi answered with values separated by `|`: PV power at 2, state of charge
+# at 3, battery charging at 10, feed-in at 11, battery discharging at 13 and grid
+# purchase at 14, powers in kW.
+id = "bosch-bpt"
+vendor = "Bosch"
+model = "BPT-S 5 Hybrid"
+description = "Grid, PV and battery: power and state of charge (read only)"
+content_type = "text/plain"
+insecure = true
+poll = "10s"
+products = ["Bosch BPT-S 5 Hybrid"]
+
+[login]
+path = "/"
+token_regex = 'WUI_SID=(.{15})'
+invalid_text = "session invalid"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/cgi-bin/ipcclient.fcgi?{token}"
+method = "post"
+body = "action=get.hyb.overview&flow=1"
+pointer = ""
+regex = '^(?:[^|]*\|){14}[^|0-9]*([0-9.]+)'
+scale = 1000.0
+missing = 0
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/cgi-bin/ipcclient.fcgi?{token}"
+method = "post"
+body = "action=get.hyb.overview&flow=1"
+pointer = ""
+regex = '^(?:[^|]*\|){11}[^|0-9]*([0-9.]+)'
+scale = 1000.0
+negate = true
+add = true
+missing = 0
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/cgi-bin/ipcclient.fcgi?{token}"
+method = "post"
+body = "action=get.hyb.overview&flow=1"
+pointer = ""
+regex = '^(?:[^|]*\|){2}[^|0-9]*([0-9.]+)'
+scale = 1000.0
+negate = true
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/cgi-bin/ipcclient.fcgi?{token}"
+method = "post"
+body = "action=get.hyb.overview&flow=1"
+pointer = ""
+regex = '^(?:[^|]*\|){10}[^|0-9]*([0-9.]+)'
+scale = 1000.0
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/cgi-bin/ipcclient.fcgi?{token}"
+method = "post"
+body = "action=get.hyb.overview&flow=1"
+pointer = ""
+regex = '^(?:[^|]*\|){13}[^|0-9]*([0-9.]+)'
+scale = 1000.0
+negate = true
+add = true
+missing = 0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/cgi-bin/ipcclient.fcgi?{token}"
+method = "post"
+body = "action=get.hyb.overview&flow=1"
+pointer = ""
+regex = '^(?:[^|]*\|){3}[^|0-9]*([0-9.]+)'

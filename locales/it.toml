@@ -684,6 +684,16 @@
 "diagnose_stop" = "Interrompi la registrazione"
 "diagnose_download" = "Scarica il file di diagnostica"
 "diagnose_how" = "Come segnalare un errore"
+"p_account" = "Account dell'app (e-mail)"
+"p_region" = "Regione (EU o global)"
+"p_node" = "Indirizzo del nodo (es. c-6-b1, vuoto: ricerca)"
+"p_redirect_uri" = "Indirizzo di reindirizzamento della tua app"
+"p_reserve" = "Riserva di backup in funzionamento normale (%)"
+"p_min_soc" = "Stato di carica minimo (%)"
+"p_max_soc" = "Stato di carica massimo (%)"
+"p_charge_w" = "Potenza di carica dalla rete (W)"
+"p_access_key" = "Chiave di accesso"
+"p_secret_key" = "Chiave segreta"
 
 [code]
 "solar" = "eccedenza solare"

@@ -684,6 +684,16 @@
 "diagnose_stop" = "Aufzeichnung beenden"
 "diagnose_download" = "Diagnosedatei herunterladen"
 "diagnose_how" = "So meldest du einen Fehler"
+"p_account" = "App-Konto (E-Mail)"
+"p_region" = "Region (EU oder global)"
+"p_node" = "Knotenadresse (z. B. c-6-b1, leer: suchen)"
+"p_redirect_uri" = "Weiterleitungsadresse deiner App"
+"p_reserve" = "Notstromreserve im Normalbetrieb (%)"
+"p_min_soc" = "Niedrigster Ladestand (%)"
+"p_max_soc" = "Höchster Ladestand (%)"
+"p_charge_w" = "Ladeleistung aus dem Netz (W)"
+"p_access_key" = "Access Key"
+"p_secret_key" = "Secret Key"
 
 [code]
 "solar" = "Sonnenüberschuss"

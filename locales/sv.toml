@@ -684,6 +684,16 @@
 "diagnose_stop" = "Stoppa inspelningen"
 "diagnose_download" = "Ladda ner diagnosfil"
 "diagnose_how" = "Så rapporterar du ett fel"
+"p_account" = "Appkonto (e-post)"
+"p_region" = "Region (EU eller global)"
+"p_node" = "Nodadress (t.ex. c-6-b1, tom: sök)"
+"p_redirect_uri" = "Omdirigeringsadress för din app"
+"p_reserve" = "Reservkapacitet vid normal drift (%)"
+"p_min_soc" = "Lägsta laddnivå (%)"
+"p_max_soc" = "Högsta laddnivå (%)"
+"p_charge_w" = "Laddeffekt från nätet (W)"
+"p_access_key" = "Åtkomstnyckel"
+"p_secret_key" = "Hemlig nyckel"
 
 [code]
 "solar" = "solöverskott"

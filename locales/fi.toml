@@ -684,6 +684,16 @@
 "diagnose_stop" = "Lopeta tallennus"
 "diagnose_download" = "Lataa diagnostiikkatiedosto"
 "diagnose_how" = "Näin ilmoitat virheestä"
+"p_account" = "Sovelluksen tili (sähköposti)"
+"p_region" = "Alue (EU tai global)"
+"p_node" = "Solmun osoite (esim. c-6-b1, tyhjä: haku)"
+"p_redirect_uri" = "Sovelluksesi uudelleenohjausosoite"
+"p_reserve" = "Varavoimavaranto normaalikäytössä (%)"
+"p_min_soc" = "Alin varaustaso (%)"
+"p_max_soc" = "Ylin varaustaso (%)"
+"p_charge_w" = "Latausteho verkosta (W)"
+"p_access_key" = "Käyttöavain"
+"p_secret_key" = "Salainen avain"
 
 [code]
 "solar" = "aurinkoylijäämä"

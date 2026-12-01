@@ -1,0 +1,70 @@
+# Tesla Powerwall through the Fleet API (an own Fleet API application: client ID and the
+# redirect address registered with it; sign in once in the settings).
+#
+# live_status gives power in W (battery positive while discharging, grid positive while
+# importing) and the state of charge; the backup reserve is set with
+# energy_sites/<id>/backup.
+id = "tesla-powerwall-fleet"
+vendor = "Tesla"
+model = "Powerwall (Fleet API)"
+description = "Grid, PV and battery: power, state of charge; battery reserve for hold and charge"
+url = "https://fleet-api.prd.{region}.vn.cloud.tesla.com"
+poll = "30s"
+products = ["Tesla Powerwall 2", "Tesla Powerwall+", "Tesla Powerwall 3"]
+quirks = [
+  "Region eu or na. The energy site ID is shown in the Tesla app or by GET /api/1/products.",
+  "Hold sets the backup reserve to 80 %, charge to 100 % (where grid charging is allowed), normal to the reserve you choose.",
+]
+
+[oauth]
+authorize = "https://auth.tesla.com/oauth2/v3/authorize"
+token = "https://auth.tesla.com/oauth2/v3/token"
+client_id = "{client_id}"
+redirect_uri = "{redirect_uri}"
+scope = "openid offline_access energy_device_data energy_cmds"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/api/1/energy_sites/{site}/live_status"
+pointer = "/response/grid_power"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/api/1/energy_sites/{site}/live_status"
+pointer = "/response/solar_power"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+path = "/api/1/energy_sites/{site}/live_status"
+pointer = "/response/battery_power"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/api/1/energy_sites/{site}/live_status"
+pointer = "/response/percentage_charged"
+
+[[control]]
+asset = "battery"
+control = "mode"
+method = "POST"
+path = "/api/1/energy_sites/{site}/backup"
+body = "{\"backup_reserve_percent\":{value}}"
+values = { normal = "{reserve}", hold = "80", charge = "100" }

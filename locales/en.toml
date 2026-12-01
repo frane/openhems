@@ -684,6 +684,16 @@
 "diagnose_stop" = "Stop recording"
 "diagnose_download" = "Download diagnostics file"
 "diagnose_how" = "How to report a bug"
+"p_account" = "App account (e-mail)"
+"p_region" = "Region (EU or global)"
+"p_node" = "Node address (e.g. c-6-b1, empty: search)"
+"p_redirect_uri" = "Redirect address of your app"
+"p_reserve" = "Backup reserve in normal operation (%)"
+"p_min_soc" = "Lowest state of charge (%)"
+"p_max_soc" = "Highest state of charge (%)"
+"p_charge_w" = "Charging power from the grid (W)"
+"p_access_key" = "Access key"
+"p_secret_key" = "Secret key"
 
 [code]
 "solar" = "solar surplus"

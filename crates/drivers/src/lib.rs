@@ -10,11 +10,13 @@ use openhems_driver::profile::{Profile, ProfileDriver};
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
+pub mod comlynx;
 pub mod composite;
 pub mod discovery;
 pub mod dlms;
 pub mod e3dc_rscp;
 pub mod ebus_bus;
+pub mod ecoflow;
 pub mod eebus;
 pub mod evsemaster;
 pub mod fritz;
@@ -32,6 +34,7 @@ pub mod ocpp;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod pulsatrix;
+pub mod rct;
 pub mod rijndael;
 pub mod semp;
 pub mod shelly;
@@ -45,6 +48,7 @@ pub mod tuya;
 pub mod vehicle_charger;
 pub mod volkszaehler_ws;
 pub mod wattpilot;
+pub mod zendure;
 
 mod generated {
     include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
@@ -143,6 +147,14 @@ pub enum DriverConfig {
     Niko(niko::NikoConfig),
     /// Chargers of the "EVSE Master" app over UDP.
     EvseMaster(evsemaster::EvseMasterConfig),
+    /// EcoFlow PowerOcean / Stream through the EcoFlow developer API.
+    EcoFlow(ecoflow::EcoFlowConfig),
+    /// RCT Power inverters over their TCP protocol.
+    Rct(rct::RctConfig),
+    /// Danfoss TripleLynx over ComLynx (RS485).
+    ComLynx(comlynx::ComLynxConfig),
+    /// Zendure SolarFlow / Hyper through Zendure's developer MQTT broker.
+    Zendure(zendure::ZendureConfig),
     /// SMA inverters over Speedwire (without Modbus).
     SmaSpeedwire(sma_speedwire::SmaSpeedwireConfig),
     /// Volkszähler push server over WebSocket.
@@ -339,6 +351,10 @@ pub fn build_with(
         }
         DriverConfig::Pulsatrix { host } => Box::new(pulsatrix::Pulsatrix::new(host)),
         DriverConfig::TibberPulse(c) => Box::new(tibber_pulse::TibberPulse::new(c.clone())),
+        DriverConfig::EcoFlow(c) => Box::new(ecoflow::EcoFlow::new(c.clone())),
+        DriverConfig::Rct(c) => Box::new(rct::Rct::new(c.clone())),
+        DriverConfig::ComLynx(c) => Box::new(comlynx::ComLynx::new(c.clone())),
+        DriverConfig::Zendure(c) => Box::new(zendure::Zendure::new(c.clone())),
         DriverConfig::SmaSpeedwire(c) => Box::new(sma_speedwire::SmaSpeedwire::new(c.clone())),
         DriverConfig::VolkszaehlerWs(c) => Box::new(volkszaehler_ws::VolkszaehlerWs::new(c.clone())),
         DriverConfig::NrgkickBle(c) => {
@@ -373,6 +389,10 @@ pub fn build_with(
                     _ => return Err(format!("{profile}: needs `host` or `base_url`")),
                 },
             };
+            // Cloud addresses may name a parameter (a region).
+            let base = params
+                .iter()
+                .fold(base, |b, (k, v)| b.replace(&format!("{{{k}}}"), v));
             let auth = username.clone().zip(password.clone());
             // A rotated OAuth refresh token lives next to the state; a new sign-in (new
             // secret) starts a new file.
@@ -925,6 +945,86 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("serial", "text", true, None),
             f("password", "password", true, None),
             f("host", "text", false, None),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "PowerOcean (developer API)",
+        &[
+            "EcoFlow PowerOcean",
+            "EcoFlow PowerOcean DC Fit",
+            "EcoFlow PowerOcean Plus",
+        ],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("powerocean")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "Stream (developer API, backup reserve control)",
+        &["EcoFlow Stream", "EcoFlow Stream Ultra", "EcoFlow Stream AC Pro"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("min_soc", "number", false, Some("10")),
+            f("max_soc", "number", false, Some("100")),
+            f("kind", "fixed", true, Some("stream")),
+        ],
+    ),
+    (
+        "rct",
+        "RCT Power",
+        "Power Storage DC / AC (TCP 8899)",
+        &[
+            "RCT Power Storage DC",
+            "RCT Power Storage AC",
+            "RCT Power Inverter",
+        ],
+        &[
+            HOST,
+            f("port", "number", false, Some("8899")),
+            f("min_soc", "number", false, Some("10")),
+            f("max_soc", "number", false, Some("100")),
+            f("charge_w", "number", false, Some("5000")),
+        ],
+    ),
+    (
+        "com_lynx",
+        "Danfoss",
+        "TripleLynx TLX over ComLynx (RS485)",
+        &[
+            "Danfoss TripleLynx TLX",
+            "Danfoss TripleLynx TLX+",
+            "IBC ServeMaster TLX",
+        ],
+        &[
+            f("device", "text", false, Some("/dev/ttyUSB0")),
+            f("host", "text", false, None),
+            f("port", "number", false, None),
+            f("node", "text", false, None),
+        ],
+    ),
+    (
+        "zendure",
+        "Zendure",
+        "SolarFlow / Hyper (Zendure developer access)",
+        &[
+            "Zendure Hyper 2000",
+            "Zendure SolarFlow Hub 1200",
+            "Zendure SolarFlow Hub 2000",
+        ],
+        &[
+            f("account", "text", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("EU")),
         ],
     ),
     (

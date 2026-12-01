@@ -684,6 +684,16 @@
 "diagnose_stop" = "Stopp opptaket"
 "diagnose_download" = "Last ned diagnosefil"
 "diagnose_how" = "Slik rapporterer du en feil"
+"p_account" = "App-konto (e-post)"
+"p_region" = "Region (EU eller global)"
+"p_node" = "Nodeadresse (f.eks. c-6-b1, tom: søk)"
+"p_redirect_uri" = "Omdirigeringsadresse for appen din"
+"p_reserve" = "Backupreserve ved normal drift (%)"
+"p_min_soc" = "Laveste ladenivå (%)"
+"p_max_soc" = "Høyeste ladenivå (%)"
+"p_charge_w" = "Ladeeffekt fra nettet (W)"
+"p_access_key" = "Tilgangsnøkkel"
+"p_secret_key" = "Hemmelig nøkkel"
 
 [code]
 "solar" = "soloverskudd"

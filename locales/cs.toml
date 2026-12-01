@@ -684,6 +684,16 @@
 "diagnose_stop" = "Ukončit záznam"
 "diagnose_download" = "Stáhnout diagnostický soubor"
 "diagnose_how" = "Jak nahlásit chybu"
+"p_account" = "Účet aplikace (e-mail)"
+"p_region" = "Oblast (EU nebo global)"
+"p_node" = "Adresa uzlu (např. c-6-b1, prázdné: hledat)"
+"p_redirect_uri" = "Adresa přesměrování vaší aplikace"
+"p_reserve" = "Záložní rezerva v běžném provozu (%)"
+"p_min_soc" = "Nejnižší stav nabití (%)"
+"p_max_soc" = "Nejvyšší stav nabití (%)"
+"p_charge_w" = "Nabíjecí výkon ze sítě (W)"
+"p_access_key" = "Přístupový klíč"
+"p_secret_key" = "Tajný klíč"
 
 [code]
 "solar" = "solární přebytek"

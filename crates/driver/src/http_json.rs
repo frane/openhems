@@ -96,6 +96,13 @@ pub struct Login {
     /// session ended (devices that do not answer 401).
     #[serde(default)]
     pub valid: Option<String>,
+    /// Text in an answer that means the session ended.
+    #[serde(default)]
+    pub invalid_text: Option<String>,
+    /// Regular expression whose first group in the login answer (an HTML page) is the
+    /// token.
+    #[serde(default)]
+    pub token_regex: Option<String>,
 }
 
 /// OAuth 2 endpoints of a cloud API.
@@ -692,12 +699,22 @@ impl HttpDriver {
             return Err(Error::Config("login refused: check the password".into()));
         }
         resp.check()?;
-        let token = match &l.token {
-            Some(ptr) => {
+        let token = match (&l.token, &l.token_regex) {
+            (_, Some(re)) => {
+                let re = regex::Regex::new(re).map_err(|e| Error::Config(e.to_string()))?;
+                let t = resp.text();
+                Some(
+                    re.captures(&t)
+                        .and_then(|c| c.get(1))
+                        .map(|m| m.as_str().to_owned())
+                        .ok_or_else(|| Error::Protocol("login: no token in the page".into()))?,
+                )
+            }
+            (Some(ptr), None) => {
                 let v: serde_json::Value = resp.json().map_err(Error::from)?;
                 Some(pointer_text(&v, ptr).ok_or_else(|| Error::Protocol("login: no token".into()))?)
             }
-            None => None,
+            (None, None) => None,
         };
         let mut cookies: Vec<String> = self.session.take().map(|s| s.1).unwrap_or_default();
         cookies.extend(
@@ -731,6 +748,19 @@ impl HttpDriver {
             resp.check()?;
             // Plain-text answers (a bare state or number) become a JSON string or number,
             // read with the empty pointer.
+            if let Some(bad) = self
+                .profile
+                .login
+                .as_ref()
+                .and_then(|l| l.invalid_text.as_deref())
+                && resp.text().contains(bad)
+            {
+                self.session = None;
+                if attempt == 0 {
+                    continue;
+                }
+                return Err(Error::Protocol("not signed in".into()));
+            }
             // Pages read with a regular expression stay text.
             if r.regex.is_some() {
                 return Ok(serde_json::Value::String(resp.text()));
@@ -765,7 +795,7 @@ impl HttpDriver {
     async fn call(&self, cx: &DriverCx, c: &Call, raw: f64, text: Option<&str>) -> Result<()> {
         let mut req = self.request(&c.method, &fill_text(&c.path, raw, text));
         if let Some(b) = &c.body {
-            req.body = Some(fill_text(&self.fill_auth(b), raw, text).into_bytes());
+            req.body = Some(self.fill_auth(&fill_text(b, raw, text)).into_bytes());
             req = req.header(
                 "Content-Type",
                 c.content_type.as_deref().unwrap_or(&self.profile.content_type),
