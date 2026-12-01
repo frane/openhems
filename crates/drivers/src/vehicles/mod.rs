@@ -634,6 +634,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "zero" => Box::new(zero::Zero::default()),
         "connected_cars" => Box::new(connectedcars::ConnectedCars::default()),
         "aiways" => Box::new(aiways::Aiways::default()),
+        "polestar_app" => Box::new(polestar::Polestar::app()),
         "fiat" => Box::new(fiat::Fiat::default()),
         "porsche" => Box::new(porsche::Porsche::default()),
         "subaru" => Box::new(toyota::Toyota::subaru()),
