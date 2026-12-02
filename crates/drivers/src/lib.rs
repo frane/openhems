@@ -2505,6 +2505,7 @@ mod catalog_tests {
             ("fusionsolar", "fusion_solar"),
             ("hinen", "hinen"),
             ("oso energy", "http"),
+            ("volt time source", "http"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
