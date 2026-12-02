@@ -65,6 +65,7 @@ pub mod vehicle_charger;
 pub mod vehicles;
 pub mod volkszaehler_ws;
 pub mod wattpilot;
+pub mod wolf;
 pub mod zendure;
 
 mod generated {
@@ -223,6 +224,8 @@ pub enum DriverConfig {
     Chargebig(chargebig::ChargebigConfig),
     /// DEFA Power chargers through the DEFA cloud.
     Defa(defa::DefaConfig),
+    /// Wolf heat pumps through the Wolf SmartSet portal.
+    Wolf(wolf::WolfConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -508,6 +511,7 @@ pub fn build_with(
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
+        DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1616,6 +1620,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "wolf",
+        "Wolf",
+        "Heat pumps (Wolf SmartSet)",
+        &[
+            "Wolf CHA",
+            "Wolf CHA-Monoblock",
+            "Wolf Link home",
+            "Wolf ISM7",
+            "Wolf SmartSet",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "ohme",
         "Ohme",
         "Home Pro, ePod, Go (Ohme cloud)",
@@ -1640,7 +1660,15 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 ];
 
 /// Native drivers that reach the device through the maker's cloud.
-const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point", "hypervolt", "chargebig", "defa"];
+const CLOUD_NATIVE: &[&str] = &[
+    "myenergi",
+    "ohme",
+    "pod_point",
+    "hypervolt",
+    "chargebig",
+    "defa",
+    "wolf",
+];
 
 /// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
 /// SMS or e-mail and is typed into the form.
@@ -1900,6 +1928,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
+        "wolf" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
             &["wallbox"]
         }
@@ -2178,6 +2207,7 @@ mod catalog_tests {
             ("chargebig", "chargebig"),
             ("defa power", "defa"),
             ("envertech", "http"),
+            ("wolf cha", "wolf"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
