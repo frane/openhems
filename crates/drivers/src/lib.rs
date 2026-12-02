@@ -31,6 +31,7 @@ pub mod kasa;
 pub mod keba;
 pub mod knx;
 pub mod meters;
+pub mod myenergi;
 pub mod niko;
 pub mod nrgkick_ble;
 pub mod ocpp;
@@ -194,6 +195,8 @@ pub enum DriverConfig {
     Fritz(fritz::FritzConfig),
     /// EARN-E P1 meter readers (UDP broadcasts).
     EarnE(earne::EarnEConfig),
+    /// myenergi zappi chargers through the myenergi cloud.
+    Myenergi(myenergi::MyenergiConfig),
     /// APsystems ECU gateways (TCP 8899).
     ApsystemsEcu(apsystems_ecu::ApsystemsEcuConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
@@ -461,6 +464,7 @@ pub fn build_with(
         }
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
         DriverConfig::EarnE(c) => Box::new(earne::EarnE::new(c.clone())),
+        DriverConfig::Myenergi(c) => Box::new(myenergi::Myenergi::new(c.clone())),
         DriverConfig::ApsystemsEcu(c) => Box::new(apsystems_ecu::ApsystemsEcu::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
@@ -1654,7 +1658,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
         "earn_e" | "meter" => &["meter"],
-        "ocpp" => &["wallbox"],
+        "ocpp" | "myenergi" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" => &["pv", "battery", "grid"],
