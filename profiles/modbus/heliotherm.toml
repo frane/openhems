@@ -1,0 +1,67 @@
+# Heliotherm heat pumps over Modbus TCP (RCG2 controller).
+#
+# Input registers: outdoor temperature 10 and hot water temperature 11 (0.1 °C, signed),
+# lifetime electrical energy 68 (u32, kWh) and electrical power 70 (u32, W), the
+# counters with the high word first. Holding register 100 is the operating mode (0 off,
+# 1 automatic, 2 cooling, 3 summer, 4 continuous, 5 setback, 6 holiday, 7 party).
+id = "heliotherm"
+vendor = "Heliotherm"
+model = "Heat pumps (Modbus TCP)"
+description = "Heat pump: power, energy, outdoor and hot water temperature, operating mode"
+unit = 1
+poll = "10s"
+products = [
+  "Heliotherm Sensor Comfort",
+  "Heliotherm Performance Line",
+  "Heliotherm Basic Line",
+  "Heliotherm heat pump",
+]
+quirks = [
+  "Modbus TCP is switched on in the RCG2 controller.",
+  "SG Ready recommended and forced set the operating mode to continuous, every other state to automatic.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 70
+type = "u32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 68
+type = "u32"
+scale = 1000
+every = 6
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 10
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 11
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.1 = [{ table = "holding", address = 100, type = "u16", value = 1.0 }]
+sequences.2 = [{ table = "holding", address = 100, type = "u16", value = 1.0 }]
+sequences.3 = [{ table = "holding", address = 100, type = "u16", value = 4.0 }]
+sequences.4 = [{ table = "holding", address = 100, type = "u16", value = 4.0 }]

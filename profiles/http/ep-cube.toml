@@ -1,0 +1,52 @@
+# Canadian Solar EP Cube home batteries through the EP Cube cloud (the app's API).
+#
+# GET <region>/api/device/homeDeviceInfo?sgSn=<serial> with a bearer token answers data:
+# solarPower and gridPower in 0.01 kW (positive grid power: drawn from the grid),
+# batterySoc in %. The European cloud is monitoring-eu, the Japanese monitoring-jp.
+id = "ep-cube"
+vendor = "Canadian Solar"
+model = "EP Cube (EP Cube cloud)"
+description = "Home battery: PV and grid power, state of charge"
+url = "https://monitoring-{region}.epcube.com/api"
+poll = "60s"
+products = ["EP Cube", "EP Cube 1.0", "EP Cube 2.0", "Canadian Solar EP Cube"]
+quirks = [
+  "Enter the region (eu or jp), the 21-digit serial number of the gateway as `sg_sn` and the account's access token.",
+  "The app's sign-in uses a picture puzzle, which openHEMS does not solve, so the access token is entered here and has to be renewed when the cloud rejects it.",
+]
+
+[headers]
+"Authorization" = "Bearer {secret}"
+"Accept" = "*/*"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/device/homeDeviceInfo?sgSn={sg_sn}&dayMonthYearFormat=YYYY-MM-DD"
+pointer = "/data/solarPower"
+scale = 10.0
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/device/homeDeviceInfo?sgSn={sg_sn}&dayMonthYearFormat=YYYY-MM-DD"
+pointer = "/data/gridPower"
+scale = 10.0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/device/homeDeviceInfo?sgSn={sg_sn}&dayMonthYearFormat=YYYY-MM-DD"
+pointer = "/data/batterySoc"

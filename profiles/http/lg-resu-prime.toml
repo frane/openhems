@@ -1,0 +1,41 @@
+# LG RESU Prime batteries (RESU10H/16H Prime) through the web page of each pack's remote
+# monitoring device (RMD) on the local network, read only.
+#
+# GET /getbmsdata answers an HTML table of name and value: SOC (e.g. 49.54%),
+# SumSerialCellVoltage (e.g. 256.2778V), Current (e.g. -5.000A, negative while
+# discharging), LifeTimeDischargeEnergy (Wh).
+id = "lg-resu-prime"
+vendor = "LG Energy Solution"
+model = "RESU Prime (RMD web page)"
+description = "Home battery: power and state of charge of one pack"
+url = "http://{host}"
+poll = "60s"
+products = ["LG RESU10H Prime", "LG RESU16H Prime", "LG RESU Prime"]
+quirks = [
+  "Each pack has its own RMD; add one device per pack.",
+  "The RMD answers slowly, so it is read once a minute.",
+]
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+channel = "soc"
+path = "/getbmsdata"
+pointer = ""
+regex = '<td>SOC</td>\s*<td>\s*(-?[0-9.]+)'
+
+[[read]]
+channel = "power"
+path = "/getbmsdata"
+pointer = ""
+regex = '<td>Current</td>\s*<td>\s*(-?[0-9.]+)'
+times_regex = '<td>SumSerialCellVoltage</td>\s*<td>\s*(-?[0-9.]+)'
+
+[[read]]
+channel = "energy_out"
+path = "/getbmsdata"
+pointer = ""
+regex = '<td>LifeTimeDischargeEnergy</td>\s*<td>\s*(-?[0-9.]+)'
+every = 5

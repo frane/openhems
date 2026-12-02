@@ -20,6 +20,7 @@ pub mod composite;
 pub mod defa;
 pub mod discovery;
 pub mod dlms;
+pub mod duosida;
 pub mod e3dc_rscp;
 pub mod earne;
 pub mod ebus_bus;
@@ -42,6 +43,7 @@ pub mod hypervolt;
 pub mod kaco_nh3;
 pub mod kasa;
 pub mod keba;
+pub mod km200;
 pub mod knx;
 pub mod livisi;
 pub mod meters;
@@ -58,6 +60,7 @@ pub mod podpoint;
 pub mod powersensor;
 pub mod powervault;
 pub mod pulsatrix;
+pub mod pylontech;
 pub mod ratio;
 pub mod rct;
 pub mod rijndael;
@@ -249,6 +252,12 @@ pub enum DriverConfig {
     Livisi(livisi::LivisiConfig),
     /// BLUETTI power stations of the first generation over Bluetooth LE.
     BluettiBle(bluetti_ble::BluettiBleConfig),
+    /// Duosida wallboxes over their local protocol.
+    Duosida(duosida::DuosidaConfig),
+    /// Bosch and Buderus appliances behind a KM200-family gateway.
+    Km200(km200::Km200Config),
+    /// Pylontech high-voltage batteries through the console.
+    Pylontech(pylontech::PylontechConfig),
     /// Victron VE.Bus devices through the MK3-USB interface.
     VictronMk3(victron_mk3::VictronMk3Config),
     /// Voltronic-protocol inverters (Axpert, MPP Solar, EASUN) over USB or RS232.
@@ -564,6 +573,9 @@ pub fn build_with(
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
         DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
+        DriverConfig::Duosida(c) => Box::new(duosida::Duosida::new(c.clone())),
+        DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
+        DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
         DriverConfig::VictronMk3(c) => Box::new(victron_mk3::VictronMk3::new(c.clone())),
         DriverConfig::Voltronic(c) => Box::new(voltronic::Voltronic::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
@@ -1833,6 +1845,37 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "duosida",
+        "Duosida",
+        "Wallbox (local protocol, TCP 9988)",
+        &["Duosida Mode3", "UCHEN wallbox", "Duosida wallbox"],
+        &[HOST],
+    ),
+    (
+        "km200",
+        "Bosch / Buderus",
+        "Heat pumps behind a KM200-family or iCom gateway",
+        &["Bosch Compress 6000", "Buderus KM200", "Bosch iCom gateway"],
+        &[
+            HOST,
+            f("gateway_password", "password", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
+        "pylontech",
+        "Pylontech",
+        "High-voltage batteries (console over TCP)",
+        &[
+            "Pylontech Force H1",
+            "Pylontech Force H2",
+            "Pylontech Force H3",
+            "Pylontech HV BMS",
+            "SOK HV battery",
+        ],
+        &[HOST, f("port", "number", false, Some("1234"))],
+    ),
+    (
         "victron_mk3",
         "Victron Energy",
         "VE.Bus inverter/charger (MK3-USB interface)",
@@ -2264,7 +2307,9 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
         "voltronic" => &["battery", "pv"],
-        "victron_mk3" => &["battery"],
+        "victron_mk3" | "pylontech" => &["battery"],
+        "duosida" => &["wallbox"],
+        "km200" => &["heat_pump"],
         "bluetti_ble" => &["battery", "pv"],
         "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
@@ -2548,6 +2593,13 @@ mod catalog_tests {
             ("neurio", "neurio"),
             ("axpert king", "voltronic"),
             ("mk3-usb", "victron_mk3"),
+            ("duosida", "duosida"),
+            ("compress 6000", "km200"),
+            ("force h2", "pylontech"),
+            ("heliotherm", "modbus"),
+            ("ep cube", "http"),
+            ("evduty", "http"),
+            ("resu16h prime", "http"),
             ("bluetti eb3a", "bluetti_ble"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),

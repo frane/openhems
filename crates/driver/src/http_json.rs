@@ -61,6 +61,10 @@ pub struct JsonRead {
     /// (or the whole match), searched in the text at `pointer`.
     #[serde(default)]
     pub regex: Option<String>,
+    /// For HTML or text pages: multiply by the number this regular expression finds in the
+    /// same text (power from voltage and current).
+    #[serde(default)]
+    pub times_regex: Option<String>,
     /// Flip the sign while the number at this pointer is not zero (direction flags).
     #[serde(default)]
     pub negate_if: Option<String>,
@@ -1250,6 +1254,17 @@ impl Driver for HttpDriver {
                 };
                 x *= y;
             }
+            if let Some(t) = &r.times_regex {
+                let y = pointer_text(doc, &pointer).and_then(|txt| {
+                    let re = regex::Regex::new(t).ok()?;
+                    let c = re.captures(&txt)?;
+                    leading_number(c.get(1).or_else(|| c.get(0))?.as_str().trim())
+                });
+                let Some(y) = y else {
+                    continue;
+                };
+                x *= y;
+            }
             x = x * r.scale + r.offset;
             if let Some(f) = &r.negate_if
                 && pointer_number(doc, &self.subst(f)).is_some_and(|v| v != 0.0)
@@ -1683,6 +1698,39 @@ release = 0
             puts,
             vec![("C06", "55".into()), ("C24", "2500".into()), ("C06", "10".into())]
         );
+    }
+
+    #[tokio::test]
+    async fn html_power_from_two_numbers() {
+        let p = r#"
+id = "t"
+vendor = "T"
+model = "T"
+[[assets]]
+key = "battery"
+kind = "battery"
+[[read]]
+channel = "power"
+path = "/getbmsdata"
+pointer = ""
+regex = '<td>Current</td>\s*<td>\s*(-?[0-9.]+)'
+times_regex = '<td>SumSerialCellVoltage</td>\s*<td>\s*(-?[0-9.]+)'
+"#;
+        let http = Arc::new(ScriptedHttp::new());
+        http.on(
+            "getbmsdata",
+            Response::ok("<tr><td>SumSerialCellVoltage</td><td>256.0V</td></tr><tr><td>Current</td><td>-5.000A</td></tr>"),
+        );
+        struct C;
+        impl crate::Clock for C {
+            fn now(&self) -> jiff::Timestamp {
+                "2026-11-30T10:00:00Z".parse().unwrap()
+            }
+        }
+        let cx = DriverCx::new(Arc::new(C), http.clone());
+        let mut d = HttpDriver::new(HttpProfile::parse(p).unwrap(), "http://192.0.2.5", None, None);
+        let u = d.poll(&cx).await.unwrap();
+        assert_eq!(u[0].value, Value::Power(openhems_units::Power::watts(-1280.0)));
     }
 
     #[test]
