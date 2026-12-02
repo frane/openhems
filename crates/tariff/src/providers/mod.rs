@@ -28,6 +28,7 @@ pub mod octopus;
 pub mod omie;
 pub mod ostrom;
 pub mod pun;
+pub mod simulation;
 pub mod smartenergy;
 pub mod stekker;
 pub mod tibber;
@@ -116,6 +117,11 @@ pub enum ProviderConfig {
     },
     /// smartENERGY (Austria).
     SmartEnergy,
+    /// Made-up day-ahead prices for the simulated household (no outside service).
+    Simulation {
+        #[serde(default = "berlin")]
+        timezone: String,
+    },
     /// Amber Electric (Australia): API token and site id.
     Amber {
         token: String,
@@ -332,6 +338,9 @@ fn eur() -> String {
 fn de() -> String {
     "de".into()
 }
+fn berlin() -> String {
+    "Europe/Berlin".into()
+}
 fn de_lu() -> String {
     "DE-LU".into()
 }
@@ -348,6 +357,7 @@ impl ProviderConfig {
             Self::EnergiDataService { area } => Box::new(energi_data_service::EnergiDataService::new(area)?),
             Self::Elering { country } => Box::new(elering::Elering::new(country)?),
             Self::SmartEnergy => Box::new(smartenergy::SmartEnergy),
+            Self::Simulation { timezone } => Box::new(simulation::Simulation::new(timezone)),
             Self::Amber { token, site } => Box::new(amber::Amber::new(token, site)),
             Self::Esios {
                 token,
