@@ -779,6 +779,8 @@
 "p_zappi" = "Zappin sarjanumero"
 "p_smile_id" = "Smile ID (yhdyskäytävän tarrassa)"
 "p_pvs_password" = "Salasana (PVS-sarjanumeron viisi viimeistä merkkiä)"
+"p_client_secret" = "Asiakkaan salaisuus"
+"p_dhw_point" = "Lämpimän veden piste (yleensä domesticHotWaterTank)"
 "p_server" = "Palvelin"
 "p_interval_min" = "Lue (minuutin) välein"
 "p_command_proxy" = "Komentovälityspalvelimen osoite"

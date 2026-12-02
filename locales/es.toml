@@ -779,6 +779,8 @@
 "p_zappi" = "Número de serie del zappi"
 "p_smile_id" = "Smile ID (en la etiqueta de la pasarela)"
 "p_pvs_password" = "Contraseña (los cinco últimos caracteres del número de serie del PVS)"
+"p_client_secret" = "Secreto del cliente"
+"p_dhw_point" = "Punto de agua caliente (normalmente domesticHotWaterTank)"
 "p_server" = "Servidor"
 "p_interval_min" = "Leer cada (minutos)"
 "p_command_proxy" = "Dirección del proxy de comandos"

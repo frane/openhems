@@ -779,6 +779,8 @@
 "p_zappi" = "Numer seryjny zappi"
 "p_smile_id" = "Smile ID (na etykiecie bramki)"
 "p_pvs_password" = "Hasło (ostatnie pięć znaków numeru seryjnego PVS)"
+"p_client_secret" = "Sekret klienta"
+"p_dhw_point" = "Punkt ciepłej wody (zwykle domesticHotWaterTank)"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

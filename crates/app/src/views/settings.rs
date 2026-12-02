@@ -762,7 +762,10 @@ pub fn AddDevice() -> Element {
                                 "{param_label(l, &k)}"
                                 if e.optional.contains(&k) { span { class: "faint", " · {l.t(\"optional_hint\")}" } }
                             }
-                            input { class: "input", value: "{params().get(&k).cloned().unwrap_or_default()}",
+                            input { class: "input",
+                                r#type: if k.contains("secret") || k.contains("password") { "password" } else { "text" },
+                                autocomplete: "off",
+                                value: "{params().get(&k).cloned().unwrap_or_default()}",
                                 oninput: move |ev| { params.write().insert(k.clone(), ev.value()); } }
                         }
                     }

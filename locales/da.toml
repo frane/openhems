@@ -779,6 +779,8 @@
 "p_zappi" = "Serienummer på zappi"
 "p_smile_id" = "Smile ID (på gatewayens etiket)"
 "p_pvs_password" = "Adgangskode (de sidste fem tegn i PVS-serienummeret)"
+"p_client_secret" = "Klienthemmelighed"
+"p_dhw_point" = "Varmtvandspunkt (normalt domesticHotWaterTank)"
 "p_server" = "Server"
 "p_interval_min" = "Læs hvert (minutter)"
 "p_command_proxy" = "Adresse på kommandoproxy"

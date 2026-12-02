@@ -779,6 +779,8 @@
 "p_zappi" = "Serial number of the zappi"
 "p_smile_id" = "Smile ID (on the gateway's label)"
 "p_pvs_password" = "Password (last five characters of the PVS serial number)"
+"p_client_secret" = "Client secret"
+"p_dhw_point" = "Hot water point (usually domesticHotWaterTank)"
 "p_server" = "Server"
 "p_interval_min" = "Read every (minutes)"
 "p_command_proxy" = "Command proxy address"

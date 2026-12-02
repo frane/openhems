@@ -779,6 +779,8 @@
 "p_zappi" = "Sériové číslo zappi"
 "p_smile_id" = "Smile ID (na štítku brány)"
 "p_pvs_password" = "Heslo (posledních pět znaků sériového čísla PVS)"
+"p_client_secret" = "Tajný klíč klienta"
+"p_dhw_point" = "Bod teplé vody (obvykle domesticHotWaterTank)"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

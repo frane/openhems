@@ -1,0 +1,61 @@
+# Daikin heat pumps through the Daikin Onecta cloud API (an own application in the Daikin
+# developer portal: client ID, client secret and the redirect address registered with it).
+#
+# GET /gateway-devices lists every device with its management points. The hot water tank
+# reports its temperature and whether powerful mode (one-time hot water boost) runs;
+# powerful mode is switched with PATCH on the characteristic.
+id = "daikin-onecta"
+vendor = "Daikin"
+model = "Heat pumps (Onecta cloud)"
+description = "Heat pump through the Daikin cloud: hot water powerful mode as boost, hot water temperature"
+url = "https://api.onecta.daikineurope.com/v1"
+poll = "10m"
+products = [
+  "Daikin Altherma 3",
+  "Daikin Altherma 3 H HT",
+  "Daikin Altherma 3 M",
+  "Daikin Altherma 4",
+  "Daikin Altherma (Onecta)",
+  "Daikin BRP069A78",
+  "Daikin BRP069A81",
+]
+quirks = [
+  "Create an application in the Daikin developer portal (developer.cloud.daikineurope.com) with the same account as the Onecta app, register the redirect address, and enter its client ID and client secret; then sign in here.",
+  "The device ID is the id of the heat pump in the answer of GET /v1/gateway-devices. The hot water point is usually domesticHotWaterTank, on some units 2.",
+  "SG Ready recommended and forced switch powerful mode on, normal switches it off. Blocking is not available through the API.",
+  "The Daikin cloud allows a limited number of requests a day; openHEMS reads every ten minutes.",
+]
+
+[oauth]
+authorize = "https://idp.onecta.daikineurope.com/v1/oidc/authorize"
+token = "https://idp.onecta.daikineurope.com/v1/oidc/token"
+client_id = "{client_id}"
+client_secret = "{client_secret}"
+redirect_uri = "{redirect_uri}"
+scope = "openid onecta:basic.integration offline_access"
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/gateway-devices"
+pointer = "/[id={device_id}]/managementPoints/[embeddedId={dhw_point}]/sensoryData/value/tankTemperature/value"
+
+[[read]]
+channel = "active"
+path = "/gateway-devices"
+pointer = "/[id={device_id}]/managementPoints/[embeddedId={dhw_point}]/isPowerfulModeActive/value"
+
+[[control]]
+control = "sg_ready"
+method = "PATCH"
+path = "/gateway-devices/{device_id}/management-points/{dhw_point}/characteristics/powerfulMode"
+body = "{\"value\":\"off\"}"
+
+[control.sequences]
+"2" = [{ method = "PATCH", path = "/gateway-devices/{device_id}/management-points/{dhw_point}/characteristics/powerfulMode", body = "{\"value\":\"off\"}" }]
+"3" = [{ method = "PATCH", path = "/gateway-devices/{device_id}/management-points/{dhw_point}/characteristics/powerfulMode", body = "{\"value\":\"on\"}" }]
+"4" = [{ method = "PATCH", path = "/gateway-devices/{device_id}/management-points/{dhw_point}/characteristics/powerfulMode", body = "{\"value\":\"on\"}" }]

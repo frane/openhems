@@ -1951,6 +1951,38 @@ mod catalog_tests {
     }
 
     #[test]
+    fn daikin_onecta_pointers_find_the_tank() {
+        let p = openhems_driver::http_json::HttpProfile::parse(
+            &super::lookup(super::HTTP_PROFILES, "daikin-onecta", None).unwrap(),
+        )
+        .unwrap();
+        let doc = serde_json::json!([{
+            "id": "gw-1",
+            "managementPoints": [
+                {"embeddedId": "gateway", "managementPointType": "gateway"},
+                {"embeddedId": "domesticHotWaterTank", "managementPointType": "domesticHotWaterTank",
+                 "isPowerfulModeActive": {"settable": false, "value": true},
+                 "sensoryData": {"value": {"tankTemperature": {"value": 48}}}}
+            ]
+        }]);
+        let e = super::catalog()
+            .iter()
+            .find(|e| e.id == "daikin-onecta")
+            .unwrap();
+        assert!(e.oauth && e.params.contains(&"client_secret".to_owned()));
+        for r in &p.read {
+            let ptr = r
+                .pointer
+                .replace("{device_id}", "gw-1")
+                .replace("{dhw_point}", "domesticHotWaterTank");
+            assert!(
+                openhems_driver::http_json::pointer_number(&doc, &ptr).is_some(),
+                "{ptr}"
+            );
+        }
+    }
+
+    #[test]
     fn every_native_entry_forms_a_configuration() {
         for (driver, _, model, _, fields) in super::NATIVE {
             let mut m = serde_json::Map::new();
