@@ -1,0 +1,96 @@
+# Zonergy Venus hybrid inverters over Modbus RTU (RS485, unit 1, 115200 baud, 8N1).
+#
+# Input registers: grid power 2403 (i32, W, positive while drawing from the grid), load
+# power 2447 (i32, W), battery power 2969 (i16, W, positive while charging), battery state
+# of charge 3006 (%), PV power 2241 (u32, W). Lifetime energy in 0.1 kWh, high word
+# first: PV 2237, grid bought 2520, grid sold 2527.
+id = "zonergy-venus"
+vendor = "Zonergy"
+model = "Venus hybrid inverter"
+description = "Grid, PV, battery and load: power, energy, state of charge"
+unit = 1
+poll = "6s"
+products = ["Zonergy Venus"]
+quirks = ["RS485 directly at the inverter, 115200 baud, 8N1."]
+
+[defaults]
+baud = 115200
+parity = "none"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 2403
+type = "i32"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 2520
+type = "u32"
+scale = 100
+every = 10
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "input"
+address = 2527
+type = "u32"
+scale = 100
+every = 10
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 2241
+type = "u32"
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 2237
+type = "u32"
+scale = 100
+every = 10
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 2969
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 3006
+type = "u16"
+
+[[read]]
+asset = "load"
+channel = "power"
+table = "input"
+address = 2447
+type = "i32"
