@@ -31,6 +31,7 @@ pub mod fusionsolar;
 pub mod givenergy;
 pub mod goe;
 pub mod gpio;
+pub mod hinen;
 pub mod homevolt;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
@@ -239,6 +240,8 @@ pub enum DriverConfig {
     Felicity(felicity::FelicityConfig),
     /// Huawei FusionSolar through the portal's Northbound API.
     FusionSolar(fusionsolar::FusionSolarConfig),
+    /// Hinen inverters through the Hinen Open API.
+    Hinen(hinen::HinenConfig),
     /// Powervault batteries (local API or cloud).
     Powervault(powervault::PowervaultConfig),
     /// Plugwise Smile P1 gateways.
@@ -531,6 +534,7 @@ pub fn build_with(
         DriverConfig::SolaxMicro(c) => Box::new(solax_micro::SolaxMicro::new(c.clone())),
         DriverConfig::Felicity(c) => Box::new(felicity::Felicity::new(c.clone())),
         DriverConfig::FusionSolar(c) => Box::new(fusionsolar::FusionSolar::new(c.clone())),
+        DriverConfig::Hinen(c) => Box::new(hinen::Hinen::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::Powervault(c) => Box::new(powervault::Powervault::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
@@ -1502,6 +1506,19 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "hinen",
+        "Hinen",
+        "Inverters and batteries (Hinen Open API)",
+        &["Hinen hybrid inverter", "Hinen battery storage", "Hinen inverter"],
+        &[
+            f("client_id", "text", true, None),
+            f("client_secret", "password", true, None),
+            f("redirect_uri", "text", true, None),
+            f("device_id", "text", false, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "powervault",
         "Powervault",
         "Batteries (local API or Powervault cloud)",
@@ -1762,6 +1779,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 /// Native drivers that reach the device through the maker's cloud.
 const CLOUD_NATIVE: &[&str] = &[
     "myenergi",
+    "hinen",
     "fusion_solar",
     "ohme",
     "pod_point",
@@ -1789,6 +1807,17 @@ pub async fn oauth_start(
         }
         defa::send_code(phone).await?;
         return Ok((CODE_SIGN_IN.into(), String::new()));
+    }
+    if profile == "hinen" {
+        let get = |k: &str| params.get(k).map(|v| v.trim()).unwrap_or_default();
+        if get("client_id").is_empty() || get("redirect_uri").is_empty() {
+            return Err("client ID and redirect address first".into());
+        }
+        let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
+        return Ok((
+            hinen::authorize_url(get("client_id"), get("redirect_uri"), &state),
+            String::new(),
+        ));
     }
     if profile.starts_with("vehicle-") {
         let http = openhems_http::Client::new();
@@ -1828,6 +1857,10 @@ pub async fn oauth_finish(
     if profile == "defa" {
         let phone = params.get("phone").map(|p| p.trim()).unwrap_or_default();
         return defa::sign_in(phone, returned).await;
+    }
+    if profile == "hinen" {
+        let secret = params.get("client_secret").map(|p| p.trim()).unwrap_or_default();
+        return hinen::sign_in(secret, returned).await;
     }
     let http = openhems_http::Client::new();
     if profile.starts_with("vehicle-") {
@@ -2032,7 +2065,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
         "felicity" => &["battery"],
-        "powervault" | "fusion_solar" => &["battery", "grid", "pv"],
+        "powervault" | "fusion_solar" | "hinen" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
             &["wallbox"]
@@ -2319,6 +2352,7 @@ mod catalog_tests {
             ("eg4 18kpv", "modbus"),
             ("powervault", "powervault"),
             ("fusionsolar", "fusion_solar"),
+            ("hinen", "hinen"),
             ("oso energy", "http"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
