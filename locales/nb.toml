@@ -789,6 +789,7 @@
 "p_station_id" = "Anleggs-ID"
 "p_rated_power" = "Merkeeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_device_path" = "Enhet (/dev/hidraw0 for USB, /dev/ttyUSB0 for RS232)"
 "p_hidraw" = "Grenuttakets USB-enhet (f.eks. /dev/hidraw0)"
 "p_socket" = "Stikkontakt (1 til 4)"
 "p_device_name" = "Enhetens navn som i appen"

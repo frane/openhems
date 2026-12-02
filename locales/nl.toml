@@ -789,6 +789,7 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_device_path" = "Apparaat (/dev/hidraw0 voor USB, /dev/ttyUSB0 voor RS232)"
 "p_hidraw" = "USB-apparaat van de stekkerdoos (bijv. /dev/hidraw0)"
 "p_socket" = "Stopcontact (1 tot 4)"
 "p_device_name" = "Apparaatnaam zoals in de app"

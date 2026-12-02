@@ -1,0 +1,301 @@
+//! Off-grid and hybrid inverters with the Voltronic protocol (Axpert, MPP Solar, EASUN,
+//! PowMr and other relabelled units) over USB (Linux hidraw, USB 0665:5161) or the RS232
+//! port (2400 baud 8N1).
+//!
+//! A command is ASCII followed by its CRC-16/XMODEM (high byte first; a CRC byte equal to
+//! `(`, CR or LF is incremented) and CR; the answer is `(`, the data, the CRC and CR. Over
+//! USB the command goes out in 8-byte reports and the answer arrives zero-padded.
+//!
+//! `QPIGS` answers space-separated fields: 0 grid voltage, 2 AC output voltage, 5 AC output
+//! active power (W), 8 battery voltage (V), 9 battery charging current (A), 10 battery
+//! capacity (%), 12 PV input current (A), 13 PV input voltage (V), 15 battery discharge
+//! current (A), 19 PV charging power (W, not on every firmware). `QPIRI` field 16 is the
+//! output source priority (0 utility first, 1 solar first, 2 solar-battery-utility), set
+//! with `POP00`, `POP01`, `POP02` (answer `ACK`).
+
+use std::time::Duration;
+
+use async_trait::async_trait;
+use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
+use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Value};
+use openhems_units::{Power, Soc};
+use serde::{Deserialize, Serialize};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+pub const MODES: [(&str, &str); 3] = [("utility_first", "00"), ("solar_first", "01"), ("sbu", "02")];
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct VoltronicConfig {
+    /// `/dev/hidrawN` for USB, a serial port (e.g. `/dev/ttyUSB0`) for RS232.
+    pub device_path: String,
+}
+
+pub struct Voltronic {
+    cfg: VoltronicConfig,
+    priority_before: Option<String>,
+}
+
+pub fn crc(data: &[u8]) -> [u8; 2] {
+    let mut c: u16 = 0;
+    for &b in data {
+        c ^= u16::from(b) << 8;
+        for _ in 0..8 {
+            c = if c & 0x8000 != 0 {
+                (c << 1) ^ 0x1021
+            } else {
+                c << 1
+            };
+        }
+    }
+    let fix = |b: u8| if matches!(b, 0x28 | 0x0d | 0x0a) { b + 1 } else { b };
+    [fix((c >> 8) as u8), fix(c as u8)]
+}
+
+/// The bytes sent for a command.
+pub fn frame(cmd: &str) -> Vec<u8> {
+    let mut v = cmd.as_bytes().to_vec();
+    v.extend_from_slice(&crc(cmd.as_bytes()));
+    v.push(b'\r');
+    v
+}
+
+/// The data of an answer (without `(`, CRC and CR), checked against its CRC.
+pub fn answer(raw: &[u8]) -> Result<String> {
+    let raw: Vec<u8> = raw.iter().copied().filter(|b| *b != 0).collect();
+    let end = raw
+        .iter()
+        .position(|b| *b == b'\r')
+        .ok_or_else(|| Error::Protocol("no answer".into()))?;
+    let body = &raw[..end];
+    if body.len() < 3 {
+        return Err(Error::Protocol("short answer".into()));
+    }
+    let (data, c) = body.split_at(body.len() - 2);
+    if crc(data) != [c[0], c[1]] {
+        return Err(Error::Protocol("CRC mismatch".into()));
+    }
+    Ok(String::from_utf8_lossy(data.strip_prefix(b"(").unwrap_or(data)).to_string())
+}
+
+/// Channel updates from a QPIGS answer.
+pub fn updates(qpigs: &str, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
+    let p: Vec<f64> = qpigs
+        .split_whitespace()
+        .map(|x| x.parse().unwrap_or(f64::NAN))
+        .collect();
+    let get = |i: usize| p.get(i).copied().filter(|x| x.is_finite());
+    let mut out = Vec::new();
+    if let (Some(v), Some(ci), Some(co)) = (get(8), get(9), get(15)) {
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Power,
+            Value::Power(Power::watts(v * (ci - co))),
+            now,
+        ));
+    }
+    if let Some(s) = get(10) {
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Soc,
+            Value::Soc(Soc::percent(s)),
+            now,
+        ));
+    }
+    let pv = get(19).or_else(|| Some(get(12)? * get(13)?));
+    if let Some(w) = pv {
+        out.push(ChannelUpdate::new(
+            "pv",
+            Channel::Power,
+            Value::Power(Power::watts(w)),
+            now,
+        ));
+    }
+    if let Some(w) = get(5) {
+        out.push(ChannelUpdate::new(
+            "output",
+            Channel::Power,
+            Value::Power(Power::watts(w)),
+            now,
+        ));
+    }
+    out
+}
+
+#[cfg(target_os = "linux")]
+fn hid_exchange(path: &str, cmd: &[u8]) -> Result<Vec<u8>> {
+    use std::io::{Read, Write};
+    use std::os::fd::AsRawFd;
+    let mut f = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .map_err(|e| Error::Connect(format!("{path}: {e}")))?;
+    let io = |e: std::io::Error| Error::Device(e.to_string());
+    // Drop reports left from an earlier exchange.
+    let ready = |f: &std::fs::File, ms: i32| {
+        let mut p = libc::pollfd {
+            fd: f.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: one valid pollfd for the duration of the call.
+        unsafe { libc::poll(&mut p, 1, ms) > 0 }
+    };
+    let mut buf = [0u8; 64];
+    while ready(&f, 0) {
+        if f.read(&mut buf).map_err(io)? == 0 {
+            break;
+        }
+    }
+    for chunk in cmd.chunks(8) {
+        let mut report = [0u8; 8];
+        report[..chunk.len()].copy_from_slice(chunk);
+        f.write_all(&report).map_err(io)?;
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let mut out = Vec::new();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline && !out.contains(&b'\r') {
+        if ready(&f, 200) {
+            let n = f.read(&mut buf).map_err(io)?;
+            out.extend_from_slice(&buf[..n]);
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn hid_exchange(_path: &str, _cmd: &[u8]) -> Result<Vec<u8>> {
+    Err(Error::Unsupported("USB needs Linux; use the RS232 port".into()))
+}
+
+impl Voltronic {
+    pub fn new(cfg: VoltronicConfig) -> Self {
+        Self {
+            cfg,
+            priority_before: None,
+        }
+    }
+
+    async fn command(&self, cmd: &str) -> Result<String> {
+        let f = frame(cmd);
+        let port = self.cfg.device_path.trim().to_string();
+        let raw = if port.contains("hidraw") {
+            tokio::task::spawn_blocking(move || hid_exchange(&port, &f))
+                .await
+                .map_err(|e| Error::Device(e.to_string()))??
+        } else {
+            let io = |e: std::io::Error| Error::Connect(e.to_string());
+            let mut s = tokio_serial::SerialStream::open(&tokio_serial::new(&port, 2400))
+                .map_err(|e| Error::Connect(format!("{port}: {e}")))?;
+            s.write_all(&f).await.map_err(io)?;
+            let mut out = Vec::new();
+            let mut b = [0u8; 64];
+            while !out.contains(&b'\r') {
+                let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut b))
+                    .await
+                    .map_err(|_| Error::Timeout)?
+                    .map_err(io)?;
+                if n == 0 {
+                    break;
+                }
+                out.extend_from_slice(&b[..n]);
+            }
+            out
+        };
+        answer(&raw)
+    }
+}
+
+#[async_trait]
+impl Driver for Voltronic {
+    fn describe(&self) -> DeviceDescription {
+        DeviceDescription {
+            vendor: "Voltronic".into(),
+            model: "Off-grid / hybrid inverter".into(),
+            serial: None,
+            firmware: None,
+            assets: vec![
+                AssetDescription {
+                    key: "battery".into(),
+                    kind: AssetKind::Battery,
+                    capabilities: vec![
+                        Capability::Reads(Channel::Power),
+                        Capability::Reads(Channel::Soc),
+                        Capability::Accepts(Control::Mode),
+                    ],
+                },
+                AssetDescription {
+                    key: "pv".into(),
+                    kind: AssetKind::Pv,
+                    capabilities: vec![Capability::Reads(Channel::Power)],
+                },
+                AssetDescription {
+                    key: "output".into(),
+                    kind: AssetKind::Meter,
+                    capabilities: vec![Capability::Reads(Channel::Power)],
+                },
+            ],
+        }
+    }
+
+    async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
+        let r = self.command("QPIRI").await?;
+        self.priority_before = r
+            .split_whitespace()
+            .nth(16)
+            .filter(|p| p.len() == 1)
+            .map(|p| format!("0{p}"));
+        Ok(())
+    }
+
+    async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        let r = self.command("QPIGS").await?;
+        Ok(updates(&r, cx.now()))
+    }
+
+    async fn apply(&mut self, _cx: &DriverCx, _a: &str, c: Control, v: &Value) -> Result<ApplyOutcome> {
+        let (Control::Mode, Value::Text(m)) = (c, v) else {
+            return Err(Error::Unsupported(format!("{c} {v:?}")));
+        };
+        let code = MODES
+            .iter()
+            .find(|(n, _)| *n == m.as_str())
+            .map(|(_, c)| *c)
+            .ok_or_else(|| Error::Unsupported(format!("mode {m}")))?;
+        let r = self.command(&format!("POP{code}")).await?;
+        if !r.starts_with("ACK") {
+            return Err(Error::Device(format!("inverter answered {r}")));
+        }
+        Ok(ApplyOutcome::Applied { read_back: None })
+    }
+
+    async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
+        if let Some(p) = self.priority_before.clone() {
+            self.command(&format!("POP{p}")).await?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frames_and_answers() {
+        // QPIGS with its well-known CRC 0xB7A9.
+        assert_eq!(frame("QPIGS"), b"QPIGS\xb7\xa9\r".to_vec());
+        let data = b"(000.0 00.0 230.0 50.0 0046 0002 000 371 53.20 001 080 0026 0001 089.9 53.13 00000 00110110 00 00 00056 010";
+        let mut raw = data.to_vec();
+        raw.extend_from_slice(&crc(data));
+        raw.push(b'\r');
+        raw.extend_from_slice(&[0, 0, 0]);
+        let a = answer(&raw).unwrap();
+        let u = updates(&a, jiff::Timestamp::UNIX_EPOCH);
+        assert_eq!(u[0].value, Value::Power(Power::watts(53.2)));
+        assert_eq!(u[1].value, Value::Soc(Soc::percent(80.0)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(56.0)));
+        assert_eq!(u[3].value, Value::Power(Power::watts(2.0)));
+    }
+}

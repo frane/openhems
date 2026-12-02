@@ -789,6 +789,7 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_device_path" = "Dispositivo (/dev/hidraw0 por USB, /dev/ttyUSB0 por RS232)"
 "p_hidraw" = "Dispositivo USB da extensão (p. ex. /dev/hidraw0)"
 "p_socket" = "Tomada (1 a 4)"
 "p_device_name" = "Nome do dispositivo como na app"

@@ -789,6 +789,7 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_device_path" = "Zařízení (/dev/hidraw0 pro USB, /dev/ttyUSB0 pro RS232)"
 "p_hidraw" = "USB zařízení lišty (např. /dev/hidraw0)"
 "p_socket" = "Zásuvka (1 až 4)"
 "p_device_name" = "Název zařízení jako v aplikaci"

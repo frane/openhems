@@ -789,6 +789,7 @@
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
 "p_unit_id" = "Geräte-ID (Unit)"
+"p_device_path" = "Gerät (/dev/hidraw0 für USB, /dev/ttyUSB0 für RS232)"
 "p_hidraw" = "USB-Gerät der Leiste (z. B. /dev/hidraw0)"
 "p_socket" = "Steckdose (1 bis 4)"
 "p_device_name" = "Gerätename wie in der App"

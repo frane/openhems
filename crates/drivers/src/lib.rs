@@ -78,6 +78,7 @@ pub mod tuya;
 pub mod vehicle_charger;
 pub mod vehicles;
 pub mod volkszaehler_ws;
+pub mod voltronic;
 pub mod wattpilot;
 pub mod wolf;
 pub mod zendure;
@@ -244,6 +245,8 @@ pub enum DriverConfig {
     HisenseAc(hisense_ac::HisenseAcConfig),
     /// LIVISI switch actuators through the local controller.
     Livisi(livisi::LivisiConfig),
+    /// Voltronic-protocol inverters (Axpert, MPP Solar, EASUN) over USB or RS232.
+    Voltronic(voltronic::VoltronicConfig),
     /// Neurio home energy monitors through the Neurio cloud.
     Neurio(neurio::NeurioConfig),
     /// Sense home energy monitors through the Sense cloud.
@@ -554,6 +557,7 @@ pub fn build_with(
         DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
+        DriverConfig::Voltronic(c) => Box::new(voltronic::Voltronic::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
         DriverConfig::Sense(c) => Box::new(sense::Sense::new(c.clone())),
         DriverConfig::Ratio(c) => Box::new(ratio::Ratio::new(c.clone())),
@@ -1805,6 +1809,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "voltronic",
+        "Voltronic",
+        "Off-grid and hybrid inverters (USB or RS232)",
+        &[
+            "Axpert King",
+            "Axpert VM III",
+            "Axpert MKS",
+            "MPP Solar PIP",
+            "MPP Solar LV5048",
+            "EASUN ISolar",
+            "PowMr inverter",
+            "Voltronic Power inverter",
+        ],
+        &[f("device_path", "text", true, Some("/dev/hidraw0"))],
+    ),
+    (
         "neurio",
         "Neurio",
         "Home energy monitor (Neurio cloud)",
@@ -2206,6 +2226,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         | "ratio" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
+        "voltronic" => &["battery", "pv"],
         "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
         "shelly" if e.id.contains("meter") => &["meter"],
@@ -2486,6 +2507,7 @@ mod catalog_tests {
             ("powerness m01", "tuya"),
             ("smappee ev wall", "smappee_ev"),
             ("neurio", "neurio"),
+            ("axpert king", "voltronic"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),

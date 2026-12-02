@@ -789,6 +789,7 @@
 "p_station_id" = "Station ID"
 "p_rated_power" = "Rated power (W)"
 "p_unit_id" = "Unit ID"
+"p_device_path" = "Device (/dev/hidraw0 for USB, /dev/ttyUSB0 for RS232)"
 "p_hidraw" = "USB device of the strip (e.g. /dev/hidraw0)"
 "p_socket" = "Socket (1 to 4)"
 "p_device_name" = "Device name as in the app"

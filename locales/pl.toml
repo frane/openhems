@@ -789,6 +789,7 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_device_path" = "Urządzenie (/dev/hidraw0 dla USB, /dev/ttyUSB0 dla RS232)"
 "p_hidraw" = "Urządzenie USB listwy (np. /dev/hidraw0)"
 "p_socket" = "Gniazdo (1 do 4)"
 "p_device_name" = "Nazwa urządzenia jak w aplikacji"
