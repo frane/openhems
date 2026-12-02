@@ -679,6 +679,10 @@ fn AddDevice() -> Element {
                                         for f in e.fields.iter().filter(|f| f.kind == "fixed") {
                                             ps.insert(f.key.to_owned(), f.default.unwrap_or_default().to_owned());
                                         }
+                                        if openhems_api::demo_mode() {
+                                            ctx.say(l.t("demo_unavailable").to_string());
+                                            return;
+                                        }
                                         spawn(async move {
                                             match openhems_drivers::oauth_start(id, &ps).await {
                                                 Ok((u, v)) => {
@@ -706,6 +710,10 @@ fn AddDevice() -> Element {
                                         }
                                         let back = oauth_back();
                                         let v = oauth_verifier();
+                                        if openhems_api::demo_mode() {
+                                            ctx.say(l.t("demo_unavailable").to_string());
+                                            return;
+                                        }
                                         spawn(async move {
                                             match openhems_drivers::oauth_finish(id, &ps, &back, &v).await {
                                                 Ok(t) => {

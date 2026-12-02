@@ -1392,6 +1392,46 @@ fn modbus_params(
 }
 
 /// All bundled Modbus and HTTP profiles, sorted by vendor and model.
+/// What kinds of assets a catalog entry brings into the house (`pv`, `battery`, `wallbox`,
+/// …), for lists of supported devices.
+pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
+    if e.id.starts_with("vehicle-") {
+        return vec!["vehicle".into()];
+    }
+    let text = [MODBUS_PROFILES, HTTP_PROFILES, MQTT_PROFILES]
+        .iter()
+        .flat_map(|l| l.iter())
+        .find(|(id, _)| *id == e.id)
+        .map(|(_, t)| *t);
+    if let Some(t) = text {
+        let mut k: Vec<String> = toml::from_str::<toml::Value>(t)
+            .ok()
+            .and_then(|v| v.get("assets").and_then(|a| a.as_array()).cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|a| a.get("kind").and_then(|k| k.as_str()).map(str::to_owned))
+            .collect();
+        k.dedup();
+        if k.is_empty() {
+            k.push("meter".into());
+        }
+        return k;
+    }
+    let native: &[&str] = match e.id.split('-').next().unwrap_or(e.id) {
+        "tesla" => &["vehicle"],
+        "go_e" | "keba" | "wattpilot" | "e3dc_rscp" | "openwb_native" | "evse_master" | "nrgkick_ble"
+        | "pulsatrix" => &["wallbox"],
+        "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
+        "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" => &["pv"],
+        "volkszaehler_ws" | "tibber_pulse" => &["grid"],
+        "niko" | "tapo" | "kasa" | "fritz" => &["load"],
+        "tuya" if e.id != "tuya-plug" => &["wallbox"],
+        "tuya" => &["load"],
+        _ => &[],
+    };
+    native.iter().map(|s| (*s).to_owned()).collect()
+}
+
 /// Bundled profiles whose devices a built-in driver serves in full.
 const SUPERSEDED: &[&str] = &["kaco-nh3"];
 

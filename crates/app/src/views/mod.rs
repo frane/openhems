@@ -206,6 +206,12 @@ pub fn App(props: AppProps) -> Element {
             Rail {}
             setup::RestartNotice {}
             main { class: "content",
+                if openhems_api::demo_mode() {
+                    div { class: "demo-bar",
+                        span { "{l.t(\"demo_banner\")}" }
+                        a { href: "/_demo/reset", "{l.t(\"demo_reset\")}" }
+                    }
+                }
                 if *setup.read() {
                     setup::Wizard { on_done: move |_| setup.set(false) }
                 } else {

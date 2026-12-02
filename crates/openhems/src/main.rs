@@ -79,6 +79,11 @@ enum Cmd {
         #[arg(long)]
         listen: Option<String>,
     },
+    /// List the supported devices (as JSON with `--json`).
+    Devices {
+        #[arg(long)]
+        json: bool,
+    },
     /// Copy the database to a backup file while running.
     Backup { to: PathBuf },
     /// Print a password hash for `[[api.users]]`.
@@ -312,6 +317,41 @@ async fn main() -> Result<()> {
                 ctrl_c(),
             )
             .await
+        }
+        Cmd::Devices { json } => {
+            let list: Vec<serde_json::Value> = openhems_drivers::catalog()
+                .iter()
+                .map(|e| {
+                    serde_json::json!({
+                        "id": e.id,
+                        "vendor": e.vendor,
+                        "model": e.model,
+                        "products": e.products,
+                        "kinds": openhems_drivers::catalog_kinds(e),
+                        "cloud": e.cloud,
+                        // Devices tested on real hardware get "hardware"; the rest follow
+                        // their manufacturer's documentation.
+                        "status": "documented",
+                    })
+                })
+                .collect();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&list)?);
+            } else {
+                for e in &list {
+                    println!(
+                        "{:<16} {:<44} {}",
+                        e["vendor"].as_str().unwrap_or(""),
+                        e["model"].as_str().unwrap_or(""),
+                        e["kinds"]
+                            .as_array()
+                            .map(|k| k.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "))
+                            .unwrap_or_default()
+                    );
+                }
+                println!("{} entries", list.len());
+            }
+            Ok(())
         }
         Cmd::Backup { to } => {
             let (cfg, _) = config::load(&cli.config, &cli.secrets)?;

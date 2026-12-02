@@ -600,9 +600,61 @@ mod erased {
 /// A complete example configuration running against the simulated household.
 pub const EXAMPLE: &str = include_str!("../../../examples/simulation.toml");
 
+/// What a visitor may not change in the public demo: real devices, and every section
+/// that makes the instance reach out to other hosts or touch its own files.
+pub fn demo_check(cur: &Config, next: &Config) -> std::result::Result<(), String> {
+    if next
+        .devices
+        .iter()
+        .any(|d| matches!(d.driver, DeviceDriver::Real(_)))
+    {
+        return Err("the demo runs simulated devices only".into());
+    }
+    fn same<T: Serialize>(a: &T, b: &T) -> bool {
+        serde_json::to_value(a).ok() == serde_json::to_value(b).ok()
+    }
+    let locked: [(&str, bool); 10] = [
+        ("prices", same(&cur.prices, &next.prices)),
+        ("forecast", same(&cur.forecast, &next.forecast)),
+        ("api", same(&cur.api, &next.api)),
+        ("mqtt", same(&cur.mqtt, &next.mqtt)),
+        ("store", cur.store.path == next.store.path),
+        ("logging", same(&cur.logging, &next.logging)),
+        ("profiles", cur.profiles == next.profiles),
+        ("eebus", same(&cur.eebus, &next.eebus)),
+        ("ocpp", same(&cur.ocpp, &next.ocpp)),
+        ("notify", same(&cur.notify, &next.notify)),
+    ];
+    match locked.iter().find(|(_, ok)| !ok) {
+        Some((name, _)) => Err(format!("[{name}] cannot be changed in the demo")),
+        None => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn demo_keeps_visitors_inside_the_simulation() {
+        let cur = parse(EXAMPLE, &BTreeMap::new()).unwrap();
+        let mut next = cur.clone();
+        next.goals.clear();
+        assert!(demo_check(&cur, &next).is_ok());
+        let api = EXAMPLE.replace("listen = \"0.0.0.0:8080\"", "listen = \"0.0.0.0:9090\"");
+        assert!(
+            demo_check(&cur, &parse(&api, &BTreeMap::new()).unwrap())
+                .unwrap_err()
+                .contains("[api]")
+        );
+        let real =
+            format!("{EXAMPLE}\n[[device]]\nid = \"x\"\ndriver = \"sigenergy\"\nhost = \"10.0.0.1\"\n");
+        let c = parse(&real, &BTreeMap::new()).unwrap();
+        assert!(demo_check(&cur, &c).unwrap_err().contains("simulated"));
+        let mqtt = format!("{EXAMPLE}\n[mqtt]\nhost = \"10.0.0.1\"\n");
+        let c = parse(&mqtt, &BTreeMap::new()).unwrap();
+        assert!(demo_check(&cur, &c).unwrap_err().contains("[mqtt]"));
+    }
 
     #[test]
     fn starter_is_valid() {

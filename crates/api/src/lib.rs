@@ -45,6 +45,9 @@ pub struct DeviceStatus {
     pub last_poll: Option<Timestamp>,
     pub last_error: Option<String>,
     pub read_only: bool,
+    /// Site assets this device provides.
+    #[serde(default)]
+    pub assets: Vec<AssetId>,
 }
 
 /// Everything the UI shows live; replaced on every cycle.
@@ -969,8 +972,24 @@ async fn discovery(State(s): State<AppState>) -> Json<Discovery> {
     Json(s.discovery.lock().await.clone())
 }
 
+/// Whether this instance is a public demo (`OPENHEMS_DEMO=1`): simulated devices only,
+/// nothing that reaches into a network or a cloud on a visitor's behalf.
+pub fn demo_mode() -> bool {
+    static DEMO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *DEMO.get_or_init(|| {
+        std::env::var("OPENHEMS_DEMO").is_ok_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
+    })
+}
+
 /// Starts a discovery run in the background (no-op while one runs).
 pub async fn run_discovery(s: &AppState, opts: openhems_drivers::discovery::Options) {
+    if demo_mode() {
+        let mut d = s.discovery.lock().await;
+        d.running = false;
+        d.found.clear();
+        d.finished = Some(Timestamp::now());
+        return;
+    }
     {
         let mut d = s.discovery.lock().await;
         if d.running {

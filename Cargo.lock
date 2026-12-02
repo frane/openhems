@@ -2416,6 +2416,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "openhems-demo"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "clap",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "rand 0.8.8",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "openhems-driver"
 version = "0.1.0"
 dependencies = [
@@ -2576,6 +2592,15 @@ dependencies = [
  "openhems-units",
  "serde",
  "tokio",
+]
+
+[[package]]
+name = "openhems-site"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "openhems-drivers",
 ]
 
 [[package]]

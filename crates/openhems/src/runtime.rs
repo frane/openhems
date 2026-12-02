@@ -248,6 +248,9 @@ impl Spawner {
     fn spawn(&self, d: &crate::config::DeviceConfig) -> Result<DeviceHandle, String> {
         let drv: Box<dyn Driver> = match &d.driver {
             DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &self.world),
+            DeviceDriver::Real(_) if openhems_api::demo_mode() => {
+                return Err("the demo runs simulated devices only".into());
+            }
             DeviceDriver::Real(c) => openhems_drivers::build_with(c, self.profiles.as_deref(), &self.shared)?,
         };
         let every = poll_interval(d, drv.as_ref());
@@ -279,6 +282,7 @@ impl Spawner {
                 last_poll: None,
                 last_error: None,
                 read_only: d.read_only,
+                assets: Vec::new(),
             },
         })
     }
@@ -1546,7 +1550,20 @@ impl Core {
             plan: self.plan.clone(),
             modes: self.modes.clone(),
             goals: self.goals(now),
-            devices: self.devices.values().map(|d| d.status.clone()).collect(),
+            devices: self
+                .devices
+                .values()
+                .map(|d| {
+                    let mut st = d.status.clone();
+                    st.assets = self
+                        .map
+                        .iter()
+                        .filter(|((dev, _), _)| *dev == st.id)
+                        .map(|(_, id)| id.clone())
+                        .collect();
+                    st
+                })
+                .collect(),
             import_prices: import,
             export_prices: export,
             costs_today: self.costs_today.clone(),
@@ -1662,6 +1679,9 @@ impl Core {
                 let errs = c.validate();
                 if !errs.is_empty() {
                     return Err(errs.join("; "));
+                }
+                if openhems_api::demo_mode() {
+                    crate::config::demo_check(&self.cfg, &c)?;
                 }
                 let _ = self
                     .store
