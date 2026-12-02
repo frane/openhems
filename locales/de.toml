@@ -789,6 +789,8 @@
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
 "p_unit_id" = "Geräte-ID (Unit)"
+"p_vehicle_id" = "Fahrzeug-ID (leer: erstes Fahrzeug)"
+"p_user_pool_id" = "User-Pool-ID"
 "p_system_code" = "Systemcode des Northbound-API-Kontos"
 "p_station_code" = "Anlagencode (leer: erste Anlage)"
 "p_gateway_id" = "Gateway-ID (aus der HAN-Adresse)"

@@ -789,6 +789,8 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_vehicle_id" = "ID vozidla (prázdné: první vozidlo)"
+"p_user_pool_id" = "ID fondu uživatelů"
 "p_system_code" = "Systémový kód účtu Northbound API"
 "p_station_code" = "Kód elektrárny (prázdné: první elektrárna)"
 "p_gateway_id" = "ID brány (z adresy HAN)"

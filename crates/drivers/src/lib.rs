@@ -13,6 +13,7 @@ use sha2::Digest;
 pub mod apsystems_ecu;
 pub mod chargebig;
 pub mod chargeu;
+pub mod cognito;
 pub mod comlynx;
 pub mod composite;
 pub mod defa;
@@ -52,6 +53,7 @@ pub mod podpoint;
 pub mod powersensor;
 pub mod powervault;
 pub mod pulsatrix;
+pub mod ratio;
 pub mod rct;
 pub mod rijndael;
 pub mod semp;
@@ -228,6 +230,8 @@ pub enum DriverConfig {
     Chargeu(chargeu::ChargeuConfig),
     /// chargeBIG charge points through the chargeBIG cloud.
     Chargebig(chargebig::ChargebigConfig),
+    /// Ratio EV chargers through the Ratio cloud.
+    Ratio(ratio::RatioConfig),
     /// DEFA Power chargers through the DEFA cloud.
     Defa(defa::DefaConfig),
     /// Wolf heat pumps through the Wolf SmartSet portal.
@@ -528,6 +532,7 @@ pub fn build_with(
         DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
+        DriverConfig::Ratio(c) => Box::new(ratio::Ratio::new(c.clone())),
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
         DriverConfig::Thermia(c) => Box::new(thermia::Thermia::new(c.clone())),
@@ -1709,6 +1714,20 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ratio",
+        "Ratio",
+        "EV chargers (Ratio cloud)",
+        &["Ratio io6", "Ratio io7", "Ratio EV charger"],
+        &[
+            f("user", "text", true, None),
+            f("password", "password", true, None),
+            f("charger_id", "text", false, None),
+            f("vehicle_id", "text", false, None),
+            f("client_id", "text", false, Some("78cs05mc0hc5ibqv1tui22n962")),
+            f("user_pool_id", "text", false, Some("eu-west-1_mH4sFjLoF")),
+        ],
+    ),
+    (
         "defa",
         "DEFA",
         "Power (DEFA cloud, sign-in by SMS)",
@@ -1784,6 +1803,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "ohme",
     "pod_point",
     "hypervolt",
+    "ratio",
     "chargebig",
     "defa",
     "wolf",
@@ -2067,9 +2087,8 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "felicity" => &["battery"],
         "powervault" | "fusion_solar" | "hinen" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
-        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
-            &["wallbox"]
-        }
+        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
+        | "ratio" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -2343,6 +2362,7 @@ mod catalog_tests {
             ("homevolt", "homevolt"),
             ("chargeu", "chargeu"),
             ("chargebig", "chargebig"),
+            ("ratio io6", "ratio"),
             ("defa power", "defa"),
             ("envertech", "http"),
             ("wolf cha", "wolf"),

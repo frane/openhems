@@ -789,6 +789,8 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_vehicle_id" = "Fordons-ID (tom: första fordonet)"
+"p_user_pool_id" = "Användarpool-ID"
 "p_system_code" = "Systemkod för Northbound-API-kontot"
 "p_station_code" = "Anläggningskod (tom: första anläggningen)"
 "p_gateway_id" = "Gateway-ID (från HAN-adressen)"

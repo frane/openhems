@@ -2482,6 +2482,7 @@ dependencies = [
  "libc",
  "md-5",
  "mdns-sd 0.13.11",
+ "num-bigint",
  "openhems-driver",
  "openhems-grid",
  "openhems-http",

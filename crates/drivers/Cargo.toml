@@ -38,6 +38,7 @@ ctr.workspace = true
 socket2.workspace = true
 rand.workspace = true
 rsa.workspace = true
+num-bigint.workspace = true
 sha1.workspace = true
 aes-gcm.workspace = true
 crc32fast.workspace = true

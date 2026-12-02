@@ -789,6 +789,8 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_vehicle_id" = "ID do veículo (vazio: primeiro veículo)"
+"p_user_pool_id" = "ID do grupo de utilizadores"
 "p_system_code" = "Código de sistema da conta API Northbound"
 "p_station_code" = "Código da instalação (vazio: primeira instalação)"
 "p_gateway_id" = "ID do gateway (do endereço HAN)"
