@@ -28,6 +28,7 @@ pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
 pub mod energenie;
+pub mod ep_cube;
 pub mod evcnet;
 pub mod evnex;
 pub mod evsemaster;
@@ -253,6 +254,7 @@ pub enum DriverConfig {
     SmappeeEv(smappee_ev::SmappeeEvConfig),
     /// Energenie USB power strips (Linux hidraw).
     Energenie(energenie::EnergenieConfig),
+    EpCube(ep_cube::EpCubeConfig),
     /// Hisense air conditioners with the AEH-W4A1 module.
     HisenseAc(hisense_ac::HisenseAcConfig),
     /// LIVISI switch actuators through the local controller.
@@ -589,6 +591,7 @@ pub fn build_with(
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
         DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
+        DriverConfig::EpCube(c) => Box::new(ep_cube::EpCube::new(c.clone())),
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
         DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
@@ -1869,6 +1872,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ep_cube",
+        "Canadian Solar",
+        "EP Cube home batteries (EP Cube cloud; region eu, jp or us; access token from the app)",
+        &[
+            "EP Cube",
+            "EP Cube 1.0",
+            "EP Cube 2.0",
+            "Canadian Solar EP Cube",
+            "EP Cube (North America)",
+        ],
+        &[
+            f("region", "text", false, Some("eu")),
+            f("sg_sn", "text", true, None),
+            f("token", "password", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2216,6 +2236,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "chargebig",
     "defa",
     "wolf",
+    "ep_cube",
 ];
 
 /// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
@@ -2500,7 +2521,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         | "ratio" | "evnex" | "evcnet" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
-        "voltronic" => &["battery", "pv"],
+        "voltronic" | "ep_cube" => &["battery", "pv"],
         "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
         "duosida" => &["wallbox"],
         "km200" | "waterkotte" | "dewarmte" => &["heat_pump"],
@@ -2799,12 +2820,12 @@ mod catalog_tests {
             ("compress 6000", "km200"),
             ("force h2", "pylontech"),
             ("heliotherm", "modbus"),
-            ("ep cube", "http"),
             ("evduty", "http"),
             ("resu16h prime", "http"),
             ("bluetti eb3a", "bluetti_ble"),
             ("renogy rover", "renogy_ble"),
             ("victron smartshunt", "victron_ble"),
+            ("canadian solar ep cube", "ep_cube"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),
