@@ -23,6 +23,7 @@ pub mod eebus;
 pub mod evsemaster;
 pub mod fritz;
 pub mod fronius;
+pub mod givenergy;
 pub mod goe;
 pub mod gpio;
 pub mod hoymiles_dtu;
@@ -200,6 +201,8 @@ pub enum DriverConfig {
     EarnE(earne::EarnEConfig),
     /// myenergi zappi chargers through the myenergi cloud.
     Myenergi(myenergi::MyenergiConfig),
+    /// GivEnergy inverters through the data adapter (TCP 8899).
+    GivEnergy(givenergy::GivEnergyConfig),
     /// Ohme chargers through the Ohme cloud.
     Ohme(ohme::OhmeConfig),
     /// Plugwise Smile P1 gateways.
@@ -474,6 +477,7 @@ pub fn build_with(
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
         DriverConfig::EarnE(c) => Box::new(earne::EarnE::new(c.clone())),
         DriverConfig::Myenergi(c) => Box::new(myenergi::Myenergi::new(c.clone())),
+        DriverConfig::GivEnergy(c) => Box::new(givenergy::GivEnergy::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Powersensor(c) => Box::new(powersensor::Powersensor::new(c.clone())),
@@ -1418,6 +1422,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "giv_energy",
+        "GivEnergy",
+        "Hybrid and AC-coupled inverters (single phase, data adapter)",
+        &[
+            "GivEnergy Hybrid Gen 1",
+            "GivEnergy Hybrid Gen 2",
+            "GivEnergy Hybrid Gen 3",
+            "GivEnergy AC Coupled",
+            "GivEnergy All in One",
+            "GivEnergy Giv-HY",
+            "GivEnergy Giv-AC",
+        ],
+        &[HOST],
+    ),
+    (
         "powersensor",
         "Powersensor",
         "Plug with mains and solar sensors",
@@ -1712,7 +1731,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "ocpp" | "myenergi" | "ohme" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
-        "sigenergy" => &["pv", "battery", "grid"],
+        "sigenergy" | "giv_energy" => &["pv", "battery", "grid"],
         "volkszaehler_ws" | "tibber_pulse" => &["grid"],
         "niko" | "tapo" | "kasa" | "fritz" => &["load"],
         "tuya" if e.id != "tuya-plug" => &["wallbox"],
