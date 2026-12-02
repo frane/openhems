@@ -59,6 +59,7 @@ pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
 pub mod tesla;
+pub mod thermia;
 pub mod tibber_pulse;
 pub mod tuya;
 pub mod vehicle_charger;
@@ -226,6 +227,8 @@ pub enum DriverConfig {
     Defa(defa::DefaConfig),
     /// Wolf heat pumps through the Wolf SmartSet portal.
     Wolf(wolf::WolfConfig),
+    /// Thermia heat pumps through Thermia Online.
+    Thermia(thermia::ThermiaConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -512,6 +515,7 @@ pub fn build_with(
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
+        DriverConfig::Thermia(c) => Box::new(thermia::Thermia::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1636,6 +1640,24 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "thermia",
+        "Thermia",
+        "Heat pumps (Thermia Online)",
+        &[
+            "Thermia Atec",
+            "Thermia Calibra",
+            "Thermia Diplomat",
+            "Thermia Legend",
+            "Thermia iTec",
+            "Thermia Atlas",
+            "Thermia Online",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "ohme",
         "Ohme",
         "Home Pro, ePod, Go (Ohme cloud)",
@@ -1928,7 +1950,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
-        "wolf" => &["heat_pump"],
+        "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
             &["wallbox"]
         }
@@ -2208,6 +2230,7 @@ mod catalog_tests {
             ("defa power", "defa"),
             ("envertech", "http"),
             ("wolf cha", "wolf"),
+            ("thermia calibra", "thermia"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
