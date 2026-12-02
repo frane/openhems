@@ -1,0 +1,43 @@
+# Qvantum heat pumps over Modbus TCP.
+#
+# Input registers: hot water tank temperature BT30 at 16 (0.1 °C, signed), compressor power
+# at 93 (W). Holding register 53 is the hot water mode (1 normal, 2 extra).
+id = "qvantum"
+vendor = "Qvantum"
+model = "Heat pump (Modbus TCP)"
+description = "Heat pump: compressor power, hot water temperature, extra hot water as boost"
+unit = 1
+poll = "10s"
+products = ["Qvantum QA", "Qvantum QE", "Qvantum heat pump"]
+quirks = [
+  "SG Ready recommended and forced set the hot water mode to extra, every other state to normal.",
+  "The power is that of the compressor; an electric additional heater is not included.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 93
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 16
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.1 = [{ table = "holding", address = 53, type = "u16", value = 1.0 }]
+sequences.2 = [{ table = "holding", address = 53, type = "u16", value = 1.0 }]
+sequences.3 = [{ table = "holding", address = 53, type = "u16", value = 2.0 }]
+sequences.4 = [{ table = "holding", address = 53, type = "u16", value = 2.0 }]

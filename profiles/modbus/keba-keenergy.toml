@@ -1,0 +1,52 @@
+# Heat pumps with the KEBA KeEnergy controller over Modbus TCP (M-TEC and others).
+#
+# Holding registers: hot water tank 1 top temperature 401 (0.1 °C), hot water operating
+# mode 403 (0 off, 1 auto, 2 on, 3 heat up), total electrical energy 702 (kWh), electrical
+# power 707 (W).
+id = "keba-keenergy"
+vendor = "KEBA"
+model = "KeEnergy heat pump controller (Modbus TCP)"
+description = "Heat pump: power, energy, hot water temperature, hot water heat-up as boost"
+unit = 1
+poll = "10s"
+products = ["M-TEC WPS412", "M-TEC heat pump", "KEBA KeEnergy", "KEBA heat pump controller"]
+quirks = [
+  "SG Ready recommended and forced set hot water tank 1 to heat up, every other state back to auto.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 707
+type = "i16"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 702
+type = "i16"
+scale = 1000
+every = 6
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 401
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.1 = [{ table = "holding", address = 403, type = "i16", value = 1.0 }]
+sequences.2 = [{ table = "holding", address = 403, type = "i16", value = 1.0 }]
+sequences.3 = [{ table = "holding", address = 403, type = "i16", value = 3.0 }]
+sequences.4 = [{ table = "holding", address = 403, type = "i16", value = 3.0 }]

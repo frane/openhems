@@ -1,0 +1,26 @@
+# Omnik and Trannergy inverters through their Wi-Fi module (HTTP basic authentication with
+# the module's web login).
+#
+# status.json?CMD=inv_query gives i_pow_n (W) and i_eall (kWh).
+id = "omnik-json"
+vendor = "Omnik"
+model = "Inverters with Wi-Fi module (status.json)"
+description = "PV inverter: AC power, lifetime energy"
+products = ["Omnik Omniksol", "Omnik inverter", "Trannergy inverter", "Hosola inverter"]
+poll = "30s"
+basic_auth = true
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/status.json?CMD=inv_query"
+pointer = "/i_pow_n"
+
+[[read]]
+channel = "energy_out"
+path = "/status.json?CMD=inv_query"
+pointer = "/i_eall"
+scale = 1000

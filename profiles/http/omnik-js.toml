@@ -1,0 +1,30 @@
+# Omnik and Trannergy inverters through their Wi-Fi module (HTTP basic authentication with
+# the module's web login).
+#
+# js/status.js sets webData (or myDeviceArray[0]) to a comma-separated list: serial,
+# firmware, slave firmware, model, rated power, power (W), energy today (0.01 kWh), energy
+# total (0.1 kWh), alarm.
+id = "omnik-js"
+vendor = "Omnik"
+model = "Inverters with Wi-Fi module (status.js)"
+description = "PV inverter: AC power, lifetime energy"
+products = ["Omnik Omniksol", "Omnik inverter", "Trannergy inverter", "Hosola inverter"]
+poll = "30s"
+basic_auth = true
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/js/status.js"
+pointer = ""
+regex = '(?:webData|myDeviceArray\[0\])="(?:[^,]*,){5}\s*([0-9]+)'
+
+[[read]]
+channel = "energy_out"
+path = "/js/status.js"
+pointer = ""
+regex = '(?:webData|myDeviceArray\[0\])="(?:[^,]*,){7}\s*([0-9.]+)'
+scale = 100
