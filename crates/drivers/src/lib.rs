@@ -24,6 +24,7 @@ pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
 pub mod evsemaster;
+pub mod felicity;
 pub mod fritz;
 pub mod fronius;
 pub mod givenergy;
@@ -232,6 +233,8 @@ pub enum DriverConfig {
     Thermia(thermia::ThermiaConfig),
     /// SolaX X1 Micro inverters (local).
     SolaxMicro(solax_micro::SolaxMicroConfig),
+    /// Felicity Solar batteries (WiFi module, TCP 53970).
+    Felicity(felicity::FelicityConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -520,6 +523,7 @@ pub fn build_with(
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
         DriverConfig::Thermia(c) => Box::new(thermia::Thermia::new(c.clone())),
         DriverConfig::SolaxMicro(c) => Box::new(solax_micro::SolaxMicro::new(c.clone())),
+        DriverConfig::Felicity(c) => Box::new(felicity::Felicity::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1472,6 +1476,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "felicity",
+        "Felicity Solar",
+        "Batteries with WiFi module (local)",
+        &[
+            "Felicity Solar FLA48300",
+            "Felicity Solar FLB48314",
+            "Felicity Solar LUX-Y",
+            "Felicity Solar battery",
+        ],
+        &[HOST],
+    ),
+    (
         "solax_micro",
         "SolaX",
         "X1 Micro (local)",
@@ -1972,6 +1988,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
+        "felicity" => &["battery"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
             &["wallbox"]
@@ -2254,6 +2271,7 @@ mod catalog_tests {
             ("wolf cha", "wolf"),
             ("thermia calibra", "thermia"),
             ("x1 micro", "solax_micro"),
+            ("felicity", "felicity"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
