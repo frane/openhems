@@ -99,7 +99,13 @@ jobs:
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --generate-notes --title "openHEMS ${GITHUB_REF_NAME#v}"
+        # A release drafted by hand on GitHub for this tag gets the files added.
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --verify-tag --generate-notes --title "openHEMS ${GITHUB_REF_NAME#v}"
+          fi
       - name: Image contexts
         run: |
           # openhems for each platform; Docker names them amd64, arm64 and armv7.
