@@ -10,16 +10,17 @@ use openhems_driver::profile::{Profile, ProfileDriver};
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
+pub mod apsystems_ecu;
 pub mod comlynx;
 pub mod composite;
 pub mod discovery;
 pub mod dlms;
 pub mod e3dc_rscp;
+pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
 pub mod evsemaster;
-pub mod earne;
 pub mod fritz;
 pub mod fronius;
 pub mod goe;
@@ -193,6 +194,8 @@ pub enum DriverConfig {
     Fritz(fritz::FritzConfig),
     /// EARN-E P1 meter readers (UDP broadcasts).
     EarnE(earne::EarnEConfig),
+    /// APsystems ECU gateways (TCP 8899).
+    ApsystemsEcu(apsystems_ecu::ApsystemsEcuConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
     Kasa(kasa::KasaConfig),
     /// SEMP appliances and gateways (HTTP/XML).
@@ -458,6 +461,7 @@ pub fn build_with(
         }
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
         DriverConfig::EarnE(c) => Box::new(earne::EarnE::new(c.clone())),
+        DriverConfig::ApsystemsEcu(c) => Box::new(apsystems_ecu::ApsystemsEcu::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
         DriverConfig::Meter { protocol, link, key } => {
@@ -1383,12 +1387,20 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[f("url", "text", true, None)],
     ),
     (
-        "earn_e",
-        "EARN-E",
-        "P1 Meter",
-        &["EARN-E P1 Meter"],
+        "apsystems_ecu",
+        "APsystems",
+        "ECU gateway for micro inverters",
+        &[
+            "APsystems ECU-R",
+            "APsystems ECU-B",
+            "APsystems ECU-C",
+            "APsystems DS3",
+            "APsystems QS1",
+            "APsystems YC600",
+        ],
         &[HOST],
     ),
+    ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
         "fritz",
         "AVM",

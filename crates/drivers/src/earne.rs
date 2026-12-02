@@ -51,10 +51,11 @@ pub fn updates(d: &Map<String, Json>, now: jiff::Timestamp) -> Vec<ChannelUpdate
     if let Some(e) = sum("energy_returned_tariff1", "energy_returned_tariff2") {
         push(Channel::EnergyOut, Value::Energy(Energy::wh(e * 1000.0)));
     }
-    for (p, (i, u)) in Phase::ALL
-        .iter()
-        .zip([("current_l1", "voltage_l1"), ("current_l2", "voltage_l2"), ("current_l3", "voltage_l3")])
-    {
+    for (p, (i, u)) in Phase::ALL.iter().zip([
+        ("current_l1", "voltage_l1"),
+        ("current_l2", "voltage_l2"),
+        ("current_l3", "voltage_l3"),
+    ]) {
         if let Some(a) = f(i) {
             push(Channel::PhaseCurrent(*p), Value::Current(Current::amps(a)));
         }
@@ -127,7 +128,13 @@ impl Driver for EarnE {
         Ok(updates(&self.last, cx.now()))
     }
 
-    async fn apply(&mut self, _cx: &DriverCx, _asset: &str, control: Control, _value: &Value) -> Result<ApplyOutcome> {
+    async fn apply(
+        &mut self,
+        _cx: &DriverCx,
+        _asset: &str,
+        control: Control,
+        _value: &Value,
+    ) -> Result<ApplyOutcome> {
         Err(Error::Unsupported(format!("{control}")))
     }
 
@@ -143,7 +150,9 @@ mod tests {
     #[test]
     fn reads_both_packets() {
         let mut m = Map::new();
-        let rt: Json = serde_json::from_str(r#"{"power_delivered":1.25,"power_returned":0.05,"current_l1":3.1}"#).unwrap();
+        let rt: Json =
+            serde_json::from_str(r#"{"power_delivered":1.25,"power_returned":0.05,"current_l1":3.1}"#)
+                .unwrap();
         let tg: Json = serde_json::from_str(
             r#"{"energy_delivered_tariff1":100.5,"energy_delivered_tariff2":200.0,"energy_returned_tariff1":10.0}"#,
         )
@@ -151,8 +160,17 @@ mod tests {
         m.extend(rt.as_object().unwrap().clone());
         m.extend(tg.as_object().unwrap().clone());
         let u = updates(&m, jiff::Timestamp::UNIX_EPOCH);
-        assert!(u.iter().any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(1200.0))));
-        assert!(u.iter().any(|x| x.channel == Channel::EnergyIn && x.value == Value::Energy(Energy::wh(300_500.0))));
-        assert!(u.iter().any(|x| x.channel == Channel::EnergyOut && x.value == Value::Energy(Energy::wh(10_000.0))));
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(1200.0)))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::EnergyIn && x.value == Value::Energy(Energy::wh(300_500.0)))
+        );
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::EnergyOut && x.value == Value::Energy(Energy::wh(10_000.0)))
+        );
     }
 }
