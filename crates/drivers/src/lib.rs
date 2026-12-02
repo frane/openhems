@@ -1405,7 +1405,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "ocpp",
         "OCPP",
         "Charge points with OCPP 1.6J or 2.0.1",
-        &["Any OCPP charge point"],
+        &[
+            "Any OCPP charge point",
+            "Growatt THOR 7AS",
+            "Growatt THOR 11AS",
+            "Growatt THOR 22AS",
+            "Growatt THOR",
+        ],
         &[
             f("charge_point", "text", true, None),
             f("max_current", "number", false, Some("16")),
@@ -2073,6 +2079,7 @@ mod catalog_tests {
             ("silla prism", "mqtt"),
             ("oncharger", "http"),
             ("omnik", "http"),
+            ("growatt thor", "ocpp"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
