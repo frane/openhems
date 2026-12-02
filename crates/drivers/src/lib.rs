@@ -19,6 +19,7 @@ pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
 pub mod evsemaster;
+pub mod earne;
 pub mod fritz;
 pub mod fronius;
 pub mod goe;
@@ -190,6 +191,8 @@ pub enum DriverConfig {
     Ebus(ebus_bus::EbusConfig),
     /// AVM FRITZ! smart home devices through the FRITZ!Box.
     Fritz(fritz::FritzConfig),
+    /// EARN-E P1 meter readers (UDP broadcasts).
+    EarnE(earne::EarnEConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
     Kasa(kasa::KasaConfig),
     /// SEMP appliances and gateways (HTTP/XML).
@@ -454,6 +457,7 @@ pub fn build_with(
             Box::new(MqttDriver::new(p, broker.clone(), prefix))
         }
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
+        DriverConfig::EarnE(c) => Box::new(earne::EarnE::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
         DriverConfig::Meter { protocol, link, key } => {
@@ -1377,6 +1381,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "SEMP devices (Sunny Home Manager protocol)",
         &["SEMP compatible", "SMA Sunny Home Manager devices"],
         &[f("url", "text", true, None)],
+    ),
+    (
+        "earn_e",
+        "EARN-E",
+        "P1 Meter",
+        &["EARN-E P1 Meter"],
+        &[HOST],
     ),
     (
         "fritz",
