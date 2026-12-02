@@ -781,6 +781,8 @@
 "p_pvs_password" = "Salasana (PVS-sarjanumeron viisi viimeistä merkkiä)"
 "p_client_secret" = "Asiakkaan salaisuus"
 "p_dhw_point" = "Lämpimän veden piste (yleensä domesticHotWaterTank)"
+"p_gateway_id" = "Yhdyskäytävän tunnus (HAN-osoitteesta)"
+"p_meter_id" = "Mittarin tunnus (tyhjä = ensimmäinen)"
 "p_server" = "Palvelin"
 "p_interval_min" = "Lue (minuutin) välein"
 "p_command_proxy" = "Komentovälityspalvelimen osoite"

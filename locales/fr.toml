@@ -781,6 +781,8 @@
 "p_pvs_password" = "Mot de passe (les cinq derniers caractères du numéro de série du PVS)"
 "p_client_secret" = "Secret client"
 "p_dhw_point" = "Point eau chaude (en général domesticHotWaterTank)"
+"p_gateway_id" = "ID de la passerelle (dans l'adresse HAN)"
+"p_meter_id" = "ID du compteur (vide pour le premier)"
 "p_server" = "Serveur"
 "p_interval_min" = "Lecture toutes les (minutes)"
 "p_command_proxy" = "Adresse du proxy de commandes"

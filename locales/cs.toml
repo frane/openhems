@@ -781,6 +781,8 @@
 "p_pvs_password" = "Heslo (posledních pět znaků sériového čísla PVS)"
 "p_client_secret" = "Tajný klíč klienta"
 "p_dhw_point" = "Bod teplé vody (obvykle domesticHotWaterTank)"
+"p_gateway_id" = "ID brány (z adresy HAN)"
+"p_meter_id" = "ID elektroměru (prázdné pro první)"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

@@ -49,6 +49,7 @@ pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sma_speedwire;
+pub mod smgw;
 pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
@@ -209,6 +210,8 @@ pub enum DriverConfig {
     Ohme(ohme::OhmeConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
+    /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
+    Smgw(smgw::SmgwConfig),
     /// Pod Point chargers through the Pod Point cloud.
     PodPoint(podpoint::PodPointConfig),
     /// Powersensor plugs relaying their sensors.
@@ -486,6 +489,7 @@ pub fn build_with(
         DriverConfig::GivEnergy(c) => Box::new(givenergy::GivEnergy::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
+        DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
         DriverConfig::Powersensor(c) => Box::new(powersensor::Powersensor::new(c.clone())),
         DriverConfig::SunPower(c) => Box::new(sunpower::SunPower::new(c.clone())),
@@ -1430,6 +1434,48 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "smgw",
+        "Theben",
+        "Conexa smart meter gateway (HAN)",
+        &["Theben Conexa 3.0", "Theben Conexa", "Theben SMGW"],
+        &[
+            f("vendor", "fixed", true, Some("theben")),
+            f("host", "text", true, None),
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("gateway_id", "text", true, None),
+        ],
+    ),
+    (
+        "smgw",
+        "EMH",
+        "CASA smart meter gateway (HAN)",
+        &["EMH CASA 1.1", "EMH CASA", "EMH SMGW"],
+        &[
+            f("vendor", "fixed", true, Some("emh")),
+            f("host", "text", true, None),
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("meter_id", "text", false, None),
+        ],
+    ),
+    (
+        "smgw",
+        "PPC",
+        "Smart meter gateway (HAN)",
+        &[
+            "PPC LTE Smart Meter Gateway",
+            "PPC SMGW",
+            "Power Plus Communications SMGW",
+        ],
+        &[
+            f("vendor", "fixed", true, Some("ppc")),
+            f("host", "text", true, None),
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "sun_power",
         "SunPower",
         "PV Supervisor (PVS5, PVS6)",
@@ -1756,7 +1802,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         | "pulsatrix" => &["wallbox"],
         "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
-        "earn_e" | "plugwise" | "meter" => &["meter"],
+        "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
@@ -2023,6 +2069,9 @@ mod catalog_tests {
             ("aquarea l series", "mqtt"),
             ("heishamon", "mqtt"),
             ("qube heat pump", "modbus"),
+            ("conexa", "smgw"),
+            ("emh casa", "smgw"),
+            ("ppc smgw", "smgw"),
             ("smile p1", "plugwise"),
             ("powersensor", "powersensor"),
             ("givenergy", "giv_energy"),
