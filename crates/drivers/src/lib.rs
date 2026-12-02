@@ -29,6 +29,7 @@ pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
 pub mod energenie;
+pub mod energyflip;
 pub mod ep_cube;
 pub mod evcnet;
 pub mod evduty;
@@ -259,6 +260,7 @@ pub enum DriverConfig {
     Sunology(sunology::SunologyConfig),
     /// Energenie USB power strips (Linux hidraw).
     Energenie(energenie::EnergenieConfig),
+    Energyflip(energyflip::EnergyflipConfig),
     EpCube(ep_cube::EpCubeConfig),
     Evduty(evduty::EvdutyConfig),
     /// Hisense air conditioners with the AEH-W4A1 module.
@@ -600,6 +602,7 @@ pub fn build_with(
         DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
         DriverConfig::Sunology(c) => Box::new(sunology::Sunology::new(c.clone())),
         DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
+        DriverConfig::Energyflip(c) => Box::new(energyflip::Energyflip::new(c.clone())),
         DriverConfig::EpCube(c) => Box::new(ep_cube::EpCube::new(c.clone())),
         DriverConfig::Evduty(c) => Box::new(evduty::Evduty::new(c.clone())),
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
@@ -1963,6 +1966,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "energyflip",
+        "EnergyFlip",
+        "Meter readers (EnergyFlip cloud, formerly Huisbaasje)",
+        &["EnergyFlip", "Huisbaasje"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2313,6 +2326,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "ep_cube",
     "evduty",
     "dess",
+    "energyflip",
 ];
 
 /// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
@@ -2596,7 +2610,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
         | "ratio" | "evnex" | "evcnet" | "evduty" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
-        "neurio" => &["meter"],
+        "neurio" | "energyflip" => &["meter"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
         "dess" => &["battery", "pv"],
@@ -2907,6 +2921,7 @@ mod catalog_tests {
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
             ("dess monitor", "dess"),
+            ("huisbaasje", "energyflip"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),
