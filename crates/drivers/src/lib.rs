@@ -43,6 +43,7 @@ pub mod hisense_ac;
 pub mod homevolt;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
+pub mod ingeteam;
 pub mod kaco_nh3;
 pub mod kasa;
 pub mod keba;
@@ -262,6 +263,8 @@ pub enum DriverConfig {
     Waterkotte(waterkotte::WaterkotteConfig),
     /// Duosida wallboxes over their local protocol.
     Duosida(duosida::DuosidaConfig),
+    /// Ingeteam INGECON SUN STORAGE 1Play TL M through its web interface.
+    Ingeteam(ingeteam::IngeteamConfig),
     /// Bosch and Buderus appliances behind a KM200-family gateway.
     Km200(km200::Km200Config),
     /// Pylontech high-voltage batteries through the console.
@@ -588,6 +591,7 @@ pub fn build_with(
         DriverConfig::Dewarmte(c) => Box::new(dewarmte::Dewarmte::new(c.clone())),
         DriverConfig::Waterkotte(c) => Box::new(waterkotte::Waterkotte::new(c.clone())),
         DriverConfig::Duosida(c) => Box::new(duosida::Duosida::new(c.clone())),
+        DriverConfig::Ingeteam(c) => Box::new(ingeteam::Ingeteam::new(c.clone())),
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
         DriverConfig::VictronMk3(c) => Box::new(victron_mk3::VictronMk3::new(c.clone())),
@@ -1894,6 +1898,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST],
     ),
     (
+        "ingeteam",
+        "Ingeteam",
+        "Hybrid inverter (local web interface)",
+        &["Ingeteam INGECON SUN STORAGE 1Play TL M", "Ingeteam 6TL M"],
+        &[
+            HOST,
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("port", "number", false, Some("80")),
+        ],
+    ),
+    (
         "km200",
         "Bosch / Buderus",
         "Heat pumps behind a KM200-family or iCom gateway",
@@ -2373,7 +2389,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
         "felicity" => &["battery"],
-        "powervault" | "fusion_solar" | "hinen" => &["battery", "grid", "pv"],
+        "powervault" | "fusion_solar" | "hinen" | "ingeteam" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
         | "ratio" | "evnex" | "evcnet" => &["wallbox"],
@@ -2673,6 +2689,7 @@ mod catalog_tests {
             ("duosida", "duosida"),
             ("waterkotte", "waterkotte"),
             ("dewarmte", "dewarmte"),
+            ("ingecon sun storage", "ingeteam"),
             ("mastertherm", "http"),
             ("compress 6000", "km200"),
             ("force h2", "pylontech"),
