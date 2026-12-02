@@ -22,7 +22,7 @@ use async_trait::async_trait;
 use hmac::{Hmac, Mac};
 use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Phase, Value};
-use openhems_units::{Current, Energy, Power};
+use openhems_units::{Current, Energy, Power, Soc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
 use sha2::Sha256;
@@ -52,6 +52,13 @@ pub enum TuyaKind {
     Depow,
     /// Feyree and relabelled wallboxes (Absina, Goodcell, Kolan and others).
     Feyree,
+    /// Powerness M01 and EPP BES balcony batteries (DMEGC). Live data flows only after
+    /// `AQEBAQE=` is written to DP 1. DP 10: base64, a version byte, then 29-byte records
+    /// (22-byte serial, SoC %, voltage 0.1 V, signed current 0.1 A positive while
+    /// charging), the first record the whole stack. DP 108 PV current (0.1 A, on the battery
+    /// side), DP 107 lifetime PV energy (0.1 kWh), DP 101 charging allowed, DP 102
+    /// discharging allowed.
+    Powerness,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -325,6 +332,8 @@ pub struct Tuya {
     conn: Option<(TcpStream, Codec, u32)>,
     dps: Map<String, Json>,
     last_refresh: Option<jiff::Timestamp>,
+    /// Discharge switch (DP 102) as found, restored on release.
+    discharge_before: Option<bool>,
 }
 
 impl Tuya {
@@ -334,6 +343,7 @@ impl Tuya {
             conn: None,
             dps: Map::new(),
             last_refresh: None,
+            discharge_before: None,
         }
     }
 
@@ -499,11 +509,57 @@ impl Tuya {
     }
 }
 
+/// Stack state of charge (%), voltage (V) and current (A, positive while charging) from
+/// the Powerness DP 10.
+pub fn powerness_stack(dp10: &str) -> Option<(f64, f64, f64)> {
+    use base64::Engine;
+    let d = base64::engine::general_purpose::STANDARD.decode(dp10).ok()?;
+    let r = d.get(1..30)?;
+    Some((
+        f64::from(r[22]),
+        f64::from(u16::from_be_bytes([r[23], r[24]])) / 10.0,
+        f64::from(i16::from_be_bytes([r[25], r[26]])) / 10.0,
+    ))
+}
+
 /// Channel updates from the data points of one device kind.
 pub fn updates(kind: TuyaKind, dps: &Map<String, Json>, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let num = |dp: &str| dps.get(dp).and_then(Json::as_f64);
     let mut out = Vec::new();
     match kind {
+        TuyaKind::Powerness => {
+            let stack = dps.get("10").and_then(Json::as_str).and_then(powerness_stack);
+            if let Some((soc, v, a)) = stack {
+                out.push(ChannelUpdate::new(
+                    "battery",
+                    Channel::Soc,
+                    Value::Soc(Soc::percent(soc)),
+                    now,
+                ));
+                out.push(ChannelUpdate::new(
+                    "battery",
+                    Channel::Power,
+                    Value::Power(Power::watts(v * a)),
+                    now,
+                ));
+                if let Some(pa) = num("108") {
+                    out.push(ChannelUpdate::new(
+                        "pv",
+                        Channel::Power,
+                        Value::Power(Power::watts(pa / 10.0 * v)),
+                        now,
+                    ));
+                }
+            }
+            if let Some(e) = num("107") {
+                out.push(ChannelUpdate::new(
+                    "pv",
+                    Channel::EnergyOut,
+                    Value::Energy(Energy::wh(e * 100.0)),
+                    now,
+                ));
+            }
+        }
         TuyaKind::Plug => {
             let mut push = |c: Channel, v: Value| out.push(ChannelUpdate::new("plug", c, v, now));
             if let Some(on) = dps.get("1").and_then(Json::as_bool) {
@@ -626,6 +682,33 @@ fn depow_steps(dps: &Map<String, Json>) -> Vec<f64> {
 #[async_trait]
 impl Driver for Tuya {
     fn describe(&self) -> DeviceDescription {
+        if self.cfg.kind == TuyaKind::Powerness {
+            return DeviceDescription {
+                vendor: "Powerness".into(),
+                model: "M01 / EPP BES battery".into(),
+                serial: Some(self.cfg.device_id.clone()),
+                firmware: self.cfg.version.as_ref().map(|v| format!("protocol {v}")),
+                assets: vec![
+                    AssetDescription {
+                        key: "battery".into(),
+                        kind: AssetKind::Battery,
+                        capabilities: vec![
+                            Capability::Reads(Channel::Power),
+                            Capability::Reads(Channel::Soc),
+                            Capability::Accepts(Control::Mode),
+                        ],
+                    },
+                    AssetDescription {
+                        key: "pv".into(),
+                        kind: AssetKind::Pv,
+                        capabilities: vec![
+                            Capability::Reads(Channel::Power),
+                            Capability::Reads(Channel::EnergyOut),
+                        ],
+                    },
+                ],
+            };
+        }
         let (key, kind, model, caps) = match self.cfg.kind {
             TuyaKind::Plug => (
                 "plug",
@@ -684,6 +767,15 @@ impl Driver for Tuya {
             self.set(json!({ "188": true })).await?;
             self.last_refresh = Some(now);
         }
+        // Powerness batteries stream live data for a while after the wake-up write.
+        if self.cfg.kind == TuyaKind::Powerness
+            && self
+                .last_refresh
+                .is_none_or(|t| now.as_second() - t.as_second() >= 20)
+        {
+            self.set(json!({ "1": "AQEBAQE=" })).await?;
+            self.last_refresh = Some(now);
+        }
         self.ensure().await?;
         let v = self.cfg.version.clone().unwrap_or_default();
         let (cmd, q) = self.query_msg(&v);
@@ -730,12 +822,26 @@ impl Driver for Tuya {
                     self.set(m).await?;
                 }
             }
+            (TuyaKind::Powerness, Control::Mode) => {
+                let discharge = match value {
+                    Value::Text(m) if m == "normal" => true,
+                    Value::Text(m) if m == "hold" => false,
+                    v => return Err(Error::Unsupported(format!("mode {v:?}"))),
+                };
+                if self.discharge_before.is_none() {
+                    self.discharge_before = Some(self.dps.get("102").and_then(Json::as_bool).unwrap_or(true));
+                }
+                self.set(json!({ "102": discharge })).await?;
+            }
             (_, c) => return Err(Error::Unsupported(format!("{c}"))),
         }
         Ok(ApplyOutcome::Applied { read_back: None })
     }
 
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
+        if let Some(d) = self.discharge_before.take() {
+            self.set(json!({ "102": d })).await?;
+        }
         Ok(())
     }
 }
@@ -791,5 +897,21 @@ mod tests {
         );
         let steps = depow_steps(&serde_json::from_str(r#"{"107":"[16,6,10]","152":10}"#).unwrap());
         assert_eq!(steps, [6.0, 10.0]);
+    }
+
+    #[test]
+    fn powerness_stack_record() {
+        use base64::Engine;
+        let mut d = vec![1u8];
+        d.extend_from_slice(b"0000000000000000000000");
+        d.extend_from_slice(&[57, 0x02, 0x0b, 0xff, 0xdc, 0, 0]);
+        let s = base64::engine::general_purpose::STANDARD.encode(&d);
+        assert_eq!(powerness_stack(&s), Some((57.0, 52.3, -3.6)));
+        let mut dps = Map::new();
+        dps.insert("10".into(), json!(s));
+        dps.insert("108".into(), json!(20));
+        let u = updates(TuyaKind::Powerness, &dps, jiff::Timestamp::UNIX_EPOCH);
+        assert_eq!(u[0].value, Value::Soc(Soc::percent(57.0)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(104.6)));
     }
 }
