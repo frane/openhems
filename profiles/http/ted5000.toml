@@ -1,0 +1,20 @@
+# The Energy Detective TED5000: gateway with a local XML page of live values.
+id = "ted5000"
+vendor = "The Energy Detective"
+model = "TED5000"
+description = "Meter: power of the first measuring unit (MTU1)"
+products = ["TED5000", "TED 5000"]
+poll = "5s"
+quirks = [
+  "/api/LiveData.xml lists every MTU; openHEMS reads MTU1 (the main panel). Power in W.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/api/LiveData.xml"
+pointer = ""
+regex = '(?s)<Power>.*?<MTU1>.*?<PowerNow>(-?[0-9]+)</PowerNow>'
