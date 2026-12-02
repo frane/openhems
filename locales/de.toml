@@ -788,6 +788,7 @@
 "p_phone" = "Telefonnummer (wie in der App, mit Ländervorwahl)"
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
+"p_unit_id" = "Geräte-ID (Unit)"
 "p_gateway_id" = "Gateway-ID (aus der HAN-Adresse)"
 "p_meter_id" = "Zähler-ID (leer für den ersten Zähler)"
 "p_server" = "Server"

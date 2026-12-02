@@ -788,6 +788,7 @@
 "p_phone" = "Número de teléfono (como en la app, con prefijo)"
 "p_station_id" = "ID de la instalación"
 "p_rated_power" = "Potencia nominal (W)"
+"p_unit_id" = "ID de la unidad"
 "p_gateway_id" = "ID de la pasarela (de la dirección HAN)"
 "p_meter_id" = "ID del contador (vacío para el primero)"
 "p_server" = "Servidor"

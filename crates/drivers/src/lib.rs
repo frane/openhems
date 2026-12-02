@@ -48,6 +48,7 @@ pub mod openwb_native;
 pub mod plugwise;
 pub mod podpoint;
 pub mod powersensor;
+pub mod powervault;
 pub mod pulsatrix;
 pub mod rct;
 pub mod rijndael;
@@ -235,6 +236,8 @@ pub enum DriverConfig {
     SolaxMicro(solax_micro::SolaxMicroConfig),
     /// Felicity Solar batteries (WiFi module, TCP 53970).
     Felicity(felicity::FelicityConfig),
+    /// Powervault batteries (local API or cloud).
+    Powervault(powervault::PowervaultConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -524,6 +527,7 @@ pub fn build_with(
         DriverConfig::Thermia(c) => Box::new(thermia::Thermia::new(c.clone())),
         DriverConfig::SolaxMicro(c) => Box::new(solax_micro::SolaxMicro::new(c.clone())),
         DriverConfig::Felicity(c) => Box::new(felicity::Felicity::new(c.clone())),
+        DriverConfig::Powervault(c) => Box::new(powervault::Powervault::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1476,6 +1480,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "powervault",
+        "Powervault",
+        "Batteries (local API or Powervault cloud)",
+        &[
+            "Powervault P3",
+            "Powervault P4",
+            "Powervault P5",
+            "Powervault battery",
+        ],
+        &[
+            f("host", "text", false, None),
+            f("api_key", "password", false, None),
+            f("unit_id", "text", false, None),
+        ],
+    ),
+    (
         "felicity",
         "Felicity Solar",
         "Batteries with WiFi module (local)",
@@ -1989,6 +2009,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
         "felicity" => &["battery"],
+        "powervault" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
             &["wallbox"]
@@ -2273,6 +2294,7 @@ mod catalog_tests {
             ("x1 micro", "solax_micro"),
             ("felicity", "felicity"),
             ("eg4 18kpv", "modbus"),
+            ("powervault", "powervault"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
