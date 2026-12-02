@@ -86,6 +86,7 @@ pub mod vehicles;
 pub mod victron_mk3;
 pub mod volkszaehler_ws;
 pub mod voltronic;
+pub mod waterkotte;
 pub mod wattpilot;
 pub mod wolf;
 pub mod zendure;
@@ -254,6 +255,8 @@ pub enum DriverConfig {
     Livisi(livisi::LivisiConfig),
     /// BLUETTI power stations of the first generation over Bluetooth LE.
     BluettiBle(bluetti_ble::BluettiBleConfig),
+    /// Waterkotte heat pumps through the EcoTouch web interface.
+    Waterkotte(waterkotte::WaterkotteConfig),
     /// Duosida wallboxes over their local protocol.
     Duosida(duosida::DuosidaConfig),
     /// Bosch and Buderus appliances behind a KM200-family gateway.
@@ -579,6 +582,7 @@ pub fn build_with(
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
         DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
+        DriverConfig::Waterkotte(c) => Box::new(waterkotte::Waterkotte::new(c.clone())),
         DriverConfig::Duosida(c) => Box::new(duosida::Duosida::new(c.clone())),
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
@@ -1853,6 +1857,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "waterkotte",
+        "Waterkotte",
+        "Heat pumps (EcoTouch web interface, from 2020)",
+        &[
+            "Waterkotte EcoTouch",
+            "Waterkotte EcoTouch Ai1 Geo",
+            "Waterkotte heat pump",
+        ],
+        &[
+            HOST,
+            f("username", "text", false, Some("waterkotte")),
+            f("password", "password", false, Some("waterkotte")),
+        ],
+    ),
+    (
         "duosida",
         "Duosida",
         "Wallbox (local protocol, TCP 9988)",
@@ -2347,7 +2366,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "voltronic" => &["battery", "pv"],
         "victron_mk3" | "pylontech" => &["battery"],
         "duosida" => &["wallbox"],
-        "km200" => &["heat_pump"],
+        "km200" | "waterkotte" => &["heat_pump"],
         "bluetti_ble" => &["battery", "pv"],
         "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
@@ -2636,6 +2655,7 @@ mod catalog_tests {
             ("axpert king", "voltronic"),
             ("mk3-usb", "victron_mk3"),
             ("duosida", "duosida"),
+            ("waterkotte", "waterkotte"),
             ("compress 6000", "km200"),
             ("force h2", "pylontech"),
             ("heliotherm", "modbus"),
