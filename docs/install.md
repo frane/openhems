@@ -4,7 +4,30 @@ openHEMS is one program. It stores everything in one SQLite file next to its set
 
 Any computer that is always on works: a Raspberry Pi 4 or 5, a mini PC, a NAS that runs Linux programs, or a server. It needs to reach your devices on the local network.
 
+## Download
+
+Each release on [GitHub](https://github.com/frane/openhems/releases) has the program ready to run:
+
+| Computer | File |
+|---|---|
+| Raspberry Pi 4 or 5 with a 64-bit system, other ARM boards | `openhems-<version>-aarch64-unknown-linux-musl` |
+| Raspberry Pi 2 and 3, or a 32-bit system | `openhems-<version>-armv7-unknown-linux-musleabihf` |
+| PC, mini PC, NAS or server (Intel or AMD) | `openhems-<version>-x86_64-unknown-linux-musl` |
+| Mac with Apple silicon | `openhems-<version>-aarch64-apple-darwin` |
+
+The Linux programs are static and run on any distribution. Save the file as `openhems`, make it executable with `chmod +x openhems` and start it with `./openhems run`. `SHA256SUMS` in the release lets you check the download.
+
+## Docker
+
+```bash
+docker run -d --name openhems --restart unless-stopped --network host \
+  -v openhems:/data ghcr.io/frane/openhems:latest
+```
+
+The image runs on amd64, arm64 and armv7. Settings, secrets and the database live in `/data`. On the first start openHEMS writes a starter configuration there, and the app on port 8080 takes you through the setup. `--network host` lets openHEMS find and reach devices on your network. Without it, map port 8080 and enter devices by address.
+
 ## Build
+
 
 With [Rust](https://rustup.rs) installed:
 
