@@ -789,6 +789,7 @@
 "p_station_id" = "ID dell'impianto"
 "p_rated_power" = "Potenza nominale (W)"
 "p_unit_id" = "ID dell'unità"
+"p_station_serial" = "Numero di serie della stazione di ricarica (vuoto: prima stazione)"
 "p_vehicle_id" = "ID del veicolo (vuoto: primo veicolo)"
 "p_user_pool_id" = "ID del pool di utenti"
 "p_system_code" = "Codice di sistema dell'account API Northbound"

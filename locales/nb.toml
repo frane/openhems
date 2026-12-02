@@ -789,6 +789,7 @@
 "p_station_id" = "Anleggs-ID"
 "p_rated_power" = "Merkeeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_station_serial" = "Ladestasjonens serienummer (tom: første ladestasjon)"
 "p_vehicle_id" = "Kjøretøy-ID (tom: første kjøretøy)"
 "p_user_pool_id" = "Brukerpool-ID"
 "p_system_code" = "Systemkode for Northbound-API-kontoen"

@@ -789,6 +789,7 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_station_serial" = "Serienummer van het laadstation (leeg: eerste laadstation)"
 "p_vehicle_id" = "Voertuig-ID (leeg: eerste voertuig)"
 "p_user_pool_id" = "Gebruikerspool-ID"
 "p_system_code" = "Systeemcode van het Northbound-API-account"

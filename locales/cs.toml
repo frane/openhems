@@ -789,6 +789,7 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_station_serial" = "Sériové číslo nabíjecí stanice (prázdné: první stanice)"
 "p_vehicle_id" = "ID vozidla (prázdné: první vozidlo)"
 "p_user_pool_id" = "ID fondu uživatelů"
 "p_system_code" = "Systémový kód účtu Northbound API"

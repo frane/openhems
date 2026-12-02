@@ -60,6 +60,7 @@ pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sma_speedwire;
+pub mod smappee_ev;
 pub mod smgw;
 pub mod solax_micro;
 pub mod sunpower;
@@ -230,6 +231,8 @@ pub enum DriverConfig {
     Chargeu(chargeu::ChargeuConfig),
     /// chargeBIG charge points through the chargeBIG cloud.
     Chargebig(chargebig::ChargebigConfig),
+    /// Smappee EV chargers through the Smappee dashboard.
+    SmappeeEv(smappee_ev::SmappeeEvConfig),
     /// Ratio EV chargers through the Ratio cloud.
     Ratio(ratio::RatioConfig),
     /// DEFA Power chargers through the DEFA cloud.
@@ -532,6 +535,7 @@ pub fn build_with(
         DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
+        DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
         DriverConfig::Ratio(c) => Box::new(ratio::Ratio::new(c.clone())),
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
@@ -1726,6 +1730,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "smappee_ev",
+        "Smappee",
+        "EV chargers and site measurement (Smappee dashboard)",
+        &[
+            "Smappee EV Wall",
+            "Smappee EV Wall Home",
+            "Smappee EV One",
+            "Smappee EV Base",
+            "Smappee Infinity",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("station_serial", "text", false, None),
+        ],
+    ),
+    (
         "ratio",
         "Ratio",
         "EV chargers (Ratio cloud)",
@@ -1816,6 +1837,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "pod_point",
     "hypervolt",
     "ratio",
+    "smappee_ev",
     "chargebig",
     "defa",
     "wolf",
@@ -2101,6 +2123,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
         | "ratio" => &["wallbox"],
+        "smappee_ev" => &["wallbox", "grid", "pv"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -2377,6 +2400,7 @@ mod catalog_tests {
             ("chargebig", "chargebig"),
             ("ratio io6", "ratio"),
             ("powerness m01", "tuya"),
+            ("smappee ev wall", "smappee_ev"),
             ("defa power", "defa"),
             ("envertech", "http"),
             ("wolf cha", "wolf"),

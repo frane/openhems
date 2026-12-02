@@ -789,6 +789,7 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_station_serial" = "Latausaseman sarjanumero (tyhjä: ensimmäinen asema)"
 "p_vehicle_id" = "Ajoneuvon tunnus (tyhjä: ensimmäinen ajoneuvo)"
 "p_user_pool_id" = "Käyttäjäpoolin tunnus"
 "p_system_code" = "Northbound-API-tilin järjestelmäkoodi"
