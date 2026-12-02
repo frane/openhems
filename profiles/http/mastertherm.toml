@@ -1,0 +1,49 @@
+# Mastertherm heat pumps through the Mastertherm cloud (mastertherm.online).
+#
+# POST /auth/realms/neobox/protocol/openid-connect/token with grant_type=password, username,
+# password and client_id=mobile-android answers access_token (bearer).
+# GET /api/v1/hp_data?moduleId=<module>&deviceId=<unit>&application=android&messageId=1&
+# lastUpdateTime=0&errorResponse=true&fullRange=true answers data.varFileData.<unit as three
+# digits> with the controller's variables: A_477 drive power (kW), A_3 outdoor temperature,
+# A_126 hot water temperature (°C).
+id = "mastertherm"
+vendor = "Mastertherm"
+model = "Heat pumps (Mastertherm cloud)"
+description = "Heat pump: power, outdoor and hot water temperature"
+url = "https://mastertherm.online"
+poll = "60s"
+products = ["Mastertherm AquaMaster", "Mastertherm BoxAir", "Mastertherm heat pump"]
+quirks = [
+  "Enter the Mastertherm account, the module ID as `module` and the unit number as `unit` (three digits, e.g. 001).",
+  "The power is that of the compressor drive.",
+]
+
+[login]
+method = "POST"
+path = "/auth/realms/neobox/protocol/openid-connect/token"
+content_type = "application/x-www-form-urlencoded"
+body = "grant_type=password&username={username}&password={password}&client_id=mobile-android"
+token = "/access_token"
+bearer = true
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+path = "/api/v1/hp_data?moduleId={module}&deviceId={unit}&application=android&messageId=1&lastUpdateTime=0&errorResponse=true&fullRange=true"
+pointer = "/data/varFileData/{unit}/A_477"
+scale = 1000.0
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+path = "/api/v1/hp_data?moduleId={module}&deviceId={unit}&application=android&messageId=1&lastUpdateTime=0&errorResponse=true&fullRange=true"
+pointer = "/data/varFileData/{unit}/A_3"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/api/v1/hp_data?moduleId={module}&deviceId={unit}&application=android&messageId=1&lastUpdateTime=0&errorResponse=true&fullRange=true"
+pointer = "/data/varFileData/{unit}/A_126"

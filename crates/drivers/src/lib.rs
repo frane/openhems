@@ -18,6 +18,7 @@ pub mod cognito;
 pub mod comlynx;
 pub mod composite;
 pub mod defa;
+pub mod dewarmte;
 pub mod discovery;
 pub mod dlms;
 pub mod duosida;
@@ -255,6 +256,8 @@ pub enum DriverConfig {
     Livisi(livisi::LivisiConfig),
     /// BLUETTI power stations of the first generation over Bluetooth LE.
     BluettiBle(bluetti_ble::BluettiBleConfig),
+    /// DeWarmte heat pumps through the DeWarmte cloud.
+    Dewarmte(dewarmte::DewarmteConfig),
     /// Waterkotte heat pumps through the EcoTouch web interface.
     Waterkotte(waterkotte::WaterkotteConfig),
     /// Duosida wallboxes over their local protocol.
@@ -582,6 +585,7 @@ pub fn build_with(
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
         DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
+        DriverConfig::Dewarmte(c) => Box::new(dewarmte::Dewarmte::new(c.clone())),
         DriverConfig::Waterkotte(c) => Box::new(waterkotte::Waterkotte::new(c.clone())),
         DriverConfig::Duosida(c) => Box::new(duosida::Duosida::new(c.clone())),
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
@@ -1857,6 +1861,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "dewarmte",
+        "DeWarmte",
+        "Heat pumps (DeWarmte cloud)",
+        &["DeWarmte Ao", "DeWarmte Pomp T", "DeWarmte heat pump"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "waterkotte",
         "Waterkotte",
         "Heat pumps (EcoTouch web interface, from 2020)",
@@ -2073,6 +2088,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "ratio",
     "evnex",
     "evcnet",
+    "dewarmte",
     "smappee_ev",
     "neurio",
     "sense",
@@ -2366,7 +2382,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "voltronic" => &["battery", "pv"],
         "victron_mk3" | "pylontech" => &["battery"],
         "duosida" => &["wallbox"],
-        "km200" | "waterkotte" => &["heat_pump"],
+        "km200" | "waterkotte" | "dewarmte" => &["heat_pump"],
         "bluetti_ble" => &["battery", "pv"],
         "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
@@ -2656,6 +2672,8 @@ mod catalog_tests {
             ("mk3-usb", "victron_mk3"),
             ("duosida", "duosida"),
             ("waterkotte", "waterkotte"),
+            ("dewarmte", "dewarmte"),
+            ("mastertherm", "http"),
             ("compress 6000", "km200"),
             ("force h2", "pylontech"),
             ("heliotherm", "modbus"),
