@@ -39,6 +39,7 @@ pub mod ohme;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod plugwise;
+pub mod powersensor;
 pub mod pulsatrix;
 pub mod rct;
 pub mod rijndael;
@@ -203,6 +204,8 @@ pub enum DriverConfig {
     Ohme(ohme::OhmeConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
+    /// Powersensor plugs relaying their sensors.
+    Powersensor(powersensor::PowersensorConfig),
     /// APsystems ECU gateways (TCP 8899).
     ApsystemsEcu(apsystems_ecu::ApsystemsEcuConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
@@ -473,6 +476,7 @@ pub fn build_with(
         DriverConfig::Myenergi(c) => Box::new(myenergi::Myenergi::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
+        DriverConfig::Powersensor(c) => Box::new(powersensor::Powersensor::new(c.clone())),
         DriverConfig::ApsystemsEcu(c) => Box::new(apsystems_ecu::ApsystemsEcu::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
@@ -1414,6 +1418,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "powersensor",
+        "Powersensor",
+        "Plug with mains and solar sensors",
+        &["Powersensor plug", "Powersensor sensor", "Powersensor"],
+        &[HOST],
+    ),
+    (
         "plugwise",
         "Plugwise",
         "Smile P1",
@@ -1697,6 +1708,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
         "earn_e" | "plugwise" | "meter" => &["meter"],
+        "powersensor" => &["meter", "pv"],
         "ocpp" | "myenergi" | "ohme" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
