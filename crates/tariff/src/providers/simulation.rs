@@ -24,6 +24,45 @@ impl Simulation {
             tz: TimeZone::get(timezone).unwrap_or(TimeZone::UTC),
         }
     }
+
+    /// Quarter-hour prices of the local days `first` to `last`, both included.
+    pub fn days(&self, first: jiff::civil::Date, last: jiff::civil::Date) -> Result<PriceCurve, Error> {
+        let mut points = Vec::new();
+        let mut d = first;
+        while d <= last {
+            let start = d
+                .to_zoned_datetime(self.tz.clone())
+                .map_err(Error::parse)?
+                .timestamp();
+            let next = d
+                .tomorrow()
+                .map_err(Error::parse)?
+                .to_zoned_datetime(self.tz.clone())
+                .map_err(Error::parse)?
+                .timestamp();
+            let day = d
+                .to_zoned_datetime(TimeZone::UTC)
+                .map_err(Error::parse)?
+                .timestamp()
+                .as_second()
+                / 86_400;
+            let mut t = start;
+            while t < next {
+                let e = Timestamp::from_second(t.as_second() + 900).map_err(Error::parse)?;
+                let lt = t.to_zoned_datetime(self.tz.clone());
+                let hour = f64::from(lt.hour()) + f64::from(lt.minute()) / 60.0;
+                let mut p = PricePoint::new(
+                    Interval::new(t, e),
+                    Price::per_kwh(price_at(day, hour, d.month())),
+                );
+                p.quality = Quality::Measured;
+                points.push(p);
+                t = e;
+            }
+            d = d.tomorrow().map_err(Error::parse)?;
+        }
+        Ok(PriceCurve::new(points))
+    }
 }
 
 /// A number in [0, 1) that stays the same for a day.
@@ -69,41 +108,7 @@ impl PriceProvider for Simulation {
             today
         };
         let first = w.start.to_zoned_datetime(self.tz.clone()).date();
-        let mut points = Vec::new();
-        let mut d = first;
-        while d <= last {
-            let start = d
-                .to_zoned_datetime(self.tz.clone())
-                .map_err(Error::parse)?
-                .timestamp();
-            let next = d
-                .tomorrow()
-                .map_err(Error::parse)?
-                .to_zoned_datetime(self.tz.clone())
-                .map_err(Error::parse)?
-                .timestamp();
-            let day = d
-                .to_zoned_datetime(TimeZone::UTC)
-                .map_err(Error::parse)?
-                .timestamp()
-                .as_second()
-                / 86_400;
-            let mut t = start;
-            while t < next {
-                let e = Timestamp::from_second(t.as_second() + 900).map_err(Error::parse)?;
-                let lt = t.to_zoned_datetime(self.tz.clone());
-                let hour = f64::from(lt.hour()) + f64::from(lt.minute()) / 60.0;
-                let mut p = PricePoint::new(
-                    Interval::new(t, e),
-                    Price::per_kwh(price_at(day, hour, d.month())),
-                );
-                p.quality = Quality::Measured;
-                points.push(p);
-                t = e;
-            }
-            d = d.tomorrow().map_err(Error::parse)?;
-        }
-        Ok(clip(points, w))
+        Ok(clip(self.days(first, last)?.points().to_vec(), w))
     }
 }
 

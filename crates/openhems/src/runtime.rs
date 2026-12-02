@@ -25,6 +25,8 @@ use tokio::sync::{broadcast, mpsc, oneshot, watch};
 
 use crate::config::{Config, DeviceDriver};
 
+mod history;
+
 /// A clock that follows tokio's time, so paused tests and the simulator can run fast.
 pub struct TokioClock {
     base: Timestamp,
@@ -2227,6 +2229,10 @@ pub async fn run(
         secrets_path: opts.secrets_path.clone(),
         last_blocked: BTreeSet::new(),
     };
+    // A fresh demo house starts with a month behind it.
+    if openhems_api::demo_mode() {
+        core.seed_history(&world);
+    }
     // EEBUS limits (LPC): the implementation guide spaces writes five minutes apart, and
     // the guard holds a change back until then. The write policy follows the same rhythm,
     // so a held-back change is not taken for the device ignoring it.
