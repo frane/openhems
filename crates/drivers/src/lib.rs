@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 pub mod apsystems_ecu;
+pub mod chargeu;
 pub mod comlynx;
 pub mod composite;
 pub mod discovery;
@@ -214,6 +215,8 @@ pub enum DriverConfig {
     Ohme(ohme::OhmeConfig),
     /// Hypervolt chargers through the Hypervolt cloud.
     Hypervolt(hypervolt::HypervoltConfig),
+    /// CHARGEU charging stations (web interface).
+    Chargeu(chargeu::ChargeuConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -496,6 +499,7 @@ pub fn build_with(
         DriverConfig::Homevolt(c) => Box::new(homevolt::Homevolt::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
+        DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1448,6 +1452,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "chargeu",
+        "CHARGEU",
+        "Charging stations (web interface)",
+        &["CHARGEU base 32A", "CHARGEU base", "CHARGEU portable"],
+        &[HOST],
+    ),
+    (
         "homevolt",
         "Homevolt",
         "Battery (local API)",
@@ -1843,7 +1854,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
-        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" => &["wallbox"],
+        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -2115,6 +2126,7 @@ mod catalog_tests {
             ("growatt thor", "ocpp"),
             ("hypervolt", "hypervolt"),
             ("homevolt", "homevolt"),
+            ("chargeu", "chargeu"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
