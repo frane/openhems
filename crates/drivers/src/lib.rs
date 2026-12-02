@@ -55,6 +55,7 @@ pub mod shelly;
 pub mod sigenergy;
 pub mod sma_speedwire;
 pub mod smgw;
+pub mod solax_micro;
 pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
@@ -229,6 +230,8 @@ pub enum DriverConfig {
     Wolf(wolf::WolfConfig),
     /// Thermia heat pumps through Thermia Online.
     Thermia(thermia::ThermiaConfig),
+    /// SolaX X1 Micro inverters (local).
+    SolaxMicro(solax_micro::SolaxMicroConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -516,6 +519,7 @@ pub fn build_with(
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
         DriverConfig::Thermia(c) => Box::new(thermia::Thermia::new(c.clone())),
+        DriverConfig::SolaxMicro(c) => Box::new(solax_micro::SolaxMicro::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1468,6 +1472,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "solax_micro",
+        "SolaX",
+        "X1 Micro (local)",
+        &[
+            "SolaX X1-Micro 2 in 1",
+            "SolaX X1 Micro",
+            "SolaX X1-Micro 600",
+            "SolaX X1-Micro 800",
+        ],
+        &[
+            HOST,
+            f("serial", "text", true, None),
+            f("rated_power", "number", false, Some("800")),
+        ],
+    ),
+    (
         "chargeu",
         "CHARGEU",
         "Charging stations (web interface)",
@@ -1946,7 +1966,9 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "go_e" | "keba" | "wattpilot" | "e3dc_rscp" | "openwb_native" | "evse_master" | "nrgkick_ble"
         | "pulsatrix" => &["wallbox"],
         "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
-        "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
+        "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" | "solax_micro" => {
+            &["pv"]
+        }
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
@@ -2231,6 +2253,7 @@ mod catalog_tests {
             ("envertech", "http"),
             ("wolf cha", "wolf"),
             ("thermia calibra", "thermia"),
+            ("x1 micro", "solax_micro"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),

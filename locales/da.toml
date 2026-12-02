@@ -787,6 +787,7 @@
 "p_charger_id" = "Lader-ID (tom for den første)"
 "p_phone" = "Telefonnummer (som i appen, med landekode)"
 "p_station_id" = "Anlægs-ID"
+"p_rated_power" = "Nominel effekt (W)"
 "p_gateway_id" = "Gateway-ID (fra HAN-adressen)"
 "p_meter_id" = "Måler-ID (tom for den første måler)"
 "p_server" = "Server"
