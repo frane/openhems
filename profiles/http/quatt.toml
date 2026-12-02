@@ -1,0 +1,46 @@
+# Quatt hybrid and all-electric heat pumps through the Quatt CIC (local JSON feed).
+id = "quatt"
+vendor = "Quatt"
+model = "Hybrid / All-Electric (CIC local API)"
+description = "Heat pump: electrical power, heat output, outdoor and water temperatures"
+url = "http://{host}:8080"
+poll = "10s"
+products = ["Quatt Hybrid", "Quatt Duo", "Quatt All-Electric", "Quatt CIC"]
+quirks = [
+  "The CIC serves /beta/feed/data.json on port 8080 in the home network.",
+  "A second outdoor unit (Duo) appears as hp2; openHEMS adds its power when present.",
+]
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+path = "/beta/feed/data.json"
+pointer = "/hp1/powerInput"
+
+[[read]]
+channel = "power"
+path = "/beta/feed/data.json"
+pointer = "/hp2/powerInput"
+missing = 0
+add = true
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+path = "/beta/feed/data.json"
+pointer = "/hp1/temperatureOutside"
+
+[[read]]
+channel = "temperature"
+of = "flow"
+path = "/beta/feed/data.json"
+pointer = "/hp1/temperatureWaterOut"
+
+[[read]]
+channel = "temperature"
+of = "return"
+path = "/beta/feed/data.json"
+pointer = "/hp1/temperatureWaterIn"
