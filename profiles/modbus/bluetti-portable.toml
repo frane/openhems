@@ -1,0 +1,54 @@
+# BLUETTI power stations over Modbus TCP (holding registers, unit 1).
+#
+# PV power 50004 (u16, W), grid input power 50006 (i16, W), battery state of charge 51004
+# (%). These models report the battery current without its direction, so the battery
+# power is not read.
+id = "bluetti-portable"
+vendor = "BLUETTI"
+model = "Power stations (Modbus TCP)"
+description = "PV and grid power, state of charge"
+unit = 1
+poll = "10s"
+products = [
+  "BLUETTI AC200L",
+  "BLUETTI AC200PL",
+  "BLUETTI AC240",
+  "BLUETTI AC300",
+  "BLUETTI AC500",
+  "BLUETTI EP500 Pro",
+]
+quirks = ["Modbus TCP is switched on in the BLUETTI app or on the device's web page."]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 50004
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 50006
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 51004

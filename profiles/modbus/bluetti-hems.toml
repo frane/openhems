@@ -1,0 +1,80 @@
+# BLUETTI home and balcony systems over Modbus TCP (holding registers, unit 1).
+#
+# 32-bit values have the low word first. PV power 50004 (u32, W), grid input power 50006
+# (i32, W), lifetime grid energy in 50016 and out 50018 (u32, 0.1 kWh), battery voltage
+# 51002 (0.1 V), current 51003 (0.1 A, without direction), state of charge 51004 (%),
+# charging state 51006 (0 idle, 1 charging, 2 discharging).
+id = "bluetti-hems"
+vendor = "BLUETTI"
+model = "Home and balcony systems (Modbus TCP)"
+description = "PV, grid and battery power, state of charge, grid counters"
+unit = 1
+poll = "10s"
+products = ["BLUETTI EP2000", "BLUETTI Balco 260", "BLUETTI Balco 500", "BLUETTI HEMS"]
+quirks = ["Modbus TCP is switched on in the BLUETTI app or on the device's web page."]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 50004
+type = "u32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 50006
+type = "i32"
+word_order = "little"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 50016
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 50018
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 51003
+scale = 0.1
+times = { table = "holding", address = 51002, type = "u16", scale = 0.1 }
+sign_from = { table = "holding", address = 51006, bit = 1, negative_when_set = true }
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 51004

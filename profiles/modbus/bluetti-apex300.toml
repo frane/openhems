@@ -1,0 +1,77 @@
+# BLUETTI Apex 300 over Modbus TCP (holding registers, unit 1).
+#
+# 32-bit values have the low word first. PV power 50004 (u16, W), grid input power 50006
+# (i16, W), lifetime grid energy in 50016 and out 50018 (u32, 0.1 kWh), battery voltage
+# 51002 (0.01 V), current 51003 (0.1 A, without direction), state of charge 51004 (%),
+# charging state 51006 (0 idle, 1 charging, 2 discharging).
+id = "bluetti-apex300"
+vendor = "BLUETTI"
+model = "Apex 300 (Modbus TCP)"
+description = "PV, grid and battery power, state of charge, grid counters"
+unit = 1
+poll = "10s"
+products = ["BLUETTI Apex 300", "BLUETTI PA030"]
+quirks = ["Modbus TCP is switched on in the BLUETTI app or on the device's web page."]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 50004
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 50006
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 50016
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 50018
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 51003
+scale = 0.1
+times = { table = "holding", address = 51002, type = "u16", scale = 0.01 }
+sign_from = { table = "holding", address = 51006, bit = 1, negative_when_set = true }
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 51004
