@@ -2022,6 +2022,7 @@ mod catalog_tests {
             ("nibe f730", "http"),
             ("aquarea l series", "mqtt"),
             ("heishamon", "mqtt"),
+            ("qube heat pump", "modbus"),
             ("smile p1", "plugwise"),
             ("powersensor", "powersensor"),
             ("givenergy", "giv_energy"),

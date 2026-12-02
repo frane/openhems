@@ -1,0 +1,60 @@
+# Qube heat pumps (HR-energy) over Modbus TCP.
+#
+# Input registers hold 32-bit floats, high word first: hot water temperature 30, electrical
+# power 61 (W), electrical energy 69 (kWh). SG Ready is two coils, A at 65 and B at 66:
+# blocked A, normal neither, recommended B, forced both.
+id = "qube"
+vendor = "Qube"
+model = "Heat pump (Modbus TCP)"
+description = "Heat pump: SG Ready over Modbus, power, energy, hot water temperature"
+unit = 1
+poll = "10s"
+products = ["Qube heat pump", "HR-energy Qube", "Qube Linq"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 61
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 69
+type = "f32"
+scale = 1000
+every = 6
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 30
+type = "f32"
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.1 = [
+  { table = "coil", address = 65, value = 1.0 },
+  { table = "coil", address = 66, value = 0.0 },
+]
+sequences.2 = [
+  { table = "coil", address = 65, value = 0.0 },
+  { table = "coil", address = 66, value = 0.0 },
+]
+sequences.3 = [
+  { table = "coil", address = 65, value = 0.0 },
+  { table = "coil", address = 66, value = 1.0 },
+]
+sequences.4 = [
+  { table = "coil", address = 65, value = 1.0 },
+  { table = "coil", address = 66, value = 1.0 },
+]
