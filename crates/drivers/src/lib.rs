@@ -15,6 +15,7 @@ pub mod chargebig;
 pub mod chargeu;
 pub mod comlynx;
 pub mod composite;
+pub mod defa;
 pub mod discovery;
 pub mod dlms;
 pub mod e3dc_rscp;
@@ -220,6 +221,8 @@ pub enum DriverConfig {
     Chargeu(chargeu::ChargeuConfig),
     /// chargeBIG charge points through the chargeBIG cloud.
     Chargebig(chargebig::ChargebigConfig),
+    /// DEFA Power chargers through the DEFA cloud.
+    Defa(defa::DefaConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -504,6 +507,7 @@ pub fn build_with(
         DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
+        DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1602,6 +1606,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "defa",
+        "DEFA",
+        "Power (DEFA cloud, sign-in by SMS)",
+        &["DEFA Power", "DEFA eRange"],
+        &[
+            f("phone", "text", true, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "ohme",
         "Ohme",
         "Home Pro, ePod, Go (Ohme cloud)",
@@ -1626,7 +1640,11 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 ];
 
 /// Native drivers that reach the device through the maker's cloud.
-const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point", "hypervolt", "chargebig"];
+const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point", "hypervolt", "chargebig", "defa"];
+
+/// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
+/// SMS or e-mail and is typed into the form.
+pub const CODE_SIGN_IN: &str = "code:";
 
 /// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
 /// [`oauth_finish`].
@@ -1634,6 +1652,15 @@ pub async fn oauth_start(
     profile: &str,
     params: &std::collections::BTreeMap<String, String>,
 ) -> Result<(String, String), String> {
+    if profile == "defa" {
+        // No browser: the code comes by SMS and is typed into the form.
+        let phone = params.get("phone").map(|p| p.trim()).unwrap_or_default();
+        if phone.is_empty() {
+            return Err("phone number missing".into());
+        }
+        defa::send_code(phone).await?;
+        return Ok((CODE_SIGN_IN.into(), String::new()));
+    }
     if profile.starts_with("vehicle-") {
         let http = openhems_http::Client::new();
         return vehicles::sign_in_start(&http, &vehicle_config(params))
@@ -1669,6 +1696,10 @@ pub async fn oauth_finish(
     returned: &str,
     verifier: &str,
 ) -> Result<String, String> {
+    if profile == "defa" {
+        let phone = params.get("phone").map(|p| p.trim()).unwrap_or_default();
+        return defa::sign_in(phone, returned).await;
+    }
     let http = openhems_http::Client::new();
     if profile.starts_with("vehicle-") {
         return vehicles::sign_in_finish(&http, &vehicle_config(params), returned, verifier)
@@ -1869,7 +1900,9 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
-        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" => &["wallbox"],
+        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
+            &["wallbox"]
+        }
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -1986,7 +2019,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 secret: false,
                 login: false,
                 cloud: CLOUD_NATIVE.contains(driver),
-                oauth: false,
+                oauth: fields.iter().any(|f| f.kind == "hidden"),
                 params: Vec::new(),
                 optional: Vec::new(),
                 fields: fields.to_vec(),
@@ -2143,6 +2176,7 @@ mod catalog_tests {
             ("homevolt", "homevolt"),
             ("chargeu", "chargeu"),
             ("chargebig", "chargebig"),
+            ("defa power", "defa"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),

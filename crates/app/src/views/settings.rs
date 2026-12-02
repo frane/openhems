@@ -707,9 +707,14 @@ pub fn AddDevice() -> Element {
                                     "{l.t(\"oauth_start\")}"
                                 }
                             } else {
-                                div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps\")}" }
-                                a { class: "btn soft", href: "{oauth_url}", target: "_blank", rel: "noopener", "{l.t(\"oauth_open\")}" }
-                                input { class: "input", placeholder: "https://…?code=…", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
+                                if oauth_url() == openhems_drivers::CODE_SIGN_IN {
+                                    div { class: "muted", style: "max-width:60ch", "{l.t(\"code_steps\")}" }
+                                    input { class: "input", inputmode: "numeric", autocomplete: "one-time-code", placeholder: "{l.t(\"code_placeholder\")}", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
+                                } else {
+                                    div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps\")}" }
+                                    a { class: "btn soft", href: "{oauth_url}", target: "_blank", rel: "noopener", "{l.t(\"oauth_open\")}" }
+                                    input { class: "input", placeholder: "https://…?code=…", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
+                                }
                                 button { class: "btn",
                                     onclick: move |_| {
                                         let Some(i) = chosen() else { return };
