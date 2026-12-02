@@ -57,6 +57,7 @@ device = "inverter"
 
 [[asset]]
 id = "pv"
+area = "Roof"
 name = "PV"
 kind = "pv"
 device = "inverter"
@@ -64,6 +65,7 @@ params = { type = "pv", arrays = [{ name = "South", peak_power = 10000.0, tilt =
 
 [[asset]]
 id = "battery"
+area = "Basement"
 name = "Battery"
 kind = "battery"
 device = "inverter"
@@ -71,6 +73,7 @@ params = { type = "battery", capacity = 10000.0, max_charge = 5000.0, max_discha
 
 [[asset]]
 id = "wallbox"
+area = "Garage"
 name = "Wallbox"
 kind = "wallbox"
 device = "charger"
@@ -82,6 +85,7 @@ params = { type = "charger", min_current = 6.0, max_current = 16.0, phases = 3, 
 
 [[asset]]
 id = "car"
+area = "Garage"
 name = "Car"
 kind = "vehicle"
 parent = "wallbox"
@@ -91,6 +95,7 @@ params = { type = "vehicle", capacity = 60000.0 }
 
 [[asset]]
 id = "heatpump"
+area = "Basement"
 name = "Heat pump"
 kind = "heat_pump"
 device = "heatpump"
@@ -101,6 +106,7 @@ params = { type = "heat_pump", rated_power = 2500.0, hot_water = { volume_litres
 
 [[asset]]
 id = "pool"
+area = "Garden"
 name = "Pool pump"
 kind = "load"
 device = "relays"

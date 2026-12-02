@@ -106,6 +106,14 @@
 "mo_on" = "Marche"
 
 [app]
+"panel_sub" = "Pour une tablette murale : grands chiffres et vos appareils par pièce."
+"nav_panel" = "Écran mural"
+"panel_in_use" = "Consommation"
+"panel_no_room" = "Sans pièce"
+"panel_full" = "Plein écran"
+"panel_exit" = "Retour à l'application"
+"panel_close" = "Fermer"
+"panel_rooms_hint" = "Attribuez une pièce à vos appareils dans Réglages, Appareils, et l'écran les regroupe par pièce."
 "set_by_brand" = "Par marque ou modèle"
 "set_group_home" = "Votre maison"
 "set_group_costs" = "Coûts et réseau"

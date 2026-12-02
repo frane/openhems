@@ -106,6 +106,14 @@
 "mo_on" = "Aan"
 
 [app]
+"panel_sub" = "Voor een tablet aan de muur: grote cijfers en je apparaten per ruimte."
+"nav_panel" = "Wandpaneel"
+"panel_in_use" = "Verbruik"
+"panel_no_room" = "Zonder ruimte"
+"panel_full" = "Volledig scherm"
+"panel_exit" = "Terug naar de app"
+"panel_close" = "Sluiten"
+"panel_rooms_hint" = "Geef je apparaten een ruimte onder Instellingen, Apparaten, dan groepeert het paneel ze per ruimte."
 "set_by_brand" = "Op merk of model"
 "set_group_home" = "Je huis"
 "set_group_costs" = "Kosten en net"

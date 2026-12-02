@@ -602,3 +602,64 @@ button.switch { border: 0; padding: 0; cursor: pointer; }
 }
 .s-titled > .card > h2:first-child { font-size: 0; margin: 0; }
 .s-titled > .card > h2:first-child .hint { display: block; font-size: 13px; margin: 0 0 12px; }
+
+/* ---------- Wall panel: a tablet on the wall, read from across the room ---------- */
+.shell.wall-mode { grid-template-columns: 1fr; background: var(--bg); }
+.shell.wall-mode .rail, .shell.wall-mode .tabbar { display: none; }
+.shell.wall-mode main.content { max-width: none; padding: 28px 36px 36px; }
+.shell.wall-mode:has(.wall.night) { background: #0f1030; }
+.wall { display: flex; flex-direction: column; gap: 30px; min-height: calc(100vh - 64px); }
+.wall.night { --ink: #f4f1e8; --ink-2: #b9b8cc; --ink-3: #807f99; --surface: #191a45; --border: #2a2b5e; --rule: #24255a; --tint: #22235a; --brand-tint: #2a2b6e; color: var(--ink); }
+.wall-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 36px; }
+.wall-time { font-size: 104px; line-height: 0.9; font-weight: 640; font-stretch: 82%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.wall-date { font-size: 19px; color: var(--ink-2); margin-top: 10px; }
+.wall-line { font-size: 30px; line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; margin: 0 0 6px; max-width: 30ch; }
+.wall-tools { display: flex; gap: 8px; align-self: start; }
+.wall-tool { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+.wall-tool:hover { color: var(--ink); }
+.wall-tool:focus-visible, .wall-room:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.wall-tool .ic { width: 20px; height: 20px; }
+.wall-numbers { display: flex; flex-wrap: wrap; gap: 18px 44px; padding-bottom: 4px; }
+.wall-num { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 4px solid var(--grid); min-width: 150px; }
+.wall-num.sun { border-color: var(--solar); } .wall-num.battery { border-color: var(--battery); }
+.wall-num.use { border-color: var(--brand); } .wall.night .wall-num.use { border-color: #8c89ff; }
+.wall-num.price { border-color: var(--ink-3); } .wall-num.price.cheap { border-color: var(--schedule); } .wall-num.price.dear { border-color: var(--heat); }
+.wall-num .k { font-size: 15px; color: var(--ink-2); font-weight: 520; }
+.wall-num .v { font-size: 46px; line-height: 1; font-weight: 620; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wall-num .s { font-size: 13.5px; color: var(--ink-3); }
+.wall-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.wall-room { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px 22px 12px; cursor: pointer; }
+.wall-room:hover { border-color: var(--ink-3); }
+.wall-room h2 { font-size: 21px; font-weight: 620; margin: 0 0 8px; letter-spacing: -0.01em; }
+.wall-thing { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule); }
+.wall-thing:first-of-type { border-top: 0; }
+.wall-thing .ico, .wall-control .ico { color: var(--ink-3); display: grid; }
+.wall-thing .ico .ic { width: 22px; height: 22px; }
+.wall-thing .n { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-thing .v { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wall-thing.on .ico, .wall-thing.on .v { color: var(--brand); }
+.wall.night .wall-thing.on .ico, .wall.night .wall-thing.on .v { color: #a9a6ff; }
+.wall-hint { color: var(--ink-2); font-size: 16px; margin: 0; }
+.wall-veil { position: fixed; inset: 0; background: rgba(15, 16, 48, 0.35); z-index: 60; }
+.wall-sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); z-index: 61; background: var(--surface); border-left: 1px solid var(--border);
+  padding: 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; box-shadow: -20px 0 60px rgba(15, 16, 48, 0.25); animation: sheet-in 0.22s var(--ease) both; }
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.wall-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.wall-sheet-head h2 { font-size: 28px; margin: 0; font-weight: 640; letter-spacing: -0.02em; }
+.wall-control { border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.wall-control-head { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.wall-control .ico .ic { width: 24px; height: 24px; }
+.wall-control .n { font-size: 19px; font-weight: 600; }
+.wall-control .s { font-size: 14px; color: var(--ink-2); }
+.wall-control .v { font-size: 26px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.wall-control .seg { width: 100%; }
+.wall-control .seg button { flex: 1; padding: 12px 10px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .wall-sheet { animation: none; } }
+@media (max-width: 760px) {
+  .shell.wall-mode main.content { padding: 16px 16px 24px; }
+  .wall-top { grid-template-columns: 1fr auto; gap: 14px; }
+  .wall-line { grid-column: 1 / -1; grid-row: 2; font-size: 22px; }
+  .wall-time { font-size: 72px; }
+  .wall-num .v { font-size: 34px; }
+  .wall-num { min-width: 120px; }
+}

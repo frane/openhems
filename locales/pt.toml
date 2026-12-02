@@ -106,6 +106,14 @@
 "mo_on" = "Ligado"
 
 [app]
+"panel_sub" = "Para um tablet na parede: números grandes e os dispositivos por divisão."
+"nav_panel" = "Painel de parede"
+"panel_in_use" = "Consumo"
+"panel_no_room" = "Sem divisão"
+"panel_full" = "Ecrã inteiro"
+"panel_exit" = "Voltar à aplicação"
+"panel_close" = "Fechar"
+"panel_rooms_hint" = "Atribua uma divisão aos dispositivos em Definições, Dispositivos, e o painel agrupa-os por divisão."
 "set_by_brand" = "Por marca ou modelo"
 "set_group_home" = "A sua casa"
 "set_group_costs" = "Custos e rede"

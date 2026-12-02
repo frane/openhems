@@ -533,6 +533,14 @@ fn Display() -> Element {
                     },
                 }
             }
+            button { class: "s-row", onclick: move |_| super::go(ctx, Page::Panel),
+                span { class: "s-ico", Icon { name: "panel" } }
+                span { class: "s-txt",
+                    span { class: "s-title", "{l.t(\"nav_panel\")}" }
+                    span { class: "s-sum", "{l.t(\"panel_sub\")}" }
+                }
+                span { class: "s-chev", Icon { name: "right" } }
+            }
         }
     }
 }

@@ -106,6 +106,14 @@
 "mo_on" = "An"
 
 [app]
+"panel_sub" = "Für ein Tablet an der Wand: große Zahlen und deine Geräte nach Räumen."
+"nav_panel" = "Wandpanel"
+"panel_in_use" = "Verbrauch"
+"panel_no_room" = "Ohne Raum"
+"panel_full" = "Vollbild"
+"panel_exit" = "Zurück zur App"
+"panel_close" = "Schließen"
+"panel_rooms_hint" = "Gib deinen Geräten unter Einstellungen, Geräte einen Raum, dann ordnet das Panel sie nach Räumen."
 "set_by_brand" = "Nach Marke oder Modell"
 "set_group_home" = "Dein Zuhause"
 "set_group_costs" = "Kosten und Netz"

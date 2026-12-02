@@ -106,6 +106,14 @@
 "mo_on" = "Til"
 
 [app]
+"panel_sub" = "Til en tablet på væggen: store tal og dine enheder efter rum."
+"nav_panel" = "Vægpanel"
+"panel_in_use" = "Forbrug"
+"panel_no_room" = "Uden rum"
+"panel_full" = "Fuld skærm"
+"panel_exit" = "Tilbage til appen"
+"panel_close" = "Luk"
+"panel_rooms_hint" = "Giv dine enheder et rum under Indstillinger, Enheder, så grupperer panelet dem efter rum."
 "set_by_brand" = "Efter mærke eller model"
 "set_group_home" = "Dit hjem"
 "set_group_costs" = "Omkostninger og elnet"
