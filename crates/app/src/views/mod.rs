@@ -283,7 +283,6 @@ fn Rail() -> Element {
                     div { class: if expert { "switch on" } else { "switch" } }
                     span { "{l.t(\"expert_mode\")}" }
                 }
-                a { href: "/classic", class: "faint", style: "text-decoration:none", "{l.t(\"classic_view\")}" }
                 span { "v{be.version()}" }
             }
         }

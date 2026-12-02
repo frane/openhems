@@ -370,6 +370,14 @@ main.content { padding: 24px 28px 56px; max-width: 1280px; width: 100%; }
 .chart rect.b { transition: opacity 0.15s; }
 .chart g.col:hover rect.b { opacity: 0.8; }
 .chart .now { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .hov { outline: none; cursor: crosshair; }
+.chart .hov .hit { fill: transparent; }
+.chart .hov .cross { stroke: var(--ink); stroke-width: 1; opacity: 0; pointer-events: none; }
+.chart .hov .tip { opacity: 0; pointer-events: none; }
+.chart .hov .tip rect { fill: var(--surface); stroke: var(--border); filter: drop-shadow(0 4px 10px rgba(23, 23, 39, 0.12)); }
+.chart .hov .tip text { font-size: 12px; fill: var(--ink-2); }
+.chart .hov .tip text.t0 { fill: var(--ink); font-weight: 620; }
+.chart .hov:hover .cross, .chart .hov:focus .cross, .chart .hov:hover .tip, .chart .hov:focus .tip { opacity: 1; }
 .chart.mirror .side { font-size: 12px; fill: var(--ink-2); font-weight: 560; }
 .chart.mirror.compact { display: none; }
 .chart.mirror.compact text { font-size: 12.5px; }

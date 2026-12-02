@@ -187,6 +187,75 @@ pub fn PlanPage() -> Element {
         t += 3600;
     }
     let reasons = plan.explanation.clone();
+    // What the pointer shows over each step: the time, the price, the sun, the battery,
+    // the grid and every device that runs.
+    let named: Vec<(openhems_model::AssetId, String)> = site
+        .assets
+        .iter()
+        .filter(|a| {
+            matches!(
+                a.kind,
+                AssetKind::Wallbox
+                    | AssetKind::HeatPump
+                    | AssetKind::HeatingRod
+                    | AssetKind::Appliance
+                    | AssetKind::Load
+            )
+        })
+        .map(|a| (a.id.clone(), a.name.clone()))
+        .collect();
+    let hover: Vec<(f64, f64, Vec<String>)> = steps
+        .iter()
+        .map(|st| {
+            let (a, b) = (
+                x(st.interval.start.as_second().max(now.as_second()) as f64),
+                x(st.interval.end.as_second() as f64),
+            );
+            let mut lines = vec![format!(
+                "{}–{}",
+                super::scene::when(l, st.interval.start, &tz, now),
+                fmt::hm(st.interval.end, &tz)
+            )];
+            lines.push(format!("{} {}", l.t("price"), fmt::ct(l, st.import_price)));
+            if st.pv_w > 20.0 {
+                lines.push(format!("{} {}", l.t("sun"), fmt::power_str(l, st.pv_w)));
+            }
+            let bw: f64 = batteries
+                .iter()
+                .filter_map(|id| st.devices.get(id))
+                .map(|d| d.power_w)
+                .sum();
+            let soc: Vec<f64> = batteries
+                .iter()
+                .filter_map(|id| st.devices.get(id).and_then(|d| d.state))
+                .collect();
+            if !soc.is_empty() {
+                let pct = soc.iter().sum::<f64>() / soc.len() as f64 * 100.0;
+                let mut t = format!("{} {pct:.0} %", l.t("battery"));
+                if bw > 50.0 {
+                    t.push_str(&format!(", {} {}", l.t("charging"), fmt::power_str(l, bw)));
+                } else if bw < -50.0 {
+                    t.push_str(&format!(", {} {}", l.t("discharging"), fmt::power_str(l, -bw)));
+                }
+                lines.push(t);
+            }
+            let g = st.net_grid_w();
+            if g.abs() > 50.0 {
+                lines.push(format!(
+                    "{} {} {}",
+                    l.t("grid"),
+                    fmt::power_str(l, g.abs()),
+                    l.t(if g > 0.0 { "drawing" } else { "feeding_in" })
+                ));
+            }
+            for (id, name) in &named {
+                if let Some(d) = st.devices.get(id).filter(|d| d.power_w > 50.0) {
+                    lines.push(format!("{name} {}", fmt::power_str(l, d.power_w)));
+                }
+            }
+            (a, b, lines)
+        })
+        .collect();
     rsx! {
         {head}
         div { class: "bento",
@@ -236,6 +305,27 @@ pub fn PlanPage() -> Element {
                                 line { x1: "{pad_l}", x2: "{w - 8.0}", y1: "{ry + 4.0}", y2: "{ry + 4.0}", stroke: "#e6e8ec" }
                                 for (a, b) in spans.iter() {
                                     rect { x: "{a}", y: "{ry}", width: "{(b - a).max(2.0)}", height: "8", rx: "2", fill: "{color}" }
+                                }
+                            }
+                        }
+                    }
+                    // Hover (or tap) a moment: a line through all bands and what happens then.
+                    for (a, b, lines) in hover.iter() {
+                        {
+                            let mid = (a + b) / 2.0;
+                            let box_w = 196.0;
+                            let box_h = 12.0 + lines.len() as f64 * 17.0;
+                            let bx = if mid > w / 2.0 { mid - box_w - 10.0 } else { mid + 10.0 };
+                            rsx! {
+                                g { class: "hov", tabindex: "0",
+                                    rect { class: "hit", x: "{a}", y: "{top0}", width: "{(b - a).max(1.0)}", height: "{h - 22.0 - top0}" }
+                                    line { class: "cross", x1: "{mid}", x2: "{mid}", y1: "{top0}", y2: "{h - 22.0}" }
+                                    g { class: "tip",
+                                        rect { x: "{bx}", y: "{top0}", width: "{box_w}", height: "{box_h}", rx: "8" }
+                                        for (i, t) in lines.iter().enumerate() {
+                                            text { class: if i == 0 { "t0" } else { "" }, x: "{bx + 10.0}", y: "{top0 + 20.0 + i as f64 * 17.0}", "{t}" }
+                                        }
+                                    }
                                 }
                             }
                         }

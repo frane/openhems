@@ -124,7 +124,6 @@ pub fn SettingsPage() -> Element {
                 div { class: "muted", "{l.t(\"api_sub\")}" }
                 div { class: "row", style: "margin-top:12px",
                     a { class: "btn soft small", href: "/api/openapi.json", target: "_blank", "OpenAPI" }
-                    a { class: "btn soft small", href: "/classic", "{l.t(\"classic_view\")}" }
                 }
             }
             if use_context::<Backend>().is_admin() {
