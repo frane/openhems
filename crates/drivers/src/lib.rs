@@ -24,6 +24,7 @@ pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
+pub mod energenie;
 pub mod evsemaster;
 pub mod felicity;
 pub mod fritz;
@@ -33,6 +34,7 @@ pub mod givenergy;
 pub mod goe;
 pub mod gpio;
 pub mod hinen;
+pub mod hisense_ac;
 pub mod homevolt;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
@@ -40,6 +42,7 @@ pub mod kaco_nh3;
 pub mod kasa;
 pub mod keba;
 pub mod knx;
+pub mod livisi;
 pub mod meters;
 pub mod myenergi;
 pub mod neurio;
@@ -235,6 +238,12 @@ pub enum DriverConfig {
     Chargebig(chargebig::ChargebigConfig),
     /// Smappee EV chargers through the Smappee dashboard.
     SmappeeEv(smappee_ev::SmappeeEvConfig),
+    /// Energenie USB power strips (Linux hidraw).
+    Energenie(energenie::EnergenieConfig),
+    /// Hisense air conditioners with the AEH-W4A1 module.
+    HisenseAc(hisense_ac::HisenseAcConfig),
+    /// LIVISI switch actuators through the local controller.
+    Livisi(livisi::LivisiConfig),
     /// Neurio home energy monitors through the Neurio cloud.
     Neurio(neurio::NeurioConfig),
     /// Sense home energy monitors through the Sense cloud.
@@ -542,6 +551,9 @@ pub fn build_with(
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
+        DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
+        DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
+        DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
         DriverConfig::Sense(c) => Box::new(sense::Sense::new(c.clone())),
         DriverConfig::Ratio(c) => Box::new(ratio::Ratio::new(c.clone())),
@@ -1755,6 +1767,44 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "energenie",
+        "Energenie",
+        "USB power strip (Linux)",
+        &[
+            "Energenie EG-PMS2",
+            "Energenie EG-PM2",
+            "Energenie EG-PMS",
+            "Gembird SIS-PMS",
+        ],
+        &[
+            f("hidraw", "text", true, Some("/dev/hidraw0")),
+            f("socket", "number", true, Some("1")),
+        ],
+    ),
+    (
+        "hisense_ac",
+        "Hisense",
+        "Air conditioner (AEH-W4A1 Wi-Fi module)",
+        &["Hisense AEH-W4A1", "Hisense air conditioner"],
+        &[HOST],
+    ),
+    (
+        "livisi",
+        "LIVISI",
+        "Switch actuators (local controller)",
+        &[
+            "LIVISI SmartHome",
+            "LIVISI adapter plug",
+            "innogy SmartHome",
+            "RWE SmartHome",
+        ],
+        &[
+            HOST,
+            f("password", "password", true, None),
+            f("device_name", "text", true, None),
+        ],
+    ),
+    (
         "neurio",
         "Neurio",
         "Home energy monitor (Neurio cloud)",
@@ -2156,6 +2206,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         | "ratio" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
+        "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
@@ -2435,6 +2486,9 @@ mod catalog_tests {
             ("powerness m01", "tuya"),
             ("smappee ev wall", "smappee_ev"),
             ("neurio", "neurio"),
+            ("energenie", "energenie"),
+            ("aeh-w4a1", "hisense_ac"),
+            ("livisi", "livisi"),
             ("sense flex", "sense"),
             ("smappee genius", "mqtt"),
             ("defa power", "defa"),
