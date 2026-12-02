@@ -1,0 +1,21 @@
+# Zeversolar inverters through their Wi-Fi module: a plain-text status page.
+id = "zeversolar"
+vendor = "Zeversolar"
+model = "Inverters with Wi-Fi module"
+description = "PV inverter: AC power"
+products = ["Zeversolar Zeverlution", "Zeversolar Evershine", "Zeversolar TLC"]
+poll = "10s"
+quirks = [
+  "/home.cgi answers whitespace-separated values; the AC power follows the inverter's serial number (some firmware puts one more field in between).",
+  "The page only gives today's energy, no lifetime counter.",
+]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/home.cgi"
+pointer = ""
+regex = '^\s*(?:\S+\s+){11}(?:[^0-9\s]\S*\s+)?([0-9]+)\s'

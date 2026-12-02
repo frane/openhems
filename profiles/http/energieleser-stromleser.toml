@@ -1,0 +1,53 @@
+# energieleser stromleser: optical reader on the meter's info interface, local JSON API.
+id = "energieleser-stromleser"
+vendor = "energieleser"
+model = "stromleser"
+description = "Meter: power, per-phase power, energy in and out"
+products = ["energieleser stromleser one", "energieleser stromleser"]
+poll = "5s"
+quirks = [
+  "Values come as text with a unit (\"8.160 W\", \"1234.5 kWh\"); meters that leave out a code report nothing for it.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+path = "/v1/data"
+pointer = "/16.7.0"
+units = true
+
+[[read]]
+channel = "energy_in"
+path = "/v1/data"
+pointer = "/1.8.0"
+units = true
+
+[[read]]
+channel = "energy_out"
+path = "/v1/data"
+pointer = "/2.8.0"
+units = true
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/v1/data"
+pointer = "/36.7.0"
+units = true
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/v1/data"
+pointer = "/56.7.0"
+units = true
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/v1/data"
+pointer = "/76.7.0"
+units = true
