@@ -118,8 +118,9 @@ fn session_id() -> String {
 }
 
 /// The demo configuration of one house: the simulated household, listening locally, with
-/// simulated market prices and its own simulated sky instead of outside services.
-pub fn house_config(port: u16, seed: u64) -> String {
+/// simulated market prices and its own simulated sky instead of outside services. The seed
+/// is 32 bits: TOML integers end at `i64::MAX`.
+pub fn house_config(port: u16, seed: u32) -> String {
     EXAMPLE
         // Every visitor's household lives its own life.
         .replace(
@@ -151,7 +152,10 @@ impl Demo {
         let port = free_port()?;
         let dir = self.args.dir.join(&id);
         std::fs::create_dir_all(&dir)?;
-        std::fs::write(dir.join("openhems.toml"), house_config(port, rand::random()))?;
+        std::fs::write(
+            dir.join("openhems.toml"),
+            house_config(port, rand::random::<u32>()),
+        )?;
         let child = Command::new(&self.args.openhems)
             .args(["--config", "openhems.toml", "--secrets", "secrets.toml", "run"])
             .current_dir(&dir)
@@ -441,5 +445,13 @@ mod tests {
         assert!(c.contains("provider = \"simulation\""));
         assert!(!c.contains("energy_charts") && !c.contains("open_meteo") && !c.contains("co2_country"));
         assert_eq!(session_id().len(), 24);
+    }
+
+    #[test]
+    fn every_seed_gives_a_valid_configuration() {
+        for seed in [0, 7, u32::MAX] {
+            let c = house_config(41234, seed);
+            assert!(c.parse::<toml::Table>().is_ok(), "seed {seed}");
+        }
     }
 }

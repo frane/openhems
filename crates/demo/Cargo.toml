@@ -27,3 +27,6 @@ http-body-util = "0.1"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+toml.workspace = true
