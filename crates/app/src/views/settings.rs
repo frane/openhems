@@ -711,7 +711,11 @@ pub fn AddDevice() -> Element {
                                     div { class: "muted", style: "max-width:60ch", "{l.t(\"code_steps\")}" }
                                     input { class: "input", inputmode: "numeric", autocomplete: "one-time-code", placeholder: "{l.t(\"code_placeholder\")}", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
                                 } else {
-                                    div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps\")}" }
+                                    if oauth_url().contains("redirect_uri=msauth") {
+                                        div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps_app\")}" }
+                                    } else {
+                                        div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps\")}" }
+                                    }
                                     a { class: "btn soft", href: "{oauth_url}", target: "_blank", rel: "noopener", "{l.t(\"oauth_open\")}" }
                                     input { class: "input", placeholder: "https://…?code=…", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
                                 }

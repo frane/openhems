@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Sessão iniciada"
 "oauth_start" = "Iniciar sessão na conta"
 "oauth_steps" = "1. Abra a página de início de sessão e entre. 2. O fornecedor devolve o navegador a um endereço que pode não carregar; copie esse endereço completo da barra e cole-o aqui."
+"oauth_steps_app" = "1. Abra as ferramentas de programador do navegador (F12), separador Rede, depois abra a página de início de sessão e entre. 2. O último passo envia o navegador para um endereço msauth:// que não consegue abrir. Copie esse endereço do cabeçalho Location do último redirecionamento e cole-o aqui."
 "code_steps" = "Prima iniciar sessão: o código chega por SMS. Escreva-o aqui e confirme."
 "code_placeholder" = "Código do SMS"
 "oauth_open" = "Abrir a página de início de sessão"

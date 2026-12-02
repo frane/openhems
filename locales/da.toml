@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Logget ind"
 "oauth_start" = "Log ind på kontoen"
 "oauth_steps" = "1. Åbn login-siden og log ind. 2. Udbyderen sender browseren tilbage til en adresse, som måske ikke indlæses; kopiér hele adressen fra adresselinjen og indsæt den her."
+"oauth_steps_app" = "1. Åbn browserens udviklerværktøjer (F12), fanen Netværk, åbn derefter login-siden og log ind. 2. Sidste trin sender browseren til en msauth://-adresse, som den ikke kan åbne. Kopiér adressen fra Location-headeren i den sidste omdirigering, og indsæt den her."
 "code_steps" = "Tryk på log ind: koden kommer som SMS. Skriv den her og bekræft."
 "code_placeholder" = "Kode fra SMS"
 "oauth_open" = "Åbn login-siden"

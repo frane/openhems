@@ -240,6 +240,13 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         USER_PW,
     ),
     (
+        "lynkco",
+        "Lynk & Co",
+        "Lynk & Co app",
+        &["Lynk & Co 01 PHEV", "Lynk & Co 02", "Lynk & Co 08"],
+        &[VIN, SIGNED_IN, INTERVAL],
+    ),
+    (
         "volvo",
         "Volvo",
         "Connected Vehicle API",

@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Aangemeld"
 "oauth_start" = "Aanmelden bij het account"
 "oauth_steps" = "1. Open de aanmeldpagina en log in. 2. De aanbieder stuurt de browser naar een adres dat misschien niet laadt; kopieer dat volledige adres uit de adresbalk en plak het hier."
+"oauth_steps_app" = "1. Open de ontwikkelaarstools van de browser (F12), tabblad Netwerk, open dan de aanmeldpagina en meld je aan. 2. De laatste stap stuurt de browser naar een msauth://-adres dat hij niet kan openen. Kopieer dat adres uit de Location-header van de laatste doorverwijzing en plak het hier."
 "code_steps" = "Druk op aanmelden: de code komt per sms. Vul hem hier in en bevestig."
 "code_placeholder" = "Code uit de sms"
 "oauth_open" = "Aanmeldpagina openen"

@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Inloggad"
 "oauth_start" = "Logga in på kontot"
 "oauth_steps" = "1. Öppna inloggningssidan och logga in. 2. Leverantören skickar tillbaka webbläsaren till en adress som kanske inte laddas; kopiera hela adressen från adressfältet och klistra in den här."
+"oauth_steps_app" = "1. Öppna webbläsarens utvecklarverktyg (F12), fliken Nätverk, öppna sedan inloggningssidan och logga in. 2. Sista steget skickar webbläsaren till en msauth://-adress som den inte kan öppna. Kopiera adressen från Location-huvudet i den sista omdirigeringen och klistra in den här."
 "code_steps" = "Tryck på logga in: koden kommer med sms. Skriv den här och bekräfta."
 "code_placeholder" = "Kod från sms"
 "oauth_open" = "Öppna inloggningssidan"

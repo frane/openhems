@@ -1601,6 +1601,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             "Growatt THOR 11AS",
             "Growatt THOR 22AS",
             "Growatt THOR",
+            "GivEnergy EV Charger",
         ],
         &[
             f("charge_point", "text", true, None),

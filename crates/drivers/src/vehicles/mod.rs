@@ -17,6 +17,7 @@ pub mod ford;
 pub mod hyundai_us;
 pub mod jlr;
 pub mod livewire;
+pub mod lynkco;
 pub mod mazda;
 pub mod mercedes;
 pub mod myskoda;
@@ -558,7 +559,7 @@ pub fn browser_sign_in(brand: &str) -> bool {
     psa::brand(brand).is_some()
         || matches!(
             brand,
-            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini"
+            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini" | "lynkco"
         )
 }
 
@@ -574,6 +575,7 @@ pub async fn sign_in_start(http: &dyn openhems_http::Http, cfg: &VehicleConfig) 
         "ford" => ford::QUERY.url(&cfg.client_id, &cfg.redirect_uri),
         "ford_connect" => ford::CONNECT.url(&cfg.client_id, "https://localhost:3000"),
         "bmw" | "mini" => cardata::device_start(http, cfg).await?,
+        "lynkco" => lynkco::auth_url(),
         b => return Err(Error::Config(format!("{b} signs in without the browser"))),
     })
 }
@@ -613,6 +615,7 @@ pub async fn sign_in_finish(
                 .await
         }
         "bmw" | "mini" => cardata::device_finish(http, cfg, pending).await,
+        "lynkco" => lynkco::exchange(http, back, pending).await,
         b => Err(Error::Config(format!("{b} signs in without the browser"))),
     }
 }
@@ -661,6 +664,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "mg" => Box::new(saic::Saic::new(cfg.region.eq_ignore_ascii_case("au"))),
         "jlr" => Box::new(jlr::Jlr::default()),
         "volvo" => Box::new(volvo::Volvo::default()),
+        "lynkco" => Box::new(lynkco::LynkCo::default()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
