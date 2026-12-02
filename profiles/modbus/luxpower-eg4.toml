@@ -1,0 +1,112 @@
+# EG4 and Luxpower hybrid inverters over Modbus TCP (dongle or RS485 gateway).
+#
+# Input registers: battery state of charge in the low byte of 5, PV power 7 to 9 (W),
+# battery charge 10 and discharge 11 (W), grid export 26 and import 27 (W), lifetime grid
+# export 56/57 and import 58/59 (0.1 kWh, low word first).
+id = "luxpower-eg4"
+vendor = "EG4"
+model = "Hybrid inverters (Luxpower protocol)"
+description = "Hybrid inverter: PV, battery and grid power, state of charge, grid counters"
+unit = 1
+poll = "10s"
+products = [
+  "EG4 18kPV",
+  "EG4 12kPV",
+  "EG4 FlexBOSS21",
+  "EG4 6000XP",
+  "EG4 12000XP",
+  "Luxpower LXP-LB-EU 12K",
+  "Luxpower SNA 6000",
+  "Luxpower LXP 3-6K Hybrid",
+  "Luxpower inverter",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 7
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 8
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 9
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 10
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 11
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 5
+mask = 255
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 27
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 26
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "input"
+address = 56
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 58
+type = "u32"
+word_order = "little"
+scale = 100
+every = 6

@@ -2272,6 +2272,7 @@ mod catalog_tests {
             ("thermia calibra", "thermia"),
             ("x1 micro", "solax_micro"),
             ("felicity", "felicity"),
+            ("eg4 18kpv", "modbus"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
