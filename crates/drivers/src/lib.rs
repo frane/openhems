@@ -2295,6 +2295,7 @@ mod catalog_tests {
             ("felicity", "felicity"),
             ("eg4 18kpv", "modbus"),
             ("powervault", "powervault"),
+            ("oso energy", "http"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),

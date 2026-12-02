@@ -1,0 +1,42 @@
+# OSO Energy water heaters through the OSO cloud (water heater API). The subscription key
+# comes from OSO; it is sent as Ocp-Apim-Subscription-Key.
+#
+# GET /1/Device/All lists the heaters with deviceId, powerConsumption (kW) and
+# control.currentTemperature (°C). POST /1/Device/<id>/TurnOn?fullUtilizationParam=true
+# heats until the temperature limit, TurnOff?fullUtilizationParam=false stops.
+id = "oso-energy"
+vendor = "OSO Energy"
+model = "Water heaters (OSO cloud)"
+description = "Electric water heater: power, temperature, on and off"
+url = "https://api.osoenergy.no/water-heater-api"
+poll = "60s"
+products = ["OSO Energy Saga", "OSO Energy Super Saga", "OSO Energy Sirius", "OSO Energy Delta", "OSO Energy water heater"]
+quirks = [
+  "The subscription key is issued by OSO Energy for the account.",
+  "The device ID is the deviceId in the answer of GET /1/Device/All.",
+]
+
+[headers]
+Ocp-Apim-Subscription-Key = "{secret}"
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+[[read]]
+channel = "power"
+path = "/1/Device/All"
+pointer = "/[deviceId={device_id}]/powerConsumption"
+scale = 1000.0
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/1/Device/All"
+pointer = "/[deviceId={device_id}]/control/currentTemperature"
+
+[[control]]
+control = "switch"
+method = "POST"
+path = "/1/Device/{device_id}/{value}"
+values = { true = "TurnOn?fullUtilizationParam=true", false = "TurnOff?fullUtilizationParam=false" }
