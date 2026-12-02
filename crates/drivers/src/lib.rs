@@ -79,6 +79,7 @@ pub mod sma_speedwire;
 pub mod smappee_ev;
 pub mod smgw;
 pub mod solax_micro;
+pub mod sunology;
 pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
@@ -253,6 +254,7 @@ pub enum DriverConfig {
     Chargebig(chargebig::ChargebigConfig),
     /// Smappee EV chargers through the Smappee dashboard.
     SmappeeEv(smappee_ev::SmappeeEvConfig),
+    Sunology(sunology::SunologyConfig),
     /// Energenie USB power strips (Linux hidraw).
     Energenie(energenie::EnergenieConfig),
     EpCube(ep_cube::EpCubeConfig),
@@ -592,6 +594,7 @@ pub fn build_with(
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
+        DriverConfig::Sunology(c) => Box::new(sunology::Sunology::new(c.clone())),
         DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
         DriverConfig::EpCube(c) => Box::new(ep_cube::EpCube::new(c.clone())),
         DriverConfig::Evduty(c) => Box::new(evduty::Evduty::new(c.clone())),
@@ -1909,6 +1912,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "sunology",
+        "Sunology",
+        "STREAM Connect hub (local WebSocket)",
+        &[
+            "Sunology STREAM Connect",
+            "Sunology PLAY Max",
+            "Sunology STOREY",
+            "Sunology KYP",
+        ],
+        &[HOST, f("port", "number", false, Some("20199"))],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2542,7 +2557,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         | "ratio" | "evnex" | "evcnet" | "evduty" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
-        "voltronic" | "ep_cube" => &["battery", "pv"],
+        "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
         "duosida" => &["wallbox"],
         "km200" | "waterkotte" | "dewarmte" => &["heat_pump"],
@@ -2847,6 +2862,7 @@ mod catalog_tests {
             ("renogy rover", "renogy_ble"),
             ("victron smartshunt", "victron_ble"),
             ("canadian solar ep cube", "ep_cube"),
+            ("sunology stream", "sunology"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),
