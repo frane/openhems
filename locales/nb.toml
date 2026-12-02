@@ -782,6 +782,7 @@
 "p_client_secret" = "Klienthemmelighet"
 "p_dhw_point" = "Varmtvannspunkt (vanligvis domesticHotWaterTank)"
 "p_ocid" = "Laderens OCID"
+"p_charger_id" = "Lader-ID (tom for den første)"
 "p_gateway_id" = "Gateway-ID (fra HAN-adressen)"
 "p_meter_id" = "Måler-ID (tom for den første måleren)"
 "p_server" = "Server"

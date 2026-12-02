@@ -782,6 +782,7 @@
 "p_client_secret" = "Client secret"
 "p_dhw_point" = "Hot water point (usually domesticHotWaterTank)"
 "p_ocid" = "OCID of the charger"
+"p_charger_id" = "Charger ID (empty for the first charger)"
 "p_gateway_id" = "Gateway ID (from the HAN address)"
 "p_meter_id" = "Meter ID (empty for the first meter)"
 "p_server" = "Server"

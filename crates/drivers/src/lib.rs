@@ -27,6 +27,7 @@ pub mod givenergy;
 pub mod goe;
 pub mod gpio;
 pub mod hoymiles_dtu;
+pub mod hypervolt;
 pub mod kaco_nh3;
 pub mod kasa;
 pub mod keba;
@@ -208,6 +209,8 @@ pub enum DriverConfig {
     GivEnergy(givenergy::GivEnergyConfig),
     /// Ohme chargers through the Ohme cloud.
     Ohme(ohme::OhmeConfig),
+    /// Hypervolt chargers through the Hypervolt cloud.
+    Hypervolt(hypervolt::HypervoltConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -488,6 +491,7 @@ pub fn build_with(
         DriverConfig::Myenergi(c) => Box::new(myenergi::Myenergi::new(c.clone())),
         DriverConfig::GivEnergy(c) => Box::new(givenergy::GivEnergy::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
+        DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1544,6 +1548,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "hypervolt",
+        "Hypervolt",
+        "Home 2.0, Home 3, Home 3 Pro (Hypervolt cloud)",
+        &[
+            "Hypervolt Home 2.0",
+            "Hypervolt Home 3",
+            "Hypervolt Home 3 Pro",
+            "Hypervolt",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("client_id", "text", true, None),
+            f("charger_id", "text", false, None),
+        ],
+    ),
+    (
         "ohme",
         "Ohme",
         "Home Pro, ePod, Go (Ohme cloud)",
@@ -1568,7 +1589,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 ];
 
 /// Native drivers that reach the device through the maker's cloud.
-const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point"];
+const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point", "hypervolt"];
 
 /// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
 /// [`oauth_finish`].
@@ -1810,7 +1831,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
-        "ocpp" | "myenergi" | "ohme" | "pod_point" => &["wallbox"],
+        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -2080,6 +2101,7 @@ mod catalog_tests {
             ("oncharger", "http"),
             ("omnik", "http"),
             ("growatt thor", "ocpp"),
+            ("hypervolt", "hypervolt"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),

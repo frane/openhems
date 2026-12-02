@@ -782,6 +782,7 @@
 "p_client_secret" = "Asiakkaan salaisuus"
 "p_dhw_point" = "Lämpimän veden piste (yleensä domesticHotWaterTank)"
 "p_ocid" = "Laturin OCID"
+"p_charger_id" = "Laturin tunnus (tyhjä = ensimmäinen)"
 "p_gateway_id" = "Yhdyskäytävän tunnus (HAN-osoitteesta)"
 "p_meter_id" = "Mittarin tunnus (tyhjä = ensimmäinen)"
 "p_server" = "Palvelin"
