@@ -332,6 +332,76 @@ pub(crate) mod bluez {
         }
     }
 
+    /// Passive listening for advertisements (no connection).
+    pub struct Scanner {
+        conn: zbus::Connection,
+        adapter: String,
+    }
+
+    impl Scanner {
+        /// Starts LE discovery with every advertisement reported.
+        pub async fn open(adapter: &str) -> Result<Self> {
+            let conn = zbus::Connection::system().await.map_err(err)?;
+            let path = format!("/org/bluez/{adapter}");
+            let a = proxy(&conn, &path, "org.bluez.Adapter1").await?;
+            let mut filter: HashMap<&str, Value<'_>> = HashMap::new();
+            filter.insert("Transport", Value::from("le"));
+            filter.insert("DuplicateData", Value::from(true));
+            let _: core::result::Result<(), _> = a.call("SetDiscoveryFilter", &(filter,)).await;
+            let r: core::result::Result<(), zbus::Error> = a.call("StartDiscovery", &()).await;
+            if let Err(e) = r
+                && !e.to_string().contains("InProgress")
+            {
+                return Err(err(e));
+            }
+            Ok(Self { conn, adapter: path })
+        }
+
+        /// The latest manufacturer data of `company` advertised by `mac`.
+        pub async fn manufacturer_data(&self, mac: &str, company: u16) -> Result<Option<Vec<u8>>> {
+            let device = format!(
+                "{}/dev_{}",
+                self.adapter,
+                mac.trim().to_uppercase().replace(':', "_")
+            );
+            let objs = objects(&self.conn).await?;
+            let Some(ifs) = objs.iter().find(|(p, _)| p.as_str() == device).map(|(_, i)| i) else {
+                return Ok(None);
+            };
+            let Some(md) = ifs
+                .iter()
+                .find(|(n, _)| n.as_str() == "org.bluez.Device1")
+                .and_then(|(_, props)| props.get("ManufacturerData"))
+            else {
+                return Ok(None);
+            };
+            let Value::Dict(d) = &**md else {
+                return Ok(None);
+            };
+            for (k, v) in d.iter() {
+                let Value::U16(id) = k else { continue };
+                if *id != company {
+                    continue;
+                }
+                let inner = match v {
+                    Value::Value(b) => &**b,
+                    other => other,
+                };
+                if let Value::Array(a) = inner {
+                    let bytes: Vec<u8> = a
+                        .iter()
+                        .filter_map(|x| match x {
+                            Value::U8(b) => Some(*b),
+                            _ => None,
+                        })
+                        .collect();
+                    return Ok(Some(bytes));
+                }
+            }
+            Ok(None)
+        }
+    }
+
     impl Link {
         pub async fn open(adapter: &str, mac: &str) -> Result<Self> {
             let conn = zbus::Connection::system().await.map_err(err)?;
@@ -426,7 +496,8 @@ pub(crate) mod bluez {
         }
 
         /// Writes `data` to one characteristic and collects the notifications of another
-        /// until `done` accepts the collected bytes (or five seconds pass).
+        /// until `done` accepts the collected bytes (or five seconds pass). Empty `data` only
+        /// listens.
         pub async fn exchange(
             &self,
             write_uuid: &str,
@@ -442,7 +513,9 @@ pub(crate) mod bluez {
             if !notifying {
                 let _: () = n.call("StartNotify", &()).await.map_err(err)?;
             }
-            self.write(write_uuid, data).await?;
+            if !data.is_empty() {
+                self.write(write_uuid, data).await?;
+            }
             let mut out = Vec::new();
             let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
             while !done(&out) {

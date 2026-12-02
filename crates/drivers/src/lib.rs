@@ -67,6 +67,7 @@ pub mod pulsatrix;
 pub mod pylontech;
 pub mod ratio;
 pub mod rct;
+pub mod renogy_ble;
 pub mod rijndael;
 pub mod semp;
 pub mod sense;
@@ -85,6 +86,7 @@ pub mod tibber_pulse;
 pub mod tuya;
 pub mod vehicle_charger;
 pub mod vehicles;
+pub mod victron_ble;
 pub mod victron_mk3;
 pub mod volkszaehler_ws;
 pub mod voltronic;
@@ -269,7 +271,9 @@ pub enum DriverConfig {
     Km200(km200::Km200Config),
     /// Pylontech high-voltage batteries through the console.
     Pylontech(pylontech::PylontechConfig),
+    RenogyBle(renogy_ble::RenogyBleConfig),
     /// Victron VE.Bus devices through the MK3-USB interface.
+    VictronBle(victron_ble::VictronBleConfig),
     VictronMk3(victron_mk3::VictronMk3Config),
     /// Voltronic-protocol inverters (Axpert, MPP Solar, EASUN) over USB or RS232.
     Voltronic(voltronic::VoltronicConfig),
@@ -594,6 +598,8 @@ pub fn build_with(
         DriverConfig::Ingeteam(c) => Box::new(ingeteam::Ingeteam::new(c.clone())),
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::RenogyBle(c) => Box::new(renogy_ble::RenogyBle::new(c.clone())),
+        DriverConfig::VictronBle(c) => Box::new(victron_ble::VictronBle::new(c.clone())),
         DriverConfig::VictronMk3(c) => Box::new(victron_mk3::VictronMk3::new(c.clone())),
         DriverConfig::Voltronic(c) => Box::new(voltronic::Voltronic::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
@@ -1351,6 +1357,41 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "renogy_ble",
+        "Renogy",
+        "Charge controllers with BT-1 or BT-2 module (Bluetooth, Linux with BlueZ)",
+        &["Renogy Rover", "Renogy Wanderer", "Renogy BT-1", "Renogy BT-2"],
+        &[
+            f("kind", "fixed", true, Some("controller")),
+            f("mac", "text", true, None),
+            f("unit_id", "number", false, Some("255")),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "renogy_ble",
+        "Renogy",
+        "DC-DC chargers with BT-1 or BT-2 module (Bluetooth, Linux with BlueZ)",
+        &["Renogy DCC", "Renogy RBC"],
+        &[
+            f("kind", "fixed", true, Some("dcc")),
+            f("mac", "text", true, None),
+            f("unit_id", "number", false, Some("255")),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "renogy_ble",
+        "Renogy",
+        "Smart Shunt 300 (Bluetooth, Linux with BlueZ)",
+        &["Renogy Smart Shunt 300"],
+        &[
+            f("kind", "fixed", true, Some("shunt")),
+            f("mac", "text", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "pulsatrix",
         "pulsatrix",
         "SECC charge controller",
@@ -1934,6 +1975,69 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST, f("port", "number", false, Some("1234"))],
     ),
     (
+        "victron_ble",
+        "Victron Energy",
+        "Battery monitors (Bluetooth instant readout, Linux with BlueZ)",
+        &["Victron SmartShunt", "Victron BMV-712 Smart"],
+        &[
+            f("kind", "fixed", true, Some("battery_monitor")),
+            f("mac", "text", true, None),
+            f("encryption_key", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "victron_ble",
+        "Victron Energy",
+        "Solar chargers (Bluetooth instant readout, Linux with BlueZ)",
+        &["Victron SmartSolar MPPT"],
+        &[
+            f("kind", "fixed", true, Some("solar_charger")),
+            f("mac", "text", true, None),
+            f("encryption_key", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "victron_ble",
+        "Victron Energy",
+        "Lynx Smart BMS (Bluetooth instant readout, Linux with BlueZ)",
+        &["Victron Lynx Smart BMS"],
+        &[
+            f("kind", "fixed", true, Some("lynx_bms")),
+            f("mac", "text", true, None),
+            f("encryption_key", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "victron_ble",
+        "Victron Energy",
+        "Multi RS (Bluetooth instant readout, Linux with BlueZ)",
+        &["Victron Multi RS Solar"],
+        &[
+            f("kind", "fixed", true, Some("multi_rs")),
+            f("mac", "text", true, None),
+            f("encryption_key", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "victron_ble",
+        "Victron Energy",
+        "VE.Bus inverter/chargers (Bluetooth instant readout, Linux with BlueZ)",
+        &[
+            "Victron MultiPlus-II with VE.Bus Smart dongle",
+            "Victron Quattro with VE.Bus Smart dongle",
+        ],
+        &[
+            f("kind", "fixed", true, Some("ve_bus")),
+            f("mac", "text", true, None),
+            f("encryption_key", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "victron_mk3",
         "Victron Energy",
         "VE.Bus inverter/charger (MK3-USB interface)",
@@ -2396,10 +2500,10 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
         "voltronic" => &["battery", "pv"],
-        "victron_mk3" | "pylontech" => &["battery"],
+        "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
         "duosida" => &["wallbox"],
         "km200" | "waterkotte" | "dewarmte" => &["heat_pump"],
-        "bluetti_ble" => &["battery", "pv"],
+        "bluetti_ble" | "renogy_ble" => &["battery", "pv"],
         "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
         "shelly" if e.id.contains("meter") => &["meter"],
@@ -2698,6 +2802,8 @@ mod catalog_tests {
             ("evduty", "http"),
             ("resu16h prime", "http"),
             ("bluetti eb3a", "bluetti_ble"),
+            ("renogy rover", "renogy_ble"),
+            ("victron smartshunt", "victron_ble"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),

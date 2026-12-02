@@ -789,6 +789,7 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_encryption_key" = "Krypteringsnyckel (instant readout, 32 hex-siffror)"
 "p_spot_id" = "Laddpunktens ID i portalen"
 "p_customer_id" = "Kund-ID (för att starta)"
 "p_card_id" = "Kort-ID (för att starta)"

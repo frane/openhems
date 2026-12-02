@@ -789,6 +789,7 @@
 "p_station_id" = "ID dell'impianto"
 "p_rated_power" = "Potenza nominale (W)"
 "p_unit_id" = "ID dell'unità"
+"p_encryption_key" = "Chiave di cifratura (instant readout, 32 cifre esadecimali)"
 "p_spot_id" = "ID del punto di ricarica nel portale"
 "p_customer_id" = "ID cliente (per avviare)"
 "p_card_id" = "ID carta (per avviare)"

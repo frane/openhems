@@ -789,6 +789,7 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_encryption_key" = "Sleutel (instant readout, 32 hex-cijfers)"
 "p_spot_id" = "Laadpunt-ID in het portaal"
 "p_customer_id" = "Klant-ID (om te starten)"
 "p_card_id" = "Kaart-ID (om te starten)"

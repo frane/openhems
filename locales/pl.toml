@@ -789,6 +789,7 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_encryption_key" = "Klucz szyfrowania (instant readout, 32 cyfry hex)"
 "p_spot_id" = "ID punktu ładowania w portalu"
 "p_customer_id" = "ID klienta (do uruchomienia)"
 "p_card_id" = "ID karty (do uruchomienia)"
