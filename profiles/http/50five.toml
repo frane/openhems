@@ -1,0 +1,43 @@
+# 50five wallboxes on the current 50five platform (the 50five app), through its GraphQL API
+# at https://lms.servicelayer.platform-01.plugz.dev/graphql.
+#
+# The mutation loginFiftyFive(email, password) answers access_token (bearer). The query
+# getCustomerChargeStations lists stations (id) with channels (channelNo, globalStatus:
+# Available, Reserved, Charging, Unavailable and others).
+id = "50five"
+vendor = "50five"
+model = "Wallboxes (50five app platform)"
+description = "Wallbox: charging state"
+url = "https://lms.servicelayer.platform-01.plugz.dev"
+poll = "60s"
+products = ["50five wallbox", "50five home charger"]
+quirks = [
+  "Enter the 50five account and the station ID from the app as `station`.",
+  "The platform gives no live charging power; openHEMS reads whether the car charges.",
+]
+
+[headers]
+"content-type" = "application/json"
+"accept" = "*/*"
+"apollographql-client-name" = "com.plugz.app50five"
+"apollographql-client-version" = "1.0.0"
+"plugz-application-id" = "f98a475f-a084-4b9c-a9b9-1652bb003061"
+
+[login]
+method = "POST"
+path = "/graphql"
+body = "{\"query\":\"mutation($email: String!, $password: String!) { loginFiftyFive(email: $email, password: $password) { access_token } }\",\"variables\":{\"email\":\"{username}\",\"password\":\"{password}\"}}"
+token = "/data/loginFiftyFive/access_token"
+bearer = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "active"
+method = "POST"
+path = "/graphql"
+body = "{\"query\":\"{ getCustomerChargeStations { id channels { channelNo globalStatus } } }\"}"
+pointer = "/data/getCustomerChargeStations/[id={station}]/channels/0/globalStatus"
+true_when_text = ["Charging"]

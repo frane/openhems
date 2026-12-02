@@ -2629,6 +2629,7 @@ mod catalog_tests {
             ("evnex", "evnex"),
             ("50five", "evcnet"),
             ("monta", "http"),
+            ("50five home charger", "http"),
             ("powerness m01", "tuya"),
             ("smappee ev wall", "smappee_ev"),
             ("neurio", "neurio"),
