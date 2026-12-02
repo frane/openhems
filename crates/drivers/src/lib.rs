@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 pub mod apsystems_ecu;
+pub mod chargebig;
 pub mod chargeu;
 pub mod comlynx;
 pub mod composite;
@@ -217,6 +218,8 @@ pub enum DriverConfig {
     Hypervolt(hypervolt::HypervoltConfig),
     /// CHARGEU charging stations (web interface).
     Chargeu(chargeu::ChargeuConfig),
+    /// chargeBIG charge points through the chargeBIG cloud.
+    Chargebig(chargebig::ChargebigConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
     /// Smart meter gateways (Theben, EMH, PPC) through the HAN interface.
@@ -500,6 +503,7 @@ pub fn build_with(
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
+        DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
         DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
@@ -1587,6 +1591,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "chargebig",
+        "chargeBIG",
+        "Charge points (chargeBIG cloud)",
+        &["chargeBIG", "chargeBIG carica"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("charge_point", "text", false, None),
+        ],
+    ),
+    (
         "ohme",
         "Ohme",
         "Home Pro, ePod, Go (Ohme cloud)",
@@ -1611,7 +1626,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 ];
 
 /// Native drivers that reach the device through the maker's cloud.
-const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point", "hypervolt"];
+const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point", "hypervolt", "chargebig"];
 
 /// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
 /// [`oauth_finish`].
@@ -1854,7 +1869,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
-        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" => &["wallbox"],
+        "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -2127,6 +2142,7 @@ mod catalog_tests {
             ("hypervolt", "hypervolt"),
             ("homevolt", "homevolt"),
             ("chargeu", "chargeu"),
+            ("chargebig", "chargebig"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
