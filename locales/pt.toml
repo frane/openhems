@@ -790,6 +790,7 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_service" = "Serviço (dessmonitor ou shinemonitor)"
 "p_encryption_key" = "Chave de cifra (instant readout, 32 dígitos hex)"
 "p_spot_id" = "ID do ponto de carregamento no portal"
 "p_customer_id" = "ID de cliente (para iniciar)"

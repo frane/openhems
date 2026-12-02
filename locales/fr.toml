@@ -790,6 +790,7 @@
 "p_station_id" = "ID de l'installation"
 "p_rated_power" = "Puissance nominale (W)"
 "p_unit_id" = "ID de l'unité"
+"p_service" = "Service (dessmonitor ou shinemonitor)"
 "p_encryption_key" = "Clé de chiffrement (instant readout, 32 chiffres hex)"
 "p_spot_id" = "ID de la borne dans le portail"
 "p_customer_id" = "ID client (pour démarrer)"

@@ -18,6 +18,7 @@ pub mod cognito;
 pub mod comlynx;
 pub mod composite;
 pub mod defa;
+pub mod dess;
 pub mod dewarmte;
 pub mod discovery;
 pub mod dlms;
@@ -271,6 +272,7 @@ pub enum DriverConfig {
     /// Waterkotte heat pumps through the EcoTouch web interface.
     Waterkotte(waterkotte::WaterkotteConfig),
     /// Duosida wallboxes over their local protocol.
+    Dess(dess::DessConfig),
     Duosida(duosida::DuosidaConfig),
     /// Ingeteam INGECON SUN STORAGE 1Play TL M through its web interface.
     Ingeteam(ingeteam::IngeteamConfig),
@@ -605,6 +607,7 @@ pub fn build_with(
         DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
         DriverConfig::Dewarmte(c) => Box::new(dewarmte::Dewarmte::new(c.clone())),
         DriverConfig::Waterkotte(c) => Box::new(waterkotte::Waterkotte::new(c.clone())),
+        DriverConfig::Dess(c) => Box::new(dess::Dess::new(c.clone())),
         DriverConfig::Duosida(c) => Box::new(duosida::Duosida::new(c.clone())),
         DriverConfig::Ingeteam(c) => Box::new(ingeteam::Ingeteam::new(c.clone())),
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
@@ -1938,6 +1941,28 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "dess",
+        "DESS Monitor",
+        "Inverters with Eybond and similar data collectors (DESS Monitor, SmartESS or ShineMonitor cloud)",
+        &[
+            "EASUN hybrid inverter",
+            "ANENJI hybrid inverter",
+            "PowMr hybrid inverter",
+            "MUST PH18",
+            "SRNE SR-EOV24",
+            "Axpert MKS IV",
+            "iSolar SMH-III",
+            "WKS Evo MAX II",
+            "Eybond data collector",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("service", "text", false, Some("dessmonitor")),
+            f("serial", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2287,6 +2312,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "wolf",
     "ep_cube",
     "evduty",
+    "dess",
 ];
 
 /// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
@@ -2573,6 +2599,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "neurio" => &["meter"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "dess" => &["battery", "pv"],
         "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
         "duosida" => &["wallbox"],
         "km200" | "waterkotte" | "dewarmte" => &["heat_pump"],
@@ -2879,6 +2906,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("dess monitor", "dess"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),

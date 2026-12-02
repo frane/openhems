@@ -790,6 +790,7 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_service" = "Služba (dessmonitor nebo shinemonitor)"
 "p_encryption_key" = "Šifrovací klíč (instant readout, 32 hex číslic)"
 "p_spot_id" = "ID nabíjecího bodu v portálu"
 "p_customer_id" = "ID zákazníka (ke spuštění)"

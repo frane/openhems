@@ -790,6 +790,7 @@
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
 "p_unit_id" = "Geräte-ID (Unit)"
+"p_service" = "Dienst (dessmonitor oder shinemonitor)"
 "p_encryption_key" = "Schlüssel (Instant Readout, 32 Hex-Ziffern)"
 "p_spot_id" = "Ladepunkt-ID im Portal"
 "p_customer_id" = "Kunden-ID (zum Starten)"

@@ -790,6 +790,7 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_service" = "Palvelu (dessmonitor tai shinemonitor)"
 "p_encryption_key" = "Salausavain (instant readout, 32 heksanumeroa)"
 "p_spot_id" = "Latauspisteen tunnus portaalissa"
 "p_customer_id" = "Asiakastunnus (aloitukseen)"
