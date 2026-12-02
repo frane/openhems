@@ -1,0 +1,31 @@
+# Envertech micro inverters through the Envertech portal (EnverPortal). The station ID is
+# in the address of the station's page on envertecportal.com.
+#
+# POST /ApiStations/getStationInfo?stationID=<id> answers Data.Power and Data.UnitETotal
+# as text with a unit ("350 W", "2,223.20 kWh"); the answer carries no sign-in.
+id = "envertech"
+vendor = "Envertech"
+model = "Micro inverters (EnverPortal)"
+description = "PV: power, lifetime energy"
+url = "https://www.envertecportal.com"
+poll = "60s"
+products = ["Envertech EVT300", "Envertech EVT500", "Envertech EVT560", "Envertech EVT800", "Envertech EnverBridge", "Envertec"]
+quirks = ["The station ID is in the address of the station's page: envertecportal.com/terminal/systemhistory/<id>."]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+method = "POST"
+path = "/ApiStations/getStationInfo?stationID={station_id}"
+pointer = "/Data/Power"
+units = true
+
+[[read]]
+channel = "energy_out"
+method = "POST"
+path = "/ApiStations/getStationInfo?stationID={station_id}"
+pointer = "/Data/UnitETotal"
+units = true

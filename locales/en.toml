@@ -786,6 +786,7 @@
 "p_ocid" = "OCID of the charger"
 "p_charger_id" = "Charger ID (empty for the first charger)"
 "p_phone" = "Phone number (as in the app, with country code)"
+"p_station_id" = "Station ID"
 "p_gateway_id" = "Gateway ID (from the HAN address)"
 "p_meter_id" = "Meter ID (empty for the first meter)"
 "p_server" = "Server"

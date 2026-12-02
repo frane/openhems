@@ -786,6 +786,7 @@
 "p_ocid" = "Laddarens OCID"
 "p_charger_id" = "Laddar-ID (tomt för den första)"
 "p_phone" = "Telefonnummer (som i appen, med landsnummer)"
+"p_station_id" = "Anläggnings-ID"
 "p_gateway_id" = "Gateway-ID (från HAN-adressen)"
 "p_meter_id" = "Mätar-ID (tomt för den första mätaren)"
 "p_server" = "Server"

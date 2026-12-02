@@ -786,6 +786,7 @@
 "p_ocid" = "Laderens OCID"
 "p_charger_id" = "Lader-ID (tom for den første)"
 "p_phone" = "Telefonnummer (som i appen, med landkode)"
+"p_station_id" = "Anleggs-ID"
 "p_gateway_id" = "Gateway-ID (fra HAN-adressen)"
 "p_meter_id" = "Måler-ID (tom for den første måleren)"
 "p_server" = "Server"

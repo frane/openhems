@@ -2177,6 +2177,7 @@ mod catalog_tests {
             ("chargeu", "chargeu"),
             ("chargebig", "chargebig"),
             ("defa power", "defa"),
+            ("envertech", "http"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),

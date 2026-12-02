@@ -786,6 +786,7 @@
 "p_ocid" = "OCID ładowarki"
 "p_charger_id" = "ID ładowarki (puste dla pierwszej)"
 "p_phone" = "Numer telefonu (jak w aplikacji, z kierunkowym)"
+"p_station_id" = "ID instalacji"
 "p_gateway_id" = "ID bramki (z adresu HAN)"
 "p_meter_id" = "ID licznika (puste dla pierwszego)"
 "p_server" = "Serwer"

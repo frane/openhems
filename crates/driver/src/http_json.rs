@@ -1042,12 +1042,30 @@ fn typed_hex(s: &str) -> Option<f64> {
 
 /// The number at the start of a text ("1234.5 W" → 1234.5).
 /// A number with a unit as W or Wh (`1.2 kW` = 1200, `5 kWh` = 5000, `7 mW` = 0.007).
+/// Thousands separators and decimal commas are understood (`2,223.20 kWh`, `2.223,20 kWh`,
+/// `17,46 W`).
 pub fn with_unit(s: &str) -> Option<f64> {
-    let t = s.trim();
-    let n = leading_number(t)?;
-    let unit = t
-        .trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E'))
-        .trim();
+    let t = s.trim().replace('\u{a0}', " ");
+    let split = t
+        .char_indices()
+        .find(|(i, c)| {
+            !(c.is_ascii_digit()
+                || matches!(c, '.' | ',' | 'e' | 'E')
+                || ((*c == '-' || *c == '+') && *i == 0))
+        })
+        .map_or(t.len(), |(i, _)| i);
+    let (num, rest) = t.split_at(split);
+    let num = match (num.rfind(','), num.rfind('.')) {
+        (Some(c), Some(d)) if c > d => num.replace('.', "").replace(',', "."),
+        (Some(_), Some(_)) => num.replace(',', ""),
+        (Some(_), None) => num.replace(',', "."),
+        _ => num.to_owned(),
+    };
+    let n: f64 = match num.parse() {
+        Ok(n) => n,
+        Err(_) => leading_number(&t)?,
+    };
+    let unit = rest.trim();
     let f = match unit.chars().next() {
         Some('k') => 1e3,
         Some('M') => 1e6,
@@ -1665,6 +1683,15 @@ release = 0
             puts,
             vec![("C06", "55".into()), ("C24", "2500".into()), ("C06", "10".into())]
         );
+    }
+
+    #[test]
+    fn units_with_separators() {
+        assert_eq!(with_unit("2,223.20 kWh"), Some(2_223_200.0));
+        assert_eq!(with_unit("2.223,20 kWh"), Some(2_223_200.0));
+        assert_eq!(with_unit("17,46 W"), Some(17.46));
+        assert_eq!(with_unit("1.2 kW"), Some(1200.0));
+        assert_eq!(with_unit("350"), Some(350.0));
     }
 
     #[test]
