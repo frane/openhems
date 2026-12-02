@@ -1,0 +1,39 @@
+# BYD Battery-Box Premium HVS/HVM/LVS through the BMU's network port: Modbus RTU frames
+# over TCP on port 8080.
+id = "byd-hvs"
+vendor = "BYD"
+model = "Battery-Box Premium HVS / HVM (BMU)"
+description = "Battery: state of charge, temperature"
+products = [
+  "BYD Battery-Box Premium HVS",
+  "BYD Battery-Box Premium HVM",
+  "BYD Battery-Box Premium LVS",
+  "BYD HVS",
+]
+unit = 1
+poll = "30s"
+quirks = [
+  "The BMU answers Modbus RTU frames on TCP port 8080 (no Modbus TCP header).",
+  "Monitoring only: charging and discharging are controlled through the inverter the battery is connected to.",
+]
+
+[defaults]
+port = 8080
+transport = "rtu_over_tcp"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 1280
+type = "i16"
+
+[[read]]
+channel = "temperature"
+of = "battery"
+table = "holding"
+address = 1288
+type = "i16"
