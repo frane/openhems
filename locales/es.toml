@@ -789,6 +789,8 @@
 "p_station_id" = "ID de la instalación"
 "p_rated_power" = "Potencia nominal (W)"
 "p_unit_id" = "ID de la unidad"
+"p_system_code" = "Código de sistema de la cuenta API Northbound"
+"p_station_code" = "Código de la planta (vacío: primera planta)"
 "p_gateway_id" = "ID de la pasarela (de la dirección HAN)"
 "p_meter_id" = "ID del contador (vacío para el primero)"
 "p_server" = "Servidor"

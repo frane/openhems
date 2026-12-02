@@ -27,6 +27,7 @@ pub mod evsemaster;
 pub mod felicity;
 pub mod fritz;
 pub mod fronius;
+pub mod fusionsolar;
 pub mod givenergy;
 pub mod goe;
 pub mod gpio;
@@ -236,6 +237,8 @@ pub enum DriverConfig {
     SolaxMicro(solax_micro::SolaxMicroConfig),
     /// Felicity Solar batteries (WiFi module, TCP 53970).
     Felicity(felicity::FelicityConfig),
+    /// Huawei FusionSolar through the portal's Northbound API.
+    FusionSolar(fusionsolar::FusionSolarConfig),
     /// Powervault batteries (local API or cloud).
     Powervault(powervault::PowervaultConfig),
     /// Plugwise Smile P1 gateways.
@@ -527,6 +530,7 @@ pub fn build_with(
         DriverConfig::Thermia(c) => Box::new(thermia::Thermia::new(c.clone())),
         DriverConfig::SolaxMicro(c) => Box::new(solax_micro::SolaxMicro::new(c.clone())),
         DriverConfig::Felicity(c) => Box::new(felicity::Felicity::new(c.clone())),
+        DriverConfig::FusionSolar(c) => Box::new(fusionsolar::FusionSolar::new(c.clone())),
         DriverConfig::Powervault(c) => Box::new(powervault::Powervault::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Smgw(c) => Box::new(smgw::Smgw::new(c.clone())),
@@ -1480,6 +1484,24 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "fusion_solar",
+        "Huawei",
+        "FusionSolar (Northbound API of the portal)",
+        &[
+            "Huawei SUN2000",
+            "Huawei SUN2000 M1",
+            "Huawei LUNA2000",
+            "Huawei FusionSolar",
+            "Huawei Smart Power Sensor DTSU666-H",
+        ],
+        &[
+            f("host", "text", true, Some("https://eu5.fusionsolar.huawei.com")),
+            f("user", "text", true, None),
+            f("system_code", "password", true, None),
+            f("station_code", "text", false, None),
+        ],
+    ),
+    (
         "powervault",
         "Powervault",
         "Batteries (local API or Powervault cloud)",
@@ -1740,6 +1762,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 /// Native drivers that reach the device through the maker's cloud.
 const CLOUD_NATIVE: &[&str] = &[
     "myenergi",
+    "fusion_solar",
     "ohme",
     "pod_point",
     "hypervolt",
@@ -2009,7 +2032,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "powersensor" => &["meter", "pv"],
         "homevolt" => &["battery", "grid"],
         "felicity" => &["battery"],
-        "powervault" => &["battery", "grid", "pv"],
+        "powervault" | "fusion_solar" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa" => {
             &["wallbox"]
@@ -2295,6 +2318,7 @@ mod catalog_tests {
             ("felicity", "felicity"),
             ("eg4 18kpv", "modbus"),
             ("powervault", "powervault"),
+            ("fusionsolar", "fusion_solar"),
             ("oso energy", "http"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
