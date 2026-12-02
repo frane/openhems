@@ -1,0 +1,59 @@
+# NIBE and other heat pumps on myUplink through the myUplink cloud API (an own application
+# at dev.myuplink.com: client ID, client secret and the redirect address registered with
+# it).
+#
+# GET /v2/devices/<id>/points returns the parameters of the unit as a list of
+# {parameterId, value}; parameter 40014 is the hot water charging temperature (BT6).
+id = "myuplink"
+vendor = "NIBE"
+model = "Heat pumps (myUplink cloud)"
+description = "Heat pump through the myUplink cloud: hot water temperature"
+url = "https://api.myuplink.com"
+poll = "5m"
+products = [
+  "NIBE F730",
+  "NIBE F750",
+  "NIBE F1155",
+  "NIBE F1255",
+  "NIBE F1345",
+  "NIBE SMO 20",
+  "NIBE SMO S40",
+  "NIBE S1155",
+  "NIBE S1255",
+  "NIBE S2125",
+  "NIBE S320",
+  "NIBE S325",
+  "NIBE S735",
+  "NIBE VVM 310",
+  "NIBE VVM 320",
+  "NIBE VVM S320",
+  "NIBE myUplink",
+  "CTC myUplink",
+  "Contura myUplink",
+  "Cetetherm myUplink",
+  "AIT myUplink",
+]
+quirks = [
+  "Create an application at dev.myuplink.com with the redirect address you register there, and enter its client ID and client secret; then sign in here.",
+  "The device ID is shown in the answer of GET /v2/systems/me (systems, devices, id).",
+  "Parameter numbers differ between models. 40014 (hot water charging, BT6) is read; units without it show no value.",
+  "The API does not offer SG Ready. NIBE S-series units are controlled locally through Modbus TCP (profile NIBE S-series).",
+]
+
+[oauth]
+authorize = "https://api.myuplink.com/oauth/authorize"
+token = "https://api.myuplink.com/oauth/token"
+client_id = "{client_id}"
+client_secret = "{client_secret}"
+redirect_uri = "{redirect_uri}"
+scope = "READSYSTEM WRITESYSTEM offline_access"
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/v2/devices/{device_id}/points?parameters=40014"
+pointer = "/[parameterId=40014]/value"

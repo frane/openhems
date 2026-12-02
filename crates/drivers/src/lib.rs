@@ -2021,6 +2021,8 @@ mod catalog_tests {
             ("zappi", "myenergi"),
             ("ohme", "ohme"),
             ("pod point", "pod_point"),
+            ("altherma 3", "http"),
+            ("nibe f730", "http"),
             ("smile p1", "plugwise"),
             ("powersensor", "powersensor"),
             ("givenergy", "giv_energy"),
