@@ -4,17 +4,15 @@
 //! A command is sent with CR; the answer echoes the command, then `@`, then the lines, and
 //! ends with the prompt `pylon>`. Line endings mix LF and CR LF. In the answer to `pwr`,
 //! line 5 (counting the lines after `@` from 1) holds space-separated values: voltage (mV),
-//! current (mA), ... and in column 16 the state of charge as `NN%`.
-//!
-//! The direction of the current is not documented for this console, so the battery power
-//! is not read.
+//! current (mA, flowing into the battery, negative while discharging), ... and in column 16
+//! the state of charge as `NN%`.
 
 use std::time::Duration;
 
 use async_trait::async_trait;
 use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Value};
-use openhems_units::Soc;
+use openhems_units::{Power, Soc};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -59,6 +57,14 @@ pub fn soc(pwr: &[String]) -> Option<f64> {
         .trim_end_matches('%')
         .parse()
         .ok()
+}
+
+/// Battery power (positive while charging) from the answer to `pwr`.
+pub fn power(pwr: &[String]) -> Option<f64> {
+    let mut c = pwr.get(4)?.split_whitespace();
+    let mv: f64 = c.next()?.parse().ok()?;
+    let ma: f64 = c.next()?.parse().ok()?;
+    Some((mv / 1000.0 * ma / 1000.0 * 10.0).round() / 10.0)
 }
 
 impl Pylontech {
@@ -111,7 +117,7 @@ impl Driver for Pylontech {
             assets: vec![AssetDescription {
                 key: "battery".into(),
                 kind: AssetKind::Battery,
-                capabilities: vec![Capability::Reads(Channel::Soc)],
+                capabilities: vec![Capability::Reads(Channel::Soc), Capability::Reads(Channel::Power)],
             }],
         }
     }
@@ -122,10 +128,25 @@ impl Driver for Pylontech {
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
         let l = self.command("pwr").await?;
-        Ok(soc(&l)
-            .map(|s| ChannelUpdate::new("battery", Channel::Soc, Value::Soc(Soc::percent(s)), cx.now()))
-            .into_iter()
-            .collect())
+        let now = cx.now();
+        let mut out = Vec::new();
+        if let Some(s) = soc(&l) {
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::Soc,
+                Value::Soc(Soc::percent(s)),
+                now,
+            ));
+        }
+        if let Some(w) = power(&l) {
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::Power,
+                Value::Power(Power::watts(w)),
+                now,
+            ));
+        }
+        Ok(out)
     }
 
     async fn apply(&mut self, _cx: &DriverCx, _a: &str, c: Control, _v: &Value) -> Result<ApplyOutcome> {
@@ -146,5 +167,6 @@ mod tests {
         let raw = "pwr\r\n@\r\nAverage temperature : 21000\r\nDC Voltage : 400000\r\nBat Voltage : 399000\r\nheader\r\n399000 -5000 21000 20000 22000 3300 3340 20000 22000 3300 3340 Normal Normal Normal Normal 87% 43000 mAH 86% 9000 Wh x y z Normal Normal Normal Normal 0\r\n$$\r\n\rpylon>";
         let l = lines(raw, "pwr").unwrap();
         assert_eq!(soc(&l), Some(87.0));
+        assert_eq!(power(&l), Some(-1995.0));
     }
 }
