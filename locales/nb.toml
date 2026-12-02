@@ -781,6 +781,7 @@
 "p_pvs_password" = "Passord (de fem siste tegnene i PVS-serienummeret)"
 "p_client_secret" = "Klienthemmelighet"
 "p_dhw_point" = "Varmtvannspunkt (vanligvis domesticHotWaterTank)"
+"p_ocid" = "Laderens OCID"
 "p_gateway_id" = "Gateway-ID (fra HAN-adressen)"
 "p_meter_id" = "Måler-ID (tom for den første måleren)"
 "p_server" = "Server"

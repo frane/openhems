@@ -1,0 +1,52 @@
+# Silla Prism wallboxes over MQTT (firmware 3 and later). `prefix` is the base topic set in
+# the Prism (prism unless changed); port 1 is the charging port.
+#
+# Prism publishes retained topics when a value changes: power w (W), total energy wh_total
+# (Wh) and state (1 idle, 2 vehicle waiting, 3 charging, 4 paused). Commands go to
+# <port>/command/<name>: set_current_limit in A (32.0 removes the limit) and set_mode
+# (1 solar, 2 normal, 3 pause).
+id = "silla-prism"
+vendor = "Silla"
+model = "Prism (MQTT)"
+description = "Wallbox: power, energy, vehicle state, current limit, pause"
+prefix_placeholder = "%base%"
+products = ["Silla Prism", "Silla Prism Solar", "Silla Prism Basic"]
+quirks = [
+  "Enable MQTT in the Prism settings with the same broker as openHEMS and enter its base topic.",
+  "openHEMS sets the current limit; releasing it sets 32 A, which removes the limit.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "power"
+topic = "%base%/1/w"
+
+[[read]]
+channel = "energy_in"
+topic = "%base%/1/wh_total"
+
+[[read]]
+channel = "vehicle_connected"
+topic = "%base%/1/state"
+true_when_text = ["2", "3", "4"]
+
+[[read]]
+channel = "active"
+topic = "%base%/1/state"
+true_when_text = ["3"]
+
+[[control]]
+control = "current_limit"
+topic = "%base%/1/command/set_current_limit"
+payload = "{value}"
+release = 32.0
+
+[[control]]
+control = "switch"
+topic = "%base%/1/command/set_mode"
+payload = "2"
+values = { "false" = "3", "0" = "3" }
+release = 1.0

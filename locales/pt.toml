@@ -781,6 +781,7 @@
 "p_pvs_password" = "Palavra-passe (os últimos cinco caracteres do número de série do PVS)"
 "p_client_secret" = "Segredo do cliente"
 "p_dhw_point" = "Ponto de água quente (normalmente domesticHotWaterTank)"
+"p_ocid" = "OCID do carregador"
 "p_gateway_id" = "ID do gateway (do endereço HAN)"
 "p_meter_id" = "ID do contador (vazio para o primeiro)"
 "p_server" = "Servidor"

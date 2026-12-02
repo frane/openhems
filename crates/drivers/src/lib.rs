@@ -2070,6 +2070,8 @@ mod catalog_tests {
             ("heishamon", "mqtt"),
             ("qube heat pump", "modbus"),
             ("conexa", "smgw"),
+            ("silla prism", "mqtt"),
+            ("oncharger", "http"),
             ("emh casa", "smgw"),
             ("ppc smgw", "smgw"),
             ("smile p1", "plugwise"),

@@ -1,0 +1,85 @@
+# Oncharger wallboxes on the local network. Every request carries the charger's OCID and
+# password as `login` and `pass` in the query.
+#
+# GET /status: state (1 ready, 2 vehicle connected, 3 charging), current in mA and voltage
+# in 0.1 V per phase (amp/volt on single phase units, amp1..3/volt1..3 on three phase
+# units), energy before this session wat (Wh) and this session wsec (Ws). GET /api with
+# param=pilot sets the charging current in A, param=lock locks or unlocks the charger.
+id = "oncharger"
+vendor = "Oncharger"
+model = "Wallbox (local API)"
+description = "Wallbox: power, energy, vehicle state, charging current, lock as stop"
+url = "http://{host}"
+poll = "10s"
+products = ["Oncharger Lite", "Oncharger Smart", "Oncharger Pro", "Oncharger"]
+quirks = [
+  "Enter the OCID of the charger and its password.",
+  "A current of 0 A locks the charger; any other current unlocks it and sets the pilot current.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "power"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/amp"
+times = "/volt"
+scale = 0.0001
+
+[[read]]
+channel = "power"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/amp1"
+times = "/volt1"
+scale = 0.0001
+add = true
+
+[[read]]
+channel = "power"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/amp2"
+times = "/volt2"
+scale = 0.0001
+add = true
+
+[[read]]
+channel = "power"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/amp3"
+times = "/volt3"
+scale = 0.0001
+add = true
+
+[[read]]
+channel = "energy_in"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/wat"
+
+[[read]]
+channel = "energy_in"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/wsec"
+scale = 0.000277777777777778
+add = true
+
+[[read]]
+channel = "vehicle_connected"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/state"
+true_when = [2.0, 3.0]
+
+[[read]]
+channel = "active"
+path = "/status?login={ocid}&pass={secret}"
+pointer = "/state"
+true_when = [3.0]
+
+[[control]]
+control = "current_limit"
+path = "/api?login={ocid}&pass={secret}&param=pilot&value={int}"
+min = 0.0
+max = 32.0
+when_zero = { path = "/api?login={ocid}&pass={secret}&param=lock&value=true" }
+when_positive = [{ path = "/api?login={ocid}&pass={secret}&param=lock&value=false" }]
