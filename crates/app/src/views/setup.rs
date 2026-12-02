@@ -30,6 +30,10 @@ pub enum Kind {
     Ids,
     /// Time windows without a price (when peaks count, when a contracted block applies).
     When,
+    /// A duration kept in seconds, entered in minutes.
+    Minutes,
+    /// A heading between groups of fields; holds no value.
+    Heading,
 }
 
 #[derive(Clone, PartialEq)]
@@ -45,6 +49,10 @@ pub struct Field {
     pub show_if: Option<(&'static str, &'static [&'static str])>,
     /// Emptying this field removes the whole section at this path.
     pub clears: Option<&'static str>,
+    /// Numbers are shown divided by this: Wh as kWh (1000), fractions as % (0.01).
+    pub scale: f64,
+    /// A sentence under the field.
+    pub hint: &'static str,
 }
 
 impl Field {
@@ -56,7 +64,21 @@ impl Field {
             default: Json::Null,
             show_if: None,
             clears: None,
+            scale: 1.0,
+            hint: "",
         }
+    }
+    /// A heading between groups of fields.
+    pub fn heading(label: &'static str) -> Self {
+        Self::new("", label, Kind::Heading)
+    }
+    pub fn scale(mut self, s: f64) -> Self {
+        self.scale = s;
+        self
+    }
+    pub fn hint(mut self, h: &'static str) -> Self {
+        self.hint = h;
+        self
     }
     pub fn clears(mut self, path: &'static str) -> Self {
         self.clears = Some(path);
@@ -126,6 +148,7 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
     let be = use_context::<Backend>();
     let l = ctx.l;
     let mut values = use_signal(BTreeMap::<&'static str, Json>::new);
+    let mut orig = use_signal(BTreeMap::<&'static str, Json>::new);
     let mut dirty = use_signal(|| false);
     let mut busy = use_signal(|| false);
     let fields2 = fields.clone();
@@ -135,10 +158,11 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
         let fields = fields2.clone();
         async move {
             let mut m = BTreeMap::new();
-            for f in &fields {
+            for f in fields.iter().filter(|f| f.kind != Kind::Heading) {
                 let v = be.get(f.path).await;
                 m.insert(f.path, if v.is_null() { f.default.clone() } else { v });
             }
+            orig.set(m.clone());
             values.set(m);
         }
     });
@@ -154,7 +178,7 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
                 let shown = |f: &Field| shown_in(&fields, &vals, f, 0);
                 let out: Vec<(String, Json)> = fields
                     .iter()
-                    .filter(|f| shown(f))
+                    .filter(|f| f.kind != Kind::Heading && shown(f))
                     .map(|f| {
                         let v = vals.get(f.path).cloned().unwrap_or(Json::Null);
                         // Empty optional fields are removed from the configuration.
@@ -171,6 +195,7 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
                 match be.set_many(out).await {
                     Ok(()) => {
                         dirty.set(false);
+                        orig.set(vals);
                         ctx.say(l.t("saved_settings"));
                     }
                     Err(e) => ctx.say(e),
@@ -179,16 +204,22 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
             });
         }
     };
+    let title_text = match l.t(title) {
+        "" => title,
+        t => t,
+    };
     rsx! {
         div { class: "card {span}",
-            h2 { "{l.t(title)}" }
+            if !title_text.is_empty() {
+                h2 { "{title_text}" }
+            }
             if !sub.is_empty() {
                 div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(sub)}" }
             }
             div { class: "form-grid",
-                for f in fields.iter().filter(|f| visible(f)).cloned() {
+                for (n, f) in fields.iter().filter(|f| visible(f)).cloned().enumerate() {
                     FieldInput {
-                        key: "{f.path}",
+                        key: "{n}{f.path}{f.label}",
                         field: f.clone(),
                         value: values.read().get(f.path).cloned().unwrap_or(Json::Null),
                         on_change: move |v: Json| {
@@ -198,7 +229,17 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
                     }
                 }
             }
-            div { class: "row", style: "margin-top:14px",
+            div { class: if *dirty.read() { "form-actions dirty" } else { "form-actions" },
+                if *dirty.read() {
+                    span { class: "muted", "{l.t(\"unsaved\")}" }
+                    button { class: "btn soft",
+                        onclick: move |_| {
+                            values.set(orig.read().clone());
+                            dirty.set(false);
+                        },
+                        "{l.t(\"discard\")}"
+                    }
+                }
                 button { class: "btn", disabled: !*dirty.read() || *busy.read(), onclick: save,
                     if *busy.read() { "…" } else { "{l.t(\"save\")}" }
                 }
@@ -211,13 +252,65 @@ pub fn Form(title: &'static str, sub: &'static str, fields: Vec<Field>, span: &'
 fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Element {
     let ctx = use_context::<Ctx>();
     let l = ctx.l;
-    let text = as_text(&value);
     // Labels are text keys; raw configuration keys (device settings) are shown readable.
     let label = match l.t(field.label) {
         "" => field.label.replace('_', " "),
         t => t.to_owned(),
     };
+    let hint = match field.hint {
+        "" => "",
+        h => match l.t(h) {
+            "" => h,
+            t => t,
+        },
+    };
+    let input = field_input(field, value, on_change, label, l);
+    if hint.is_empty() {
+        return input;
+    }
+    rsx! {
+        div { class: "field-wrap",
+            {input}
+            div { class: "field-hint", "{hint}" }
+        }
+    }
+}
+
+fn field_input(
+    field: Field,
+    value: Json,
+    on_change: EventHandler<Json>,
+    label: String,
+    l: crate::text::Locale,
+) -> Element {
+    let text = as_text(&value);
     match field.kind.clone() {
+        Kind::Heading => rsx! {
+            h3 { class: "form-heading", "{label}" }
+        },
+        Kind::Minutes => {
+            let secs = match &value {
+                Json::Number(n) => n.as_f64(),
+                Json::String(t) => openhems_model::asset::humantime_secs::parse(t)
+                    .ok()
+                    .map(|d| d.as_secs_f64()),
+                _ => None,
+            };
+            let shown = secs.map(|s| num_text(&json!(s / 60.0))).unwrap_or_default();
+            rsx! {
+                div { class: "field",
+                    label { "{label} (min)" }
+                    input { class: "input num", r#type: "number", step: "any", min: "0", value: "{shown}",
+                        oninput: move |e| {
+                            on_change.call(match e.value().trim().replace(',', ".").parse::<f64>() {
+                                Ok(m) => json!((m * 60.0).round() as u64),
+                                Err(_) => Json::Null,
+                            });
+                        },
+                    }
+                }
+            }
+        }
         Kind::Bool => rsx! {
             div { class: "field toggle",
                 label { "{label}" }
@@ -251,20 +344,29 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                 }
             }
         }
-        Kind::Number(unit) => rsx! {
-            div { class: "field",
-                label { if unit.is_empty() { "{label}" } else { "{label} ({unit})" } }
-                input { class: "input num", r#type: "number", step: "any", value: "{text}",
-                    oninput: move |e| {
-                        let v = e.value();
-                        on_change.call(match v.trim().parse::<f64>() {
-                            Ok(n) => json!(n),
-                            Err(_) => Json::String(String::new()),
-                        });
-                    },
+        Kind::Number(unit) => {
+            let scale = field.scale;
+            let shown = match value.as_f64() {
+                Some(v) if scale != 1.0 => num_text(&json!(((v / scale) * 1000.0).round() / 1000.0)),
+                Some(_) => num_text(&value),
+                None => text.clone(),
+            };
+            rsx! {
+                div { class: "field",
+                    label { if unit.is_empty() { "{label}" } else { "{label} ({unit})" } }
+                    input { class: "input num", r#type: "number", step: "any", value: "{shown}",
+                        oninput: move |e| {
+                            let v = e.value();
+                            on_change.call(match v.trim().replace(',', ".").parse::<f64>() {
+                                Ok(n) if scale != 1.0 => json!(((n * scale) * 1e6).round() / 1e6),
+                                Ok(n) => json!(n),
+                                Err(_) => Json::String(String::new()),
+                            });
+                        },
+                    }
                 }
             }
-        },
+        }
         Kind::Ids => rsx! {
             div { class: "field",
                 label { "{label}" }
@@ -272,7 +374,7 @@ fn FieldInput(field: Field, value: Json, on_change: EventHandler<Json>) -> Eleme
                     class: "input",
                     r#type: "text",
                     value: "{ids_text(&value)}",
-                    placeholder: "heat-pump, boiler",
+                    placeholder: if field.path.ends_with("devices") { "heat-pump, boiler" } else { "" },
                     oninput: move |e| {
                         let ids: Vec<Json> = e
                             .value()
@@ -576,7 +678,9 @@ fn price_fields_base() -> Vec<Field> {
             .show_if("tariff.energy.type", &["ejp"]),
         Field::new("tariff.energy.markup", "f_markup", Kind::Number("/kWh"))
             .show_if("tariff.energy.type", &["spot"]),
-        Field::new("tariff.vat", "f_vat", Kind::Number("0–1")).show_if("tariff.energy.type", &["spot"]),
+        Field::new("tariff.vat", "f_vat", Kind::Number("%"))
+            .scale(0.01)
+            .show_if("tariff.energy.type", &["spot"]),
         Field::new("tariff.grid_fee.default", "f_grid_fee", Kind::Number("/kWh"))
             .default(json!(0.0))
             .show_if("tariff.energy.type", &["spot", "all_in"]),
@@ -614,10 +718,12 @@ fn price_fields_base() -> Vec<Field> {
             Kind::Select(vec![("month", "per_month"), ("year", "per_year")]),
         )
         .show_if("tariff.settlement.type", &["net_metering", "net_billing"]),
-        Field::new("tariff.settlement.ratio", "f_nm_ratio", Kind::Number("0–1"))
+        Field::new("tariff.settlement.ratio", "f_nm_ratio", Kind::Number("%"))
+            .scale(0.01)
             .default(json!(1.0))
             .show_if("tariff.settlement.type", &["net_metering"]),
-        Field::new("tariff.settlement.refund", "f_nb_refund", Kind::Number("0–1"))
+        Field::new("tariff.settlement.refund", "f_nb_refund", Kind::Number("%"))
+            .scale(0.01)
             .show_if("tariff.settlement.type", &["net_billing"]),
         Field::new(
             "prices.0.provider",
@@ -924,7 +1030,7 @@ pub fn capacity_fields() -> Vec<Field> {
 
 pub fn grid_fields() -> Vec<Field> {
     vec![
-        Field::new("grid.export.cap_fraction", "f_export_cap", Kind::Number("0–1")),
+        Field::new("grid.export.cap_fraction", "f_export_cap", Kind::Number("%")).scale(0.01),
         Field::new(
             "grid.export.no_tariff_when_negative",
             "f_no_feed_in_negative",
@@ -1173,7 +1279,11 @@ pub fn Wizard(on_done: EventHandler<()>) -> Element {
                         }
                     }
                 },
-                Step::Devices => rsx! { super::settings::FindDevices {} super::settings::YourDevices {} },
+                Step::Devices => rsx! {
+                    super::settings::FindDevices {}
+                    div { class: "span-12 s-stack", super::prefs::DeviceList { nav: false } }
+                    super::settings::AddDevice {}
+                },
                 Step::Price => rsx! { PriceForm { span: "span-12" } },
                 Step::Done => rsx! {
                     div { class: "card span-12",

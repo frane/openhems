@@ -14,7 +14,7 @@ use crate::icons::{Icon, for_kind};
 use crate::text::Locale;
 use openhems_ui::i18n::Lang;
 
-fn kind_name(l: Locale, k: AssetKind) -> String {
+pub fn kind_name(l: Locale, k: AssetKind) -> String {
     let key = match k {
         AssetKind::Pv => "kind_pv",
         AssetKind::Inverter => "kind_inverter",
@@ -32,114 +32,9 @@ fn kind_name(l: Locale, k: AssetKind) -> String {
     l.t(key).into()
 }
 
-#[component]
-pub fn SettingsPage() -> Element {
-    let ctx = use_context::<Ctx>();
-    let be = use_context::<Backend>();
-    let l = ctx.l;
-    let expert = *ctx.expert.read();
-    rsx! {
-        div { class: "page-head",
-            div {
-                h1 { "{l.t(\"nav_settings\")}" }
-                div { class: "sub", "{l.t(\"settings_sub\")}" }
-            }
-        }
-        div { class: "bento",
-            if be.is_admin() {
-                FindDevices {}
-                AddDevice {}
-                AddMeter {}
-                YourDevices {}
-                Vehicles {}
-                Users {}
-                super::setup::SettingsForms {}
-            }
-            div { class: "card span-6",
-                h2 { "{l.t(\"expert_mode\")}" }
-                div { class: "row between",
-                    div { class: "muted", style: "max-width:40ch", "{l.t(\"simple_mode_sub\")}" }
-                    div {
-                        class: if expert { "switch on" } else { "switch" },
-                        style: "cursor:pointer",
-                        onclick: move |_| {
-                            let mut e = ctx.expert;
-                            let v = !*e.read();
-                            e.set(v);
-                            let _ = be.set_setting("expert", if v { "true" } else { "false" });
-                        },
-                    }
-                }
-            }
-            div { class: "card span-6",
-                h2 { "{l.t(\"language\")}" }
-                div { class: "row between",
-                    div { class: "muted", style: "max-width:40ch", "{l.t(\"language_sub\")}" }
-                    select {
-                        class: "input",
-                        aria_label: "{l.t(\"language\")}",
-                        onchange: move |e| {
-                            let code = e.value();
-                            if Lang::from_code(&code).is_some() {
-                                let _ = document::eval(&format!(
-                                    "document.cookie='lang={code}; path=/; max-age=31536000; SameSite=Lax';location.reload();"
-                                ));
-                            }
-                        },
-                        for lang in Lang::ALL {
-                            option {
-                                value: "{lang.code()}",
-                                selected: lang == l.lang(),
-                                lang: "{lang.code()}",
-                                "{lang.name()}"
-                            }
-                        }
-                    }
-                }
-            }
-            div { class: "card span-6",
-                h2 { "{l.t(\"help\")}" }
-                div { class: "muted", style: "max-width:60ch", "{l.t(\"help_sub\")}" }
-                div { class: "row", style: "margin-top:12px; flex-wrap:wrap",
-                    a { class: "btn soft small", target: "_blank", rel: "noopener",
-                        href: "https://github.com/frane/openhems/blob/main/docs/getting-started.md",
-                        "{l.t(\"help_start\")}"
-                    }
-                    a { class: "btn soft small", target: "_blank", rel: "noopener",
-                        href: if l.lang() == Lang::En {
-                            "https://github.com/frane/openhems/blob/main/docs/countries.md".to_string()
-                        } else {
-                            format!("https://github.com/frane/openhems/blob/main/docs/countries.{}.md", l.lang().code())
-                        },
-                        "{l.t(\"help_countries\")}"
-                    }
-                    a { class: "btn soft small", target: "_blank", rel: "noopener",
-                        href: "https://github.com/frane/openhems/issues",
-                        "{l.t(\"help_issue\")}"
-                    }
-                }
-            }
-            div { class: "card span-6",
-                h2 { "{l.t(\"api\")}" }
-                div { class: "muted", "{l.t(\"api_sub\")}" }
-                div { class: "row", style: "margin-top:12px",
-                    a { class: "btn soft small", href: "/api/openapi.json", target: "_blank", "OpenAPI" }
-                }
-            }
-            if use_context::<Backend>().is_admin() {
-                ReportProblem {}
-                DataLogs {}
-            }
-            if expert && use_context::<Backend>().is_admin() {
-                ConfigEditor {}
-            }
-        }
-    }
-}
-
 /// Bug reports: record everything for a while, then download one file to attach.
 #[component]
-fn ReportProblem() -> Element {
+pub fn ReportProblem() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -324,7 +219,7 @@ fn param_label(l: Locale, k: &str) -> String {
 
 /// Any bundled profile, chosen by hand: for devices a search does not find.
 #[component]
-fn AddDevice() -> Element {
+pub fn AddDevice() -> Element {
     use openhems_drivers::catalog;
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
@@ -548,7 +443,7 @@ fn AddDevice() -> Element {
     let entry = chosen().map(|i| &catalog()[i]);
     rsx! {
         div { class: "card span-6",
-            h2 { "{l.t(\"add_device\")}" }
+            h2 { "{l.t(\"set_by_brand\")}" }
             div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"add_device_sub\")}" }
             input { class: "input", r#type: "search", placeholder: "{l.t(\"f_search_profile\")}",
                 value: "{query}", oninput: move |e| query.set(e.value()) }
@@ -765,7 +660,7 @@ fn AddDevice() -> Element {
 
 /// A utility meter on a serial port or a TCP bridge: these do not show up in a search.
 #[component]
-fn AddMeter() -> Element {
+pub fn AddMeter() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -905,7 +800,7 @@ fn AddMeter() -> Element {
 
 /// Who may use the app. Without users everyone on the network has full access.
 #[component]
-fn Users() -> Element {
+pub fn Users() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -1030,277 +925,7 @@ fn Users() -> Element {
 
 /// Configured devices and the parts they report that are not yet in the house model.
 #[component]
-pub fn YourDevices() -> Element {
-    let ctx = use_context::<Ctx>();
-    let be = use_context::<Backend>();
-    let l = ctx.l;
-    let mut assigned = use_signal(Vec::<(String, String)>::new);
-    let be2 = be.clone();
-    let _r = use_resource(move || {
-        let be = be2.clone();
-        let _ = ctx.live.read().devices.len();
-        async move { assigned.set(be.assigned().await) }
-    });
-    let live = ctx.live.read().clone();
-    let site_ids: Vec<String> = live
-        .site
-        .as_ref()
-        .map(|s| s.assets.iter().map(|a| a.id.to_string()).collect())
-        .unwrap_or_default();
-    rsx! {
-        div { class: "card span-12",
-            h2 { "{l.t(\"your_devices\")}" }
-            if live.devices.is_empty() { div { class: "muted", "{l.t(\"no_devices\")}" } }
-            div { class: "list",
-                for dev in live.devices.iter() {
-                    {
-                        let open: Vec<_> = dev.description.assets.iter()
-                            .filter(|a| !assigned.read().iter().any(|(d, k)| d == &dev.id && k == &a.key))
-                            .cloned().collect();
-                        let dev_id = dev.id.clone();
-                        rsx! {
-                            div { class: "li",
-                                div { class: if dev.online { "status-dot" } else { "status-dot off" }, style: "margin-top:7px" }
-                                div { class: "what",
-                                    div { class: "row between dev-head",
-                                        div { class: "t", "{dev.id}" span { class: "faint", " · {dev.description.vendor} {dev.description.model}" } }
-                                        DeviceActions { id: dev.id.clone() }
-                                    }
-                                    if dev.description.assets.iter().any(|a| a.kind == AssetKind::Vehicle
-                                        && a.capabilities.contains(&openhems_model::Capability::Accepts(openhems_model::Control::CurrentLimit)))
-                                    {
-                                        {
-                                            let be = be.clone();
-                                            let id = dev.id.clone();
-                                            rsx! {
-                                                div { class: "row wrap", style: "margin-top:8px;gap:8px",
-                                                    span { class: "faint", style: "font-size:13px; max-width:52ch", "{l.t(\"vehicle_as_charger_sub\")}" }
-                                                    button { class: "btn small soft",
-                                                        onclick: move |_| {
-                                                            let be = be.clone();
-                                                            let id = id.clone();
-                                                            spawn(async move {
-                                                                let devs = be.get("device").await;
-                                                                let Some(mut old) = devs.as_array().and_then(|d| d.iter().find(|x| x["id"].as_str() == Some(id.as_str())).cloned()) else { return };
-                                                                if let Some(o) = old.as_object_mut() {
-                                                                    o.remove("id");
-                                                                    o.remove("read_only");
-                                                                }
-                                                                let cfg = serde_json::json!({ "driver": "vehicle_charger", "vehicle": old, "home_only": true });
-                                                                let driver = match serde_json::from_value(cfg) {
-                                                                    Ok(d) => d,
-                                                                    Err(e) => return ctx.say(e.to_string()),
-                                                                };
-                                                                match be.update_device(NewDevice { id: id.clone(), driver, read_only: false }).await {
-                                                                    Ok(()) => ctx.say(l.t("vehicle_as_charger_done")),
-                                                                    Err(e) => ctx.say(e),
-                                                                }
-                                                            });
-                                                        },
-                                                        Icon { name: "plus" } "{l.t(\"vehicle_as_charger\")}"
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if let Some(e) = &dev.last_error { div { class: "d", "{e}" } }
-                                    if !open.is_empty() {
-                                        div { class: "row wrap", style: "margin-top:8px;gap:8px",
-                                            span { class: "faint", style: "font-size:13px", "{l.t(\"unassigned\")}:" }
-                                            for a in open {
-                                                {
-                                                    let be = be.clone();
-                                                    let dev_id = dev_id.clone();
-                                                    let base = slug(&format!("{}-{}", dev_id, a.key));
-                                                    let mut id = base.clone();
-                                                    let mut n = 2;
-                                                    while site_ids.contains(&id) { id = format!("{base}-{n}"); n += 1; }
-                                                    let name = kind_name(l, a.kind);
-                                                    rsx! {
-                                                        button { class: "btn small soft",
-                                                            onclick: move |_| {
-                                                                let be = be.clone();
-                                                                let params = (a.kind == AssetKind::Vehicle).then(|| serde_json::json!({ "type": "vehicle", "capacity": 60000.0 }));
-                                                                let na = NewAsset { id: AssetId::new(id.clone()), name: name.clone(), kind: a.kind, device: Some(dev_id.clone()), key: Some(a.key.clone()), parent: None, params };
-                                                                spawn(async move {
-                                                                    match be.add_asset(na).await {
-                                                                        Ok(()) => ctx.say(l.t("added")),
-                                                                        Err(e) => ctx.say(e),
-                                                                    }
-                                                                });
-                                                            },
-                                                            Icon { name: "plus" } "{l.t(\"use_as\")} {kind_name(l, a.kind)} ({a.key})"
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Edit and remove buttons of a configured device, with an inline editor for its
-/// connection settings and the parts it feeds.
-#[component]
-fn DeviceActions(id: String) -> Element {
-    let ctx = use_context::<Ctx>();
-    let be = use_context::<Backend>();
-    let l = ctx.l;
-    let mut open = use_signal(|| false);
-    let mut confirm = use_signal(|| false);
-    let be_rm = be.clone();
-    let id_rm = id.clone();
-    rsx! {
-        div { class: "row", style: "gap:6px",
-            button { class: "btn small soft", onclick: move |_| { let v = !*open.read(); open.set(v); }, "{l.t(\"edit\")}" }
-            button {
-                class: if *confirm.read() { "btn small danger" } else { "btn small soft" },
-                onclick: move |_| {
-                    if !*confirm.read() {
-                        confirm.set(true);
-                        return;
-                    }
-                    let be = be_rm.clone();
-                    let id = id_rm.clone();
-                    spawn(async move {
-                        match be.remove_device(&id).await {
-                            Ok(()) => ctx.say(l.t("removed")),
-                            Err(e) => ctx.say(e),
-                        }
-                    });
-                },
-                if *confirm.read() { "{l.t(\"remove_confirm\")}" } else { "{l.t(\"remove\")}" }
-            }
-        }
-        if *open.read() {
-            div { class: "editor-pop", DeviceEditor { id: id.clone() } }
-        }
-    }
-}
-
-/// Plain values of a `[[device]]` entry and of the assets it feeds, as editable fields.
-#[component]
-fn DeviceEditor(id: String) -> Element {
-    let be = use_context::<Backend>();
-    let l = use_context::<Ctx>().l;
-    let mut fields = use_signal(Vec::<super::setup::Field>::new);
-    let id2 = id.clone();
-    use_future(move || {
-        let be = be.clone();
-        let id = id2.clone();
-        async move {
-            let mut out = Vec::new();
-            let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
-            let scalar = |v: &serde_json::Value| {
-                matches!(
-                    v,
-                    serde_json::Value::String(_) | serde_json::Value::Number(_) | serde_json::Value::Bool(_)
-                )
-            };
-            let kind = |v: &serde_json::Value, k: &str| match v {
-                serde_json::Value::Bool(_) => super::setup::Kind::Bool,
-                serde_json::Value::Number(_) => super::setup::Kind::Number(""),
-                _ if k.contains("password") || k.contains("token") || k.contains("secret") => {
-                    super::setup::Kind::Secret
-                }
-                _ => super::setup::Kind::Text,
-            };
-            let devs = be.get("device").await;
-            if let Some((i, d)) = devs.as_array().and_then(|devs| {
-                devs.iter()
-                    .enumerate()
-                    .find(|(_, d)| d.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
-            }) {
-                let label = |k: &str| -> &'static str {
-                    let p = format!("p_{k}");
-                    if l.t(&p).is_empty() {
-                        leak(k.to_owned())
-                    } else {
-                        leak(p)
-                    }
-                };
-                for (k, v) in d.as_object().into_iter().flatten() {
-                    if k == "id" || k == "driver" || !scalar(v) {
-                        continue;
-                    }
-                    out.push(super::setup::Field::new(
-                        leak(format!("device.{i}.{k}")),
-                        label(k),
-                        kind(v, k),
-                    ));
-                }
-                // Settings of the driver that are still empty (e.g. a code asked for later).
-                let driver = d.get("driver").and_then(|v| v.as_str()).unwrap_or("");
-                let entry_id = match d.get("brand").and_then(|v| v.as_str()) {
-                    Some(b) if driver == "vehicle" => format!("vehicle-{b}"),
-                    _ => driver.to_owned(),
-                };
-                if let Some(e) = openhems_drivers::catalog().iter().find(|e| e.id == entry_id) {
-                    for f in e
-                        .fields
-                        .iter()
-                        .filter(|f| f.kind != "fixed" && f.kind != "hidden")
-                    {
-                        if d.get(f.key).is_some() {
-                            continue;
-                        }
-                        let k = match f.kind {
-                            "number" => super::setup::Kind::Number(""),
-                            "password" => super::setup::Kind::Secret,
-                            "bool" => super::setup::Kind::Bool,
-                            _ => super::setup::Kind::Text,
-                        };
-                        out.push(super::setup::Field::new(
-                            leak(format!("device.{i}.{}", f.key)),
-                            label(f.key),
-                            k,
-                        ));
-                    }
-                }
-            }
-            if let Some(assets) = be.get("asset").await.as_array() {
-                for (i, a) in assets.iter().enumerate() {
-                    if a.get("device").and_then(|v| v.as_str()) != Some(id.as_str()) {
-                        continue;
-                    }
-                    let an = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_owned();
-                    out.push(super::setup::Field::new(
-                        leak(format!("asset.{i}.name")),
-                        leak(format!("{an}: name")),
-                        super::setup::Kind::Text,
-                    ));
-                    for (k, v) in a.get("params").and_then(|p| p.as_object()).into_iter().flatten() {
-                        if k == "type" || !scalar(v) {
-                            continue;
-                        }
-                        out.push(super::setup::Field::new(
-                            leak(format!("asset.{i}.params.{k}")),
-                            leak(format!("{an}: {k}")),
-                            kind(v, k),
-                        ));
-                    }
-                }
-            }
-            fields.set(out);
-        }
-    });
-    if fields.read().is_empty() {
-        return rsx! {};
-    }
-    rsx! {
-        super::setup::Form { title: "edit", sub: "", fields: fields.read().clone(), span: "span-12 flat" }
-    }
-}
-
-#[component]
-fn DataLogs() -> Element {
+pub fn DataLogs() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -1389,7 +1014,7 @@ fn DataLogs() -> Element {
 }
 
 #[component]
-fn ConfigEditor() -> Element {
+pub fn ConfigEditor() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -1423,10 +1048,10 @@ fn ConfigEditor() -> Element {
     }
 }
 
-/// The household's vehicles: battery size, the charger they use, where their data comes
-/// from. A vehicle needs no data source; without one the planner works with the size.
+/// Adds a vehicle: its battery size, the charger it uses and where its data comes from. A
+/// vehicle needs no data source; without one the planner works with the size.
 #[component]
-fn Vehicles() -> Element {
+pub fn AddVehicle() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
@@ -1435,65 +1060,28 @@ fn Vehicles() -> Element {
     let mut capacity = use_signal(|| "60".to_string());
     let mut charger = use_signal(String::new);
     let mut source = use_signal(String::new);
-    let mut editors = use_signal(Vec::<(String, Vec<super::setup::Field>)>::new);
     let mut used = use_signal(Vec::<(String, String)>::new);
     let be_e = be.clone();
     let _r = use_resource(move || {
         let be = be_e.clone();
+        let _ = ctx.live.read().devices.len();
         async move {
-            let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
-            let assets = be.get("asset").await;
-            let list = assets.as_array().cloned().unwrap_or_default();
-            let chargers: Vec<(&'static str, &'static str)> = std::iter::once(("", ""))
-                .chain(
-                    list.iter()
-                        .filter(|a| a["kind"].as_str() == Some("wallbox"))
-                        .filter_map(|a| a["id"].as_str())
-                        .map(|id| (leak(id.to_owned()), leak(id.to_owned()))),
-                )
-                .collect();
+            let list = be.get("asset").await.as_array().cloned().unwrap_or_default();
             used.set(
                 list.iter()
                     .filter_map(|a| Some((a["device"].as_str()?.to_owned(), a["key"].as_str()?.to_owned())))
                     .collect(),
             );
-            let mut out = Vec::new();
-            for (i, a) in list.iter().enumerate() {
-                if a["kind"].as_str() != Some("vehicle") {
-                    continue;
-                }
-                let p = |k: &str| leak(format!("asset.{i}.{k}"));
-                use super::setup::{Field, Kind};
-                out.push((
-                    a["name"].as_str().unwrap_or("").to_owned(),
-                    vec![
-                        Field::new(p("name"), "f_name", Kind::Text),
-                        Field::new(p("parent"), "f_charger", Kind::Select(chargers.clone())),
-                        Field::new(p("params.capacity"), "f_capacity_wh", Kind::Number("Wh")),
-                        Field::new(
-                            p("params.phases"),
-                            "f_phases",
-                            Kind::Select(vec![("1", "1"), ("2", "2"), ("3", "3")]),
-                        ),
-                        Field::new(p("params.max_current"), "f_max_current", Kind::Number("A")),
-                        Field::new(p("params.identifiers"), "f_identifiers", Kind::Ids),
-                        Field::new(p("params.welcome_charge"), "f_welcome_charge", Kind::Bool),
-                        Field::new(p("params.coarse_current"), "f_coarse_current", Kind::Bool),
-                        Field::new(p("params.bidirectional"), "f_bidirectional", Kind::Bool),
-                    ],
-                ));
-            }
-            editors.set(out);
         }
     });
-    let chargers: Vec<String> = live
+    let chargers: Vec<(String, String)> = live
         .site
         .as_ref()
         .map(|s| {
             s.assets
                 .iter()
                 .filter(|a| a.kind == AssetKind::Wallbox)
-                .map(|a| a.id.to_string())
+                .map(|a| (a.id.to_string(), a.name.clone()))
                 .collect()
         })
         .unwrap_or_default();
@@ -1544,14 +1132,8 @@ fn Vehicles() -> Element {
     };
     rsx! {
         div { class: "card span-12",
-            h2 { "{l.t(\"vehicles\")}" }
-            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"vehicles_sub\")}" }
-            for (n, fields) in editors.read().iter().cloned() {
-                div { key: "{n}",
-                    super::setup::Form { title: "edit", sub: "", fields, span: "span-12 flat" }
-                }
-            }
-            div { class: "form-grid", style: "margin-top:12px",
+            h2 { "{l.t(\"add_vehicle\")}" }
+            div { class: "form-grid",
                 div { class: "field",
                     label { "{l.t(\"f_name\")}" }
                     input { class: "input", value: "{name}", placeholder: "ID.3", oninput: move |e| name.set(e.value()) }
@@ -1564,8 +1146,8 @@ fn Vehicles() -> Element {
                     label { "{l.t(\"f_charger\")}" }
                     select { class: "input", onchange: move |e| charger.set(e.value()),
                         option { value: "", selected: charger().is_empty(), "–" }
-                        for c in chargers {
-                            option { value: "{c}", selected: charger() == c, "{c}" }
+                        for (c, n) in chargers {
+                            option { value: "{c}", selected: charger() == c, "{n}" }
                         }
                     }
                 }

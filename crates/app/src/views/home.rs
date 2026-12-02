@@ -203,7 +203,7 @@ pub fn Home() -> Element {
             if o.flows.devices.is_empty() && !o.flows.has_battery {
                 section { class: "panel invite",
                     p { "{l.t(\"no_devices\")}" }
-                    button { class: "btn", onclick: move |_| go(ctx, Page::Settings), Icon { name: "search" } "{l.t(\"find_devices\")}" }
+                    button { class: "btn", onclick: move |_| super::go_to(ctx, Page::Settings, "devices/add"), Icon { name: "search" } "{l.t(\"find_devices\")}" }
                 }
             }
         }

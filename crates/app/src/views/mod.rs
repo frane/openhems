@@ -19,6 +19,7 @@ pub mod devices;
 pub mod home;
 pub mod house;
 pub mod plan;
+pub mod prefs;
 pub mod scene;
 pub mod settings;
 pub mod setup;
@@ -55,12 +56,15 @@ impl Page {
         }
     }
 
-    fn from_hash(h: &str) -> Page {
+    /// The page and the path below it (`#/settings/devices/inverter`).
+    fn from_hash(h: &str) -> (Page, String) {
         let h = h.trim_start_matches('#').trim_start_matches('/');
-        Page::ALL
+        let (first, rest) = h.split_once('/').unwrap_or((h, ""));
+        let page = Page::ALL
             .into_iter()
-            .find(|p| p.slug() == h)
-            .unwrap_or(Page::Home)
+            .find(|p| p.slug() == first)
+            .unwrap_or(Page::Home);
+        (page, rest.trim_end_matches('/').to_owned())
     }
 
     fn icon(self) -> &'static str {
@@ -91,6 +95,8 @@ impl Page {
 pub struct Ctx {
     pub l: Locale,
     pub page: Signal<Page>,
+    /// Where on the page: a settings section or a device (`devices/inverter`).
+    pub sub: Signal<String>,
     pub expert: Signal<bool>,
     pub toast: Signal<Option<String>>,
     pub live: Signal<Arc<Live>>,
@@ -152,6 +158,7 @@ pub fn App(props: AppProps) -> Element {
     let ctx = use_context_provider(|| Ctx {
         l: props.lang,
         page: Signal::new(Page::Home),
+        sub: Signal::new(String::new()),
         expert: Signal::new(expert0),
         toast: Signal::new(None),
         live: Signal::new(live0),
@@ -177,14 +184,27 @@ pub fn App(props: AppProps) -> Element {
             }
         }
     });
-    // The page in the address (#/stats), for reloads and bookmarks.
+    // The page in the address (#/stats, #/settings/devices), for reloads, bookmarks and
+    // the browser's back button.
     use_future(move || {
         let mut page = ctx.page;
+        let mut sub = ctx.sub;
         async move {
-            if let Ok(v) = document::eval("return window.location.hash || '';").await
-                && let Some(h) = v.as_str()
-            {
-                page.set(Page::from_hash(h));
+            // The live view's own history support rewrites the address after each load and
+            // each step back (`/?##/stats`); tidy it up again afterwards.
+            let mut ev = document::eval(
+                "window.ohTidy = () => setTimeout(() => {\
+                   const want = '/#' + location.hash.replace(/^#+/, '');\
+                   if (location.pathname + location.search + location.hash !== want) history.replaceState(history.state, '', want);\
+                 }, 400);\
+                 dioxus.send(window.location.hash || '');\
+                 ohTidy();\
+                 window.addEventListener('popstate', () => { dioxus.send(window.location.hash || ''); ohTidy(); });",
+            );
+            while let Ok(h) = ev.recv::<String>().await {
+                let (p, s) = Page::from_hash(&h);
+                page.set(p);
+                sub.set(s);
             }
         }
     });
@@ -218,7 +238,7 @@ pub fn App(props: AppProps) -> Element {
                     Page::Stats => rsx! { stats::StatsPage {} },
                     Page::Plan => rsx! { plan::PlanPage {} },
                     Page::Activity => rsx! { activity::ActivityPage {} },
-                    Page::Settings => rsx! { settings::SettingsPage {} },
+                    Page::Settings => rsx! { prefs::SettingsPage {} },
                 }
                 }
             }
@@ -240,11 +260,21 @@ pub fn App(props: AppProps) -> Element {
 }
 
 pub fn go(ctx: Ctx, p: Page) {
-    let mut page = ctx.page;
+    go_to(ctx, p, "");
+}
+
+/// Opens a page, or a place on it (`go_to(ctx, Page::Settings, "devices/inverter")`), as a
+/// new entry in the browser's history.
+pub fn go_to(ctx: Ctx, p: Page, sub: &str) {
+    let (mut page, mut s) = (ctx.page, ctx.sub);
     page.set(p);
+    s.set(sub.to_owned());
+    let path = match (p.slug(), sub) {
+        (slug, "") => slug.to_owned(),
+        (slug, sub) => format!("{slug}/{sub}"),
+    };
     let js = format!(
-        "history.replaceState(null, '', '#/{}'); window.scrollTo({{top: 0, behavior: 'smooth'}});",
-        p.slug()
+        "if (location.hash.replace(/^#+/, '') !== '/{path}') history.pushState(null, '', '/#/{path}'); window.scrollTo({{top: 0}});"
     );
     let _ = document::eval(&js);
 }
