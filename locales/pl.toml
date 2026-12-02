@@ -778,6 +778,7 @@
 "p_hub" = "Numer seryjny huba"
 "p_zappi" = "Numer seryjny zappi"
 "p_smile_id" = "Smile ID (na etykiecie bramki)"
+"p_pvs_password" = "Hasło (ostatnie pięć znaków numeru seryjnego PVS)"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

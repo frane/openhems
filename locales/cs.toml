@@ -778,6 +778,7 @@
 "p_hub" = "Sériové číslo hubu"
 "p_zappi" = "Sériové číslo zappi"
 "p_smile_id" = "Smile ID (na štítku brány)"
+"p_pvs_password" = "Heslo (posledních pět znaků sériového čísla PVS)"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

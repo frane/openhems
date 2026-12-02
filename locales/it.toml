@@ -778,6 +778,7 @@
 "p_hub" = "Numero di serie dell'hub"
 "p_zappi" = "Numero di serie dello zappi"
 "p_smile_id" = "Smile ID (sull'etichetta del gateway)"
+"p_pvs_password" = "Password (gli ultimi cinque caratteri del numero di serie del PVS)"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"

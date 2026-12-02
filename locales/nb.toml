@@ -778,6 +778,7 @@
 "p_hub" = "Serienummeret til huben"
 "p_zappi" = "Serienummeret til zappi"
 "p_smile_id" = "Smile ID (på etiketten til gatewayen)"
+"p_pvs_password" = "Passord (de fem siste tegnene i PVS-serienummeret)"
 "p_server" = "Server"
 "p_interval_min" = "Les hvert (minutter)"
 "p_command_proxy" = "Adresse til kommandoproxy"

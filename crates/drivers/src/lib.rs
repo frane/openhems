@@ -48,6 +48,7 @@ pub mod semp;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sma_speedwire;
+pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
 pub mod tesla;
@@ -209,6 +210,8 @@ pub enum DriverConfig {
     Plugwise(plugwise::PlugwiseConfig),
     /// Powersensor plugs relaying their sensors.
     Powersensor(powersensor::PowersensorConfig),
+    /// SunPower PV supervisors (PVS5, PVS6).
+    SunPower(sunpower::SunPowerConfig),
     /// APsystems ECU gateways (TCP 8899).
     ApsystemsEcu(apsystems_ecu::ApsystemsEcuConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
@@ -481,6 +484,7 @@ pub fn build_with(
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
         DriverConfig::Powersensor(c) => Box::new(powersensor::Powersensor::new(c.clone())),
+        DriverConfig::SunPower(c) => Box::new(sunpower::SunPower::new(c.clone())),
         DriverConfig::ApsystemsEcu(c) => Box::new(apsystems_ecu::ApsystemsEcu::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
@@ -1422,6 +1426,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "sun_power",
+        "SunPower",
+        "PV Supervisor (PVS5, PVS6)",
+        &[
+            "SunPower PVS6",
+            "SunPower PVS5",
+            "SunPower SunVault",
+            "SunStrong PVS6",
+        ],
+        &[HOST, f("pvs_password", "password", true, None)],
+    ),
+    (
         "giv_energy",
         "GivEnergy",
         "Hybrid and AC-coupled inverters (single phase, data adapter)",
@@ -1731,7 +1747,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "ocpp" | "myenergi" | "ohme" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
-        "sigenergy" | "giv_energy" => &["pv", "battery", "grid"],
+        "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
         "volkszaehler_ws" | "tibber_pulse" => &["grid"],
         "niko" | "tapo" | "kasa" | "fritz" => &["load"],
         "tuya" if e.id != "tuya-plug" => &["wallbox"],
