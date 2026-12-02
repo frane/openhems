@@ -1,4 +1,4 @@
-//! What happened: decisions, events and charging sessions; logs for experts.
+//! What happened: decisions, events, charging sessions and logs.
 
 use dioxus::prelude::*;
 use openhems_api::views::Activity;
@@ -130,7 +130,6 @@ pub fn ActivityPage() -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
-    let expert = *ctx.expert.read();
     let mut filter = use_signal(|| Filter::All);
     let mut items = use_signal(Vec::<Activity>::new);
     let be2 = be.clone();
@@ -149,9 +148,9 @@ pub fn ActivityPage() -> Element {
     let list: Vec<Activity> = items
         .read()
         .iter()
-        // Routine notices only interest experts.
+        // Routine notices show under Events, not in the overview.
         .filter(|a| {
-            expert
+            f != Filter::All
                 || !(a.kind == "event"
                     && matches!(
                         a.code.as_str(),
@@ -172,15 +171,13 @@ pub fn ActivityPage() -> Element {
         })
         .cloned()
         .collect();
-    let mut tabs = vec![
+    let tabs = [
         (Filter::All, "all"),
         (Filter::Decisions, "decisions"),
         (Filter::Events, "events"),
         (Filter::Sessions, "sessions"),
+        (Filter::Logs, "logs"),
     ];
-    if expert {
-        tabs.push((Filter::Logs, "logs"));
-    }
     rsx! {
         div { class: "page-head",
             div {

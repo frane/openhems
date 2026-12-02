@@ -64,7 +64,7 @@ impl Sec {
             Sec::Notify => "notifications",
             Sec::Network => "network",
             Sec::Users => "users",
-            Sec::Display => "display",
+            Sec::Display => "language",
             Sec::Data => "data",
             Sec::Help => "help",
             Sec::Config => "configuration",
@@ -91,7 +91,7 @@ impl Sec {
             Sec::Notify => "s_notify",
             Sec::Network => "s_network",
             Sec::Users => "s_users",
-            Sec::Display => "set_display",
+            Sec::Display => "language",
             Sec::Data => "data_logs",
             Sec::Help => "set_help",
             Sec::Config => "configuration",
@@ -111,7 +111,7 @@ impl Sec {
             Sec::Notify => "s_notify_sub",
             Sec::Network => "s_network_sub",
             Sec::Users => "s_users_sub",
-            Sec::Display => "set_display_sub",
+            Sec::Display => "language_sub",
             Sec::Data => "data_logs_sub",
             Sec::Help => "help_sub",
             Sec::Config => "configuration_sub",
@@ -232,7 +232,6 @@ fn Overview() -> Element {
     let be = use_context::<Backend>();
     let l = ctx.l;
     let admin = be.is_admin();
-    let expert = *ctx.expert.read();
     let mut sums = use_signal(Summaries::default);
     let be2 = be.clone();
     let _r = use_resource(move || {
@@ -357,10 +356,7 @@ fn Overview() -> Element {
                 .collect()
         })
         .unwrap_or_default();
-    let display = joined([
-        Some(l.lang().name().to_owned()),
-        expert.then(|| l.t("expert_mode").to_owned()),
-    ]);
+    let display = joined([Some(l.lang().name().to_owned())]);
     let sums = sums.read().clone();
     let summary = move |s: Sec| -> (String, bool) {
         match s {
@@ -384,8 +380,7 @@ fn Overview() -> Element {
                         .iter()
                         .copied()
                         .filter(|s| admin || s.open_to_all())
-                        .filter(|s| *s != Sec::Config || expert)
-                        .collect();
+                                        .collect();
                     if shown.is_empty() {
                         rsx! {}
                     } else {
@@ -489,9 +484,7 @@ fn Section(sec: Sec) -> Element {
 #[component]
 fn Display() -> Element {
     let ctx = use_context::<Ctx>();
-    let be = use_context::<Backend>();
     let l = ctx.l;
-    let expert = *ctx.expert.read();
     rsx! {
         div { class: "card s-list",
             div { class: "s-item",
@@ -513,24 +506,6 @@ fn Display() -> Element {
                     for lang in Lang::ALL {
                         option { value: "{lang.code()}", selected: lang == l.lang(), lang: "{lang.code()}", "{lang.name()}" }
                     }
-                }
-            }
-            div { class: "s-item",
-                div { class: "s-txt",
-                    span { class: "s-title", "{l.t(\"expert_mode\")}" }
-                    span { class: "s-sum", "{l.t(\"simple_mode_sub\")}" }
-                }
-                button {
-                    class: if expert { "switch on" } else { "switch" },
-                    role: "switch",
-                    aria_checked: "{expert}",
-                    aria_label: "{l.t(\"expert_mode\")}",
-                    onclick: move |_| {
-                        let mut e = ctx.expert;
-                        let v = !*e.read();
-                        e.set(v);
-                        let _ = be.set_setting("expert", if v { "true" } else { "false" });
-                    },
                 }
             }
         }
@@ -673,7 +648,6 @@ fn AddDevicePage() -> Element {
             div { class: "s-stack",
                 super::settings::FindDevices {}
                 super::settings::AddDevice {}
-                super::settings::AddMeter {}
             }
         }
     }
@@ -859,7 +833,6 @@ fn DevicePage(id: String) -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
-    let expert = *ctx.expert.read();
     let mut fields = use_signal(|| None::<Vec<Field>>);
     let id2 = id.clone();
     let be2 = be.clone();
@@ -882,7 +855,7 @@ fn DevicePage(id: String) -> Element {
                 out.push(Field::heading("dev_connection"));
                 let scalar = |v: &Json| matches!(v, Json::String(_) | Json::Number(_) | Json::Bool(_));
                 for (k, v) in d.as_object().into_iter().flatten() {
-                    if INTERNAL.contains(&k.as_str()) || !scalar(v) || (k == "poll" && !expert) {
+                    if INTERNAL.contains(&k.as_str()) || !scalar(v) {
                         continue;
                     }
                     out.push(Field::new(
@@ -977,6 +950,14 @@ fn DevicePage(id: String) -> Element {
                     }
                     if sim {
                         div { class: "muted", "{l.t(\"dev_sim_note\")}" }
+                    }
+                    if dev.driver == "eebus" {
+                        div { class: "muted",
+                            match live.eebus.as_ref().map(|e| e.ski.clone()).filter(|s| !s.is_empty()) {
+                                Some(ski) => rsx! { "{l.t(\"eebus_pair\")} " code { class: "ski", "{ski}" } },
+                                None => rsx! { "{l.t(\"eebus_starting\")}" },
+                            }
+                        }
                     }
                 }
                 UnusedParts { dev: dev.clone() }

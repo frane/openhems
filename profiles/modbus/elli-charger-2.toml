@@ -1,0 +1,130 @@
+# Elli Charger 2 (Connect 2, Pro 2, Pro Eichrecht 2) over Modbus TCP, Elli register
+# list v1.0. The layout follows the Heidelberg/Amperfied map; register 13 is not
+# documented by Elli and is not read.
+id = "elli-charger-2"
+vendor = "Elli"
+model = "Charger 2 (Modbus TCP)"
+description = "Wallbox: state, currents, voltages, power, energy; current 6–16 A in 0.1 A, watchdog"
+products = [
+  "Elli Charger Connect 2",
+  "Elli Charger Pro 2",
+  "Elli Charger Pro Eichrecht 2",
+]
+unit = 1
+poll = "5s"
+quirks = [
+  "Modbus TCP needs firmware R03.004.045.121-elli or later; enable Modbus in the Elli app or the installer menu.",
+  "Max current accepts 0 (pause) or 60–160 (6.0–16.0 A); the firmware limits Modbus control to 16 A, also on 22 kW variants.",
+  "Without communication for the watchdog time the charger falls back to the failsafe current.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "status"
+table = "input"
+address = 5
+labels = { "2" = "A1", "3" = "A2", "4" = "B1", "5" = "B2", "6" = "C1", "7" = "C2", "8" = "derating", "9" = "E", "10" = "F", "11" = "error" }
+
+[[read]]
+channel = "vehicle_connected"
+table = "input"
+address = 5
+true_when = [4, 5, 6, 7, 8]
+
+[[read]]
+channel = "active"
+table = "input"
+address = 5
+true_when = [7, 8]
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 6
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 7
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 8
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "input"
+address = 9
+type = "i16"
+scale = 0.1
+every = 12
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 10
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 11
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 12
+
+[[read]]
+channel = "power"
+table = "input"
+address = 14
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 17
+type = "u32"
+
+[[read]]
+channel = "current_limit"
+table = "holding"
+address = 261
+scale = 0.1
+
+[[control]]
+control = "current_limit"
+register = { table = "holding", address = 261 }
+scale = 0.1
+min = 0.0
+max = 16.0
+zero_below = 6.0
+tolerance = 0.1
+release = 16.0
+
+[[init]]
+# Watchdog 60 s; failsafe current 0 A (stop when OpenHEMS is gone) is configured
+# per installation, the default keeps the charger's own failsafe setting.
+table = "holding"
+address = 257
+value = 60000
+
+[keepalive]
+every = "20s"
+writes = [{ table = "holding", address = 257, value = 60000 }]

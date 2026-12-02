@@ -83,6 +83,14 @@ pub fn add_device(cfg: &str, dev: &NewDevice) -> Result<String, String> {
     if ids(&d, "device").contains(&dev.id) {
         return Err(format!("a device `{}` exists already", dev.id));
     }
+    // EEBUS devices pair through the EEBUS service, which runs with an `[eebus]` section.
+    if matches!(dev.driver, DriverConfig::Eebus { .. }) && d.get("eebus").is_none() {
+        d.insert("eebus", Item::Table(Table::new()));
+    }
+    // Charge points connect to the OCPP central system, which runs with an `[ocpp]` section.
+    if matches!(dev.driver, DriverConfig::Ocpp { .. }) && d.get("ocpp").is_none() {
+        d.insert("ocpp", Item::Table(Table::new()));
+    }
     push(&mut d, "device", table(dev)?);
     Ok(d.to_string())
 }
@@ -352,6 +360,18 @@ mod tests {
     use super::*;
 
     const CFG: &str = "# my house\n[site]\nname = \"Home\"\n\n[[device]]\nid = \"inverter\"\ndriver = \"sunspec\"\nhost = \"192.168.1.50\"\n";
+
+    #[test]
+    fn an_eebus_device_brings_the_eebus_section() {
+        let dev: NewDevice = serde_json::from_value(serde_json::json!({
+            "id": "wallbox", "driver": "eebus", "ski": "0123456789abcdef0123456789abcdef01234567", "kind": "wallbox"
+        }))
+        .unwrap();
+        let out = add_device(CFG, &dev).unwrap();
+        assert!(out.contains("[eebus]"), "{out}");
+        let v: toml::Value = toml::from_str(&out).unwrap();
+        assert!(v.get("eebus").is_some_and(toml::Value::is_table));
+    }
 
     #[test]
     fn adds_and_keeps_comments() {

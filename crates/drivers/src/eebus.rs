@@ -49,6 +49,119 @@ pub struct EebusPeer {
     pub address: Option<String>,
 }
 
+/// Devices known to speak EEBUS, for the catalog: (id, vendor, model, products, kind).
+/// They pair by SKI: the device shows its own, and openHEMS's SKI is entered on the
+/// device or in its app.
+#[allow(clippy::type_complexity)]
+pub const CATALOG: &[(&str, &str, &str, &[&str], &str)] = &[
+    (
+        "eebus-elli-2",
+        "Elli",
+        "Charger 2 (EEBUS)",
+        &[
+            "Elli Charger Connect 2",
+            "Elli Charger Pro 2",
+            "Elli Charger Pro Eichrecht 2",
+            "Volkswagen Charger Connect 2",
+            "Volkswagen Charger Pro 2",
+            "Volkswagen Charger Pro Eichrecht 2",
+            "Skoda Charger Connect",
+            "Skoda Charger Pro",
+            "Skoda Charger Pro Eichrecht",
+            "Cupra Charger Connect 2",
+            "Cupra Charger Pro 2",
+            "Cupra Charger Pro Eichrecht 2",
+        ],
+        "wallbox",
+    ),
+    (
+        "eebus-elli",
+        "Elli",
+        "Charger Connect and Pro, first generation (EEBUS)",
+        &[
+            "Elli Charger Connect",
+            "Elli Charger Pro",
+            "Volkswagen ID. Charger Connect",
+            "Volkswagen ID. Charger Pro",
+            "Skoda iV Charger Connect",
+            "Skoda iV Charger Connect+",
+            "Cupra Charger Connect",
+            "Cupra Charger Pro",
+            "Audi Wallbox plus",
+            "Audi Wallbox pro",
+        ],
+        "wallbox",
+    ),
+    (
+        "eebus-porsche",
+        "Porsche",
+        "Wallbox and Mobile Charger (EEBUS)",
+        &[
+            "Porsche Wallbox",
+            "Porsche Mobile Charger Connect",
+            "Porsche Mobile Charger Plus",
+        ],
+        "wallbox",
+    ),
+    ("eebus-evbox", "EVBox", "Livo (EEBUS)", &["EVBox Livo"], "wallbox"),
+    (
+        "eebus-ghost",
+        "eSystems",
+        "ghostONE (EEBUS)",
+        &["eSystems ghostONE", "Kontron Solar Charger", "Steca StecaCharger"],
+        "wallbox",
+    ),
+    (
+        "eebus-wallbox",
+        "EEBUS",
+        "Wallbox",
+        &["Any EEBUS wallbox"],
+        "wallbox",
+    ),
+    (
+        "eebus-bosch",
+        "Bosch",
+        "Heat pumps with EEBUS",
+        &[
+            "Bosch Compress 3800i AW",
+            "Bosch Compress 5800i AW",
+            "Bosch Compress 6800i AW",
+            "Bosch Compress 8800i AW",
+            "Buderus Logatherm WLW166i MBB AR",
+            "Buderus Logatherm WLW176i MB AR",
+            "Buderus Logatherm WLW186i MB AR",
+            "Buderus Logatherm WLW186i MBE+ AR",
+            "Buderus Kaskade WLW MBE+ mit Logamatic WPM400 K",
+        ],
+        "heat_pump",
+    ),
+    (
+        "eebus-vaillant",
+        "Vaillant",
+        "Heat pumps with EEBUS",
+        &[
+            "Vaillant aroTHERM plus",
+            "Wolf CHA-Monoblock",
+            "Wolf FHA-Monoblock",
+        ],
+        "heat_pump",
+    ),
+    (
+        "eebus-heat-pump",
+        "EEBUS",
+        "Heat pump",
+        &["Any EEBUS heat pump"],
+        "heat_pump",
+    ),
+    (
+        "eebus-meter",
+        "EEBUS",
+        "Meter or other device",
+        &["EEBUS grid meter", "EEBUS consumer meter"],
+        "meter",
+    ),
+];
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EebusConfig {
     #[serde(default = "port")]

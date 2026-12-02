@@ -1,4 +1,4 @@
-//! Settings: finding and adding devices, data retention and logs, expert mode and the
+//! Settings building blocks: finding and adding devices, users, data retention and logs and the
 //! configuration file.
 
 use dioxus::prelude::*;
@@ -198,6 +198,42 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
     }
 }
 
+/// Meter interfaces: (protocol, label, words a search finds them by).
+const METERS: &[(&str, &str, &str)] = &[
+    (
+        "p1",
+        "proto_p1",
+        "meter smart p1 dsmr slimme meter zähler homey energy dongle",
+    ),
+    (
+        "dlms",
+        "proto_dlms",
+        "meter smart han dlms cosem aidon kaifa kamstrup zähler",
+    ),
+    (
+        "sml",
+        "proto_sml",
+        "meter smart sml ir optical lesekopf zähler moderne messeinrichtung",
+    ),
+    ("tic", "proto_tic", "meter smart linky tic teleinfo compteur"),
+    ("d0", "proto_d0", "meter iec 62056 d0 ir optical zähler"),
+];
+
+/// Name of a way to reach a Modbus device; for serial devices TCP means a gateway.
+fn transport_label(t: &str, serial: bool) -> &'static str {
+    match t {
+        "tcp" if serial => "transport_gateway",
+        "tcp" => "transport_tcp",
+        "rtu" => "transport_usb",
+        "rtu_over_tcp" => "transport_rtu_tcp",
+        "solarman" => "transport_solarman",
+        "ascii" => "transport_ascii",
+        "ascii_over_tcp" => "transport_ascii_tcp",
+        "aa55" => "transport_aa55",
+        _ => "transport_tcp",
+    }
+}
+
 /// Label of a built-in driver setting.
 fn field_label(l: Locale, k: &str) -> String {
     match k {
@@ -205,6 +241,7 @@ fn field_label(l: Locale, k: &str) -> String {
         "password" => l.t("f_password").to_owned(),
         "username" => l.t("f_username").to_owned(),
         "port" => l.t("f_port").to_owned(),
+        "url" => l.t("f_url").to_owned(),
         _ => param_label(l, k),
     }
 }
@@ -243,19 +280,63 @@ pub fn AddDevice() -> Element {
     let mut username = use_signal(String::new);
     let mut password = use_signal(String::new);
     let mut params = use_signal(std::collections::BTreeMap::<String, String>::new);
-    let hits: Vec<(usize, String)> = if query().trim().len() < 2 {
+    // Matches: (catalog index, name, how it connects and the products it covers).
+    let hits: Vec<(usize, String, String)> = if query().trim().len() < 2 {
         Vec::new()
     } else {
-        catalog()
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.matches(&query()))
+        openhems_drivers::search(&query())
+            .into_iter()
             .take(12)
-            .map(|(i, e)| (i, format!("{} {}", e.vendor, e.model)))
+            .map(|(i, e)| {
+                let how = match e.driver {
+                    "modbus" => "Modbus",
+                    "http" if e.cloud => l.t("via_cloud"),
+                    "http" => l.t("via_network"),
+                    "mqtt" => "MQTT",
+                    "eebus" => "EEBUS",
+                    "vehicle" => l.t("via_cloud"),
+                    _ => l.t("via_network"),
+                };
+                let kinds: Vec<String> = openhems_drivers::catalog_kinds(e)
+                    .iter()
+                    .filter_map(|k| serde_json::from_value::<AssetKind>(serde_json::json!(k)).ok())
+                    .map(|k| kind_name(l, k))
+                    .collect();
+                let products = e.products.iter().take(4).cloned().collect::<Vec<_>>().join(", ");
+                let sub = [kinds.join(", "), how.to_owned(), products]
+                    .into_iter()
+                    .filter(|x| !x.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                (i, format!("{} {}", e.vendor, e.model), sub)
+            })
             .collect()
     };
+    // Meters on a serial port or a reader: found by their interface.
+    let meter_hits: Vec<(&'static str, &'static str)> = if query().trim().len() < 2 {
+        Vec::new()
+    } else {
+        METERS
+            .iter()
+            .filter(|(_, label, words)| {
+                let hay = format!("{} {words}", l.t(label)).to_lowercase();
+                let hay: Vec<&str> = hay
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                query()
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| !w.is_empty())
+                    .all(|w| hay.iter().any(|h| h.starts_with(w)))
+            })
+            .map(|(p, label, _)| (*p, *label))
+            .collect()
+    };
+    let mut meter = use_signal(|| None::<&'static str>);
     let mut choose = move |i: usize| {
         let e = &catalog()[i];
+        meter.set(None);
         chosen.set(Some(i));
         params.set(
             e.fields
@@ -268,14 +349,16 @@ pub fn AddDevice() -> Element {
         port.set(e.defaults.get("port").map(|v| v.to_string()).unwrap_or_default());
         baud.set(e.defaults.get("baud").map(|v| v.to_string()).unwrap_or_default());
         transport.set(
-            if let Some(t) = e.defaults.get("transport").and_then(|v| v.as_str()) {
-                t.into()
-            } else if e.defaults.contains_key("baud") && !e.defaults.contains_key("port") {
-                "rtu".into()
-            } else {
-                "tcp".into()
-            },
+            openhems_drivers::modbus_transports(e)
+                .first()
+                .copied()
+                .unwrap_or("tcp")
+                .to_owned(),
         );
+        // A serial device reached through a gateway: the gateway's Modbus TCP port.
+        if e.defaults.contains_key("baud") && !e.defaults.contains_key("port") {
+            port.set("502".into());
+        }
     };
     let add = move |_| {
         let Some(i) = chosen() else { return };
@@ -446,20 +529,43 @@ pub fn AddDevice() -> Element {
             h2 { "{l.t(\"set_by_brand\")}" }
             div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"add_device_sub\")}" }
             input { class: "input", r#type: "search", placeholder: "{l.t(\"f_search_profile\")}",
-                value: "{query}", oninput: move |e| query.set(e.value()) }
-            if !hits.is_empty() && entry.is_none_or(|e| !e.matches(&query())) {
+                value: "{query}",
+                oninput: move |e| {
+                    query.set(e.value());
+                    chosen.set(None);
+                    meter.set(None);
+                } }
+            if entry.is_none() && meter().is_none() && (!hits.is_empty() || !meter_hits.is_empty()) {
                 div { class: "list", style: "margin-top:8px",
-                    for (i, name) in hits {
+                    for (i, name, sub) in hits {
                         div { class: "li", style: "cursor:pointer", onclick: move |_| choose(i),
-                            div { class: "what", div { class: "t", "{name}" } }
+                            div { class: "what",
+                                div { class: "t", "{name}" }
+                                if !sub.is_empty() { div { class: "d", "{sub}" } }
+                            }
+                        }
+                    }
+                    for (p, label) in meter_hits {
+                        div { class: "li", style: "cursor:pointer",
+                            onclick: move |_| { chosen.set(None); meter.set(Some(p)); },
+                            div { class: "what",
+                                div { class: "t", "{l.t(label)}" }
+                                div { class: "d", "{kind_name(l, AssetKind::Meter)} · {l.t(\"meter_interface\")}" }
+                            }
                         }
                     }
                 }
-            } else if query().trim().len() >= 2 && entry.is_none() {
+            } else if query().trim().len() >= 2 && entry.is_none() && meter().is_none() {
                 div { class: "faint", style: "margin-top:8px", "{l.t(\"no_profile_match\")}" }
             }
+            if let Some(p) = meter() {
+                AddMeter { key: "{p}", start: p.to_owned() }
+            }
             if let Some(e) = entry {
-                div { class: "dev-sub", style: "margin:10px 0", "{e.vendor} {e.model}" }
+                div { class: "picked",
+                    div { class: "picked-name", "{e.vendor} {e.model}" }
+                    button { class: "btn soft small", onclick: move |_| chosen.set(None), "{l.t(\"change\")}" }
+                }
                 div { class: "form-grid",
                     div { class: "field",
                         label { "{l.t(\"f_device_id\")}" }
@@ -488,6 +594,15 @@ pub fn AddDevice() -> Element {
                             }
                         }
                     }
+                    if e.driver == "eebus" {
+                        div { class: "field-hint", style: "grid-column:1/-1", "{l.t(\"eebus_add_hint\")}" }
+                    }
+                    if e.driver == "ocpp" {
+                        div { class: "field-hint", style: "grid-column:1/-1", "{l.t(\"ocpp_add_hint\")}" }
+                    }
+                    if e.driver == "modbus" && e.defaults.contains_key("baud") {
+                        div { class: "field-hint", style: "grid-column:1/-1", "{l.t(\"rs485_hint\")}" }
+                    }
                     if e.driver == "modbus" {
                         div { class: "field",
                             label { "{l.t(\"f_transport\")}" }
@@ -502,8 +617,10 @@ pub fn AddDevice() -> Element {
                                     }
                                     transport.set(t);
                                 },
-                                for (v, k) in [("tcp", "transport_tcp"), ("rtu", "transport_serial"), ("rtu_over_tcp", "transport_rtu_tcp"), ("solarman", "transport_solarman"), ("ascii", "transport_ascii"), ("ascii_over_tcp", "transport_ascii_tcp"), ("aa55", "transport_aa55")] {
-                                    option { value: v, selected: transport() == v, "{l.t(k)}" }
+                                for v in openhems_drivers::modbus_transports(e) {
+                                    option { value: v, selected: transport() == v,
+                                        "{l.t(transport_label(v, e.defaults.contains_key(\"baud\")))}"
+                                    }
                                 }
                             }
                         }
@@ -660,12 +777,18 @@ pub fn AddDevice() -> Element {
 
 /// A utility meter on a serial port or a TCP bridge: these do not show up in a search.
 #[component]
-pub fn AddMeter() -> Element {
+pub fn AddMeter(start: String) -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
     let mut id = use_signal(|| "grid-meter".to_string());
-    let mut protocol = use_signal(|| "p1".to_string());
+    let mut protocol = use_signal(|| {
+        if start.is_empty() {
+            "p1".to_string()
+        } else {
+            start.clone()
+        }
+    });
     let mut transport = use_signal(|| "serial".to_string());
     let mut device = use_signal(|| "/dev/ttyUSB0".to_string());
     let mut host = use_signal(String::new);
@@ -677,6 +800,9 @@ pub fn AddMeter() -> Element {
     use_future(move || {
         let be = be_c.clone();
         async move {
+            if protocol() != "p1" {
+                return;
+            }
             if let Some(c) = be
                 .get("site.country")
                 .await
@@ -736,9 +862,8 @@ pub fn AddMeter() -> Element {
         });
     };
     rsx! {
-        div { class: "card span-6",
-            h2 { "{l.t(\"add_meter\")}" }
-            div { class: "muted", style: "margin-bottom:12px; max-width:60ch", "{l.t(\"add_meter_sub\")}" }
+        div {
+            div { class: "muted", style: "margin:10px 0 12px; max-width:60ch", "{l.t(\"add_meter_sub\")}" }
             div { class: "form-grid",
                 div { class: "field",
                     label { "{l.t(\"f_protocol\")}" }

@@ -97,7 +97,6 @@ pub struct Ctx {
     pub page: Signal<Page>,
     /// Where on the page: a settings section or a device (`devices/inverter`).
     pub sub: Signal<String>,
-    pub expert: Signal<bool>,
     pub toast: Signal<Option<String>>,
     pub live: Signal<Arc<Live>>,
     pub ov: Signal<Overview>,
@@ -153,13 +152,11 @@ pub struct AppProps {
 #[allow(non_snake_case)]
 pub fn App(props: AppProps) -> Element {
     let be = use_context_provider(|| props.backend.clone());
-    let expert0 = be.setting("expert").as_deref() == Some("true");
     let live0 = be.live().borrow().clone();
     let ctx = use_context_provider(|| Ctx {
         l: props.lang,
         page: Signal::new(Page::Home),
         sub: Signal::new(String::new()),
-        expert: Signal::new(expert0),
         toast: Signal::new(None),
         live: Signal::new(live0),
         ov: Signal::new(Overview::default()),
@@ -285,7 +282,6 @@ fn Rail() -> Element {
     let be = use_context::<Backend>();
     let cur = *ctx.page.read();
     let l = ctx.l;
-    let expert = *ctx.expert.read();
     let name = ctx.ov.read().site_name.clone();
     rsx! {
         aside { class: "rail",
@@ -302,25 +298,15 @@ fn Rail() -> Element {
                 }
             }
             div { class: "rail-foot",
-                div {
-                    class: "pill-toggle",
-                    onclick: move |_| {
-                        let mut e = ctx.expert;
-                        let v = !*e.read();
-                        e.set(v);
-                        let _ = be.set_setting("expert", if v { "true" } else { "false" });
-                    },
-                    div { class: if expert { "switch on" } else { "switch" } }
-                    span { "{l.t(\"expert_mode\")}" }
-                }
                 span { "v{be.version()}" }
             }
         }
     }
 }
 
-/// Mode choices for an asset: (label key, mode), simple ones first; experts see all.
-pub fn mode_choices(kind: AssetKind, expert: bool) -> Vec<(&'static str, Mode)> {
+/// Mode choices for an asset: (label key, mode). The everyday ones, and with `all` the
+/// rest after them.
+pub fn mode_choices(kind: AssetKind, all: bool) -> Vec<(&'static str, Mode)> {
     let mut v: Vec<(&'static str, Mode)> = match kind {
         AssetKind::Wallbox | AssetKind::Vehicle => vec![
             ("m_plan", Mode::Charge(ChargeMode::Plan)),
@@ -343,7 +329,7 @@ pub fn mode_choices(kind: AssetKind, expert: bool) -> Vec<(&'static str, Mode)> 
         ],
         _ => vec![],
     };
-    if expert {
+    if all {
         match kind {
             AssetKind::Wallbox | AssetKind::Vehicle => {
                 v.push(("m_minsolar", Mode::Charge(ChargeMode::MinSolar)));
@@ -384,8 +370,12 @@ pub fn ModeSwitch(id: AssetId, kind: AssetKind) -> Element {
     let ctx = use_context::<Ctx>();
     let be = use_context::<Backend>();
     let l = ctx.l;
-    let expert = *ctx.expert.read();
-    let choices = mode_choices(kind, expert);
+    let choices = mode_choices(kind, false);
+    // The rarer modes sit in a menu next to the everyday ones.
+    let more: Vec<(&'static str, Mode)> = mode_choices(kind, true)
+        .into_iter()
+        .filter(|(k, _)| !choices.iter().any(|(c, _)| c == k))
+        .collect();
     if choices.is_empty() {
         return rsx! {};
     }
@@ -398,31 +388,57 @@ pub fn ModeSwitch(id: AssetId, kind: AssetKind) -> Element {
         _ => live_mode,
     };
     let can = be.can_operate();
+    let set = {
+        let be = be.clone();
+        let id = id.clone();
+        move |mode: Mode| {
+            let be = be.clone();
+            let id = id.clone();
+            pending.set(Some((mode, std::time::Instant::now())));
+            spawn(async move {
+                match be.set_mode(id, mode).await {
+                    Ok(()) => ctx.say(l.t("mode_set")),
+                    Err(e) => {
+                        pending.set(None);
+                        ctx.say(e)
+                    }
+                }
+            });
+        }
+    };
+    let in_more = more.iter().find(|(_, m)| same_mode(&cur, m)).map(|(k, _)| *k);
+    let more2 = more.clone();
+    let mut set2 = set.clone();
     rsx! {
-        div { class: "seg", role: "tablist",
-            for (key, mode) in choices {
-                button {
-                    class: if same_mode(&cur, &mode) { "on" } else { "" },
+        div { class: "mode-row",
+            div { class: "seg", role: "tablist",
+                for (key, mode) in choices {
+                    button {
+                        class: if same_mode(&cur, &mode) { "on" } else { "" },
+                        disabled: !can,
+                        onclick: {
+                            let mut set = set.clone();
+                            move |_| set(mode)
+                        },
+                        "{l.t(key)}"
+                    }
+                }
+            }
+            if !more.is_empty() {
+                select {
+                    class: if in_more.is_some() { "input mode-more on" } else { "input mode-more" },
                     disabled: !can,
-                    onclick: {
-                        let be = be.clone();
-                        let id = id.clone();
-                        move |_| {
-                            let be = be.clone();
-                            let id = id.clone();
-                            pending.set(Some((mode, std::time::Instant::now())));
-                            spawn(async move {
-                                match be.set_mode(id, mode).await {
-                                    Ok(()) => ctx.say(l.t("mode_set")),
-                                    Err(e) => {
-                                        pending.set(None);
-                                        ctx.say(e)
-                                    }
-                                }
-                            });
+                    aria_label: "{l.t(\"more_modes\")}",
+                    onchange: move |e| {
+                        let v = e.value();
+                        if let Some((_, m)) = more2.iter().find(|(k, _)| *k == v) {
+                            set2(*m);
                         }
                     },
-                    "{l.t(key)}"
+                    option { value: "", selected: in_more.is_none(), "{l.t(\"more_modes\")}" }
+                    for (key, _) in more {
+                        option { value: "{key}", selected: in_more == Some(key), "{l.t(key)}" }
+                    }
                 }
             }
         }

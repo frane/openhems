@@ -1,0 +1,1199 @@
+# Product names a search finds each catalog entry by, in addition to those the
+# profiles and drivers list themselves.
+
+["abb-b2x"]
+products = ["ABB A43", "ABB A44", "ABB B23", "ABB B24"]
+
+["abb-terra-ac"]
+products = ["ABB Terra AC"]
+
+["abl-em4"]
+products = ["ABL eM4 Single (SBCx)", "ABL eM4 Twin (SBCx)"]
+
+["abl-emh"]
+products = ["ABL eMH1", "ABL eMH2", "SENEC Wallbox pro"]
+
+["acrel-adw300"]
+products = ["Acrel ADW300"]
+
+["ada-p1-meter"]
+products = ["ADA P1 Meter"]
+
+["afore-hybrid"]
+products = ["Afore Hybrid Inverter"]
+
+["ahoydtu"]
+products = ["Hoymiles HM & HMS Series (via AhoyDTU)"]
+
+["alfen-eve"]
+products = ["Alfen Eve"]
+
+["alpha-ess-smile"]
+products = ["Alpha ESS Storion SMILE"]
+
+["alphatec"]
+products = ["Alphatec Ladesäule Twin", "Alphatec Wallbox Mini", "Alphatec Wallbox Power", "LRT HOME Essential+"]
+
+["alpitronic-hyc"]
+products = ["Alpitronic Hypercharger"]
+
+["ambibox"]
+products = ["Ambibox ambiCHARGE Home"]
+
+["amperfied-connect"]
+products = ["Amperfied Wallbox connect.business", "Amperfied Wallbox connect.home", "Amperfied Wallbox connect.solar"]
+
+["amsleser"]
+products = ["amsleser.no Pow-K", "amsleser.no Pow-P1", "amsleser.no Pow-U"]
+
+["anker-solix-solarbank-max-ac"]
+products = ["Anker SOLIX Solarbank Max AC"]
+
+["anker-solix-x1"]
+products = ["Anker SOLIX X1 Hybrid Inverter"]
+
+["apsystems-ez1"]
+products = ["APsystems EZ1"]
+
+["askoheat-plus"]
+products = ["Askoma ASKOHEAT+"]
+
+["atmoce"]
+products = ["Atmoce MG100 M-gateway"]
+
+["batterX"]
+products = ["batterX Home"]
+
+["bender-cc"]
+products = ["Bender CC612", "Bender CC613", "Bender ICC1314", "Bender ICC1324", "CUBOS C11E", "CUBOS C22E", "Ebee Wallbox", "Ensto Chago Wallbox", "Garo GLB", "Garo GLB+", "Garo LS4", "Garo LS4 compact", "Juice Charger Me", "Kostal ENECTOR G2", "Mennekes AMEDIO Professional", "Mennekes AMEDIO Professional PnC", "Mennekes AMTRON 4Business 600", "Mennekes AMTRON 4Business 700 11 kW", "Mennekes AMTRON 4Business 700 22 kW", "Mennekes AMTRON 4You 400", "Mennekes AMTRON 4You 500 11 kW", "Mennekes AMTRON 4You 500 22 kW", "Mennekes AMTRON ChargeControl", "Mennekes AMTRON Professional", "Mennekes AMTRON Professional PnC", "Mennekes AMTRON Professional Twincharge", "Mennekes AMTRON Professional Twincharge PnC", "Optec Mobility One", "SMA EV Charger Business", "Spelsberg Wallbox Smart Pro", "TechniSat Technivolt", "Ubitricity Heinz", "Viessmann Charging Station 11 kW", "Viessmann Charging Station 22 kW", "Webasto Live", "dezony IQ"]
+
+["bernecker-mpm3pm"]
+products = ["Bernecker Engineering MPM3PM"]
+
+["bg-ds100"]
+products = ["B+GE-TECH DS100"]
+
+["bgetech-ws100"]
+products = ["B+GE-TECH WS100"]
+
+["bosch-bpt"]
+products = ["Bosch BPT-S 5 Hybrid"]
+
+["carlo-gavazzi-em24"]
+products = ["Carlo Gavazzi EM24", "Carlo Gavazzi EM24_E1", "Victron EM24", "Victron EM24_E1"]
+
+["carlo-gavazzi-em340"]
+products = ["Carlo Gavazzi EM330/EM340", "Carlo Gavazzi EM530/EM540", "Carlo Gavazzi ET330/ET340", "Kostal Energy Meter C (KEM-C)", "Victron EM530/EM540", "Victron ET340"]
+
+["cfos-power-brain"]
+products = ["cFos Power Brain", "cFos Power Brain Solar", "cFos PowerBrain Meter"]
+
+["cg-emt1xx"]
+products = ["Carlo Gavazzi EM110/111/112", "Carlo Gavazzi ET112"]
+
+["chargex"]
+products = ["ChargeX Aqueduct", "ChargeX Connect"]
+
+["chint-dtsu666"]
+products = ["CHINT DTSU666"]
+
+["chint-ech-hybrid"]
+products = ["CHINT ECH10K-TH-EU Hybrid Inverter"]
+
+["com_lynx"]
+products = ["Danfoss TripleLynx TLX/TLX+"]
+
+["compleo"]
+products = ["Compleo Duo", "Compleo Solo", "Neoom N", "Neoom N+", "SENEC Plus", "SENEC Premium"]
+
+["cozify"]
+products = ["Cozify HAN Cozify HAN"]
+
+["dadapower"]
+products = ["Dadapower Premium Wallbox"]
+
+["daheimladen"]
+products = ["DaheimLaden Business", "DaheimLaden Smart/Touch", "DaheimLaden Smart/Touch Pro"]
+
+["daikin-altherma"]
+products = ["Daikin HomeHub air2air (SG Ready)"]
+
+["daikin-homehub"]
+products = ["Daikin Altherma 4 (SG Ready)", "Daikin HomeHub (SG Ready)"]
+
+["ddm-18sd"]
+products = ["DDM DDM18SD"]
+
+["delta-ac-max"]
+products = ["Delta AC MAX Basic", "Delta AC MAX Smart", "Delta SLIM Charger", "Delta Ultra Fast Charger"]
+
+["deye-evse"]
+products = ["Deye SUN-EVSE11K01-EU-AC", "Deye SUN-EVSE22K01-EU-AC"]
+
+["deye-hybrid-3p"]
+products = ["Deye 3p hybrid inverter", "Sunsynk 3p hybrid inverter"]
+
+["deye-mi"]
+products = ["Anker Micro inverter", "Bosswerk Micro inverter", "Deye Micro inverter", "Deye Micro inverter (Solarman)", "Sunsynk Micro inverter"]
+
+["deye-storage"]
+products = ["Deye Storage (hybrid) inverter", "Sunsynk Storage (hybrid) inverter"]
+
+["deye-string"]
+products = ["Deye String inverter", "Sunsynk String inverter"]
+
+["discovergy"]
+products = ["Discovergy"]
+
+["dsmrlogger-aandewiel"]
+products = ["Aandewiel DSMR-logger API"]
+
+["dsmrlogger-v2"]
+products = ["Smartstuff DSMR P1 Dongle"]
+
+["dzg-dvh4013"]
+products = ["DZG DVH4013"]
+
+["e3dc"]
+products = ["E3/DC"]
+
+["e3dc_rscp"]
+products = ["E3/DC", "E3/DC Multi Connect II Wallbox"]
+
+["easee"]
+products = ["Easee Charge", "Easee Charge Core", "Easee Charge Lite", "Easee Home"]
+
+["eastron-sdm120"]
+products = ["Eastron SDM120-Modbus", "Eastron SDM220/230", "Weidmüller EM110-RTU-2P", "Weidmüller EM111-RTU-2P"]
+
+["eastron-sdm630"]
+products = ["Eastron SDM54", "Eastron SDM630-Modbus", "Eastron SDM72DM-V2", "Eastron SMART X96-1A", "Kostal Energy Meter P (KEM-P)", "Weidmüller EM120-RTU-2P", "Weidmüller EM122-RTU-2P"]
+
+["eastron-sdm72"]
+products = ["Eastron SDM72D-M"]
+
+["eco_flow-powerocean"]
+products = ["EcoFlow PowerOcean", "EcoFlow Stream"]
+
+["ecoflow-powerocean-modbus"]
+products = ["EcoFlow PowerOcean Modbus"]
+
+["edimax-sp2101w"]
+products = ["Edimax SP-2101W", "Edimax SP-2101W V2", "Edimax SP-2101W V3"]
+
+["ego-smartheater"]
+products = ["E.G.O. Smart Heater"]
+
+["eltako-dsz15dm"]
+products = ["Eltako DSZ15DZMOD", "Eltako DSZ16"]
+
+["em2go-home"]
+products = ["EM2GO Duo Power", "EM2GO Home", "EM2GO Pro Power (OCPP/ONC)"]
+
+["ems-esp"]
+products = ["Bosch SG Ready", "Buderus SG Ready", "Junkers SG Ready"]
+
+["enecess-ecomain"]
+products = ["enecess ecoMain"]
+
+["enovates"]
+products = ["Enovates ENO", "Enovates SingleWallBox", "NewMotion Lolo", "Shell Recharge Home Advanced"]
+
+["enphase-envoy"]
+products = ["Enphase IQ Gateway"]
+
+["eprowallbox"]
+products = ["Free2Move eProWallbox", "Free2Move eProWallbox Move"]
+
+["esphome-dlms-austria"]
+products = ["ESPHome DLMS Meter Austria"]
+
+["etek-ekepc2"]
+products = ["ETEK EKEPC2-C/S EV Charge Controller"]
+
+["etrel-inch"]
+products = ["Etrel INCH", "Etrel INCH Duo", "Sonnen sonnenCharger"]
+
+["evecube"]
+products = ["EV Expert EVECUBE"]
+
+["everhome-ecotracker"]
+products = ["Everhome Ecotracker"]
+
+["evnotify"]
+products = ["evNotify"]
+
+["evse-din"]
+products = ["EVSE DIN", "Stark in Strom Easy"]
+
+["evse-wifi"]
+products = ["EVSE-WiFi", "smartWB"]
+
+["evse_master"]
+products = ["EVSE Master"]
+
+["ferroamp-energyhub"]
+products = ["Ferroamp EnergyHub"]
+
+["finder-7m24"]
+products = ["Finder 7M.24"]
+
+["finder-7m38"]
+products = ["Finder 7M.38"]
+
+["fox-ess-avocado"]
+products = ["FoxESS Avocado", "FoxESS MQ2200", "Solakon ONE", "Tepto Avocado Pro"]
+
+["fox-ess-h1"]
+products = ["FoxESS H1 Series Hybrid Inverter"]
+
+["fox-ess-h3"]
+products = ["FoxESS H3 Series Hybrid Inverter"]
+
+["fox-ess-h3-smart"]
+products = ["A-Tronix AX Plus Hybrid Inverter", "FoxESS H3-Pro/Smart Series Hybrid Inverter"]
+
+["foxess-evc"]
+products = ["FoxESS AC EV Charger (Modbus)"]
+
+["fritz"]
+products = ["AVM FRITZ!DECT 200", "AVM FRITZ!DECT 210", "AVM FRITZ!Powerline 546E", "FRITZ! FRITZ!Smart Energy 200", "FRITZ! FRITZ!Smart Energy 210", "FRITZ! FRITZ!Smart Energy 250"]
+
+["fronius"]
+products = ["Fronius Primo GEN24 Plus", "Fronius Solar API V1", "Fronius Symo GEN24 Plus"]
+
+["fronius-ohmpilot"]
+products = ["Fronius Ohmpilot"]
+
+["garo-pcelectric"]
+products = ["PC Electric Garo"]
+
+["glen-dimplex"]
+products = ["Glen Dimplex WPM (SG Ready)"]
+
+["go-e-controller"]
+products = ["go-e Controller"]
+
+["go_e"]
+products = ["go-e Charger CORE", "go-e Charger Gemini", "go-e Charger Gemini 2.0", "go-e Charger Gemini flex", "go-e Charger Gemini flex 2.0", "go-e Charger HOME+", "go-e Charger HOMEfix", "go-e Charger PRO", "go-e Charger V3"]
+
+["goodwe-dt"]
+products = ["GoodWe SDT/DT Inverter"]
+
+["goodwe-dt-wifi"]
+products = ["GoodWe SDT/DT Inverter (WiFi)"]
+
+["goodwe-es-wifi"]
+products = ["GoodWe ES/EM Hybrid Inverter (WiFi)"]
+
+["goodwe-et"]
+products = ["GoodWe ET/EH/BH/BT/ESA Hybrid Inverter", "GoodWe ET/EH/BT/BH Hybrid Inverter (WiFi)"]
+
+["goodwe-hca"]
+products = ["GoodWe HCA Wallbox (Gen2)"]
+
+["gossen-energymid"]
+products = ["Gossen Metrawatt ENERGYMID EM2281", "Gossen Metrawatt ENERGYMID EM2289", "Gossen Metrawatt ENERGYMID EM2381", "Gossen Metrawatt ENERGYMID EM2389"]
+
+["growatt-hybrid"]
+products = ["Growatt Hybrid Inverter"]
+
+["growatt-hybrid-tlxh"]
+products = ["Growatt TL-X(H) Hybrid Inverter"]
+
+["growatt-min-tlxe"]
+products = ["Growatt MIN 3000TL-XE (and similar MIN series)"]
+
+["hager-flow"]
+products = ["Hager XEM with EMC flow R2"]
+
+["hardybarth-ecb1"]
+products = ["Hardy Barth cPH1", "echarge cPH1"]
+
+["hardybarth-salia"]
+products = ["Hardy Barth cPH2", "Hardy Barth cPμ2", "echarge cPH2", "echarge cPμ2"]
+
+["heidelberg-energy-control"]
+products = ["Amperfied Wallbox Energy Control", "Heidelberg Energy Control", "SENEC Wallbox pro s", "Walther Werke Basic Evo Pro"]
+
+["hesotec"]
+products = ["Hesotec eBox", "Hesotec eSat"]
+
+["homeassistant-switch"]
+products = ["Home Assistant Switch"]
+
+["homeassistant-vehicle"]
+products = ["Home Assistant", "Home Assistant Charger"]
+
+["homematic-ccu"]
+products = ["Homematic IP"]
+
+["homewizard-kwh"]
+products = ["HomeWizard kWh Meter"]
+
+["homewizard-p1"]
+products = ["HomeWizard", "HomeWizard Wi-Fi P1 Meter"]
+
+["hoymiles-dtugateway"]
+products = ["Hoymiles HMS Series with integrated Wifi (via DTU Gateway)"]
+
+["hoymiles_dtu"]
+products = ["Hoymiles HMT/HMS-Series with DTU PRO S / MODBUS TCP"]
+
+["huawei-emma"]
+products = ["Huawei SmartAssistant (EMMA)"]
+
+["huawei-meter"]
+products = ["CHINT DTSU666 (Huawei firmware)", "Huawei DTSU666-H"]
+
+["huawei-smartlogger"]
+products = ["Huawei SmartLogger"]
+
+["huawei-sun2000"]
+products = ["Huawei SUN2000 Hybrid Inverter", "Huawei SUN2000 Inverter (without battery)"]
+
+["iammeter"]
+products = ["IAMMETER WEM3080", "IAMMETER WEM3080T/WEM3046T/WEM3050T"]
+
+["iammeter-1p"]
+products = ["IAMMETER WEM2067", "IAMMETER WEM3046T (1p)", "IAMMETER WEM3050T (1p)", "IAMMETER WEM3080", "IAMMETER WEM3080T (1p)"]
+
+["iammeter-3p"]
+products = ["IAMMETER WEM3046T", "IAMMETER WEM3050T", "IAMMETER WEM3080T"]
+
+["ibc-homeone"]
+products = ["IBC Solar HomeOne Hybrid Inverter"]
+
+["idm-navigator"]
+products = ["IDM"]
+
+["indevolt-battery"]
+products = ["Indevolt PowerFlex 2000 Eco", "Indevolt PowerFlex 3000 AC", "Indevolt SolidFlex 2000 Eco", "Indevolt SolidFlex 3000 AC"]
+
+["indevolt-hybrid"]
+products = ["Indevolt PowerFlex 1200", "Indevolt PowerFlex 2000", "Indevolt PowerFlex 3000 Hybrid", "Indevolt SolidFlex 1200", "Indevolt SolidFlex 2000", "Indevolt SolidFlex 3000 Hybrid"]
+
+["inepro-pro380"]
+products = ["inepro PRO380-MOD"]
+
+["innogy-ebox"]
+products = ["Compleo eBox", "E.ON Drive eBox", "Innogy eBox"]
+
+["intilion-scalebloc"]
+products = ["INTILION scalebloc energy"]
+
+["iobroker"]
+products = ["ioBroker", "ioBroker Charger"]
+
+["iobroker-bmw"]
+products = ["ioBroker.bmw"]
+
+["iometer"]
+products = ["IOmeter"]
+
+["iotawatt"]
+products = ["IoTaWatt Energy Monitor"]
+
+["janitza-b23"]
+products = ["Janitza B series", "Janitza UMG series"]
+
+["kaco_nh3"]
+products = ["KACO blueplanet hybrid NH3"]
+
+["kasa"]
+products = ["TP-Link H-Series Smart Plug"]
+
+["kathrein-kwb"]
+products = ["Kathrein KWB-AC20", "Kathrein KWB-AC35", "Kathrein KWB-AC40", "Kathrein KWB-AC40 E", "Kathrein KWB-AC60", "Kathrein KWB-AC60 E"]
+
+["keba"]
+products = ["BMW i Wallbox (legacy UDP)", "KEBA KeContact P20 (legacy UDP)", "KEBA KeContact P30 C-Series (legacy UDP)", "KEBA KeContact P30 X-Series (legacy UDP)"]
+
+["keba-p30-modbus"]
+products = ["BMW i Wallbox", "KEBA KeContact P20", "KEBA KeContact P30 C-Series", "KEBA KeContact P30 X-Series", "SolarEdge Home EV Charger"]
+
+["keba-p40-modbus"]
+products = ["KEBA KeContact P40", "KEBA KeContact P40 Pro"]
+
+["kermi"]
+products = ["Bösch x-change", "Kermi x-center pro"]
+
+["kostal-ksem-inverter"]
+products = ["Kostal Smart Energy Meter (via inverter)"]
+
+["kostal-piko"]
+products = ["Kostal Piko", "Kostal Piko BA", "Kostal Piko Hybrid"]
+
+["kostal-piko-legacy"]
+products = ["Kostal Piko (legacy)"]
+
+["kostal-piko-mp-plus"]
+products = ["Kostal Piko MP Plus", "Steca coolcept fleX"]
+
+["kostal-plenticore"]
+products = ["Kostal Plenticore Hybrid"]
+
+["kse-wbx16"]
+products = ["KSE wBX16"]
+
+["lambda-heatpump"]
+products = ["Lambda EU-L Series", "Zewotherm EU-L Series"]
+
+["lektrico"]
+products = ["Lektrico 1P7K / 3P22K Charging Station"]
+
+["lg-ess-home-15"]
+products = ["LG ESS Home 15"]
+
+["lg-ess-home-8-10"]
+products = ["LG ESS Home 8/10"]
+
+["lg-therma-v"]
+products = ["LG Therma V R290 Monobloc (SG Ready)"]
+
+["lg-thinq-water-heater"]
+products = ["LG Heat pump water heater (ThinQ)"]
+
+["lovato-dmg610"]
+products = ["Lovato DMG610"]
+
+["loxone"]
+products = ["Loxone Miniserver"]
+
+["luxtronik"]
+products = ["Buderus Logamatic HMC 20", "Buderus Logamatic HMC 20 Z", "CTA All-In-One Aeroplus", "Elco", "Nibe AP-AW10", "Novelan WPR NET", "Roth ThermoAura", "Roth ThermoTerra", "Wolf BWL", "Wolf BWS", "alpha innotec"]
+
+["marstek-jupiterc-plus"]
+products = ["Marstek Jupiter C Plus Battery Storage"]
+
+["marstek-venus-a"]
+products = ["Marstek Venus A", "Marstek Venus D"]
+
+["marstek-venus-e"]
+products = ["Marstek Venus C", "Marstek Venus E", "Marstek Venus E Gen 2.0", "Marstek Venus E Gen 3.0"]
+
+["matismart-mpm4000"]
+products = ["Matismart MPM4000"]
+
+["mazda2mqtt"]
+products = ["mazda2mqtt"]
+
+["mennekes-amtron-4you"]
+products = ["Mennekes AMTRON Premium", "Mennekes AMTRON Xtra"]
+
+["mennekes-amtron-compact"]
+products = ["Kostal Enector", "Mennekes AMTRON 4You 300", "Mennekes AMTRON Compact 2.0s"]
+
+["meter-speedwire"]
+products = ["SMA Energy Meter", "SMA Sunny Home Manager 2.0"]
+
+["mg2mqtt"]
+products = ["mg2mqtt"]
+
+["mtec"]
+products = ["M-Tec"]
+
+["mypv-ac-thor"]
+products = ["my-PV AC•THOR", "my-PV AC•THOR 9s"]
+
+["mypv-elwa-2"]
+products = ["my-PV AC ELWA 2"]
+
+["mypv-elwa-e"]
+products = ["my-PV AC ELWA-E"]
+
+["mypv-hea-35"]
+products = ["my-PV HEA•THOR IoT 3.5 kW"]
+
+["mypv-hea-90"]
+products = ["my-PV HEA•THOR IoT 9.0 kW"]
+
+["mypv-wifi-meter"]
+products = ["my-PV WiFi Meter"]
+
+["mystrom-switch"]
+products = ["myStrom Switch"]
+
+["mz2mqtt"]
+products = ["mz2mqtt"]
+
+["nexblue"]
+products = ["Nexblue Edge 2"]
+
+["nibe-s-series"]
+products = ["NIBE Nibe S-Series (SG Ready)"]
+
+["niko"]
+products = ["Niko Smart plug flush-mounted (170-34505, 170-33505)", "Niko Smart plug wall socket (552-80698, 552-80699)"]
+
+["nrgkick-connect"]
+products = ["NRGkick Connect"]
+
+["nrgkick-gen2"]
+products = ["NRGkick Gen2"]
+
+["nrgkick_ble"]
+products = ["NRGkick Bluetooth"]
+
+["obo-ion"]
+products = ["EcoHarmony EVSE EPC 2.0 Plus", "OBO Bettermann Ion", "Viridian EV EVSE EPC 2.0 Plus"]
+
+["ochsner-bwwp"]
+products = ["Ochsner BWWP Genius 333"]
+
+["ocpp"]
+products = ["ABB Terra AC (OCPP)", "ABL eM4 Single (OCPP)", "ABL eM4 Twin (OCPP)", "ABL eMH2 (OCPP)", "ABL eMH3 (OCPP)", "AUTEL AC Compact", "AUTEL AC MaxiCharger", "Alfen Eve (OCPP)", "Alpha ESS Smile-G3-EVCT11", "Autoaid Business Wallbox", "Autoaid Intelligent Wallbox", "Charge Amps Halo", "EN+ AC EV Charger", "EVBox Elvi", "Easee Charge (OCPP)", "Easee Charge Core (OCPP)", "Easee Charge Lite (OCPP)", "Easee Home (OCPP)", "Elecq Biz", "Elecq Home", "Elecq Station", "EntraTek Power Dot Fix", "EntraTek Power Dot Pro 2", "FoxESS AC EV Charger (OCPP)", "Free2move eSolutions eProWallbox", "Fronius Wattpilot (OCPP)", "Grizzl-E Mini Connect", "Hager witty one", "Hager witty park 2", "Hager witty plus", "Hager witty pro", "Homecharge Homecharger", "Huawei SCharger-22KT-S0", "Huawei SCharger-7KS-S0", "Kathrein KWB-AC20 (OCPP)", "Kathrein KWB-AC35 (OCPP)", "Kathrein KWB-AC40 (OCPP)", "Kathrein KWB-AC40 E (OCPP)", "Kathrein KWB-AC60 (OCPP)", "Kathrein KWB-AC60 E (OCPP)", "Mennekes AMTRON 4Business 600 (OCPP)", "Mennekes AMTRON 4Business 700 11 kW (OCPP)", "Mennekes AMTRON 4Business 700 22 kW (OCPP)", "Mennekes AMTRON 4You 400 (OCPP)", "Mennekes AMTRON 4You 500 11 kW (OCPP)", "Mennekes AMTRON 4You 500 22 kW (OCPP)", "Mennekes Smart (ACU)", "Mennekes Smart T (ACU)", "Mennekes eMobility Gateway (ACU)", "NEcharge Pro", "OCPP 1.6J compatible", "Orbis Viaris", "Rheidon PC200 Pro", "SolarEdge ONE EV Charger", "SolarEdge ONE EV Charger Pro", "Sungrow AC011E", "ZJ Beny BCP EV charger", "Zaptec Go (OCPP)", "eledio go", "enercab smart", "go-e Charger CORE (OCPP)", "go-e Charger Gemini (OCPP)", "go-e Charger Gemini 2.0 (OCPP)", "go-e Charger Gemini flex (OCPP)", "go-e Charger Gemini flex 2.0 (OCPP)", "go-e Charger PRO (OCPP)", "go-e Charger V3 (OCPP)", "wallbox Commander 2", "wallbox Commander 2 (FW 5.x)", "wallbox Copper SB", "wallbox Copper SB (FW 5.x)", "wallbox Pulsar Max", "wallbox Pulsar Max (FW 5.x)", "wallbox Pulsar Plus", "wallbox Pulsar Plus (FW 5.x)"]
+
+["onekey"]
+products = ["1SINQ OneKey"]
+
+["opendtu"]
+products = ["Hoymiles HM & HMS Series (via OpenDTU)"]
+
+["openems"]
+products = ["FENECON REST-API", "OpenEMS REST-API"]
+
+["openems-modbus"]
+products = ["FENECON Modbus-API", "OpenEMS Modbus-API"]
+
+["openevse"]
+products = ["OpenEVSE"]
+
+["openwb"]
+products = ["openWB series2"]
+
+["openwb-2"]
+products = ["openWB Pro", "openWB Software 2.x"]
+
+["openwb_native"]
+products = ["openWB Embedded software replacement"]
+
+["orno-or-we-516"]
+products = ["ORNO OR-WE-516", "ORNO OR-WE-517"]
+
+["orno-we504"]
+products = ["ORNO OR-WE-504"]
+
+["orno-we514"]
+products = ["ORNO OR-WE-514", "ORNO OR-WE-515"]
+
+["orno-we525"]
+products = ["ORNO OR-WE-525", "ORNO OR-WE-526"]
+
+["outlanderphev"]
+products = ["phev2mqtt"]
+
+["ovum-mira"]
+products = ["OVUM MIRA"]
+
+["p1monitor"]
+products = ["P1Monitor P1 Monitor"]
+
+["pantabox"]
+products = ["INRO Pantabox"]
+
+["peblar"]
+products = ["ChargeLine Business Wallbox", "ChargeLine Home Wallbox", "Peblar Business", "Peblar Home", "Peblar Home Plus"]
+
+["phoenix-charx"]
+products = ["LadeFoxx EvLoad", "LadeFoxx Mikro 2.0", "Phoenix Contact CHARX", "Veton One", "Veton Two", "Veton Wall"]
+
+["phoenix-em-eth"]
+products = ["Phoenix Contact EM-CP-PP-ETH"]
+
+["phoenix-ev-eth"]
+products = ["Compleo Pro", "E3/DC Easy Connect", "ESL Walli LIGHT", "Phoenix Contact EV-CC-AC1-M3-CBC-RCM-ETH", "Phoenix Contact EV-CC-AC1-M3-CBC-RCM-ETH-3G", "Phoenix Contact EV-CC-AC1-M3-RCM-ETH-3G-XP", "Phoenix Contact EV-CC-AC1-M3-RCM-ETH-XP", "Wallbe Eco", "Wallbe Eco 2.0(s)", "Wallbe Pro"]
+
+["phoenix-ev-ser"]
+products = ["Phoenix Contact EV-SER"]
+
+["plexlog"]
+products = ["Plexlog"]
+
+["plugchoice"]
+products = ["Plugchoice"]
+
+["powerdog"]
+products = ["Powerdog"]
+
+["powerfox-cloud"]
+products = ["Powerfox Poweropti"]
+
+["powerfox-local"]
+products = ["Powerfox Poweropti (local)"]
+
+["pracht-alpha"]
+products = ["Pracht Alpha XT", "Pracht Mono XT", "Pracht PNI", "Pracht XT+"]
+
+["psa-car-controller"]
+products = ["PSA Car Controller"]
+
+["pstryk"]
+products = ["Pstryk.pl 3-phase meter via local HTTP"]
+
+["pulsares-simplebox"]
+products = ["Pulsares SimpleBox"]
+
+["pulsatrix"]
+products = ["Pulsatrix"]
+
+["qcells-hybrid-cloud"]
+products = ["Qcells Hybrid-Inverter (Cloud)"]
+
+["raedian"]
+products = ["RAEDIAN NEO AC Wallbox", "RAEDIAN NEX AC Wallbox"]
+
+["rct"]
+products = ["RCT Power"]
+
+["roche-energy-rel261"]
+products = ["Roche Energy REL261"]
+
+["saj-h1"]
+products = ["SAJ H1 Series Hybrid Solar Inverter"]
+
+["saj-h2"]
+products = ["Ampere Ampere.StoragePro", "SAJ H2 Series Hybrid Solar Inverter"]
+
+["saj-r5"]
+products = ["SAJ R5 Series Solar Inverter"]
+
+["sax"]
+products = ["SAX SAX Power Home (Plus)"]
+
+["sbc-axx3"]
+products = ["Saia-Burgess Controls (SBC) ALE3", "Saia-Burgess Controls (SBC) AWD3"]
+
+["schneider-evlink-pro"]
+products = ["Schneider Charge Pro", "Schneider EVlink Pro"]
+
+["schneider-iem3000"]
+products = ["Schneider Electric iEM3xxx Modbus"]
+
+["schneider-micrologic"]
+products = ["Schneider Electric ComPacT NS (MicroLogic P/H)", "Schneider Electric ComPacT NSX (MicroLogic E)", "Schneider Electric MasterPacT MTZ (MicroLogic X)", "Schneider Electric MasterPacT NT/NW (MicroLogic P/H)"]
+
+["schrack-icharge-cion"]
+products = ["Schrack i-CHARGE CION", "Smartfox Pro Charger"]
+
+["semp"]
+products = ["SEMP compatible", "SMA EV Charger (SEMP)", "SMA eCharger (SEMP)"]
+
+["senec"]
+products = ["SENEC .Home"]
+
+["senec-connect"]
+products = ["SENEC .Connect (Cloud)", "SENEC .Home E4", "SENEC .Home P4", "SENEC .Home V4"]
+
+["senergy"]
+products = ["Senergy SE 4/5/6KTL-S1/G2 Inverter", "SolarMax SP Series Inverter"]
+
+["senergy-hybrid"]
+products = ["Senergy Hybrid Inverter", "Strong Energy Alfred 10"]
+
+["sermatec-hybrid"]
+products = ["Sermatec SMT-10K-TL-LV Hybrid Inverter", "Sermatec SMT-5K-TL-LV Hybrid Inverter"]
+
+["sessy-p1"]
+products = ["Sessy Sessy P1"]
+
+["sessy-smart-battery"]
+products = ["Sessy Sessy Smart Battery"]
+
+["shelly-gen1_meter"]
+products = ["Shelly 3EM (Gen.1)", "Shelly EM", "Shelly Pro EM"]
+
+["shelly-gen1_relay"]
+products = ["Shelly 1", "Shelly 1PM", "Shelly Plug S"]
+
+["shelly-switch"]
+products = ["Shelly 1PM mini", "Shelly PM mini", "Shelly Plug M", "Shelly Plus 1", "Shelly Pro 1", "Shelly Pro 1PM", "Shelly Pro 4PM"]
+
+["shelly-three_phase_meter"]
+products = ["Shelly 3EM-63T/W Gen3", "Shelly Pro 3EM", "Shelly Pro 3EM (monophase device profile)"]
+
+["shelly-topac"]
+products = ["Shelly Top AC Portable EV Charger"]
+
+["siemens-7kt1665"]
+products = ["Siemens 7KT1665", "Siemens 7KT1666 (MID)"]
+
+["siemens-junelight"]
+products = ["Siemens Junelight Smart Battery"]
+
+["siemens-pac2200"]
+products = ["Siemens PAC 2200"]
+
+["siemens-versicharge"]
+products = ["Siemens Versicharge GEN3"]
+
+["sigenergy"]
+products = ["Sigenergy EVAC series", "Sigenergy Sigen Hybrid", "Sigenergy Sigen PV Max", "Sigenergy SigenStor EC"]
+
+["sigenergy-evdc"]
+products = ["Sigenergy EVDC"]
+
+["slimmelezer"]
+products = ["ESPHome DSMR", "Smartstuff P1 Dongle", "Zuidwijk SlimmeLezer(+)"]
+
+["slimmelezer-V2"]
+products = ["Zuidwijk SlimmeLezer(+) V2"]
+
+["slimmelezer-luxembourg"]
+products = ["Zuidwijk SlimmeLezer(+) in Luxembourg"]
+
+["sma-battery"]
+products = ["SMA Smart Energy Hybrid Inverter"]
+
+["sma-data-manager"]
+products = ["SMA Data Manager"]
+
+["sma-ev-charger"]
+products = ["SMA EV Charger (HTTP)", "SMA eCharger (HTTP)"]
+
+["sma-inverter-modbus"]
+products = ["SMA Wechselrichter (Modbus)"]
+
+["sma-sbs-15-25-modbus"]
+products = ["SMA Sunny Boy Storage 1.5/2.0/2.5 (Modbus)"]
+
+["sma-sbs-modbus"]
+products = ["SMA Sunny Boy Storage 3.7/5.0/6.0 (Modbus)"]
+
+["sma-si-modbus"]
+products = ["SMA Sunny Island (Modbus)"]
+
+["sma-webbox"]
+products = ["SMA WebBox"]
+
+["sma_speedwire"]
+products = ["SMA Inverter (Speedwire)", "SMA Smart Energy Hybrid Inverter (Speedwire)"]
+
+["smartevse"]
+products = ["Edgetech Smart EVSE", "Stegen Electronics SmartEVSE"]
+
+["smartfox"]
+products = ["Smartfox Box", "Smartfox Reg", "Smartfox Reg extended"]
+
+["smartfox-em2"]
+products = ["Smartfox Light", "Smartfox Pro", "Smartfox Pro 2", "Smartfox Pro Light", "Smartfox Pro Light 2"]
+
+["socomec-countis"]
+products = ["Socomec Countis E3x/E4x"]
+
+["sofar-hyd-g3"]
+products = ["SofarSolar HYD 3…6K-EP", "SofarSolar HYD 5…20K-3PH", "SofarSolar SOFAR 5…24KTL-G3", "SofarSolar SOFAR 80…136KTL"]
+
+["sofarsolar"]
+products = ["SofarSolar Hybrid Inverter", "SofarSolar Inverter", "ZCS Azzurro Hybrid Inverter", "ZCS Azzurro Inverter"]
+
+["solaranzeige"]
+products = ["Solaranzeige Solaranzeige"]
+
+["solaredge-se-mtr-3y"]
+products = ["SolarEdge SE-MTR-3Y"]
+
+["solaredge-storage"]
+products = ["SolarEdge Hybrid Inverter"]
+
+["solarlog"]
+products = ["Solarlog"]
+
+["solarman"]
+products = ["IGEN Tech Solarman Logger"]
+
+["solarmax-maxstorage"]
+products = ["SolarMax MAX.STORAGE / MAX.STORAGE Ultimate"]
+
+["solarmax-smt"]
+products = ["SolarMax SolarMax SMT"]
+
+["solarwatt"]
+products = ["Solarwatt EnergyManager", "Solarwatt EnergyManager Pro", "Solarwatt MyReserve"]
+
+["solarwatt-flex"]
+products = ["Solarwatt Manager flex"]
+
+["solarwatt-myreserve-matrix"]
+products = ["Solarwatt MyReserve Matrix (LAN oder PowerGateway)"]
+
+["solax-hybrid-cloud"]
+products = ["Solax Hybrid-Inverter (Cloud)"]
+
+["solax-hybrid-g2"]
+products = ["Solax X3 Hybrid G2"]
+
+["solax-inverter-cloud"]
+products = ["Solax Inverter (Cloud)"]
+
+["solax-x3-evc"]
+products = ["Qcells Q.HOME EDRIVE A", "Qcells Q.HOME ESS HYB-G3", "Solax Hybrid X1/X3 G3/G4", "Solax X3-EVC", "Tigo GO EV Charger"]
+
+["solax-x3-hac"]
+products = ["Qcells Q.VOLT P17T-X", "Qcells Q.VOLT P5T-X", "Solax X3-HAC", "Solax X3-MIC G2", "Solax X3-PRO G2"]
+
+["solinteg-gen2"]
+products = ["M-TEC Energy Butler GEN2", "Solinteg Integ ONE GEN2", "Wattsonic 3p AIO Series GEN2"]
+
+["solinteg-gen3"]
+products = ["A-Tronix Hybridpower AX2 GEN3", "M-TEC Energy Butler GEN3", "Solinteg Integ ONE GEN3", "SunEnergyBox SEB Series GEN3", "Sunways STH Series GEN3", "Wattsonic 3p AIO Series GEN3"]
+
+["solis"]
+products = ["Ginlong Solis Inverter"]
+
+["solis-hybrid"]
+products = ["Ginlong Solis Hybrid Inverter (RHI series)"]
+
+["solis-hybrid-s"]
+products = ["Axitec AXIhycon 12-15H", "Ginlong Solis Hybrid Inverter (S Series)", "Ginlong Solis Storage Inverter (S Series)"]
+
+["solplanet-ai-dongle"]
+products = ["Solplanet AI-Dongle LAN (local HTTP API)"]
+
+["solplanet-modbus"]
+products = ["Solplanet Hybrid inverter (Modbus TCP)"]
+
+["solvis"]
+products = ["Solvis SolvisControl 2/3"]
+
+["sonnen"]
+products = ["Sonnen sonnenBatterie"]
+
+["sonnenbatterie-eco56"]
+products = ["Sonnen comfort", "Sonnen eco 5", "Sonnen eco 6", "Sonnen oem 6.5"]
+
+["sonoff-pro-3pct120"]
+products = ["SONOFF Pro-3PCT120"]
+
+["sonoff-rpc"]
+products = ["SONOFF MINI-1GSP"]
+
+["stiebel-isg-wpm"]
+products = ["Stiebel Eltron LWA/LWZ (SG Ready)", "Stiebel Eltron WPM 3/3i (SG Ready)", "Stiebel Eltron WPMsystem (SG Ready)", "Tecalor THZ (SG Ready)"]
+
+["storaxe"]
+products = ["Ads-tec StoraXe"]
+
+["stromleser"]
+products = ["stromleser.one IR Reader"]
+
+["sunenergyxt-500"]
+products = ["SunEnergyXT SunEnergyXT 500 / 500 PRO"]
+
+["sungrow-ac-charger"]
+products = ["Sungrow AC011E-01", "Sungrow AC22E-01"]
+
+["sungrow-ihm"]
+products = ["Sungrow iHomeManager (iHM)"]
+
+["sungrow-inverter"]
+products = ["Sungrow SG Series Inverter"]
+
+["sungrow-meter"]
+products = ["CHINT DTSU666 (Sungrow firmware)", "Sungrow DTSU666 (80 A)"]
+
+["sungrow-sh"]
+products = ["Sungrow SH Series Hybrid Inverter"]
+
+["sunspec-tcp"]
+products = ["Enphase IQ Gateway (Modbus)", "Fronius Argeno", "Fronius Smart Meter IP", "Fronius Smartmeter (via Inverter)", "Fronius Verto Plus", "KEBA KeContact E10", "Kostal Smart Energy Meter", "SolarEdge Inverter", "SunSpec Battery (Model 124)", "SunSpec Battery (Model 802)", "SunSpec Hybrid Inverter", "SunSpec Hybrid Inverter (curtailable)", "SunSpec Inverter", "SunSpec Inverter (curtailable)", "SunSpec Meter"]
+
+["tapo"]
+products = ["TP-Link Tapo P-Series Smart Plug"]
+
+["tasmota"]
+products = ["Tasmota SML IR-reader for smartmeters e.g. Hichi", "Tasmota Tasmota (1 Phase + SML Meter)", "Tasmota single phase", "Tasmota three phase"]
+
+["tesla"]
+products = ["Tesla"]
+
+["tesla-ble-proxy"]
+products = ["Tesla BLE"]
+
+["tesla-powerwall"]
+products = ["Tesla Powerwall"]
+
+["tesla-powerwall-fleet"]
+products = ["Tesla Powerwall (Fleet API)"]
+
+["tesla-powerwall-pypowerwall-server"]
+products = ["Tesla Powerwall (pypowerwall-server)"]
+
+["tesla-wall-connector"]
+products = ["Tesla Wall Connector (Gen 3)"]
+
+["teslafi"]
+products = ["TeslaFi"]
+
+["teslalogger"]
+products = ["TeslaLogger"]
+
+["teslamate"]
+products = ["TeslaMate"]
+
+["tessie"]
+products = ["Tessie"]
+
+["tibber_pulse"]
+products = ["Tibber Pulse"]
+
+["tq-em"]
+products = ["TQ Energy Manager EM2xx/EM3xx"]
+
+["tq-em420"]
+products = ["TQ Energy Manager EM420"]
+
+["tuya-depow"]
+products = ["Absina Wallbox", "EcoPower GEN2 Wallbox", "Feyree Wallbox / Portable EV Charger", "Goodcell EV Charger", "Kolanky EV Charger", "Tuya Smart Plug", "dé Mobile Wallbox", "dé Portable EV Charger", "dé Wallbox 22.2 kW 32 A", "dé Wallbox 7 kW / 11 kW / 22 kW", "iSIGMA EV Charger"]
+
+["v2c-trydan"]
+products = ["V2C Trydan"]
+
+["vaillant"]
+products = ["Vaillant SensoNET (API)"]
+
+["vaillant-bulex"]
+products = ["Bulex MiGo Link (API)"]
+
+["vaillant-demirdokum"]
+products = ["DemirDöküm MyDemirDokum (API)"]
+
+["vaillant-glow-worm"]
+products = ["Glow-worm MiGo Link (API)"]
+
+["vaillant-saunier-duval"]
+products = ["Saunier Duval MiGo Link (API)"]
+
+["varta"]
+products = ["VARTA element", "VARTA element backup", "VARTA pulse", "VARTA pulse neo"]
+
+["vehicle-aiways"]
+products = ["Aiways"]
+
+["vehicle-alpine"]
+products = ["Alpine"]
+
+["vehicle-audi"]
+products = ["Audi EU Data Act"]
+
+["vehicle-bmw"]
+products = ["BMW", "BMW CarData", "Mini CarData"]
+
+["vehicle-carwings"]
+products = ["Nissan Leaf (pre 2019)"]
+
+["vehicle-citroen"]
+products = ["Citroën"]
+
+["vehicle-connected_cars"]
+products = ["Connected Cars (Volkswagen Australia)"]
+
+["vehicle-cupra"]
+products = ["Cupra EU Data Act"]
+
+["vehicle-dacia"]
+products = ["Dacia"]
+
+["vehicle-ds"]
+products = ["DS"]
+
+["vehicle-fiat"]
+products = ["Fiat", "Jeep"]
+
+["vehicle-ford"]
+products = ["Ford FordConnect Query"]
+
+["vehicle-ford_connect"]
+products = ["Ford FordConnect (Legacy)"]
+
+["vehicle-genesis"]
+products = ["Genesis Bluelink"]
+
+["vehicle-hyundai"]
+products = ["Hyundai Bluelink"]
+
+["vehicle-hyundai_us"]
+products = ["Hyundai Bluelink (US)"]
+
+["vehicle-jlr"]
+products = ["Jaguar", "Land Rover"]
+
+["vehicle-kia"]
+products = ["Kia Bluelink"]
+
+["vehicle-lexus"]
+products = ["Lexus"]
+
+["vehicle-livewire"]
+products = ["LiveWire S2"]
+
+["vehicle-mazda"]
+products = ["Mazda 6e / CX-6e"]
+
+["vehicle-mercedes"]
+products = ["Mercedes-Benz"]
+
+["vehicle-mg"]
+products = ["MG"]
+
+["vehicle-mini"]
+products = ["Mini"]
+
+["vehicle-myskoda"]
+products = ["Škoda MyŠkoda (Public API)"]
+
+["vehicle-nissan"]
+products = ["Nissan Leaf"]
+
+["vehicle-nissan_ariya"]
+products = ["Nissan Ariya", "Nissan Micra"]
+
+["vehicle-niu"]
+products = ["NIU E-Scooter"]
+
+["vehicle-octopus_de"]
+products = ["Octopus Energy Germany"]
+
+["vehicle-octopus_it"]
+products = ["Octopus Energy Italy"]
+
+["vehicle-opel"]
+products = ["Opel"]
+
+["vehicle-ovms"]
+products = ["Open Vehicle Monitoring System"]
+
+["vehicle-peugeot"]
+products = ["Peugeot"]
+
+["vehicle-polestar"]
+products = ["Polestar"]
+
+["vehicle-polestar_app"]
+products = ["Polestar Polestar ID"]
+
+["vehicle-porsche"]
+products = ["Porsche"]
+
+["vehicle-renault"]
+products = ["Renault"]
+
+["vehicle-seat"]
+products = ["Seat CupraConnect Gen3 (Ateca, Leon, Formentor, Tarraco)"]
+
+["vehicle-skoda"]
+products = ["Škoda MyŠkoda"]
+
+["vehicle-smart"]
+products = ["Smart EQ"]
+
+["vehicle-smart_hello"]
+products = ["Smart #1"]
+
+["vehicle-subaru"]
+products = ["Subaru"]
+
+["vehicle-tibber"]
+products = ["Tibber"]
+
+["vehicle-toyota"]
+products = ["Toyota"]
+
+["vehicle-tronity"]
+products = ["Tronity"]
+
+["vehicle-vauxhall"]
+products = ["Vauxhall"]
+
+["vehicle-volvo"]
+products = ["Volvo"]
+
+["vehicle-vw"]
+products = ["Audi EU Data Act", "Cupra EU Data Act", "Seat EU Data Act", "Volkswagen EU Data Act", "Škoda EU Data Act"]
+
+["vehicle-zero"]
+products = ["Zero Motorcycles"]
+
+["vestel-evc04"]
+products = ["Ampure Unite", "E.ON Drive vBox", "Vestel Connect Plus", "Vestel EVC04 Home Smart", "Webasto Unite"]
+
+["victron-energy"]
+products = ["Victron Energy"]
+
+["victron-evcs"]
+products = ["Victron EV Charging Station"]
+
+["victron-evcs-gx"]
+products = ["Victron EV Charging Station (via GX)"]
+
+["victron-gx"]
+products = ["Victron AC load meter on GX device"]
+
+["victron-vrm"]
+products = ["Azimut Energy"]
+
+["viessmann"]
+products = ["Viessmann Heatpump (API)", "Viessmann Heatpump consumption (API)"]
+
+["volkszaehler"]
+products = ["Volkszähler HTTP API"]
+
+["volkszaehler-importexport"]
+products = ["Volkszähler HTTP API, Import & Export"]
+
+["volkszaehler_ws"]
+products = ["Volkszähler WebSocket API"]
+
+["voltie"]
+products = ["Voltie"]
+
+["volvo2mqtt"]
+products = ["volvo2mqtt"]
+
+["vzlogger"]
+products = ["vzlogger"]
+
+["wago-879-30xx"]
+products = ["Wago 879-30xx"]
+
+["warp"]
+products = ["TinkerForge WARP Charger Pro", "TinkerForge WARP Charger Smart", "TinkerForge WARP1 Pro", "TinkerForge WARP1 Smart", "TinkerForge WARP2 Pro", "TinkerForge WARP2 Pro + Energy Manager", "TinkerForge WARP2 Smart", "TinkerForge WARP2 Smart + Energy Manager", "TinkerForge WARP3 Charger Pro", "TinkerForge WARP3 Charger Smart", "TinkerForge WARP3 Pro", "TinkerForge WARP3 Smart", "TinkerForge WARP4 Pro", "TinkerForge WARP4 Smart"]
+
+["wattpilot"]
+products = ["Fronius Wattpilot"]
+
+["webasto-next"]
+products = ["Ampure NEXT", "Webasto NEXT"]
+
+["weidmueller-ac-smart"]
+products = ["Weidmüller AC Smart"]
+
+["weishaupt-wpm"]
+products = ["Weishaupt AEROBLOCK/BIBLOCK/SPLITBLOCK/GEOBLOCK", "Weishaupt WPM (SG Ready)"]
+
+["whatwatt-go"]
+products = ["whatwatt Go"]
+
+["xtherma"]
+products = ["Xtherma"]
+
+["youless"]
+products = ["Youless Energy Monitor"]
+
+["youliq-one"]
+products = ["Youliq One"]
+
+["zaptec"]
+products = ["Zaptec Go", "Zaptec Go 2", "Zaptec Pro"]
+
+["zendure"]
+products = ["Zendure Hyper 2000"]
+
+["zendure-3ct"]
+products = ["Zendure 3CT"]
+
+["zendure-solarflow-battery"]
+products = ["Zendure Solarflow AC / Pro"]
+
+["zendure-solarflow-pro"]
+products = ["Zendure Solarflow 800 Pro"]

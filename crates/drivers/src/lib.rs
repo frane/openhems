@@ -1257,6 +1257,128 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST, f("outlet", "number", false, None)],
     ),
     (
+        "shelly",
+        "Shelly",
+        "Switches and plugs, Gen2 and later",
+        &[
+            "Shelly Plus 1",
+            "Shelly Plus 1PM",
+            "Shelly Plus 2PM",
+            "Shelly Pro 1",
+            "Shelly Pro 1PM",
+            "Shelly Pro 2PM",
+            "Shelly Pro 4PM",
+            "Shelly 1PM Mini",
+            "Shelly PM Mini",
+            "Shelly 1 Gen3",
+            "Shelly 1PM Gen3",
+            "Shelly 1PM Gen4",
+            "Shelly Plus Plug S",
+            "Shelly Plug S Gen3",
+            "Shelly Plug M",
+            "Shelly Outdoor Plug S",
+        ],
+        &[
+            HOST,
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("kind", "fixed", true, Some("switch")),
+        ],
+    ),
+    (
+        "shelly",
+        "Shelly",
+        "Three-phase energy meter",
+        &["Shelly Pro 3EM", "Shelly 3EM-63T Gen3", "Shelly 3EM-63W Gen3"],
+        &[
+            HOST,
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("invert", "bool", false, None),
+            f("kind", "fixed", true, Some("three_phase_meter")),
+        ],
+    ),
+    (
+        "shelly",
+        "Shelly",
+        "Relays and plugs, first generation",
+        &[
+            "Shelly 1",
+            "Shelly 1PM",
+            "Shelly 2.5",
+            "Shelly Plug",
+            "Shelly Plug S",
+        ],
+        &[
+            HOST,
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("kind", "fixed", true, Some("gen1_relay")),
+        ],
+    ),
+    (
+        "shelly",
+        "Shelly",
+        "Energy meters, first generation",
+        &["Shelly EM", "Shelly 3EM"],
+        &[
+            HOST,
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("invert", "bool", false, None),
+            f("kind", "fixed", true, Some("gen1_meter")),
+        ],
+    ),
+    (
+        "sigenergy",
+        "Sigenergy",
+        "SigenStor, Sigen Hybrid and PV inverters",
+        &[
+            "Sigenergy SigenStor",
+            "Sigenergy SigenStor EC",
+            "Sigenergy Sigen Hybrid",
+            "Sigenergy Sigen PV Max",
+            "Sigenergy EVAC",
+        ],
+        &[
+            HOST,
+            f("port", "number", false, Some("502")),
+            f("unit", "number", false, None),
+        ],
+    ),
+    (
+        "meter",
+        "SMA",
+        "Energy Meter and Sunny Home Manager (Speedwire)",
+        &[
+            "SMA Energy Meter",
+            "SMA Energy Meter 2.0",
+            "SMA Sunny Home Manager 2.0",
+        ],
+        &[
+            f("protocol", "fixed", true, Some("speedwire")),
+            f("transport", "fixed", true, Some("multicast")),
+            f("serial", "number", false, None),
+        ],
+    ),
+    (
+        "ocpp",
+        "OCPP",
+        "Charge points with OCPP 1.6J or 2.0.1",
+        &["Any OCPP charge point"],
+        &[
+            f("charge_point", "text", true, None),
+            f("max_current", "number", false, Some("16")),
+        ],
+    ),
+    (
+        "semp",
+        "SMA",
+        "SEMP devices (Sunny Home Manager protocol)",
+        &["SEMP compatible", "SMA Sunny Home Manager devices"],
+        &[f("url", "text", true, None)],
+    ),
+    (
         "fritz",
         "AVM",
         "FRITZ!DECT smart plugs and thermostats",
@@ -1361,18 +1483,93 @@ pub fn profile_params(text: &str) -> Vec<String> {
 }
 
 impl CatalogEntry {
-    /// Whether all words of `q` occur in vendor, model, products or id.
+    /// Whether every word of `q` starts a word of the vendor, model, a product or the id
+    /// ("elli" finds "Elli Charger", not "Intelligent").
     pub fn matches(&self, q: &str) -> bool {
-        let hay = format!(
-            "{} {} {} {}",
-            self.vendor,
-            self.model,
-            self.products.join(" "),
-            self.id
-        )
-        .to_lowercase();
-        q.split_whitespace().all(|w| hay.contains(&w.to_lowercase()))
+        self.score(q).is_some()
     }
+
+    /// How well `q` fits, lower is better; `None` when it does not. A hit in the vendor
+    /// or the model counts more than one in a product name.
+    pub fn score(&self, q: &str) -> Option<u32> {
+        let words = |s: &str| -> Vec<String> {
+            s.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .map(str::to_owned)
+                .collect()
+        };
+        let head = words(&format!("{} {}", self.vendor, self.model));
+        let rest = words(&format!(
+            "{} {}",
+            self.products.join(" "),
+            self.id.replace(['-', '_'], " ")
+        ));
+        let mut score = 0;
+        let mut any = false;
+        for w in words(q) {
+            any = true;
+            if head.iter().any(|h| h.starts_with(&w)) {
+                continue;
+            }
+            if rest.iter().any(|h| h.starts_with(&w)) {
+                score += 1;
+                continue;
+            }
+            return None;
+        }
+        any.then_some(score)
+    }
+}
+
+/// The ways a Modbus profile's device can be reached, the usual one first: devices with a
+/// serial (RS-485) interface through a gateway in the network or a USB adapter, network
+/// devices over TCP, data loggers over their own protocol.
+pub fn modbus_transports(e: &CatalogEntry) -> Vec<&'static str> {
+    if e.driver != "modbus" {
+        return Vec::new();
+    }
+    let text = MODBUS_PROFILES
+        .iter()
+        .find(|(id, _)| *id == e.id)
+        .map_or("", |(_, t)| *t)
+        .to_ascii_lowercase();
+    let serial = e.defaults.contains_key("baud");
+    let network = e.defaults.contains_key("port");
+    let mut v: Vec<&'static str> = Vec::new();
+    match e.defaults.get("transport").and_then(|t| t.as_str()) {
+        Some("aa55") => v.push("aa55"),
+        Some("ascii") => v.extend(["ascii_over_tcp", "ascii"]),
+        _ => {}
+    }
+    if network || !serial {
+        v.push("tcp");
+    }
+    if serial {
+        // A gateway in Modbus TCP mode first: the common way to reach an RS-485 port.
+        if !v.contains(&"tcp") {
+            v.push("tcp");
+        }
+        v.extend(["rtu_over_tcp", "rtu"]);
+    }
+    if text.contains("solarman") {
+        v.push("solarman");
+    }
+    if text.contains("aa55") && !v.contains(&"aa55") {
+        v.push("aa55");
+    }
+    v
+}
+
+/// Catalog entries for a search, best first.
+pub fn search(q: &str) -> Vec<(usize, &'static CatalogEntry)> {
+    let mut v: Vec<(u32, usize, &'static CatalogEntry)> = catalog()
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| e.score(q).map(|s| (s, i, e)))
+        .collect();
+    v.sort_by_key(|(s, i, _)| (*s, *i));
+    v.into_iter().map(|(_, i, e)| (i, e)).collect()
 }
 
 /// Settings a Modbus profile asks for beyond the connection: the circuit of a
@@ -1431,6 +1628,9 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
     };
     native.iter().map(|s| (*s).to_owned()).collect()
 }
+
+/// Product names of the catalog entries beyond those of the profiles and drivers.
+const ALIASES: &str = include_str!("../../../profiles/aliases.toml");
 
 /// Bundled profiles whose devices a built-in driver serves in full.
 const SUPERSEDED: &[&str] = &["kaco-nh3"];
@@ -1539,6 +1739,24 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 fields: fields.to_vec(),
             });
         }
+        for (id, vendor, model, products, kind) in eebus::CATALOG {
+            v.push(CatalogEntry {
+                id,
+                driver: "eebus",
+                vendor: (*vendor).to_owned(),
+                model: (*model).to_owned(),
+                products: products.iter().map(|p| (*p).to_owned()).collect(),
+                unit: 1,
+                defaults: Default::default(),
+                secret: false,
+                login: false,
+                cloud: false,
+                oauth: false,
+                params: Vec::new(),
+                optional: Vec::new(),
+                fields: vec![f("ski", "text", true, None), f("kind", "fixed", true, Some(kind))],
+            });
+        }
         for (brand, vendor, model, products, fields) in vehicles::catalog::CATALOG {
             let mut all = vec![f("brand", "fixed", true, Some(brand))];
             all.extend_from_slice(fields);
@@ -1558,6 +1776,20 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 optional: Vec::new(),
                 fields: all,
             });
+        }
+        // More product names per entry, so a search finds each device by its own name.
+        if let Ok(toml::Value::Table(t)) = ALIASES.parse::<toml::Value>() {
+            for e in &mut v {
+                let more = t
+                    .get(e.id)
+                    .and_then(|x| x.get("products"))
+                    .and_then(|p| p.as_array());
+                for p in more.into_iter().flatten().filter_map(|p| p.as_str()) {
+                    if !e.products.iter().any(|x| x.eq_ignore_ascii_case(p)) {
+                        e.products.push(p.to_owned());
+                    }
+                }
+            }
         }
         v.sort_by(|a, b| (a.vendor.to_lowercase(), &a.model).cmp(&(b.vendor.to_lowercase(), &b.model)));
         v
@@ -1582,6 +1814,12 @@ mod catalog_tests {
         assert!(c.len() > 100, "{}", c.len());
         assert!(c.iter().any(|e| e.id == "solarmanager-local" && e.secret));
         assert!(c.iter().any(|e| e.matches("thermondo")));
+        // Word starts only: "elli" is not "intelligent".
+        assert!(
+            !crate::search("elli")
+                .iter()
+                .any(|(_, e)| e.model.contains("Intelligent"))
+        );
         let easee = c.iter().find(|e| e.id == "easee").unwrap();
         assert!(
             easee.login && easee.cloud && easee.params == ["charger"],

@@ -602,3 +602,11 @@ button.switch { border: 0; padding: 0; cursor: pointer; }
 }
 .s-titled > .card > h2:first-child { font-size: 0; margin: 0; }
 .s-titled > .card > h2:first-child .hint { display: block; font-size: 13px; margin: 0 0 12px; }
+.mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mode-more { padding: 5px 8px; font-size: 13px; width: auto; }
+.mode-more.on { border-color: var(--brand); color: var(--brand); font-weight: 600; }
+details.d-more { grid-column: 2 / -1; font-size: 13px; }
+details.d-more summary { cursor: pointer; color: var(--ink-2); }
+code.ski { font-size: 12px; word-break: break-all; background: var(--tint); padding: 1px 5px; border-radius: 5px; }
+.picked { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--brand-tint); }
+.picked-name { font-weight: 620; }

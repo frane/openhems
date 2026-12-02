@@ -204,7 +204,6 @@ fn Source(asset: Asset, device: Option<DeviceStatus>) -> Element {
 pub fn Devices() -> Element {
     let ctx = use_context::<Ctx>();
     let l = ctx.l;
-    let expert = *ctx.expert.read();
     let live = ctx.live.read().clone();
     let ov = ctx.ov.read().clone();
     let tz = ctx.tz();
@@ -254,7 +253,7 @@ pub fn Devices() -> Element {
                         let car = (a.kind == AssetKind::Wallbox).then(|| ov.vehicles.iter().find(|v| v.charger.as_ref() == Some(&a.id)).cloned()).flatten();
                         let goal = car.as_ref().and_then(|v| Some((v.goal_soc?, v.goal_by?)));
                         let device = device_of(&a);
-                        let readings = if expert { readings(l, &live, &a) } else { Vec::new() };
+                        let readings = readings(l, &live, &a);
                         rsx! {
                             div { class: "d-row",
                                 div { class: "icon-bubble {bubble}", Icon { name: icon } }
@@ -272,7 +271,7 @@ pub fn Devices() -> Element {
                                     Strip { w: w.clone(), slots: ov.next.clone(), color: colour(a.kind), two_way: a.kind == AssetKind::Battery, tz: tz.clone(), lang: l }
                                 }
                                 Source { asset: a.clone(), device }
-                                if !readings.is_empty() { Readings { items: readings } }
+                                if readings.len() > 1 { details { class: "d-more", summary { "{l.t(\"all_readings\")}" } Readings { items: readings } } }
                             }
                         }
                     }
@@ -286,7 +285,7 @@ pub fn Devices() -> Element {
                     {
                         let (icon, bubble) = for_kind(a.kind);
                         let device = device_of(&a);
-                        let readings = if expert { readings(l, &live, &a) } else { Vec::new() };
+                        let readings = readings(l, &live, &a);
                         rsx! {
                             div { class: "d-row small",
                                 div { class: "icon-bubble {bubble}", Icon { name: icon } }
@@ -294,26 +293,8 @@ pub fn Devices() -> Element {
                                     div { class: "d-name", "{a.name}" }
                                 }
                                 Source { asset: a.clone(), device }
-                                if !readings.is_empty() { Readings { items: readings } }
+                                if readings.len() > 1 { details { class: "d-more", summary { "{l.t(\"all_readings\")}" } Readings { items: readings } } }
                             }
-                        }
-                    }
-                }
-            }
-        }
-        if expert {
-            h2 { class: "d-group", "{l.t(\"device\")} / {l.t(\"driver\")}" }
-            section { class: "panel d-list",
-                for d in live.devices.iter() {
-                    div { class: "d-row small",
-                        div { class: if d.online { "status-dot" } else { "status-dot off" } }
-                        div { class: "d-main",
-                            div { class: "d-name", "{d.id}" }
-                            div { class: "d-plan",
-                                "{d.description.vendor} {d.description.model}, {l.t(\"driver\")} {d.driver}"
-                                if d.read_only { ", {l.t(\"read_only\")}" }
-                            }
-                            if let Some(e) = &d.last_error { div { class: "d-err", "{e}" } }
                         }
                     }
                 }
