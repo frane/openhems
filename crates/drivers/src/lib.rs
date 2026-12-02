@@ -35,6 +35,7 @@ pub mod myenergi;
 pub mod niko;
 pub mod nrgkick_ble;
 pub mod ocpp;
+pub mod ohme;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod pulsatrix;
@@ -197,6 +198,8 @@ pub enum DriverConfig {
     EarnE(earne::EarnEConfig),
     /// myenergi zappi chargers through the myenergi cloud.
     Myenergi(myenergi::MyenergiConfig),
+    /// Ohme chargers through the Ohme cloud.
+    Ohme(ohme::OhmeConfig),
     /// APsystems ECU gateways (TCP 8899).
     ApsystemsEcu(apsystems_ecu::ApsystemsEcuConfig),
     /// TP-Link Kasa plugs and strips (local protocol).
@@ -465,6 +468,7 @@ pub fn build_with(
         DriverConfig::Fritz(c) => Box::new(fritz::Fritz::new(c.clone())),
         DriverConfig::EarnE(c) => Box::new(earne::EarnE::new(c.clone())),
         DriverConfig::Myenergi(c) => Box::new(myenergi::Myenergi::new(c.clone())),
+        DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::ApsystemsEcu(c) => Box::new(apsystems_ecu::ApsystemsEcu::new(c.clone())),
         DriverConfig::Ebus(c) => Box::new(ebus_bus::EbusBus::new(c.clone())),
         DriverConfig::Kasa(c) => Box::new(kasa::Kasa::new(c.clone())),
@@ -1406,6 +1410,27 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "myenergi",
+        "myenergi",
+        "zappi (myenergi cloud)",
+        &["myenergi zappi", "zappi v2", "zappi 2.1"],
+        &[
+            f("hub", "text", true, None),
+            f("api_key", "password", true, None),
+            f("zappi", "text", true, None),
+        ],
+    ),
+    (
+        "ohme",
+        "Ohme",
+        "Home Pro, ePod, Go (Ohme cloud)",
+        &["Ohme Home Pro", "Ohme ePod", "Ohme Home", "Ohme Go"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "fritz",
         "AVM",
         "FRITZ!DECT smart plugs and thermostats",
@@ -1418,6 +1443,9 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
 ];
+
+/// Native drivers that reach the device through the maker's cloud.
+const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme"];
 
 /// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
 /// [`oauth_finish`].
@@ -1658,7 +1686,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
         "earn_e" | "meter" => &["meter"],
-        "ocpp" | "myenergi" => &["wallbox"],
+        "ocpp" | "myenergi" | "ohme" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" => &["pv", "battery", "grid"],
@@ -1774,7 +1802,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                 defaults: Default::default(),
                 secret: false,
                 login: false,
-                cloud: false,
+                cloud: CLOUD_NATIVE.contains(driver),
                 oauth: false,
                 params: Vec::new(),
                 optional: Vec::new(),

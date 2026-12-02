@@ -290,7 +290,7 @@ pub fn AddDevice() -> Element {
             .map(|(i, e)| {
                 let how = match e.driver {
                     "modbus" => "Modbus",
-                    "http" if e.cloud => l.t("via_cloud"),
+                    _ if e.cloud => l.t("via_cloud"),
                     "http" => l.t("via_network"),
                     "mqtt" => "MQTT",
                     "eebus" => "EEBUS",

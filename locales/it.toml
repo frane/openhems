@@ -775,6 +775,8 @@
 "p_user" = "E-mail o nome utente"
 "p_refresh_token" = "Token di aggiornamento"
 "p_api_key" = "Chiave API"
+"p_hub" = "Numero di serie dell'hub"
+"p_zappi" = "Numero di serie dello zappi"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"

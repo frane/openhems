@@ -775,6 +775,8 @@
 "p_user" = "E-post eller användarnamn"
 "p_refresh_token" = "Uppdateringstoken"
 "p_api_key" = "API-nyckel"
+"p_hub" = "Hubbens serienummer"
+"p_zappi" = "Zappins serienummer"
 "p_server" = "Server"
 "p_interval_min" = "Läs var (minuter)"
 "p_command_proxy" = "Adress till kommandoproxy"

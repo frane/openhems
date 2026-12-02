@@ -775,6 +775,8 @@
 "p_user" = "E-mail of gebruikersnaam"
 "p_refresh_token" = "Refresh-token"
 "p_api_key" = "API-sleutel"
+"p_hub" = "Serienummer van de hub"
+"p_zappi" = "Serienummer van de zappi"
 "p_server" = "Server"
 "p_interval_min" = "Uitlezen elke (minuten)"
 "p_command_proxy" = "Adres van de commandoproxy"
