@@ -2627,7 +2627,7 @@ mod catalog_tests {
             ("chargebig", "chargebig"),
             ("ratio io6", "ratio"),
             ("evnex", "evnex"),
-            ("50five", "evcnet"),
+            ("evc-net charge point", "evcnet"),
             ("monta", "http"),
             ("50five home charger", "http"),
             ("powerness m01", "tuya"),
