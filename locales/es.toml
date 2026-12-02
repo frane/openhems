@@ -106,14 +106,6 @@
 "mo_on" = "Encendido"
 
 [app]
-"panel_sub" = "Para una tableta en la pared: números grandes y tus dispositivos por habitación."
-"nav_panel" = "Panel de pared"
-"panel_in_use" = "Consumo"
-"panel_no_room" = "Sin habitación"
-"panel_full" = "Pantalla completa"
-"panel_exit" = "Volver a la app"
-"panel_close" = "Cerrar"
-"panel_rooms_hint" = "Asigna una habitación a tus dispositivos en Ajustes, Dispositivos, y el panel los agrupa por habitación."
 "set_by_brand" = "Por marca o modelo"
 "set_group_home" = "Tu casa"
 "set_group_costs" = "Costes y red"

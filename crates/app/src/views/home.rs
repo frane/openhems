@@ -13,7 +13,7 @@ use crate::icons::Icon;
 use crate::text::Locale;
 
 /// One sentence about the moment.
-pub fn headline(l: Locale, o: &Overview) -> String {
+fn headline(l: Locale, o: &Overview) -> String {
     headline_for(l, &o.flows, o.price.as_ref())
 }
 

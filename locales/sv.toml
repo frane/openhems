@@ -106,14 +106,6 @@
 "mo_on" = "På"
 
 [app]
-"panel_sub" = "För en surfplatta på väggen: stora siffror och dina enheter per rum."
-"nav_panel" = "Väggpanel"
-"panel_in_use" = "Förbrukning"
-"panel_no_room" = "Utan rum"
-"panel_full" = "Helskärm"
-"panel_exit" = "Tillbaka till appen"
-"panel_close" = "Stäng"
-"panel_rooms_hint" = "Ge dina enheter ett rum under Inställningar, Enheter, så grupperar panelen dem per rum."
 "set_by_brand" = "Efter märke eller modell"
 "set_group_home" = "Ditt hem"
 "set_group_costs" = "Kostnader och elnät"

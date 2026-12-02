@@ -106,14 +106,6 @@
 "mo_on" = "Acceso"
 
 [app]
-"panel_sub" = "Per un tablet a parete: numeri grandi e i tuoi dispositivi per stanza."
-"nav_panel" = "Pannello a parete"
-"panel_in_use" = "Consumo"
-"panel_no_room" = "Senza stanza"
-"panel_full" = "Schermo intero"
-"panel_exit" = "Torna all'app"
-"panel_close" = "Chiudi"
-"panel_rooms_hint" = "Assegna una stanza ai dispositivi in Impostazioni, Dispositivi e il pannello li raggruppa per stanza."
 "set_by_brand" = "Per marca o modello"
 "set_group_home" = "La tua casa"
 "set_group_costs" = "Costi e rete"

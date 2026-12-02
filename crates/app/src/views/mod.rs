@@ -18,7 +18,6 @@ pub mod activity;
 pub mod devices;
 pub mod home;
 pub mod house;
-pub mod panel;
 pub mod plan;
 pub mod prefs;
 pub mod scene;
@@ -34,19 +33,16 @@ pub enum Page {
     Plan,
     Activity,
     Settings,
-    /// The wall panel, for a tablet on the wall.
-    Panel,
 }
 
 impl Page {
-    const ALL: [Page; 7] = [
+    const ALL: [Page; 6] = [
         Page::Home,
         Page::Devices,
         Page::Stats,
         Page::Plan,
         Page::Activity,
         Page::Settings,
-        Page::Panel,
     ];
 
     fn slug(self) -> &'static str {
@@ -57,7 +53,6 @@ impl Page {
             Page::Plan => "plan",
             Page::Activity => "activity",
             Page::Settings => "settings",
-            Page::Panel => "panel",
         }
     }
 
@@ -80,7 +75,6 @@ impl Page {
             Page::Plan => "plan",
             Page::Activity => "activity",
             Page::Settings => "settings",
-            Page::Panel => "panel",
         }
     }
 
@@ -92,7 +86,6 @@ impl Page {
             Page::Plan => "nav_plan",
             Page::Activity => "nav_activity",
             Page::Settings => "nav_settings",
-            Page::Panel => "nav_panel",
         }
     }
 }
@@ -229,7 +222,7 @@ pub fn App(props: AppProps) -> Element {
     let cur = *ctx.page.read();
     let l = ctx.l;
     rsx! {
-        div { class: if cur == Page::Panel { "shell wall-mode" } else { "shell" },
+        div { class: "shell",
             Rail {}
             setup::RestartNotice {}
             main { class: "content",
@@ -246,7 +239,6 @@ pub fn App(props: AppProps) -> Element {
                     Page::Plan => rsx! { plan::PlanPage {} },
                     Page::Activity => rsx! { activity::ActivityPage {} },
                     Page::Settings => rsx! { prefs::SettingsPage {} },
-                    Page::Panel => rsx! { panel::Panel {} },
                 }
                 }
             }

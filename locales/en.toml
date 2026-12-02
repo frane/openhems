@@ -106,14 +106,6 @@
 "mo_on" = "On"
 
 [app]
-"panel_sub" = "For a tablet on the wall: large numbers and your devices by room."
-"nav_panel" = "Wall panel"
-"panel_in_use" = "In use"
-"panel_no_room" = "No room set"
-"panel_full" = "Full screen"
-"panel_exit" = "Back to the app"
-"panel_close" = "Close"
-"panel_rooms_hint" = "Give your devices a room under Settings, Devices, and the panel groups them by room."
 "set_by_brand" = "By brand or model"
 "set_group_home" = "Your home"
 "set_group_costs" = "Costs and grid"

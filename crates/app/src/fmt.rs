@@ -97,19 +97,6 @@ pub fn day_label(l: Locale, t: Timestamp, z: &TimeZone, now: Timestamp) -> Strin
     })
 }
 
-/// The date with its weekday, always written out ("Wednesday, 2 Dec").
-pub fn date(l: Locale, t: Timestamp, z: &TimeZone) -> String {
-    let d = t.to_zoned_datetime(z.clone()).date();
-    let wd = d.weekday().to_monday_one_offset() as usize - 1;
-    openhems_ui::i18n::fill(l.t("fmt_day"), &|k| match k {
-        "weekday" => l.t(WEEKDAYS[wd]).to_owned(),
-        "day" => d.day().to_string(),
-        "month" => d.month().to_string(),
-        "month_short" => month_short(l, d.month() as u8).to_owned(),
-        _ => String::new(),
-    })
-}
-
 const WEEKDAYS: [&str; 7] = ["wd_1", "wd_2", "wd_3", "wd_4", "wd_5", "wd_6", "wd_7"];
 const WEEKDAYS_SHORT: [&str; 7] = ["wds_1", "wds_2", "wds_3", "wds_4", "wds_5", "wds_6", "wds_7"];
 

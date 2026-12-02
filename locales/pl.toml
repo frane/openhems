@@ -106,14 +106,6 @@
 "mo_on" = "Wł."
 
 [app]
-"panel_sub" = "Dla tabletu na ścianie: duże liczby i urządzenia według pomieszczeń."
-"nav_panel" = "Panel ścienny"
-"panel_in_use" = "Zużycie"
-"panel_no_room" = "Bez pomieszczenia"
-"panel_full" = "Pełny ekran"
-"panel_exit" = "Wróć do aplikacji"
-"panel_close" = "Zamknij"
-"panel_rooms_hint" = "Przypisz urządzeniom pomieszczenie w Ustawienia, Urządzenia, a panel pogrupuje je według pomieszczeń."
 "set_by_brand" = "Według marki lub modelu"
 "set_group_home" = "Twój dom"
 "set_group_costs" = "Koszty i sieć"

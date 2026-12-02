@@ -106,14 +106,6 @@
 "mo_on" = "Zap."
 
 [app]
-"panel_sub" = "Pro tablet na zdi: velká čísla a zařízení podle místností."
-"nav_panel" = "Nástěnný panel"
-"panel_in_use" = "Spotřeba"
-"panel_no_room" = "Bez místnosti"
-"panel_full" = "Celá obrazovka"
-"panel_exit" = "Zpět do aplikace"
-"panel_close" = "Zavřít"
-"panel_rooms_hint" = "Přiřaďte zařízením místnost v Nastavení, Zařízení a panel je seskupí podle místností."
 "set_by_brand" = "Podle značky nebo modelu"
 "set_group_home" = "Váš domov"
 "set_group_costs" = "Náklady a síť"
