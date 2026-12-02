@@ -228,6 +228,10 @@ pub struct TopicRead {
     /// Text payloads that mean false; any other text means true.
     #[serde(default)]
     pub false_when_text: Vec<String>,
+    /// Add to the value of the read before it for the same asset and channel (power split
+    /// over several topics).
+    #[serde(default)]
+    pub add: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -405,8 +409,20 @@ impl Driver for MqttDriver {
             if r.negate {
                 x = -x;
             }
+            let asset = self.asset_of(&r.asset);
+            if r.add
+                && let Some(prev) = out
+                    .iter_mut()
+                    .rev()
+                    .find(|u: &&mut ChannelUpdate| u.asset == asset && u.channel == r.channel)
+                && let Some(p) = prev.value.as_f64()
+            {
+                prev.value = channel_value(r.channel, p + x, None);
+                prev.at = prev.at.max(at);
+                continue;
+            }
             let mut u = ChannelUpdate::new(
-                self.asset_of(&r.asset),
+                asset,
                 r.channel,
                 channel_value(r.channel, x, None),
                 at.min(cx.now()),

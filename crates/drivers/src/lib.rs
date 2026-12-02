@@ -1965,10 +1965,7 @@ mod catalog_tests {
                  "sensoryData": {"value": {"tankTemperature": {"value": 48}}}}
             ]
         }]);
-        let e = super::catalog()
-            .iter()
-            .find(|e| e.id == "daikin-onecta")
-            .unwrap();
+        let e = super::catalog().iter().find(|e| e.id == "daikin-onecta").unwrap();
         assert!(e.oauth && e.params.contains(&"client_secret".to_owned()));
         for r in &p.read {
             let ptr = r
@@ -2023,6 +2020,8 @@ mod catalog_tests {
             ("pod point", "pod_point"),
             ("altherma 3", "http"),
             ("nibe f730", "http"),
+            ("aquarea l series", "mqtt"),
+            ("heishamon", "mqtt"),
             ("smile p1", "plugwise"),
             ("powersensor", "powersensor"),
             ("givenergy", "giv_energy"),

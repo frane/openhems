@@ -1,0 +1,50 @@
+# Panasonic Aquarea heat pumps through HeishaMon (the open CN-CNT adapter) over MQTT.
+# `prefix` is the HeishaMon base topic (panasonic_heat_pump unless changed).
+#
+# K and L series send the extra data block: their power is in the extra topics, and the
+# power topics of the main block are invalid there. Electrical power per mode is added.
+id = "heishamon-kl"
+vendor = "Panasonic"
+model = "Aquarea K and L series (HeishaMon)"
+description = "Heat pump: power, hot water temperature, state, forced hot water as boost"
+prefix_placeholder = "%base%"
+products = ["Panasonic Aquarea K series", "Panasonic Aquarea L series", "Panasonic Aquarea All-in-One K", "Panasonic Aquarea All-in-One L"]
+quirks = [
+  "Enter the HeishaMon base topic (default panasonic_heat_pump) and use the same broker as HeishaMon.",
+  "SG Ready recommended and forced set SetForceDHW to 1, every other state sets it to 0. Forced hot water only takes effect in an operating mode with hot water (3 to 6).",
+  "Blocking is not available through HeishaMon.",
+]
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+topic = "%base%/extra/Heat_Power_Consumption_Extra"
+
+[[read]]
+channel = "power"
+topic = "%base%/extra/DHW_Power_Consumption_Extra"
+add = true
+
+[[read]]
+channel = "power"
+topic = "%base%/extra/Cool_Power_Consumption_Extra"
+add = true
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+topic = "%base%/main/DHW_Temp"
+
+[[read]]
+channel = "switch_state"
+topic = "%base%/main/Heatpump_State"
+
+[[control]]
+control = "sg_ready"
+topic = "%base%/commands/SetForceDHW"
+payload = "0"
+values = { "3" = "1", "4" = "1" }
+release = 2.0
