@@ -261,8 +261,9 @@ impl Driver for NrgkickBle {
 }
 
 #[cfg(target_os = "linux")]
-mod bluez {
-    //! The few BlueZ D-Bus calls needed: discovery, pairing without input, GATT read/write.
+pub(crate) mod bluez {
+    //! The few BlueZ D-Bus calls needed: discovery, pairing without input, GATT read, write
+    //! and request/notification exchanges.
 
     use std::collections::HashMap;
     use std::time::Duration;
@@ -422,6 +423,37 @@ mod bluez {
             let c = proxy(&self.conn, &path, "org.bluez.GattCharacteristic1").await?;
             let opts: HashMap<&str, Value<'_>> = HashMap::new();
             c.call("WriteValue", &(data, opts)).await.map_err(err)
+        }
+
+        /// Writes `data` to one characteristic and collects the notifications of another
+        /// until `done` accepts the collected bytes (or five seconds pass).
+        pub async fn exchange(
+            &self,
+            write_uuid: &str,
+            notify_uuid: &str,
+            data: Vec<u8>,
+            done: impl Fn(&[u8]) -> bool,
+        ) -> Result<Vec<u8>> {
+            use futures::StreamExt;
+            let npath = self.characteristic(notify_uuid).await?;
+            let n = proxy(&self.conn, &npath, "org.bluez.GattCharacteristic1").await?;
+            let mut changes = n.receive_property_changed::<Vec<u8>>("Value").await;
+            let notifying: bool = n.get_property("Notifying").await.unwrap_or(false);
+            if !notifying {
+                let _: () = n.call("StartNotify", &()).await.map_err(err)?;
+            }
+            self.write(write_uuid, data).await?;
+            let mut out = Vec::new();
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+            while !done(&out) {
+                let Ok(Some(c)) = tokio::time::timeout_at(deadline, changes.next()).await else {
+                    return Err(Error::Timeout);
+                };
+                if let Ok(v) = c.get().await {
+                    out.extend_from_slice(&v);
+                }
+            }
+            Ok(out)
         }
     }
 }

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 pub mod apsystems_ecu;
+pub mod bluetti_ble;
 pub mod chargebig;
 pub mod chargeu;
 pub mod cognito;
@@ -246,6 +247,8 @@ pub enum DriverConfig {
     HisenseAc(hisense_ac::HisenseAcConfig),
     /// LIVISI switch actuators through the local controller.
     Livisi(livisi::LivisiConfig),
+    /// BLUETTI power stations of the first generation over Bluetooth LE.
+    BluettiBle(bluetti_ble::BluettiBleConfig),
     /// Victron VE.Bus devices through the MK3-USB interface.
     VictronMk3(victron_mk3::VictronMk3Config),
     /// Voltronic-protocol inverters (Axpert, MPP Solar, EASUN) over USB or RS232.
@@ -560,6 +563,7 @@ pub fn build_with(
         DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
+        DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
         DriverConfig::VictronMk3(c) => Box::new(victron_mk3::VictronMk3::new(c.clone())),
         DriverConfig::Voltronic(c) => Box::new(voltronic::Voltronic::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
@@ -1295,6 +1299,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[
             f("mac", "text", true, None),
             f("pin", "password", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "bluetti_ble",
+        "BLUETTI",
+        "Power stations over Bluetooth (first generation, Linux with BlueZ)",
+        &[
+            "BLUETTI AC200M",
+            "BLUETTI AC300",
+            "BLUETTI EB3A",
+            "BLUETTI EP500",
+            "BLUETTI EP500Pro",
+        ],
+        &[
+            f("mac", "text", true, None),
             f("adapter", "text", false, Some("hci0")),
         ],
     ),
@@ -2245,6 +2265,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "neurio" => &["meter"],
         "voltronic" => &["battery", "pv"],
         "victron_mk3" => &["battery"],
+        "bluetti_ble" => &["battery", "pv"],
         "energenie" | "hisense_ac" | "livisi" => &["load"],
         "sense" => &["meter", "pv"],
         "shelly" if e.id.contains("meter") => &["meter"],
@@ -2527,6 +2548,7 @@ mod catalog_tests {
             ("neurio", "neurio"),
             ("axpert king", "voltronic"),
             ("mk3-usb", "victron_mk3"),
+            ("bluetti eb3a", "bluetti_ble"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),
