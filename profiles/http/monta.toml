@@ -1,0 +1,40 @@
+# Charge points managed in Monta through the Monta public API
+# (https://public-api.monta.com/api/v1), with an API client (client ID and secret) created
+# in the Monta portal.
+#
+# POST /auth/token with {clientId, clientSecret} answers accessToken (bearer).
+# GET /charge-points/<id> answers cablePluggedIn and lastMeterReadingKwh.
+id = "monta"
+vendor = "Monta"
+model = "Charge points (Monta public API)"
+description = "Wallbox: cable plugged in, meter reading"
+url = "https://public-api.monta.com/api/v1"
+poll = "60s"
+products = ["Monta", "Monta charge point", "Monta-managed wallbox"]
+quirks = [
+  "Create an API client in the Monta portal; enter its client ID as user name, its secret as password and the charge point's ID as `charger`.",
+  "The public API gives no live charging power.",
+]
+
+[login]
+method = "POST"
+path = "/auth/token"
+body = "{\"clientId\":\"{username}\",\"clientSecret\":\"{password}\"}"
+token = "/accessToken"
+bearer = true
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/charge-points/{charger}"
+pointer = "/cablePluggedIn"
+true_when = [1.0]
+
+[[read]]
+channel = "energy_in"
+path = "/charge-points/{charger}"
+pointer = "/lastMeterReadingKwh"
+scale = 1000.0

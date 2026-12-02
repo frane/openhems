@@ -27,6 +27,8 @@ pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
 pub mod energenie;
+pub mod evcnet;
+pub mod evnex;
 pub mod evsemaster;
 pub mod felicity;
 pub mod fritz;
@@ -266,6 +268,10 @@ pub enum DriverConfig {
     Neurio(neurio::NeurioConfig),
     /// Sense home energy monitors through the Sense cloud.
     Sense(sense::SenseConfig),
+    /// Charge points on EVC-net portals (50five and others).
+    Evcnet(evcnet::EvcnetConfig),
+    /// Evnex wallboxes through the Evnex cloud.
+    Evnex(evnex::EvnexConfig),
     /// Ratio EV chargers through the Ratio cloud.
     Ratio(ratio::RatioConfig),
     /// DEFA Power chargers through the DEFA cloud.
@@ -580,6 +586,8 @@ pub fn build_with(
         DriverConfig::Voltronic(c) => Box::new(voltronic::Voltronic::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
         DriverConfig::Sense(c) => Box::new(sense::Sense::new(c.clone())),
+        DriverConfig::Evcnet(c) => Box::new(evcnet::Evcnet::new(c.clone())),
+        DriverConfig::Evnex(c) => Box::new(evnex::Evnex::new(c.clone())),
         DriverConfig::Ratio(c) => Box::new(ratio::Ratio::new(c.clone())),
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
@@ -1926,6 +1934,34 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "evcnet",
+        "EVC-net",
+        "Charge points on EVC-net portals (50five and others)",
+        &["50five wallbox", "EVC-net charge point"],
+        &[
+            f("url", "text", true, Some("https://50five-sbelux.evc-net.com")),
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("spot_id", "text", true, None),
+            f("channel", "number", false, Some("1")),
+            f("customer_id", "text", false, None),
+            f("card_id", "text", false, None),
+        ],
+    ),
+    (
+        "evnex",
+        "Evnex",
+        "Wallboxes (Evnex cloud)",
+        &["Evnex E2 Plus", "Evnex E7 Plus", "Evnex wallbox"],
+        &[
+            f("user", "text", true, None),
+            f("password", "password", true, None),
+            f("charger_id", "text", false, None),
+            f("client_id", "text", false, Some("rol3lsv2vg41783550i18r7vi")),
+            f("user_pool_id", "text", false, Some("ap-southeast-2_zWnqo6ASv")),
+        ],
+    ),
+    (
         "ratio",
         "Ratio",
         "EV chargers (Ratio cloud)",
@@ -2016,6 +2052,8 @@ const CLOUD_NATIVE: &[&str] = &[
     "pod_point",
     "hypervolt",
     "ratio",
+    "evnex",
+    "evcnet",
     "smappee_ev",
     "neurio",
     "sense",
@@ -2303,7 +2341,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "powervault" | "fusion_solar" | "hinen" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
-        | "ratio" => &["wallbox"],
+        | "ratio" | "evnex" | "evcnet" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
         "voltronic" => &["battery", "pv"],
@@ -2588,6 +2626,9 @@ mod catalog_tests {
             ("chargeu", "chargeu"),
             ("chargebig", "chargebig"),
             ("ratio io6", "ratio"),
+            ("evnex", "evnex"),
+            ("50five", "evcnet"),
+            ("monta", "http"),
             ("powerness m01", "tuya"),
             ("smappee ev wall", "smappee_ev"),
             ("neurio", "neurio"),
