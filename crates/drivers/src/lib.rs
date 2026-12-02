@@ -1618,6 +1618,16 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
     if e.id.starts_with("vehicle-") {
         return vec!["vehicle".into()];
     }
+    // Entries that name their kind as a fixed setting (EEBUS devices).
+    if let Some(k) = e
+        .fields
+        .iter()
+        .find(|f| f.key == "kind" && f.kind == "fixed")
+        .and_then(|f| f.default)
+        && e.driver == "eebus"
+    {
+        return vec![k.into()];
+    }
     let text = [MODBUS_PROFILES, HTTP_PROFILES, MQTT_PROFILES]
         .iter()
         .flat_map(|l| l.iter())
@@ -1642,7 +1652,12 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "go_e" | "keba" | "wattpilot" | "e3dc_rscp" | "openwb_native" | "evse_master" | "nrgkick_ble"
         | "pulsatrix" => &["wallbox"],
         "fronius" | "rct" | "kaco_nh3" | "sunspec" | "eco_flow" | "zendure" => &["pv", "battery", "grid"],
-        "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" => &["pv"],
+        "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
+        "earn_e" | "meter" => &["meter"],
+        "ocpp" => &["wallbox"],
+        "shelly" if e.id.contains("meter") => &["meter"],
+        "shelly" => &["load"],
+        "sigenergy" => &["pv", "battery", "grid"],
         "volkszaehler_ws" | "tibber_pulse" => &["grid"],
         "niko" | "tapo" | "kasa" | "fritz" => &["load"],
         "tuya" if e.id != "tuya-plug" => &["wallbox"],
