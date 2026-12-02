@@ -87,6 +87,8 @@ pub struct WorldState {
     pub hp_w: f64,
     pub tank_temp: f64,
     pub hot_water_setpoint: f64,
+    /// The heat pump does not answer until then (demo).
+    pub heat_pump_down_until: Option<Timestamp>,
     pub relays: [bool; 4],
     pub relay_w: [f64; 4],
     pub grid_w: f64,
@@ -120,6 +122,7 @@ impl World {
             hp_w: 0.0,
             tank_temp: cfg.tank_temp,
             hot_water_setpoint: 48.0,
+            heat_pump_down_until: None,
             relays: [false; 4],
             relay_w: [800.0, 2000.0, 0.0, 0.0],
             grid_w: 0.0,
@@ -585,6 +588,9 @@ impl Driver for SimHeatPump {
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
         let now = cx_now(cx, &self.0);
+        if self.0.with(|s| s.heat_pump_down_until.is_some_and(|t| now < t)) {
+            return Err(Error::Timeout);
+        }
         Ok(self.0.with(|s| {
             vec![
                 ChannelUpdate::new(

@@ -207,10 +207,7 @@ pub fn App(props: AppProps) -> Element {
             setup::RestartNotice {}
             main { class: "content",
                 if openhems_api::demo_mode() {
-                    div { class: "demo-bar",
-                        span { "{l.t(\"demo_banner\")}" }
-                        a { href: "/_demo/reset", "{l.t(\"demo_reset\")}" }
-                    }
+                    DemoBar {}
                 }
                 if *setup.read() {
                     setup::Wizard { on_done: move |_| setup.set(false) }
@@ -424,6 +421,47 @@ pub fn Ring(value: f64, color: String, label: String) -> Element {
             circle { class: "fg", cx: "52", cy: "52", r: "{r}", stroke: "{color}",
                 "stroke-dasharray": "{c}", "stroke-dashoffset": "{off}" }
             text { x: "52", y: "59", "text-anchor": "middle", "{label}" }
+        }
+    }
+}
+
+/// The public demo: what it is, what a visitor can make happen, and a fresh start.
+#[component]
+fn DemoBar() -> Element {
+    use openhems_api::Scenario;
+    let ctx = use_context::<Ctx>();
+    let be = use_context::<Backend>();
+    let l = ctx.l;
+    let choices = [
+        ("demo_clouds", "demo_clouds_done", Scenario::Clouds),
+        ("demo_sun", "demo_sun_done", Scenario::Sun),
+        ("demo_spike", "demo_spike_done", Scenario::PriceSpike),
+        ("demo_hp_down", "demo_hp_down_done", Scenario::HeatPumpDown),
+    ];
+    rsx! {
+        div { class: "demo-bar",
+            span { "{l.t(\"demo_banner\")}" }
+            div { class: "demo-try",
+                span { "{l.t(\"demo_try\")}" }
+                for (label, done, sc) in choices {
+                    button {
+                        onclick: {
+                            let be = be.clone();
+                            move |_| {
+                                let be = be.clone();
+                                spawn(async move {
+                                    match be.demo(sc).await {
+                                        Ok(()) => ctx.say(l.t(done)),
+                                        Err(e) => ctx.say(e),
+                                    }
+                                });
+                            }
+                        },
+                        "{l.t(label)}"
+                    }
+                }
+            }
+            a { href: "/_demo/reset", "{l.t(\"demo_reset\")}" }
         }
     }
 }

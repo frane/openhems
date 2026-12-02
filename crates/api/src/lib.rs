@@ -146,6 +146,22 @@ pub enum Action {
     Diagnose {
         minutes: u32,
     },
+    /// Something happens in the simulated house of the public demo.
+    Demo(Scenario),
+}
+
+/// What a demo visitor can make happen to the simulated house.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scenario {
+    /// Thick clouds from now on.
+    Clouds,
+    /// A clear sky from now on.
+    Sun,
+    /// The market price jumps for three hours from the next full hour.
+    PriceSpike,
+    /// The heat pump stops answering for ten minutes.
+    HeatPumpDown,
 }
 
 #[derive(Clone)]

@@ -498,6 +498,10 @@ textarea.input.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, mon
 .demo-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between; margin: 0 0 14px; padding: 9px 12px; border-radius: 10px; background: var(--tint); border: 1px solid var(--border); font-size: 13.5px; color: var(--ink); }
 .demo-bar a { color: var(--brand); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .demo-bar a:hover { text-decoration: underline; }
+.demo-try { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; color: var(--ink-2); }
+.demo-try button { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 2px 9px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.demo-try button:hover { border-color: var(--brand); color: var(--brand); }
+.demo-try button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* ---------- Devices: plan and data source per device ---------- */
 .d-group { font-size: 14px; font-weight: 620; margin: 26px 0 10px; }

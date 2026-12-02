@@ -281,7 +281,8 @@ pub fn overview(s: &AppState, l: &Live) -> Overview {
     upcoming.truncate(6);
     let mut alerts = Vec::new();
     for d in &l.devices {
-        if !d.online && d.driver != "sim" {
+        // Simulated devices fail only in the demo, when a visitor makes them.
+        if !d.online && (d.driver != "sim" || crate::demo_mode()) {
             alerts.push(Alert {
                 severity: Severity::Warning,
                 code: "device_offline".into(),

@@ -1,16 +1,48 @@
-//! The past 30 days of a fresh demo house, so its statistics, costs and savings show a
-//! month of use from the first visit. The simulated house runs through those days with a
-//! simple routine: the car leaves on weekday mornings and charges at night, the battery
-//! covers the house, the heat pump keeps the hot water warm, and the sky changes daily.
+//! The public demo: the past 30 days of a fresh house, and what visitors can make happen.
+//!
+//! History: the simulated house runs through the last month with a simple routine (the car
+//! leaves on weekday mornings and charges at night, the battery covers the house, the heat
+//! pump keeps the hot water warm, the sky changes daily), so statistics, costs and savings
+//! show a month of use from the first visit.
+//!
+//! Scenarios: clouds or sun from now on, a price spike, a heat pump that stops answering.
+//! openHEMS reacts to them as it would at home.
 
+use openhems_api::Scenario;
 use openhems_model::TempRole;
 use openhems_sim::SimKind;
+use openhems_units::Price;
 
 use super::*;
 
 const DAYS: i64 = 30;
 const STEP_S: i64 = 60;
 const BUCKET_S: i64 = 900;
+/// What a price spike adds, per kWh.
+const SPIKE: f64 = 0.45;
+const SPIKE_KEY: &str = "demo_price_spike";
+
+/// Adds a visitor's price spike to fetched market prices, so it stays when prices refresh.
+pub(super) fn with_spike(store: &Store, c: PriceCurve) -> PriceCurve {
+    if !openhems_api::demo_mode() {
+        return c;
+    }
+    let Some(spike) = store.get::<Interval>(SPIKE_KEY).ok().flatten() else {
+        return c;
+    };
+    PriceCurve::new(
+        c.points()
+            .iter()
+            .cloned()
+            .map(|mut p| {
+                if spike.contains(p.interval.start) {
+                    p.price = Price::per_kwh(p.price.as_per_kwh() + SPIKE);
+                }
+                p
+            })
+            .collect(),
+    )
+}
 
 /// A number in [0, 1) that stays the same for a day.
 fn noise(day: i64, salt: u64) -> f64 {
@@ -185,5 +217,34 @@ impl Core {
             s.tank_temp = tank;
         });
         tracing::info!(rows = rows.len(), "demo history: {DAYS} days");
+    }
+}
+
+impl Core {
+    /// Makes a visitor's scenario happen in the simulated house; the planner reacts.
+    pub(super) fn scenario(&mut self, sc: Scenario, now: Timestamp) {
+        let world = self.spawner.world.clone();
+        match sc {
+            Scenario::Clouds | Scenario::Sun => {
+                let clouds = if sc == Scenario::Clouds { 0.95 } else { 0.05 };
+                world.with(|s| s.cfg.clouds = clouds);
+                self.weather = Some(world.weather(now, 48));
+            }
+            Scenario::PriceSpike => {
+                let hour = now.as_second() - now.as_second().rem_euclid(3600) + 3600;
+                let start = Timestamp::from_second(hour).unwrap_or(now);
+                let spike = Interval::new(start, interval::add(start, Duration::from_secs(3 * 3600)));
+                let _ = self.store.put(SPIKE_KEY, &spike, now);
+                let prices = self.store.prices("spot", spike).unwrap_or_default();
+                let _ = self.store.save_prices("spot", &with_spike(&self.store, prices));
+                self.curves = None;
+            }
+            Scenario::HeatPumpDown => {
+                let until = interval::add(now, Duration::from_secs(600));
+                world.with(|s| s.heat_pump_down_until = Some(until));
+            }
+        }
+        tracing::info!(?sc, "demo scenario");
+        self.replan = true;
     }
 }

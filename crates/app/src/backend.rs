@@ -126,6 +126,11 @@ impl Backend {
         self.state.live.borrow().diagnose_until
     }
 
+    /// Makes something happen in the simulated house of the public demo.
+    pub async fn demo(&self, s: openhems_api::Scenario) -> Result<(), String> {
+        openhems_api::dispatch(&self.state, Action::Demo(s)).await
+    }
+
     pub async fn replan(&self) -> Result<(), String> {
         openhems_api::dispatch(&self.state, Action::Replan).await
     }

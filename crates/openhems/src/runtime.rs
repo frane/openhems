@@ -25,7 +25,7 @@ use tokio::sync::{broadcast, mpsc, oneshot, watch};
 
 use crate::config::{Config, DeviceDriver};
 
-mod history;
+mod demo;
 
 /// A clock that follows tokio's time, so paused tests and the simulator can run fast.
 pub struct TokioClock {
@@ -1652,6 +1652,12 @@ impl Core {
                 self.replan = true;
             }
             Action::Replan => self.replan = true,
+            Action::Demo(sc) => {
+                if !openhems_api::demo_mode() {
+                    return Err("only in the demo".into());
+                }
+                self.scenario(sc, now);
+            }
             Action::Diagnose { minutes } => {
                 self.diagnose_until = (minutes > 0)
                     .then(|| interval::add(now, Duration::from_secs(u64::from(minutes.min(24 * 60)) * 60)));
@@ -1906,6 +1912,11 @@ async fn price_task(
                     if let Some(end) = c.span().map(|s| s.end) {
                         until[i] = Some(until[i].map_or(end, |u: jiff::Timestamp| u.max(end)));
                     }
+                    let c = if kind == "spot" {
+                        demo::with_spike(&store, c)
+                    } else {
+                        c
+                    };
                     let _ = store.save_prices(kind, &c);
                     if cfg.store.journal {
                         let _ = store.journal(now, &format!("prices:{kind}"), &c);
