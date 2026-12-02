@@ -30,6 +30,7 @@ pub mod eebus;
 pub mod energenie;
 pub mod ep_cube;
 pub mod evcnet;
+pub mod evduty;
 pub mod evnex;
 pub mod evsemaster;
 pub mod felicity;
@@ -255,6 +256,7 @@ pub enum DriverConfig {
     /// Energenie USB power strips (Linux hidraw).
     Energenie(energenie::EnergenieConfig),
     EpCube(ep_cube::EpCubeConfig),
+    Evduty(evduty::EvdutyConfig),
     /// Hisense air conditioners with the AEH-W4A1 module.
     HisenseAc(hisense_ac::HisenseAcConfig),
     /// LIVISI switch actuators through the local controller.
@@ -592,6 +594,7 @@ pub fn build_with(
         DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
         DriverConfig::Energenie(c) => Box::new(energenie::Energenie::new(c.clone())),
         DriverConfig::EpCube(c) => Box::new(ep_cube::EpCube::new(c.clone())),
+        DriverConfig::Evduty(c) => Box::new(evduty::Evduty::new(c.clone())),
         DriverConfig::HisenseAc(c) => Box::new(hisense_ac::HisenseAc::new(c.clone())),
         DriverConfig::Livisi(c) => Box::new(livisi::Livisi::new(c.clone())),
         DriverConfig::BluettiBle(c) => Box::new(bluetti_ble::BluettiBle::new(c.clone())),
@@ -1889,6 +1892,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "evduty",
+        "EVduty",
+        "Wallboxes (EVduty cloud)",
+        &[
+            "EVduty Smart-30",
+            "EVduty Smart-40",
+            "EVduty Smart-Pro",
+            "EVduty wallbox",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("station", "text", false, None),
+            f("terminal", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2237,6 +2257,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "defa",
     "wolf",
     "ep_cube",
+    "evduty",
 ];
 
 /// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
@@ -2518,7 +2539,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "powervault" | "fusion_solar" | "hinen" | "ingeteam" => &["battery", "grid", "pv"],
         "wolf" | "thermia" => &["heat_pump"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
-        | "ratio" | "evnex" | "evcnet" => &["wallbox"],
+        | "ratio" | "evnex" | "evcnet" | "evduty" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
         "voltronic" | "ep_cube" => &["battery", "pv"],
@@ -2820,7 +2841,7 @@ mod catalog_tests {
             ("compress 6000", "km200"),
             ("force h2", "pylontech"),
             ("heliotherm", "modbus"),
-            ("evduty", "http"),
+            ("evduty smart", "evduty"),
             ("resu16h prime", "http"),
             ("bluetti eb3a", "bluetti_ble"),
             ("renogy rover", "renogy_ble"),
