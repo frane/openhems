@@ -26,6 +26,7 @@ pub mod fronius;
 pub mod givenergy;
 pub mod goe;
 pub mod gpio;
+pub mod homevolt;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
 pub mod kaco_nh3;
@@ -207,6 +208,8 @@ pub enum DriverConfig {
     Myenergi(myenergi::MyenergiConfig),
     /// GivEnergy inverters through the data adapter (TCP 8899).
     GivEnergy(givenergy::GivEnergyConfig),
+    /// Homevolt batteries (local API).
+    Homevolt(homevolt::HomevoltConfig),
     /// Ohme chargers through the Ohme cloud.
     Ohme(ohme::OhmeConfig),
     /// Hypervolt chargers through the Hypervolt cloud.
@@ -490,6 +493,7 @@ pub fn build_with(
         DriverConfig::EarnE(c) => Box::new(earne::EarnE::new(c.clone())),
         DriverConfig::Myenergi(c) => Box::new(myenergi::Myenergi::new(c.clone())),
         DriverConfig::GivEnergy(c) => Box::new(givenergy::GivEnergy::new(c.clone())),
+        DriverConfig::Homevolt(c) => Box::new(homevolt::Homevolt::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Hypervolt(c) => Box::new(hypervolt::Hypervolt::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
@@ -1444,6 +1448,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     ),
     ("earn_e", "EARN-E", "P1 Meter", &["EARN-E P1 Meter"], &[HOST]),
     (
+        "homevolt",
+        "Homevolt",
+        "Battery (local API)",
+        &["Tibber Homevolt", "Homevolt Battery", "Homevolt EMS"],
+        &[HOST, f("password", "password", false, None)],
+    ),
+    (
         "smgw",
         "Theben",
         "Conexa smart meter gateway (HAN)",
@@ -1831,6 +1842,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
         "earn_e" | "plugwise" | "meter" | "smgw" => &["meter"],
         "powersensor" => &["meter", "pv"],
+        "homevolt" => &["battery", "grid"],
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
@@ -2102,6 +2114,7 @@ mod catalog_tests {
             ("omnik", "http"),
             ("growatt thor", "ocpp"),
             ("hypervolt", "hypervolt"),
+            ("homevolt", "homevolt"),
             ("qvantum", "modbus"),
             ("m-tec", "modbus"),
             ("emh casa", "smgw"),
