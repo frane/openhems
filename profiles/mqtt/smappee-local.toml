@@ -1,0 +1,25 @@
+# Smappee Infinity and Genius monitors with the local MQTT broker on the monitor (port 1883).
+# `base` is servicelocation/<service location UUID>; the monitor publishes the UUID in the
+# retained topic servicelocation/<UUID>/config.
+#
+# servicelocation/<UUID>/realtime arrives every second: totalPower is the household's
+# consumption (W).
+id = "smappee-local"
+vendor = "Smappee"
+model = "Infinity / Genius (local MQTT)"
+description = "Household consumption every second"
+prefix_placeholder = "%base%"
+products = ["Smappee Infinity", "Smappee Genius", "Smappee Infinity Genius"]
+quirks = [
+  "Use the monitor's address as broker, port 1883.",
+  "Only the household consumption is read; grid and solar depend on how the channels were set up in Smappee.",
+]
+
+[[assets]]
+key = "house"
+kind = "meter"
+
+[[read]]
+channel = "power"
+topic = "%base%/realtime"
+pointer = "/totalPower"

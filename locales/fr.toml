@@ -789,6 +789,8 @@
 "p_station_id" = "ID de l'installation"
 "p_rated_power" = "Puissance nominale (W)"
 "p_unit_id" = "ID de l'unité"
+"p_api_secret" = "Secret API"
+"p_sensor_id" = "ID du capteur"
 "p_station_serial" = "Numéro de série de la borne (vide : première borne)"
 "p_vehicle_id" = "ID du véhicule (vide : premier véhicule)"
 "p_user_pool_id" = "ID du groupe d'utilisateurs"

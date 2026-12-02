@@ -42,6 +42,7 @@ pub mod keba;
 pub mod knx;
 pub mod meters;
 pub mod myenergi;
+pub mod neurio;
 pub mod niko;
 pub mod nrgkick_ble;
 pub mod ocpp;
@@ -57,6 +58,7 @@ pub mod ratio;
 pub mod rct;
 pub mod rijndael;
 pub mod semp;
+pub mod sense;
 pub mod shelly;
 pub mod sigenergy;
 pub mod sma_speedwire;
@@ -233,6 +235,10 @@ pub enum DriverConfig {
     Chargebig(chargebig::ChargebigConfig),
     /// Smappee EV chargers through the Smappee dashboard.
     SmappeeEv(smappee_ev::SmappeeEvConfig),
+    /// Neurio home energy monitors through the Neurio cloud.
+    Neurio(neurio::NeurioConfig),
+    /// Sense home energy monitors through the Sense cloud.
+    Sense(sense::SenseConfig),
     /// Ratio EV chargers through the Ratio cloud.
     Ratio(ratio::RatioConfig),
     /// DEFA Power chargers through the DEFA cloud.
@@ -536,6 +542,8 @@ pub fn build_with(
         DriverConfig::Chargeu(c) => Box::new(chargeu::Chargeu::new(c.clone())),
         DriverConfig::Chargebig(c) => Box::new(chargebig::Chargebig::new(c.clone())),
         DriverConfig::SmappeeEv(c) => Box::new(smappee_ev::SmappeeEv::new(c.clone())),
+        DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
+        DriverConfig::Sense(c) => Box::new(sense::Sense::new(c.clone())),
         DriverConfig::Ratio(c) => Box::new(ratio::Ratio::new(c.clone())),
         DriverConfig::Defa(c) => Box::new(defa::Defa::new(c.clone())),
         DriverConfig::Wolf(c) => Box::new(wolf::Wolf::new(c.clone())),
@@ -1747,6 +1755,27 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "neurio",
+        "Neurio",
+        "Home energy monitor (Neurio cloud)",
+        &["Neurio W1", "Neurio home energy monitor", "Generac PWRview"],
+        &[
+            f("api_key", "text", true, None),
+            f("api_secret", "password", true, None),
+            f("sensor_id", "text", true, None),
+        ],
+    ),
+    (
+        "sense",
+        "Sense",
+        "Home energy monitor (Sense cloud)",
+        &["Sense Energy Monitor", "Sense Flex", "Sense Solar"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "ratio",
         "Ratio",
         "EV chargers (Ratio cloud)",
@@ -1838,6 +1867,8 @@ const CLOUD_NATIVE: &[&str] = &[
     "hypervolt",
     "ratio",
     "smappee_ev",
+    "neurio",
+    "sense",
     "chargebig",
     "defa",
     "wolf",
@@ -2124,6 +2155,8 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
         | "ratio" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
+        "neurio" => &["meter"],
+        "sense" => &["meter", "pv"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -2401,6 +2434,9 @@ mod catalog_tests {
             ("ratio io6", "ratio"),
             ("powerness m01", "tuya"),
             ("smappee ev wall", "smappee_ev"),
+            ("neurio", "neurio"),
+            ("sense flex", "sense"),
+            ("smappee genius", "mqtt"),
             ("defa power", "defa"),
             ("envertech", "http"),
             ("wolf cha", "wolf"),

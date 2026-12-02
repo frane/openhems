@@ -789,6 +789,8 @@
 "p_station_id" = "Anleggs-ID"
 "p_rated_power" = "Merkeeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_api_secret" = "API-hemmelighet"
+"p_sensor_id" = "Sensor-ID"
 "p_station_serial" = "Ladestasjonens serienummer (tom: første ladestasjon)"
 "p_vehicle_id" = "Kjøretøy-ID (tom: første kjøretøy)"
 "p_user_pool_id" = "Brukerpool-ID"

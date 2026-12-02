@@ -789,6 +789,8 @@
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
 "p_unit_id" = "Geräte-ID (Unit)"
+"p_api_secret" = "API-Secret"
+"p_sensor_id" = "Sensor-ID"
 "p_station_serial" = "Seriennummer der Ladestation (leer: erste Ladestation)"
 "p_vehicle_id" = "Fahrzeug-ID (leer: erstes Fahrzeug)"
 "p_user_pool_id" = "User-Pool-ID"

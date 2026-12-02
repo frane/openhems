@@ -789,6 +789,8 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_api_secret" = "Sekret API"
+"p_sensor_id" = "ID czujnika"
 "p_station_serial" = "Numer seryjny stacji ładowania (puste: pierwsza stacja)"
 "p_vehicle_id" = "ID pojazdu (puste: pierwszy pojazd)"
 "p_user_pool_id" = "ID puli użytkowników"
