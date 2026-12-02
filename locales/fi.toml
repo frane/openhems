@@ -752,6 +752,7 @@ vehicle_as_charger_done = "Auto lasketaan nyt latauspisteeksi, kun se on kotona.
 "dev_data" = "Tiedot {t}"
 "dev_no_data" = "Ei tietoja klo {t} jälkeen"
 "dev_simulated" = "Simuloitu"
+"battery_kept" = "Säästetään klo {t}"
 
 [code]
 "solar" = "aurinkoylijäämä"

@@ -752,6 +752,7 @@ vehicle_as_charger_done = "Bilen tæller nu som lader, mens den er hjemme."
 "dev_data" = "Data {t}"
 "dev_no_data" = "Ingen data siden {t}"
 "dev_simulated" = "Simuleret"
+"battery_kept" = "Gemt til {t}"
 
 [code]
 "solar" = "solcelleoverskud"

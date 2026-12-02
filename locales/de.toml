@@ -752,6 +752,7 @@ vehicle_as_charger_done = "Das Auto gilt jetzt als Ladepunkt, solange es zu Haus
 "dev_data" = "Daten {t}"
 "dev_no_data" = "Keine Daten seit {t}"
 "dev_simulated" = "Simuliert"
+"battery_kept" = "Aufgehoben für {t}"
 
 [code]
 "solar" = "Sonnenüberschuss"

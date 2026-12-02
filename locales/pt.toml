@@ -752,6 +752,7 @@ vehicle_as_charger_done = "O carro conta agora como carregador enquanto está em
 "dev_data" = "Dados {t}"
 "dev_no_data" = "Sem dados desde as {t}"
 "dev_simulated" = "Simulado"
+"battery_kept" = "Guardada para as {t}"
 
 [code]
 "solar" = "excedente solar"

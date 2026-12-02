@@ -752,6 +752,7 @@ vehicle_as_charger_done = "L’auto ora conta come wallbox mentre è a casa."
 "dev_data" = "Dati {t}"
 "dev_no_data" = "Nessun dato dalle {t}"
 "dev_simulated" = "Simulato"
+"battery_kept" = "Tenuta per le {t}"
 
 [code]
 "solar" = "eccedenza solare"

@@ -1,9 +1,9 @@
 //! The public demo: the past 30 days of a fresh house, and what visitors can make happen.
 //!
-//! History: the simulated house runs through the last month with a simple routine (the car
-//! leaves on weekday mornings and charges at night, the battery covers the house, the heat
-//! pump keeps the hot water warm, the sky changes daily), so statistics, costs and savings
-//! show a month of use from the first visit.
+//! History: the simulated house lives through the last month (its people, the weather,
+//! the car's trips, the heat pump), the car charging in the cheap night hours and the
+//! battery covering the house, so statistics, costs and savings show a month of use from
+//! the first visit.
 //!
 //! Scenarios: clouds or sun from now on, a price spike, a heat pump that stops answering.
 //! openHEMS reacts to them as it would at home.
@@ -42,15 +42,6 @@ pub(super) fn with_spike(store: &Store, c: PriceCurve) -> PriceCurve {
             })
             .collect(),
     )
-}
-
-/// A number in [0, 1) that stays the same for a day.
-fn noise(day: i64, salt: u64) -> f64 {
-    let mut x = (day as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ salt.wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    x ^= x >> 31;
-    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
-    x ^= x >> 29;
-    (x >> 11) as f64 / (1u64 << 53) as f64
 }
 
 #[derive(Default)]
@@ -116,23 +107,11 @@ impl Core {
         while t < now {
             let local = self.cal.zoned(t);
             let hour = f64::from(local.hour()) + f64::from(local.minute()) / 60.0;
-            let day = t.as_second().div_euclid(86_400);
-            let workday = local.weekday().to_monday_one_offset() <= 5;
-            let away = workday && (7.5..17.5).contains(&hour);
+            // Nobody plans this car: it charges through the cheap night hours up to 80 %.
             world.with(|s| {
-                s.cfg.clouds = 0.1 + 0.85 * noise(day, 1);
-                if s.ev_connected && away {
-                    s.ev_connected = false;
-                }
-                if !s.ev_connected && !away {
-                    // Back from a day's driving.
-                    s.ev_connected = true;
-                    s.ev_soc = (s.ev_soc - 0.06 - 0.12 * noise(day, 2)).max(0.15);
-                }
-                // Charged in the cheap night hours up to 80 %.
-                let night = (1.0..5.0).contains(&hour);
+                let night = !(6.0..23.5).contains(&hour);
                 s.ev_current = if s.ev_connected && night && s.ev_soc < 0.8 {
-                    16.0
+                    9.0
                 } else {
                     0.0
                 };
@@ -177,6 +156,13 @@ impl Core {
                     (openhems_api::BALANCE_CHARGE, avg(sums.charge)),
                     (openhems_api::BALANCE_DISCHARGE, avg(sums.discharge)),
                 ];
+                rows.push((
+                    AssetId::new(crate::learn::WEATHER),
+                    Channel::Temperature(TempRole::Outdoor),
+                    bucket,
+                    world.outdoor(bucket),
+                    Quality::Estimated,
+                ));
                 for (id, v) in synthetic {
                     rows.push((AssetId::new(id), Channel::Power, bucket, v, Quality::Estimated));
                 }
@@ -227,7 +213,7 @@ impl Core {
         match sc {
             Scenario::Clouds | Scenario::Sun => {
                 let clouds = if sc == Scenario::Clouds { 0.95 } else { 0.05 };
-                world.with(|s| s.cfg.clouds = clouds);
+                world.with(|s| s.clouds_override = Some(clouds));
                 self.weather = Some(world.weather(now, 48));
             }
             Scenario::PriceSpike => {

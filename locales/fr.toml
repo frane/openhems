@@ -752,6 +752,7 @@ vehicle_as_charger_done = "La voiture compte maintenant comme borne tant qu’el
 "dev_data" = "Données {t}"
 "dev_no_data" = "Aucune donnée depuis {t}"
 "dev_simulated" = "Simulé"
+"battery_kept" = "Gardée pour {t}"
 
 [code]
 "solar" = "surplus solaire"

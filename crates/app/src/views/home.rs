@@ -455,10 +455,21 @@ fn Storage() -> Element {
         .and_then(|s| s.assets_of(AssetKind::Battery).next())
         .map(|a| a.id.clone());
     let bw = f.battery_w;
+    // A battery that waits says what for: the next hours the plan discharges it in.
+    let now = ctx.now();
+    let kept_for = o
+        .next
+        .iter()
+        .find(|s| s.battery_w < -100.0)
+        .map(|s| s.interval.start)
+        .filter(|t| t.as_second() - now.as_second() > 15 * 60);
     let bstate = if bw > 50.0 {
         format!("{} {}", l.t("charging_cap"), fmt::power_str(l, bw))
     } else if bw < -50.0 {
         format!("{} {}", l.t("discharging_with"), fmt::power_str(l, -bw))
+    } else if let Some(t) = kept_for {
+        let at = scene::when(l, t, &ctx.tz(), now);
+        openhems_ui::i18n::fill(l.t("battery_kept"), &|_| at.clone())
     } else {
         l.t("resting").to_string()
     };

@@ -752,6 +752,7 @@ vehicle_as_charger_done = "De auto telt nu als laadpunt zolang hij thuis is."
 "dev_data" = "Gegevens {t}"
 "dev_no_data" = "Geen gegevens sinds {t}"
 "dev_simulated" = "Gesimuleerd"
+"battery_kept" = "Bewaard voor {t}"
 
 [code]
 "solar" = "zonne-overschot"

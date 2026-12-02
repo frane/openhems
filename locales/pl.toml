@@ -752,6 +752,7 @@ vehicle_as_charger_done = "Samochód liczy się teraz jako ładowarka, gdy jest 
 "dev_data" = "Dane {t}"
 "dev_no_data" = "Brak danych od {t}"
 "dev_simulated" = "Symulowane"
+"battery_kept" = "Zachowana na {t}"
 
 [code]
 "solar" = "nadwyżka słoneczna"

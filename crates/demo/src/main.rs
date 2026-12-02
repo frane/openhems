@@ -119,8 +119,13 @@ fn session_id() -> String {
 
 /// The demo configuration of one house: the simulated household, listening locally, with
 /// simulated market prices and its own simulated sky instead of outside services.
-pub fn house_config(port: u16) -> String {
+pub fn house_config(port: u16, seed: u64) -> String {
     EXAMPLE
+        // Every visitor's household lives its own life.
+        .replace(
+            "realistic = true\n",
+            &format!("realistic = true\nseed = {seed}\n"),
+        )
         .replace(
             "listen = \"0.0.0.0:8080\"",
             &format!("listen = \"127.0.0.1:{port}\""),
@@ -146,7 +151,7 @@ impl Demo {
         let port = free_port()?;
         let dir = self.args.dir.join(&id);
         std::fs::create_dir_all(&dir)?;
-        std::fs::write(dir.join("openhems.toml"), house_config(port))?;
+        std::fs::write(dir.join("openhems.toml"), house_config(port, rand::random()))?;
         let child = Command::new(&self.args.openhems)
             .args(["--config", "openhems.toml", "--secrets", "secrets.toml", "run"])
             .current_dir(&dir)
@@ -428,7 +433,7 @@ mod tests {
 
     #[test]
     fn house_listens_locally_with_its_own_database() {
-        let c = house_config(41234);
+        let c = house_config(41234, 7);
         assert!(c.contains("listen = \"127.0.0.1:41234\""));
         assert!(c.contains("path = \"house.sqlite\""));
         assert!(!c.contains("0.0.0.0:8080"));

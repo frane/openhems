@@ -752,6 +752,7 @@ vehicle_as_charger_done = "The car now counts as the charger, while it is at hom
 "dev_data" = "Data {t}"
 "dev_no_data" = "No data since {t}"
 "dev_simulated" = "Simulated"
+"battery_kept" = "Kept for {t}"
 
 [code]
 "solar" = "solar surplus"

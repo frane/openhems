@@ -752,6 +752,7 @@ vehicle_as_charger_done = "Auto se teď počítá jako nabíječka, dokud je dom
 "dev_data" = "Data {t}"
 "dev_no_data" = "Žádná data od {t}"
 "dev_simulated" = "Simulováno"
+"battery_kept" = "Šetřena na {t}"
 
 [code]
 "solar" = "solární přebytek"

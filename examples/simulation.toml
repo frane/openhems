@@ -30,6 +30,8 @@ tank_litres = 300.0
 tank_temp = 47.0
 heat_pump_w = 2500.0
 outdoor = 5.0
+# A lived-in house: appliances, passing clouds, space heating and car trips.
+realistic = true
 
 [[device]]
 id = "inverter"
