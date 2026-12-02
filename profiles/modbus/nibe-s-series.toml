@@ -1,7 +1,7 @@
 # NIBE S-series heat pumps (Modbus TCP, firmware 4.13.12 or newer).
 id = "nibe-s-series"
 vendor = "NIBE"
-model = "S-series (S1155, S1255, S2125, ...)"
+model = "S-series (S1155, S1255, SMO S40, VVM S320, VVM S325, ...)"
 description = "Heat pump: SG-Ready via Modbus, power, energy, temperatures"
 unit = 1
 poll = "5s"
@@ -10,6 +10,7 @@ quirks = [
   "Enable Modbus in menu 7.5.9.",
   "The smart grid register takes 0 = blocked, 1 = normal, 2 = low price, 3 = overcapacity.",
   "Power is reported in 10 W steps, energy in 0.1 kWh.",
+  "Register lists differ per model and accessory: menu 7.5.9 exports the unit's own list to a USB stick as CSV.",
 ]
 
 [defaults]
@@ -43,13 +44,6 @@ channel = "temperature"
 of = "hot_water"
 table = "input"
 address = 8
-scale = 0.1
-
-[[read]]
-channel = "temperature"
-of = "buffer"
-table = "input"
-address = 9
 scale = 0.1
 
 [[control]]
