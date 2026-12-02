@@ -187,6 +187,19 @@ pub fn PlanPage() -> Element {
         t += 3600;
     }
     let reasons = plan.explanation.clone();
+    // Each reason once, in the planner's order: several slots often share one.
+    let mut why: Vec<String> = Vec::new();
+    for r in &reasons {
+        let tz2 = tz.clone();
+        let text = l.reason(r, &move |s: &str| {
+            s.parse::<jiff::Timestamp>()
+                .map(|t| fmt::hm(t, &tz2))
+                .unwrap_or_else(|_| s.to_owned())
+        });
+        if !why.contains(&text) {
+            why.push(text);
+        }
+    }
     // What the pointer shows over each step: the time, the price, the sun, the battery,
     // the grid and every device that runs.
     let named: Vec<(openhems_model::AssetId, String)> = site
@@ -338,16 +351,10 @@ pub fn PlanPage() -> Element {
                     div { class: "muted", "{l.t(\"nothing_planned\")}" }
                 }
                 div { class: "list",
-                    for r in reasons.iter() {
-                        {
-                            let tz2 = tz.clone();
-                            let text = l.reason(r, &move |s: &str| s.parse::<jiff::Timestamp>().map(|t| fmt::hm(t, &tz2)).unwrap_or_else(|_| s.to_owned()));
-                            rsx! {
-                                div { class: "li",
-                                    div { class: "icon-bubble ib-sun", style: "width:34px;height:34px;border-radius:11px", Icon { name: "spark" } }
-                                    div { class: "what", div { class: "t", style: "font-weight:500", "{text}" } }
-                                }
-                            }
+                    for text in why.iter() {
+                        div { class: "li",
+                            div { class: "icon-bubble ib-sun", style: "width:34px;height:34px;border-radius:11px", Icon { name: "spark" } }
+                            div { class: "what", div { class: "t", style: "font-weight:500", "{text}" } }
                         }
                     }
                 }
