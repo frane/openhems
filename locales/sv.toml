@@ -777,6 +777,7 @@
 "p_api_key" = "API-nyckel"
 "p_hub" = "Hubbens serienummer"
 "p_zappi" = "Zappins serienummer"
+"p_smile_id" = "Smile ID (på gatewayens etikett)"
 "p_server" = "Server"
 "p_interval_min" = "Läs var (minuter)"
 "p_command_proxy" = "Adress till kommandoproxy"

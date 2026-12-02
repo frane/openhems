@@ -777,6 +777,7 @@
 "p_api_key" = "API-avain"
 "p_hub" = "Hubin sarjanumero"
 "p_zappi" = "Zappin sarjanumero"
+"p_smile_id" = "Smile ID (yhdyskäytävän tarrassa)"
 "p_server" = "Palvelin"
 "p_interval_min" = "Lue (minuutin) välein"
 "p_command_proxy" = "Komentovälityspalvelimen osoite"

@@ -777,6 +777,7 @@
 "p_api_key" = "API-nøkkel"
 "p_hub" = "Serienummeret til huben"
 "p_zappi" = "Serienummeret til zappi"
+"p_smile_id" = "Smile ID (på etiketten til gatewayen)"
 "p_server" = "Server"
 "p_interval_min" = "Les hvert (minutter)"
 "p_command_proxy" = "Adresse til kommandoproxy"

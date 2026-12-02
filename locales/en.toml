@@ -777,6 +777,7 @@
 "p_api_key" = "API key"
 "p_hub" = "Serial number of the hub"
 "p_zappi" = "Serial number of the zappi"
+"p_smile_id" = "Smile ID (on the gateway's label)"
 "p_server" = "Server"
 "p_interval_min" = "Read every (minutes)"
 "p_command_proxy" = "Command proxy address"

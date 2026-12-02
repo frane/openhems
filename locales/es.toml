@@ -777,6 +777,7 @@
 "p_api_key" = "Clave API"
 "p_hub" = "Número de serie del hub"
 "p_zappi" = "Número de serie del zappi"
+"p_smile_id" = "Smile ID (en la etiqueta de la pasarela)"
 "p_server" = "Servidor"
 "p_interval_min" = "Leer cada (minutos)"
 "p_command_proxy" = "Dirección del proxy de comandos"
