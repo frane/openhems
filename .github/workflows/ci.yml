@@ -38,8 +38,10 @@ jobs:
     strategy:
       matrix:
         include:
+          # The demo gateway and the website generator are needed once, for the images.
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
+            extra: -p openhems-demo -p openhems-site
           - target: aarch64-unknown-linux-musl
             os: ubuntu-latest
           - target: armv7-unknown-linux-musleabihf
@@ -60,11 +62,93 @@ jobs:
         run: cargo install cross --locked
       - name: Build (Linux, static)
         if: contains(matrix.target, 'linux')
-        run: cross build --release --target ${{ matrix.target }} -p openhems
+        run: cross build --release --target ${{ matrix.target }} -p openhems ${{ matrix.extra }}
       - name: Build (macOS)
         if: "!contains(matrix.target, 'linux')"
         run: cargo build --release --target ${{ matrix.target }} -p openhems
       - uses: actions/upload-artifact@v4
         with:
           name: openhems-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/openhems
+          path: |
+            target/${{ matrix.target }}/release/openhems
+            target/${{ matrix.target }}/release/openhems-demo
+            target/${{ matrix.target }}/release/openhems-site
+
+  # A tag v* becomes a GitHub release with the programs, and container images on ghcr.io:
+  # openhems (amd64, arm64, armv7), the live demo and the website.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Programs
+        run: |
+          mkdir -p out
+          for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf aarch64-apple-darwin; do
+            cp "dist/openhems-$t/openhems" "out/openhems-$GITHUB_REF_NAME-$t"
+          done
+          chmod +x out/*
+          (cd out && sha256sum * > SHA256SUMS)
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --generate-notes --title "openHEMS ${GITHUB_REF_NAME#v}"
+      - name: Image contexts
+        run: |
+          # openhems for each platform; Docker names them amd64, arm64 and armv7.
+          for pair in amd64:x86_64-unknown-linux-musl arm64:aarch64-unknown-linux-musl armv7:armv7-unknown-linux-musleabihf; do
+            mkdir -p "deploy/release/bin/${pair%%:*}"
+            cp "dist/openhems-${pair#*:}/openhems" "deploy/release/bin/${pair%%:*}/openhems"
+          done
+          mkdir -p deploy/demo/bin
+          cp dist/openhems-x86_64-unknown-linux-musl/openhems dist/openhems-x86_64-unknown-linux-musl/openhems-demo deploy/demo/bin/
+          chmod +x deploy/release/bin/*/openhems deploy/demo/bin/*
+          chmod +x dist/openhems-x86_64-unknown-linux-musl/openhems-site
+          dist/openhems-x86_64-unknown-linux-musl/openhems-site --out deploy/site/html --demo https://demo.openhems.net --assets site/assets
+      - name: Image tags
+        id: tags
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "minor=${V%.*}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: deploy/release
+          file: deploy/release/Dockerfile
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: true
+          tags: |
+            ghcr.io/frane/openhems:${{ steps.tags.outputs.version }}
+            ghcr.io/frane/openhems:${{ steps.tags.outputs.minor }}
+            ghcr.io/frane/openhems:latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: deploy/demo
+          file: deploy/demo/Dockerfile.release
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/frane/openhems-demo:${{ steps.tags.outputs.version }}
+            ghcr.io/frane/openhems-demo:latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: deploy/site
+          file: deploy/site/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/frane/openhems-site:${{ steps.tags.outputs.version }}
+            ghcr.io/frane/openhems-site:latest

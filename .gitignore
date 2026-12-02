@@ -4,3 +4,6 @@
 *.db-shm
 /dist
 /site/dist
+/deploy/release/bin
+/deploy/demo/bin
+/deploy/site/html

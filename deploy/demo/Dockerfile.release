@@ -1,0 +1,8 @@
+# The live demo from the released programs (CI copies them to bin/ before building).
+# deploy/demo/Dockerfile builds the same image from source.
+FROM alpine:3
+COPY bin/openhems bin/openhems-demo /usr/local/bin/
+USER 1000:1000
+ENV DEMO_LISTEN=0.0.0.0:8080 DEMO_OPENHEMS=/usr/local/bin/openhems DEMO_DIR=/tmp/houses
+EXPOSE 8080
+ENTRYPOINT ["openhems-demo"]
