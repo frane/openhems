@@ -40,6 +40,7 @@ pub mod ohme;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod plugwise;
+pub mod podpoint;
 pub mod powersensor;
 pub mod pulsatrix;
 pub mod rct;
@@ -208,6 +209,8 @@ pub enum DriverConfig {
     Ohme(ohme::OhmeConfig),
     /// Plugwise Smile P1 gateways.
     Plugwise(plugwise::PlugwiseConfig),
+    /// Pod Point chargers through the Pod Point cloud.
+    PodPoint(podpoint::PodPointConfig),
     /// Powersensor plugs relaying their sensors.
     Powersensor(powersensor::PowersensorConfig),
     /// SunPower PV supervisors (PVS5, PVS6).
@@ -483,6 +486,7 @@ pub fn build_with(
         DriverConfig::GivEnergy(c) => Box::new(givenergy::GivEnergy::new(c.clone())),
         DriverConfig::Ohme(c) => Box::new(ohme::Ohme::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
+        DriverConfig::PodPoint(c) => Box::new(podpoint::PodPoint::new(c.clone())),
         DriverConfig::Powersensor(c) => Box::new(powersensor::Powersensor::new(c.clone())),
         DriverConfig::SunPower(c) => Box::new(sunpower::SunPower::new(c.clone())),
         DriverConfig::ApsystemsEcu(c) => Box::new(apsystems_ecu::ApsystemsEcu::new(c.clone())),
@@ -1478,6 +1482,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "pod_point",
+        "Pod Point",
+        "Solo, Solo 3, Solo 3S (Pod Point cloud)",
+        &["Pod Point Solo", "Pod Point Solo 3", "Pod Point Solo 3S"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "ohme",
         "Ohme",
         "Home Pro, ePod, Go (Ohme cloud)",
@@ -1502,7 +1516,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
 ];
 
 /// Native drivers that reach the device through the maker's cloud.
-const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme"];
+const CLOUD_NATIVE: &[&str] = &["myenergi", "ohme", "pod_point"];
 
 /// The address to sign in at for an OAuth profile, and the PKCE verifier to keep for
 /// [`oauth_finish`].
@@ -1744,7 +1758,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "opendtu" | "hoymiles_dtu" | "com_lynx" | "sma_speedwire" | "apsystems_ecu" => &["pv"],
         "earn_e" | "plugwise" | "meter" => &["meter"],
         "powersensor" => &["meter", "pv"],
-        "ocpp" | "myenergi" | "ohme" => &["wallbox"],
+        "ocpp" | "myenergi" | "ohme" | "pod_point" => &["wallbox"],
         "shelly" if e.id.contains("meter") => &["meter"],
         "shelly" => &["load"],
         "sigenergy" | "giv_energy" | "sun_power" => &["pv", "battery", "grid"],
@@ -1937,6 +1951,29 @@ mod catalog_tests {
     }
 
     #[test]
+    fn every_native_entry_forms_a_configuration() {
+        for (driver, _, model, _, fields) in super::NATIVE {
+            let mut m = serde_json::Map::new();
+            m.insert("driver".into(), (*driver).into());
+            for f in *fields {
+                let v: serde_json::Value = match (f.kind, f.default) {
+                    ("number", d) => match d.map(|d| (d.parse::<i64>(), d.parse::<f64>())) {
+                        Some((Ok(i), _)) => i.into(),
+                        Some((_, Ok(x))) => x.into(),
+                        _ => 1.into(),
+                    },
+                    ("bool", d) => (d == Some("true")).into(),
+                    (_, Some(d)) => d.into(),
+                    _ => "1".into(),
+                };
+                m.insert(f.key.into(), v);
+            }
+            let r = serde_json::from_value::<super::DriverConfig>(serde_json::Value::Object(m.clone()));
+            assert!(r.is_ok(), "{driver} {model}: {r:?} from {m:?}");
+        }
+    }
+
+    #[test]
     fn catalog_lists_profiles() {
         let c = super::catalog();
         assert!(c.len() > 100, "{}", c.len());
@@ -1948,6 +1985,20 @@ mod catalog_tests {
                 .iter()
                 .any(|(_, e)| e.model.contains("Intelligent"))
         );
+        for (q, driver) in [
+            ("zappi", "myenergi"),
+            ("ohme", "ohme"),
+            ("pod point", "pod_point"),
+            ("smile p1", "plugwise"),
+            ("powersensor", "powersensor"),
+            ("givenergy", "giv_energy"),
+            ("pvs6", "sun_power"),
+            ("apsystems ecu", "apsystems_ecu"),
+        ] {
+            let hits = crate::search(q);
+            assert!(hits.first().is_some_and(|(_, e)| e.driver == driver), "{q}");
+        }
+        assert!(c.iter().any(|e| e.driver == "ohme" && e.cloud));
         let easee = c.iter().find(|e| e.id == "easee").unwrap();
         assert!(
             easee.login && easee.cloud && easee.params == ["charger"],
