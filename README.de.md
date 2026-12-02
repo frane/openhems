@@ -1,49 +1,51 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/openHEMS-reverse.svg"><img src="docs/assets/openHEMS-primary.svg" alt="openHEMS" width="288"></picture></h1>
 
-openHEMS steuert die Energie in deinem Haus: Solaranlage, Hausspeicher, Wärmepumpe, Wallbox und Auto. Es plant die nächsten 36 Stunden nach Strompreis und Wetter und schaltet deine Geräte so, dass du möglichst viel eigenen Strom nutzt und den Rest kaufst, wenn er günstig ist.
+**Deine Energie zu Hause, unter deiner Kontrolle.**
 
-Es läuft auf einem kleinen Rechner zu Hause. Ein Raspberry Pi reicht. Kein Cloud-Konto, kein Abo.
+openHEMS plant Solaranlage, Hausspeicher, Wärmepumpe und Auto 36 Stunden im Voraus nach Strompreis und Wetter und schaltet sie nach diesem Plan. Du nutzt mehr eigenen Strom und kaufst den Rest, wenn er günstig ist.
 
-[English](README.md) | **Deutsch**
+Es läuft zu Hause auf einem Raspberry Pi oder jedem kleinen Rechner. Open Source, kein Cloud-Konto, kein Abo.
+
+[Live-Demo](https://demo.openhems.net) | [openhems.net](https://openhems.net/de/) | [English](README.md) | **Deutsch**
 
 ![openHEMS](docs/screenshots/home.webp)
 
-> **Stand: früh.** Alles läuft gegen das eingebaute simulierte Haus. Echte Geräte sind nach der Dokumentation der Hersteller umgesetzt und müssen noch an der Hardware getestet werden. [Sag uns](https://github.com/frane/openhems/issues) bitte, was funktioniert. Wenn etwas nicht geht, [so schickst du uns, was wir brauchen](docs/bug-reports.de.md).
+> **Stand: früh.** Die Geräte sind nach der Dokumentation der Hersteller umgesetzt und müssen noch an echter Hardware getestet werden. [Sag uns](https://github.com/frane/openhems/issues), was funktioniert. Wenn etwas nicht geht, [so schickst du uns, was wir brauchen](docs/bug-reports.de.md).
 
 ## Was du bekommst
 
-- Dein Haus, wie es gerade ist: woher der Strom kommt und wohin er fließt, live.
-- Einen Regler, mit dem du durch den Tag zurückgehst oder nach vorn siehst, was geplant ist.
-- Das Auto ist geladen, wenn du es brauchst, nach Möglichkeit mit Sonne, sonst in den günstigsten Stunden.
-- Warmwasser und Speicher in günstigen oder sonnigen Stunden.
-- Ersparnis und Kosten pro Tag, Woche, Monat und Jahr.
-- Vorgaben des Netzbetreibers (in Deutschland §14a EnWG) und Einspeisegrenzen, automatisch eingehalten.
-- Die App auf Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Portugiesisch, Polnisch, Tschechisch, Schwedisch, Norwegisch, Dänisch und Finnisch.
+- Woher dein Strom kommt und wohin er geht, live, mit einem Regler durch den Tag.
+- Das Auto ist geladen, wenn du losfährst, mit Sonne wenn möglich, sonst in den günstigsten Stunden.
+- Warmwasser und Speicher laufen in günstigen oder sonnigen Stunden.
+- Kosten und Ersparnis pro Tag, Woche, Monat und Jahr.
+- Vorgaben des Netzbetreibers und Einspeisegrenzen hält openHEMS von selbst ein.
+- Komplett in der App eingerichtet, in 13 Sprachen.
 
-![Durch den Tag gehen, und die App auf dem Handy](docs/screenshots/scrub-and-phone.webp)
+![Die App auf dem Handy](docs/screenshots/phone.webp)
 
-## Loslegen
+## Installieren
 
-Du brauchst [Rust](https://rustup.rs). Dann:
+Lade das Programm für deinen Rechner aus dem [neuesten Release](https://github.com/frane/openhems/releases/latest) und starte es:
 
 ```bash
-cargo install --git https://github.com/frane/openhems openhems
-openhems run
+chmod +x openhems && ./openhems run
 ```
 
-Öffne **http://localhost:8080**. Eine kurze Einrichtung fragt nach deinem Zuhause, deinen Geräten und deinem Strompreis. Wenn du dich erst umsehen willst, starte das simulierte Haus mit Solaranlage, Speicher, Wärmepumpe und E-Auto und wechsle später zu deinem eigenen.
+Oder mit Docker:
 
-Alles wird in der App unter **Einstellungen** gesetzt, von der Gerätesuche im Netzwerk bis zur Preisquelle und MQTT. openHEMS speichert die Einstellungen in einer Datei neben sich, du musst sie nie von Hand bearbeiten.
+```bash
+docker run -d --network host -v openhems:/data ghcr.io/frane/openhems
+```
 
-Die [Anleitung zum Einstieg](docs/getting-started.md) führt dich durch, die [Installation](docs/install.md) beschreibt den Betrieb als Dienst auf einem Raspberry Pi.
+Dann http://localhost:8080 öffnen. Die Einrichtung fragt nach deinem Zuhause, deinen Geräten und deinem Strompreis oder startet ein simuliertes Haus, wenn du dich erst umsehen willst. Die [Installation](docs/install.md) beschreibt den Raspberry Pi, den Betrieb als Dienst und das Bauen aus dem Quellcode.
 
 ## Funktioniert mit
 
-Wechselrichter und Speicher über SunSpec und Modbus (SMA, Fronius, Huawei, Sungrow, Sigenergy, Kostal und viele mehr), Wallboxen über OCPP, EEBUS oder Modbus, Wärmepumpen über EEBUS, eBUS, SG-Ready oder Modbus, Smart Meter, Shelly, FRITZ!DECT, KNX, Home Assistant und Tesla. Preise kommen von den Day-Ahead-Märkten in ganz Europa oder von Anbietern wie Tibber, Octopus, aWATTar und Nomos.
+Die [Geräteliste](https://openhems.net/de/#devices) hat über 400 Einträge: Wechselrichter und Speicher (SMA, Fronius, Huawei, Sungrow, Sigenergy, Kostal und viele mehr), Wallboxen über OCPP, EEBUS oder Modbus, Wärmepumpen über EEBUS, eBUS, SG-Ready oder Modbus, Stromzähler, Shelly, FRITZ!DECT, KNX, Home Assistant und Autos über die Apps der Hersteller. Preise kommen von den Day-Ahead-Märkten in ganz Europa oder von Anbietern wie Tibber, Octopus, aWATTar und Nomos.
 
 ## Dokumentation
 
-Alles Weitere steht in der [Dokumentation](docs/README.md) (Englisch).
+[Erste Schritte](docs/getting-started.md), [Installation](docs/install.md), [Fahrzeuge](docs/vehicles.de.md) und [alles Weitere](docs/README.md).
 
 ## Lizenz
 
