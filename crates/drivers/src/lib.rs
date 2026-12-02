@@ -96,6 +96,7 @@ pub mod voltronic;
 pub mod waterkotte;
 pub mod wattpilot;
 pub mod wolf;
+pub mod xcc;
 pub mod zendure;
 
 mod generated {
@@ -281,6 +282,7 @@ pub enum DriverConfig {
     /// Victron VE.Bus devices through the MK3-USB interface.
     VictronBle(victron_ble::VictronBleConfig),
     VictronMk3(victron_mk3::VictronMk3Config),
+    Xcc(xcc::XccConfig),
     /// Voltronic-protocol inverters (Axpert, MPP Solar, EASUN) over USB or RS232.
     Voltronic(voltronic::VoltronicConfig),
     /// Neurio home energy monitors through the Neurio cloud.
@@ -610,6 +612,7 @@ pub fn build_with(
         DriverConfig::RenogyBle(c) => Box::new(renogy_ble::RenogyBle::new(c.clone())),
         DriverConfig::VictronBle(c) => Box::new(victron_ble::VictronBle::new(c.clone())),
         DriverConfig::VictronMk3(c) => Box::new(victron_mk3::VictronMk3::new(c.clone())),
+        DriverConfig::Xcc(c) => Box::new(xcc::Xcc::new(c.clone())),
         DriverConfig::Voltronic(c) => Box::new(voltronic::Voltronic::new(c.clone())),
         DriverConfig::Neurio(c) => Box::new(neurio::Neurio::new(c.clone())),
         DriverConfig::Sense(c) => Box::new(sense::Sense::new(c.clone())),
@@ -1924,6 +1927,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST, f("port", "number", false, Some("20199"))],
     ),
     (
+        "xcc",
+        "AC Heating",
+        "XCC heat pump controller with photovoltaics manager (web interface)",
+        &["AC Heating XCC"],
+        &[
+            HOST,
+            f("username", "text", false, Some("xcc")),
+            f("password", "password", false, Some("xcc")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2558,6 +2572,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" => &["meter"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
+        "xcc" => &["heat_pump", "battery", "pv"],
         "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
         "duosida" => &["wallbox"],
         "km200" | "waterkotte" | "dewarmte" => &["heat_pump"],
@@ -2863,6 +2878,7 @@ mod catalog_tests {
             ("victron smartshunt", "victron_ble"),
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
+            ("ac heating xcc", "xcc"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),
