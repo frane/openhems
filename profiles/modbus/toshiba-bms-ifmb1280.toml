@@ -1,0 +1,78 @@
+# Toshiba air conditioners through the BMS-IFMB1280U-E Modbus interface (with one
+# TCB-SSRL011UUP-E adapter per residential indoor unit).
+#
+# Service manual A10-2103-7 rev. 7, address assignment table. Per indoor unit n, coils and
+# discrete inputs are 152 apart, input and holding registers 156 apart. Coil 0 on/off;
+# discrete input 0 on/off; input 0 room temperature, input 1 setpoint (signed 0.1 °C),
+# input 2 check code, input 35 mode (1 heat, 2 cool, 3 dry, 4 fan, 5 auto heat, 6 auto
+# cool); holding 0 setpoint (0.1 °C, 17 to 30), holding 6 mode (1 heat, 2 cool, 3 dry,
+# 4 fan, 5 auto). Reads of more than 16 registers at once go unanswered.
+id = "toshiba-bms-ifmb1280"
+vendor = "Toshiba"
+model = "Air conditioner (BMS-IFMB1280U-E)"
+description = "Air conditioner: on/off, room temperature, setpoint, mode"
+products = ["Toshiba BMS-IFMB1280U-E", "Toshiba TCB-SSRL011UUP-E"]
+quirks = [
+  "Set the interface to central control with the old controller address range; the slave address is switch SW1.",
+  "Enter the indoor unit's central control address as circuit.",
+]
+
+[defaults]
+baud = 9600
+parity = "even"
+
+[circuits]
+count = 64
+stride = 156
+
+[[assets]]
+key = "ac"
+kind = "heat_pump"
+
+[[read]]
+channel = "active"
+table = "discrete"
+address = 0
+stride = 152
+type = "u16"
+true_when = [1.0]
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 0
+type = "i16"
+scale = 0.1
+max_raw = 32766
+
+[[read]]
+channel = "status"
+table = "input"
+address = 35
+type = "u16"
+labels = { "1" = "heat", "2" = "cool", "3" = "dry", "4" = "fan", "5" = "auto (heat)", "6" = "auto (cool)" }
+
+[[read]]
+channel = "fault_code"
+table = "input"
+address = 2
+type = "u16"
+
+[[control]]
+control = "switch"
+register = { table = "coil", address = 0, stride = 152 }
+
+[[control]]
+control = "temperature_setpoint"
+of = "room"
+register = { table = "holding", address = 0, type = "u16" }
+scale = 0.1
+min = 17.0
+max = 30.0
+tolerance = 0.5
+
+[[control]]
+control = "mode"
+register = { table = "holding", address = 6, type = "u16" }
+values = { heat = 1, cool = 2, dry = 3, fan = 4, auto = 5 }
