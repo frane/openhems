@@ -46,6 +46,7 @@ pub mod evnex;
 pub mod evsemaster;
 pub mod felicity;
 pub mod fhe_solar;
+pub mod foxess_cloud;
 pub mod fritz;
 pub mod fronius;
 pub mod fronius_solarweb;
@@ -320,6 +321,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    FoxessCloud(foxess_cloud::FoxessCloudConfig),
     FroniusSolarweb(fronius_solarweb::FroniusSolarwebConfig),
     WegSolar(weg_solar::WegSolarConfig),
     Gne(gne::GneConfig),
@@ -696,6 +698,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::FoxessCloud(c) => Box::new(foxess_cloud::FoxessCloud::new(c.clone())),
         DriverConfig::FroniusSolarweb(c) => Box::new(fronius_solarweb::FroniusSolarweb::new(c.clone())),
         DriverConfig::WegSolar(c) => Box::new(weg_solar::WegSolar::new(c.clone())),
         DriverConfig::Gne(c) => Box::new(gne::Gne::new(c.clone())),
@@ -2615,6 +2618,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "foxess_cloud",
+        "FoxESS",
+        "Inverters through the FoxESS Cloud OpenAPI (also Waaree Digital)",
+        &["FoxESS Cloud", "Waaree Digital"],
+        &[
+            f("api_key", "password", true, None),
+            f("serial", "text", false, None),
+            f("server", "text", false, Some("https://www.foxesscloud.com")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3268,6 +3282,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "foxess_cloud" => &["pv", "grid", "battery"],
         "fronius_solarweb" => &["pv", "grid", "battery"],
         "weg_solar" => &["pv"],
         "gne" => &["pv"],
@@ -3616,6 +3631,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("foxess cloud openapi", "foxess_cloud"),
             ("fronius solar.web query", "fronius_solarweb"),
             ("weg solar portal", "weg_solar"),
             ("gne micro inverter", "gne"),
