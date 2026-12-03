@@ -410,6 +410,20 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[CLIENT_ID, SECRET, VIN, INTERVAL],
     ),
     (
+        "toyota_na",
+        "Toyota",
+        "Toyota app (USA, Canada)",
+        &["Toyota bZ4X"],
+        &[USER, PASSWORD, VIN, f("code", "text", false, None), INTERVAL],
+    ),
+    (
+        "lexus_na",
+        "Lexus",
+        "Lexus app (USA, Canada)",
+        &["Lexus RZ"],
+        &[USER, PASSWORD, VIN, f("code", "text", false, None), INTERVAL],
+    ),
+    (
         "nissan_ca",
         "Nissan",
         "MyNISSAN (Canada)",

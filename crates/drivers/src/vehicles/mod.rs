@@ -40,6 +40,7 @@ pub mod smartcar;
 pub mod smarthello;
 pub mod tibber;
 pub mod toyota;
+pub mod toyota_na;
 pub mod tronity;
 pub mod volvo;
 pub mod vwgroup;
@@ -700,6 +701,8 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "smartcar" => Box::new(smartcar::Smartcar::default()),
         "nio" => Box::new(nio::Nio),
         "nissan_ca" => Box::new(nissan_na::NissanNa),
+        "toyota_na" => Box::new(toyota_na::ToyotaNa::new(false)),
+        "lexus_na" => Box::new(toyota_na::ToyotaNa::new(true)),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
         b if vwgroup::brand(b).is_some() => {
             Box::new(vwgroup::VwGroup::new(vwgroup::brand(b).expect("checked")))
