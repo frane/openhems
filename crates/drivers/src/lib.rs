@@ -2752,9 +2752,9 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Xiaomi",
         "Smart plugs and power strips over miIO (local)",
         &[
-            "Xiaomi Mi Smart Plug",
-            "Xiaomi Mi Power Strip",
-            "Chuangmi smart plug",
+            "Xiaomi plug chuangmi.plug.v3",
+            "Xiaomi power strip zimi.powerstrip.v2",
+            "Xiaomi power strip qmi.powerstrip.v1",
         ],
         &[HOST, f("token", "password", true, None)],
     ),
