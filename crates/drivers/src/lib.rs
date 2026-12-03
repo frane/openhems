@@ -15,6 +15,7 @@ pub mod anker_solix;
 pub mod apsystems_ecu;
 pub mod base_power;
 pub mod beem;
+pub mod besmart;
 pub mod bluetti_ble;
 pub mod bromic;
 pub mod centrometal;
@@ -348,6 +349,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Besmart(besmart::BesmartConfig),
     DuepiEvo(duepi_evo::DuepiEvoConfig),
     VaillantPlus(vaillant_plus::VaillantPlusConfig),
     VaillantVsmart(vaillant_vsmart::VaillantVsmartConfig),
@@ -752,6 +754,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Besmart(c) => Box::new(besmart::Besmart::new(c.clone())),
         DriverConfig::DuepiEvo(c) => Box::new(duepi_evo::DuepiEvo::new(c.clone())),
         DriverConfig::VaillantPlus(c) => Box::new(vaillant_plus::VaillantPlus::new(c.clone())),
         DriverConfig::VaillantVsmart(c) => Box::new(vaillant_vsmart::VaillantVsmart::new(c.clone())),
@@ -3308,6 +3311,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "besmart",
+        "Riello",
+        "Boilers with the BeSMART thermostat and Wi-Fi box (cloud)",
+        &["Riello BeSMART", "Beretta BeSMART"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4077,6 +4090,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "besmart" => &["heat_pump"],
         "duepi_evo" => &["heat_pump"],
         "vaillant_plus" => &["heat_pump"],
         "vaillant_vsmart" => &["heat_pump"],
@@ -4453,6 +4467,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("riello besmart boiler", "besmart"),
             ("duepi evo pellet stove", "duepi_evo"),
             ("vaillant plus china", "vaillant_plus"),
             ("vaillant vsmart netatmo", "vaillant_vsmart"),
