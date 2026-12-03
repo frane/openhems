@@ -14,6 +14,7 @@ pub mod catalog;
 pub mod connectedcars;
 pub mod fiat;
 pub mod ford;
+pub mod honda;
 pub mod hyundai_us;
 pub mod jlr;
 pub mod livewire;
@@ -665,6 +666,8 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "jlr" => Box::new(jlr::Jlr::default()),
         "volvo" => Box::new(volvo::Volvo::default()),
         "lynkco" => Box::new(lynkco::LynkCo::default()),
+        "honda" => Box::new(honda::Honda::hondalink()),
+        "acura" => Box::new(honda::Honda::acura()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
         "myskoda" => Box::new(myskoda::MySkoda::default()),

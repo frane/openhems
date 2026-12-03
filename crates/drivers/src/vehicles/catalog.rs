@@ -240,6 +240,20 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         USER_PW,
     ),
     (
+        "honda",
+        "Honda",
+        "HondaLink app (North America)",
+        &["Honda with HondaLink (model year 2021 and later)"],
+        &[USER, PASSWORD, VIN, INTERVAL],
+    ),
+    (
+        "acura",
+        "Acura",
+        "AcuraLink app (North America)",
+        &["Acura MDX", "Acura RDX"],
+        &[USER, PASSWORD, VIN, INTERVAL],
+    ),
+    (
         "lynkco",
         "Lynk & Co",
         "Lynk & Co app",
