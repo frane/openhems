@@ -32,6 +32,7 @@ pub mod dess;
 pub mod dewarmte;
 pub mod discovery;
 pub mod dji_power_ble;
+pub mod dkn_cloud;
 pub mod dlms;
 pub mod duosida;
 pub mod e3dc_rscp;
@@ -342,6 +343,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    DknCloud(dkn_cloud::DknCloudConfig),
     TclHeatPump(tcl_heat_pump::TclHeatPumpConfig),
     EcoflowApp(ecoflow_app::EcoflowAppConfig),
     AnkerSolix(anker_solix::AnkerSolixConfig),
@@ -740,6 +742,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::DknCloud(c) => Box::new(dkn_cloud::DknCloud::new(c.clone())),
         DriverConfig::TclHeatPump(c) => Box::new(tcl_heat_pump::TclHeatPump::new(c.clone())),
         DriverConfig::EcoflowApp(c) => Box::new(ecoflow_app::EcoflowApp::new(c.clone())),
         DriverConfig::AnkerSolix(c) => Box::new(anker_solix::AnkerSolix::new(c.clone())),
@@ -3208,6 +3211,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "dkn_cloud",
+        "Daikin",
+        "Units behind the DKN Cloud NA interface (Airzone ES.DKNWSERVER)",
+        &["Daikin DKN Cloud NA", "Airzone ES.DKNWSERVER"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("mac", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3977,6 +3991,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "dkn_cloud" => &["heat_pump"],
         "tcl_heat_pump" => &["heat_pump"],
         "ecoflow_app" => &["battery", "pv", "grid", "load"],
         "anker_solix" => &["battery", "pv", "grid", "load"],
@@ -4347,6 +4362,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("daikin dkn cloud", "dkn_cloud"),
             ("tcl heat pump cloud", "tcl_heat_pump"),
             ("ecoflow river 3 app account", "ecoflow_app"),
             ("anker solix solarbank cloud", "anker_solix"),
