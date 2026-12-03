@@ -56,6 +56,7 @@ pub mod kasa;
 pub mod keba;
 pub mod km200;
 pub mod knx;
+pub mod lightwave_energy;
 pub mod livisi;
 pub mod meters;
 pub mod myenergi;
@@ -293,6 +294,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    LightwaveEnergy(lightwave_energy::LightwaveEnergyConfig),
     OwlCm160(owl_cm160::OwlCm160Config),
     PowerpalBle(powerpal_ble::PowerpalBleConfig),
     GoodweSec1000(goodwe_sec1000::GoodweSec1000Config),
@@ -640,6 +642,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::LightwaveEnergy(c) => Box::new(lightwave_energy::LightwaveEnergy::new(c.clone())),
         DriverConfig::OwlCm160(c) => Box::new(owl_cm160::OwlCm160::new(c.clone())),
         DriverConfig::PowerpalBle(c) => Box::new(powerpal_ble::PowerpalBle::new(c.clone())),
         DriverConfig::GoodweSec1000(c) => Box::new(goodwe_sec1000::GoodweSec1000::new(c.clone())),
@@ -2139,6 +2142,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "lightwave_energy",
+        "LightwaveRF",
+        "Energy monitor through the Link hub (UDP broadcast)",
+        &["LightwaveRF energy monitor", "LightwaveRF Link"],
+        &[f("host", "text", false, None)],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2777,6 +2787,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "lightwave_energy" => &["meter"],
         "owl_cm160" => &["meter"],
         "powerpal_ble" => &["meter"],
         "goodwe_sec1000" => &["grid", "inverter"],
@@ -3092,6 +3103,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("lightwaverf energy", "lightwave_energy"),
             ("owl cm160", "owl_cm160"),
             ("powerpal", "powerpal_ble"),
             ("goodwe sec1000", "goodwe_sec1000"),
