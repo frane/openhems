@@ -834,6 +834,7 @@
 "p_station" = "Aseman tunnus"
 "p_terminal" = "Päätteen tunnus"
 "p_device_path" = "Laite (/dev/hidraw0 USB:lle, /dev/ttyUSB0 RS232:lle)"
+"p_hid_path" = "HID-laite varaustilalle (/dev/hidraw…)"
 "p_collector" = "Wi-Fi-keräimen IP-osoite (USB:n/RS232:n sijaan)"
 "p_collector_port" = "Portti, johon keräin ottaa yhteyden (8899)"
 "p_protocol" = "Protokolla (pi30, tai pi18 uudemmissa malleissa)"

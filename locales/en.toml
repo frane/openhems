@@ -834,6 +834,7 @@
 "p_station" = "Station ID"
 "p_terminal" = "Terminal ID"
 "p_device_path" = "Device (/dev/hidraw0 for USB, /dev/ttyUSB0 for RS232)"
+"p_hid_path" = "HID device for the state of charge (/dev/hidraw…)"
 "p_collector" = "Wi-Fi collector IP address (instead of USB/RS232)"
 "p_collector_port" = "Port for the collector to connect to (8899)"
 "p_protocol" = "Protocol (pi30, or pi18 for newer models)"

@@ -834,6 +834,7 @@
 "p_station" = "Stations-ID"
 "p_terminal" = "Terminal-ID"
 "p_device_path" = "Enhet (/dev/hidraw0 för USB, /dev/ttyUSB0 för RS232)"
+"p_hid_path" = "HID-enhet för laddningsnivån (/dev/hidraw…)"
 "p_collector" = "Wi-Fi-insamlarens IP-adress (i stället för USB/RS232)"
 "p_collector_port" = "Port som insamlaren ansluter till (8899)"
 "p_protocol" = "Protokoll (pi30, eller pi18 på nyare modeller)"

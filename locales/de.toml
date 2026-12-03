@@ -834,6 +834,7 @@
 "p_station" = "Stations-ID"
 "p_terminal" = "Terminal-ID"
 "p_device_path" = "Gerät (/dev/hidraw0 für USB, /dev/ttyUSB0 für RS232)"
+"p_hid_path" = "HID-Gerät für den Ladestand (/dev/hidraw…)"
 "p_collector" = "IP-Adresse des WLAN-Collectors (statt USB/RS232)"
 "p_collector_port" = "Port, auf den sich der Collector verbindet (8899)"
 "p_protocol" = "Protokoll (pi30, oder pi18 bei neueren Modellen)"

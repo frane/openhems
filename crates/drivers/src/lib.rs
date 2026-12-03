@@ -35,6 +35,7 @@ pub mod e3dc_rscp;
 pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
+pub mod ecoflow_usb;
 pub mod eebus;
 pub mod eleven_energy;
 pub mod emporia;
@@ -334,6 +335,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    EcoflowUsb(ecoflow_usb::EcoflowUsbConfig),
     BasePower(base_power::BasePowerConfig),
     SolaredgeOptimizers(solaredge_optimizers::SolaredgeOptimizersConfig),
     Haipower(haipower::HaipowerConfig),
@@ -724,6 +726,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::EcoflowUsb(c) => Box::new(ecoflow_usb::EcoflowUsb::new(c.clone())),
         DriverConfig::BasePower(c) => {
             Box::new(base_power::BasePower::new(c.clone(), shared.state_dir.clone()))
         }
@@ -2974,6 +2977,20 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ecoflow_usb",
+        "EcoFlow",
+        "River 3 on USB (serial port and HID)",
+        &[
+            "EcoFlow River 3",
+            "EcoFlow River 3 Plus",
+            "EcoFlow River 3 Plus Wireless",
+        ],
+        &[
+            f("device_path", "text", true, Some("/dev/ttyACM0")),
+            f("hid_path", "text", false, Some("/dev/hidraw0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3706,6 +3723,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "ecoflow_usb" => &["battery", "pv"],
         "base_power" => &["battery", "pv", "grid", "load"],
         "solaredge_optimizers" => &["pv"],
         "haipower" => &["pv", "battery", "load"],
@@ -4068,6 +4086,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("ecoflow river 3 usb", "ecoflow_usb"),
             ("base power battery", "base_power"),
             ("solaredge optimizers panel", "solaredge_optimizers"),
             ("haipower sandisolar cloud", "haipower"),
