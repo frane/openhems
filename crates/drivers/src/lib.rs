@@ -3775,7 +3775,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     (
         "miraie",
         "Panasonic",
-        "Air conditioners on the MirAIe app, India (cloud)",
+        "Air conditioners on the MirAIe app, India (cloud, or the local network with the address set)",
         &[
             "Panasonic CS/CU-EZ18BKYXFM",
             "Panasonic CS/CU-EU18CKY5XFM",
@@ -3787,6 +3787,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("username", "text", true, None),
             f("password", "password", true, None),
             f("device_id", "text", false, None),
+            f("host", "text", false, None),
         ],
     ),
     (
