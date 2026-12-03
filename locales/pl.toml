@@ -788,6 +788,7 @@
 "p_smile_id" = "Smile ID (na etykiecie bramki)"
 "p_pvs_password" = "Hasło (ostatnie pięć znaków numeru seryjnego PVS)"
 "p_client_secret" = "Sekret klienta"
+"p_power_level" = "Poziom mocy po włączeniu (1–5)"
 "p_user_prefix" = "Prefiks użytkownika aplikacji"
 "p_app_version" = "Wersja aplikacji"
 "p_dhw_point" = "Punkt ciepłej wody (zwykle domesticHotWaterTank)"

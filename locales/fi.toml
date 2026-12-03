@@ -788,6 +788,7 @@
 "p_smile_id" = "Smile ID (yhdyskäytävän tarrassa)"
 "p_pvs_password" = "Salasana (PVS-sarjanumeron viisi viimeistä merkkiä)"
 "p_client_secret" = "Asiakkaan salaisuus"
+"p_power_level" = "Tehotaso päälle kytkettäessä (1–5)"
 "p_user_prefix" = "Sovelluksen käyttäjäetuliite"
 "p_app_version" = "Sovelluksen versio"
 "p_dhw_point" = "Lämpimän veden piste (yleensä domesticHotWaterTank)"

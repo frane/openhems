@@ -35,6 +35,7 @@ pub mod discovery;
 pub mod dji_power_ble;
 pub mod dkn_cloud;
 pub mod dlms;
+pub mod duepi_evo;
 pub mod duosida;
 pub mod e3dc_rscp;
 pub mod earne;
@@ -347,6 +348,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    DuepiEvo(duepi_evo::DuepiEvoConfig),
     VaillantPlus(vaillant_plus::VaillantPlusConfig),
     VaillantVsmart(vaillant_vsmart::VaillantVsmartConfig),
     Centrometal(centrometal::CentrometalConfig),
@@ -750,6 +752,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::DuepiEvo(c) => Box::new(duepi_evo::DuepiEvo::new(c.clone())),
         DriverConfig::VaillantPlus(c) => Box::new(vaillant_plus::VaillantPlus::new(c.clone())),
         DriverConfig::VaillantVsmart(c) => Box::new(vaillant_vsmart::VaillantVsmart::new(c.clone())),
         DriverConfig::Centrometal(c) => Box::new(centrometal::Centrometal::new(c.clone())),
@@ -3294,6 +3297,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "duepi_evo",
+        "Duepi",
+        "Pellet stoves with the Duepi EVO board, through a serial-to-network bridge",
+        &["Duepi EVO pellet stove"],
+        &[
+            HOST,
+            f("port", "number", false, Some("23")),
+            f("power_level", "number", false, Some("1")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4063,6 +4077,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "duepi_evo" => &["heat_pump"],
         "vaillant_plus" => &["heat_pump"],
         "vaillant_vsmart" => &["heat_pump"],
         "centrometal" => &["heat_pump"],
@@ -4438,6 +4453,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("duepi evo pellet stove", "duepi_evo"),
             ("vaillant plus china", "vaillant_plus"),
             ("vaillant vsmart netatmo", "vaillant_vsmart"),
             ("centrometal web boiler", "centrometal"),

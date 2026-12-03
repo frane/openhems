@@ -788,6 +788,7 @@
 "p_smile_id" = "Smile ID (na etiqueta do gateway)"
 "p_pvs_password" = "Palavra-passe (os últimos cinco caracteres do número de série do PVS)"
 "p_client_secret" = "Segredo do cliente"
+"p_power_level" = "Nível de potência ao ligar (1–5)"
 "p_user_prefix" = "Prefixo de utilizador da app"
 "p_app_version" = "Versão da app"
 "p_dhw_point" = "Ponto de água quente (normalmente domesticHotWaterTank)"

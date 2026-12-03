@@ -788,6 +788,7 @@
 "p_smile_id" = "Smile ID (på gatewayens etikett)"
 "p_pvs_password" = "Lösenord (de fem sista tecknen i PVS-serienumret)"
 "p_client_secret" = "Klienthemlighet"
+"p_power_level" = "Effektnivå vid tillslag (1–5)"
 "p_user_prefix" = "Appens användarprefix"
 "p_app_version" = "Appversion"
 "p_dhw_point" = "Varmvattenpunkt (oftast domesticHotWaterTank)"

@@ -788,6 +788,7 @@
 "p_smile_id" = "Smile ID (op het label van de gateway)"
 "p_pvs_password" = "Wachtwoord (de laatste vijf tekens van het serienummer van de PVS)"
 "p_client_secret" = "Clientgeheim"
+"p_power_level" = "Vermogensniveau bij inschakelen (1–5)"
 "p_user_prefix" = "Gebruikersprefix van de app"
 "p_app_version" = "App-versie"
 "p_dhw_point" = "Warmwaterpunt (meestal domesticHotWaterTank)"

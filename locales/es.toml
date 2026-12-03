@@ -788,6 +788,7 @@
 "p_smile_id" = "Smile ID (en la etiqueta de la pasarela)"
 "p_pvs_password" = "Contraseña (los cinco últimos caracteres del número de serie del PVS)"
 "p_client_secret" = "Secreto del cliente"
+"p_power_level" = "Nivel de potencia al encender (1–5)"
 "p_user_prefix" = "Prefijo de usuario de la app"
 "p_app_version" = "Versión de la app"
 "p_dhw_point" = "Punto de agua caliente (normalmente domesticHotWaterTank)"
