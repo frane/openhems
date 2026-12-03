@@ -50,6 +50,7 @@ pub mod ecoflow_usb;
 pub mod eebus;
 pub mod eleven_energy;
 pub mod emporia;
+pub mod energa;
 pub mod energenie;
 pub mod energyflip;
 pub mod energytrak;
@@ -375,6 +376,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Energa(energa::EnergaConfig),
     NetzNoe(netz_noe::NetzNoeConfig),
     WienerNetze(wiener_netze::WienerNetzeConfig),
     CyberpowerPdu(cyberpower_pdu::CyberpowerPduConfig),
@@ -804,6 +806,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Energa(c) => Box::new(energa::Energa::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::NetzNoe(c) => Box::new(netz_noe::NetzNoe::new(c.clone())),
         DriverConfig::WienerNetze(c) => Box::new(wiener_netze::WienerNetze::new(c.clone())),
         DriverConfig::CyberpowerPdu(c) => Box::new(cyberpower_pdu::CyberpowerPdu::new(c.clone())),
@@ -3878,6 +3881,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "energa",
+        "Energa Operator",
+        "Smart meter readings and hourly values from Mój Licznik (Poland)",
+        &[],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("metering_point", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4656,6 +4670,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "energa" => &["grid"],
         "netz_noe" => &["grid"],
         "wiener_netze" => &["grid"],
         "cyberpower_pdu" => &["load"],
@@ -5057,6 +5072,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("energa", "energa"),
             ("netz noe", "netz_noe"),
             ("wiener netze", "wiener_netze"),
             ("cyberpower pdu", "cyberpower_pdu"),
