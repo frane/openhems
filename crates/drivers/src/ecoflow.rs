@@ -7,6 +7,13 @@
 //! the other three. Values: POST `/iot-open/sign/device/quota` with the quota names; the
 //! Stream's backup reserve: PUT the same path with `cmdId` 17, `cmdFunc` 254 and
 //! `cfgBackupReverseSoc` (at least 3 above the discharge limit `cmsMinDsgSoc`).
+//!
+//! Portable power stations, PowerStream and the Smart Plug read their quotas by family
+//! (see [`family`]). A station reports its battery as all inputs minus all outputs
+//! (`wattsInSum` − `wattsOutSum`, `powInSumW` − `powOutSumW`), PowerStream as the signed
+//! `batInputWatts` (positive while charging, in 0.1 W). Solar inputs are W except where
+//! the family says 0.1 W (`mppt.inWatts` on the first Delta and Delta Pro generation, the
+//! PowerStream inputs, the Smart Plug's `2_1.watts`).
 
 use async_trait::async_trait;
 use hmac::{Hmac, Mac};
@@ -23,7 +30,7 @@ pub struct EcoFlowConfig {
     pub access_key: String,
     pub secret_key: String,
     pub serial: String,
-    /// "powerocean" or "stream".
+    /// "powerocean", "stream" or a portable family (see [`family`]).
     #[serde(default = "stream")]
     pub kind: String,
     /// "auto", "europe" or "america".
@@ -46,6 +53,126 @@ fn min_soc() -> f64 {
 }
 fn max_soc() -> f64 {
     100.0
+}
+
+/// Quotas of a portable family.
+#[derive(Debug, PartialEq)]
+pub struct Family {
+    /// State of charge, first one present.
+    pub soc: &'static [&'static str],
+    /// (all inputs, all outputs) in W.
+    pub net: Option<(&'static str, &'static str)>,
+    /// Signed battery power (positive while charging) and its scale.
+    pub signed: Option<(&'static str, f64)>,
+    /// Solar inputs, summed, and their scale.
+    pub pv: &'static [&'static str],
+    pub pv_scale: f64,
+    /// Power of a plug and its scale.
+    pub plug: Option<(&'static str, f64)>,
+}
+
+const NONE: Family = Family {
+    soc: &[],
+    net: None,
+    signed: None,
+    pv: &[],
+    pv_scale: 1.0,
+    plug: None,
+};
+
+/// The quotas of a portable family, `None` for PowerOcean and Stream.
+pub fn family(kind: &str) -> Option<Family> {
+    let pd = Some(("pd.wattsInSum", "pd.wattsOutSum"));
+    Some(match kind {
+        // Delta 2, River 2, River 2 Max, River 2 Pro
+        "delta2" => Family {
+            soc: &["bms_bmsStatus.soc", "pd.soc"],
+            net: pd,
+            pv: &["mppt.inWatts"],
+            ..NONE
+        },
+        "delta2max" => Family {
+            soc: &["bms_bmsStatus.soc", "pd.soc"],
+            net: pd,
+            pv: &["pd.pv1ChargeWatts", "pd.pv2ChargeWatts"],
+            ..NONE
+        },
+        // Delta Pro, Delta Max, Delta Mini
+        "delta_gen1" => Family {
+            soc: &["bmsMaster.soc"],
+            net: pd,
+            pv: &["mppt.inWatts"],
+            pv_scale: 0.1,
+            ..NONE
+        },
+        // River Max, River Pro
+        "river_gen1" => Family {
+            soc: &["bmsMaster.soc"],
+            net: pd,
+            ..NONE
+        },
+        "river_mini" => Family {
+            soc: &["inv.soc"],
+            net: pd,
+            ..NONE
+        },
+        // Delta 3 Max, Delta 3 Max Plus, Delta Pro 3
+        "delta3" => Family {
+            soc: &["cmsBattSoc", "bmsBattSoc"],
+            net: Some(("powInSumW", "powOutSumW")),
+            pv: &["powGetPv", "powGetPv2", "powGetPvH", "powGetPvL"],
+            ..NONE
+        },
+        "delta_pro_ultra" => Family {
+            soc: &["hs_yj751_pd_appshow_addr.soc"],
+            net: Some((
+                "hs_yj751_pd_appshow_addr.wattsInSum",
+                "hs_yj751_pd_appshow_addr.wattsOutSum",
+            )),
+            pv: &[
+                "hs_yj751_pd_appshow_addr.inLvMpptPwr",
+                "hs_yj751_pd_appshow_addr.inHvMpptPwr",
+            ],
+            ..NONE
+        },
+        "powerstream" => Family {
+            soc: &["20_1.batSoc"],
+            signed: Some(("20_1.batInputWatts", 0.1)),
+            pv: &["20_1.pv1InputWatts", "20_1.pv2InputWatts"],
+            pv_scale: 0.1,
+            ..NONE
+        },
+        "smart_plug" => Family {
+            plug: Some(("2_1.watts", 0.1)),
+            ..NONE
+        },
+        _ => return None,
+    })
+}
+
+impl Family {
+    fn names(&self) -> Vec<&'static str> {
+        let mut v: Vec<&'static str> = self.soc.to_vec();
+        v.extend(self.net.iter().flat_map(|(a, b)| [*a, *b]));
+        v.extend(self.signed.iter().map(|x| x.0));
+        v.extend(self.pv);
+        v.extend(self.plug.iter().map(|x| x.0));
+        v
+    }
+
+    /// (battery power, state of charge, PV power, plug power) in W and %.
+    pub fn read(&self, d: &Json) -> (Option<f64>, Option<f64>, Option<f64>, Option<f64>) {
+        let bat = match (self.net, self.signed) {
+            (Some((i, o)), _) => num(d, i).zip(num(d, o)).map(|(i, o)| i - o),
+            (None, Some((k, f))) => num(d, k).map(|w| w * f),
+            _ => None,
+        };
+        let soc = self.soc.iter().find_map(|k| num(d, k));
+        let pvs: Vec<f64> = self.pv.iter().filter_map(|k| num(d, k)).collect();
+        let pv = (!pvs.is_empty()).then(|| pvs.iter().sum::<f64>() * self.pv_scale);
+        let plug = self.plug.and_then(|(k, f)| num(d, k).map(|w| w * f));
+        (bat, soc, pv, plug)
+    }
 }
 
 /// Quota names (grid, PV, battery power, state of charge) of a device family.
@@ -162,7 +289,7 @@ impl EcoFlow {
     }
 
     fn stream(&self) -> bool {
-        !self.cfg.kind.eq_ignore_ascii_case("powerocean")
+        self.cfg.kind.eq_ignore_ascii_case("stream")
     }
 }
 
@@ -174,6 +301,36 @@ fn num(d: &Json, k: &str) -> Option<f64> {
 #[async_trait]
 impl Driver for EcoFlow {
     fn describe(&self) -> DeviceDescription {
+        if let Some(f) = family(&self.cfg.kind) {
+            let mut assets = Vec::new();
+            if f.plug.is_some() {
+                assets.push(AssetDescription {
+                    key: "plug".into(),
+                    kind: AssetKind::Load,
+                    capabilities: vec![Capability::Reads(Channel::Power)],
+                });
+            } else {
+                assets.push(AssetDescription {
+                    key: "battery".into(),
+                    kind: AssetKind::Battery,
+                    capabilities: vec![Capability::Reads(Channel::Power), Capability::Reads(Channel::Soc)],
+                });
+            }
+            if !f.pv.is_empty() {
+                assets.push(AssetDescription {
+                    key: "pv".into(),
+                    kind: AssetKind::Pv,
+                    capabilities: vec![Capability::Reads(Channel::Power)],
+                });
+            }
+            return DeviceDescription {
+                vendor: "EcoFlow".into(),
+                model: self.cfg.kind.clone(),
+                serial: Some(self.cfg.serial.clone()),
+                firmware: None,
+                assets,
+            };
+        }
         let mut bat = vec![Capability::Reads(Channel::Power), Capability::Reads(Channel::Soc)];
         if self.stream() {
             bat.push(Capability::Accepts(Control::Mode));
@@ -208,10 +365,33 @@ impl Driver for EcoFlow {
     }
 
     async fn connect(&mut self, cx: &DriverCx) -> Result<()> {
+        if let Some(f) = family(&self.cfg.kind) {
+            return self.quotas(cx, &f.names()).await.map(|_| ());
+        }
         self.quotas(cx, &keys(&self.cfg.kind)[..1]).await.map(|_| ())
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        if let Some(f) = family(&self.cfg.kind) {
+            let d = self.quotas(cx, &f.names()).await?;
+            let (bat, soc, pv, plug) = f.read(&d);
+            let now = cx.now();
+            let mut out = Vec::new();
+            let mut push = |a: &str, c, v| out.push(ChannelUpdate::new(a, c, v, now));
+            if let Some(w) = bat {
+                push("battery", Channel::Power, Value::Power(Power::watts(w)));
+            }
+            if let Some(p) = soc {
+                push("battery", Channel::Soc, Value::Soc(Soc::percent(p)));
+            }
+            if let Some(w) = pv {
+                push("pv", Channel::Power, Value::Power(Power::watts(-w.abs())));
+            }
+            if let Some(w) = plug {
+                push("plug", Channel::Power, Value::Power(Power::watts(w.abs())));
+            }
+            return Ok(out);
+        }
         let k = keys(&self.cfg.kind);
         let d = self.quotas(cx, &k).await?;
         let now = cx.now();
@@ -310,5 +490,21 @@ mod tests {
                 .starts_with("cmdId=17&needAck=true&params.cfgBackupReverseSoc=20&sn=X&")
         );
         assert_eq!(sign("abc", "key").len(), 64);
+    }
+
+    #[test]
+    fn families() {
+        let f = family("delta_gen1").unwrap();
+        let d =
+            json!({"bmsMaster.soc": 80, "pd.wattsInSum": 500, "pd.wattsOutSum": 120, "mppt.inWatts": 3000});
+        assert_eq!(f.read(&d), (Some(380.0), Some(80.0), Some(300.0), None));
+        let p = family("powerstream").unwrap();
+        let d = json!({"20_1.batSoc": 55, "20_1.batInputWatts": -2500, "20_1.pv1InputWatts": 1200, "20_1.pv2InputWatts": "800"});
+        assert_eq!(p.read(&d), (Some(-250.0), Some(55.0), Some(200.0), None));
+        assert_eq!(
+            family("smart_plug").unwrap().read(&json!({"2_1.watts": 455})).3,
+            Some(45.5)
+        );
+        assert!(family("stream").is_none());
     }
 }

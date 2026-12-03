@@ -1385,6 +1385,132 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "eco_flow",
+        "EcoFlow",
+        "Delta 2 and River 2 series (developer API)",
+        &[
+            "EcoFlow Delta 2",
+            "EcoFlow River 2",
+            "EcoFlow River 2 Max",
+            "EcoFlow River 2 Pro",
+        ],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("delta2")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "Delta 2 Max (developer API)",
+        &["EcoFlow Delta 2 Max"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("delta2max")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "Delta Pro, Delta Max, Delta Mini (developer API)",
+        &["EcoFlow Delta Pro", "EcoFlow Delta Max", "EcoFlow Delta Mini"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("delta_gen1")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "River Max, River Pro (developer API)",
+        &["EcoFlow River Max", "EcoFlow River Pro"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("river_gen1")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "River Mini (developer API)",
+        &["EcoFlow River Mini"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("river_mini")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "Delta 3 Max, Delta 3 Max Plus, Delta Pro 3 (developer API)",
+        &[
+            "EcoFlow Delta 3 Max",
+            "EcoFlow Delta 3 Max Plus",
+            "EcoFlow Delta Pro 3",
+        ],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("delta3")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "Delta Pro Ultra (developer API)",
+        &["EcoFlow Delta Pro Ultra"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("delta_pro_ultra")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "PowerStream micro-inverter (developer API)",
+        &["EcoFlow PowerStream 600W", "EcoFlow PowerStream 800W"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("powerstream")),
+        ],
+    ),
+    (
+        "eco_flow",
+        "EcoFlow",
+        "Smart Plug (developer API)",
+        &["EcoFlow Smart Plug"],
+        &[
+            f("access_key", "password", true, None),
+            f("secret_key", "password", true, None),
+            f("serial", "text", true, None),
+            f("region", "text", false, Some("auto")),
+            f("kind", "fixed", true, Some("smart_plug")),
+        ],
+    ),
+    (
         "rct",
         "RCT Power",
         "Power Storage DC / AC (TCP 8899)",
@@ -3521,6 +3647,24 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         && e.driver == "eebus"
     {
         return vec![k.into()];
+    }
+    // EcoFlow portable families: a station brings a battery (and solar inputs), the plug a
+    // load.
+    if e.driver == "eco_flow"
+        && let Some(k) = e
+            .fields
+            .iter()
+            .find(|f| f.key == "kind" && f.kind == "fixed")
+            .and_then(|f| f.default)
+        && let Some(f) = ecoflow::family(k)
+    {
+        return if f.plug.is_some() {
+            vec!["load".into()]
+        } else if f.pv.is_empty() {
+            vec!["battery".into()]
+        } else {
+            vec!["battery".into(), "pv".into()]
+        };
     }
     let text = [MODBUS_PROFILES, HTTP_PROFILES, MQTT_PROFILES]
         .iter()
