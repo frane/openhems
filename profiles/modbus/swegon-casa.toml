@@ -1,0 +1,36 @@
+# Swegon CASA ventilation units over Modbus RTU on the RJ45 service port (RS-485, 38400 baud,
+# 8N1), unit 1.
+#
+# Input registers (zero-based, 3x6201 = 6200): 6200 fresh (outdoor) air, 6202 supply air,
+# 6203 extract air, 6205 room air temperature (0.1 °C, signed).
+id = "swegon-casa"
+vendor = "Swegon"
+model = "CASA ventilation unit"
+description = "Outdoor and room air temperature"
+products = ["Swegon CASA R3", "Swegon CASA R4", "Swegon CASA R5", "Swegon CASA W3", "Swegon CASA W5"]
+unit = 1
+poll = "30s"
+
+[defaults]
+baud = 38400
+parity = "none"
+
+[[assets]]
+key = "ventilation"
+kind = "sensor"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 6200
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 6205
+type = "i16"
+scale = 0.1

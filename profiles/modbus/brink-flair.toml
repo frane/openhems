@@ -1,0 +1,28 @@
+# Brink Flair heat recovery ventilation units with the UWA2-B controller over Modbus RTU
+# (RS-485, 19200 baud, even parity), unit 20.
+#
+# Input registers: 4081 outside air, 4036 supply air temperature (0.1 °C, signed), 4034
+# and 4044 supply and exhaust fan speed (rpm).
+id = "brink-flair"
+vendor = "Brink"
+model = "Flair ventilation unit"
+description = "Outdoor air temperature"
+products = ["Brink Flair 300", "Brink Flair 325", "Brink Flair 325 Plus", "Brink Flair 350", "Brink Flair 400"]
+unit = 20
+poll = "30s"
+
+[defaults]
+baud = 19200
+parity = "even"
+
+[[assets]]
+key = "ventilation"
+kind = "sensor"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 4081
+type = "i16"
+scale = 0.1

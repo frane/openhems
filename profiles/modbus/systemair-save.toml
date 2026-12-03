@@ -1,0 +1,58 @@
+# Systemair SAVE ventilation units over Modbus TCP (through a gateway such as Elfin EW11) or
+# RS-485, unit 1.
+#
+# Input registers (zero-based): 12101 outdoor air, 12102 supply air, 12543 extract air
+# temperature (0.1 °C, signed), 1160 user mode (0 automatic, 1 manual, others timed modes).
+id = "systemair-save"
+vendor = "Systemair"
+model = "SAVE ventilation unit"
+description = "Outdoor and room air temperature"
+products = [
+  "Systemair SAVE VSR 150/B",
+  "Systemair SAVE VSR 200/B",
+  "Systemair SAVE VSR 300",
+  "Systemair SAVE VSR 400",
+  "Systemair SAVE VSR 500",
+  "Systemair SAVE VSR 700",
+  "Systemair SAVE VTR 100/B",
+  "Systemair SAVE VTR 150K",
+  "Systemair SAVE VTR 150/B",
+  "Systemair SAVE VTR 250/B",
+  "Systemair SAVE VTR 275/B",
+  "Systemair SAVE VTR 300",
+  "Systemair SAVE VTR 350/B",
+  "Systemair SAVE VTR 500",
+  "Systemair SAVE VTR 700",
+  "Systemair SAVE VTC 200-1",
+  "Systemair SAVE VTC 300",
+  "Systemair SAVE VTC 500",
+  "Systemair SAVE VTC 700",
+  "Systemair SAVE VSC 100",
+  "Systemair SAVE VSC 200",
+  "Systemair SAVE VSC 300",
+]
+unit = 1
+poll = "30s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "ventilation"
+kind = "sensor"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 12101
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 12543
+type = "i16"
+scale = 0.1

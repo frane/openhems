@@ -1,0 +1,51 @@
+# Vallox MV ventilation units (MyVallox control) over Modbus RTU, unit 1, 19200 baud,
+# 8 data bits, even parity, 1 stop bit. The MV control has no Modbus TCP: use an RS-485
+# adapter or a serial-to-network converter.
+#
+# Holding registers: 4353 fan speed (%), 4354 extract air, 4356 outdoor air temperature
+# (0.01 K), 4610 system mode (0 normal, 5 off).
+id = "vallox-mv"
+vendor = "Vallox"
+model = "MV ventilation unit"
+description = "Outdoor and room air temperature, on/off"
+products = ["Vallox ValloPlus 510 MV", "Vallox MV units (MyVallox control)"]
+unit = 1
+poll = "30s"
+
+[defaults]
+baud = 19200
+parity = "even"
+
+[[assets]]
+key = "ventilation"
+kind = "load"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 4356
+type = "u16"
+scale = 0.01
+offset = -273.15
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "holding"
+address = 4354
+type = "u16"
+scale = 0.01
+offset = -273.15
+
+[[read]]
+channel = "switch_state"
+table = "holding"
+address = 4610
+type = "u16"
+true_when = [0]
+
+[[control]]
+control = "switch"
+register = { table = "holding", address = 4610, type = "u16" }
+values = { "true" = 0, "false" = 5 }

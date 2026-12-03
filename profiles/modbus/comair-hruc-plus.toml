@@ -1,0 +1,51 @@
+# ComAir HRUC-Plus 3 and Vent-Axia Sentinel ventilation units on the BMS connector (RS-485,
+# 115200 baud, 8N1; Modbus RTU, also through a serial-to-network converter), unit 2.
+#
+# Input registers (zero-based, 30010 = 9): 9 power (W), 99 intake (outdoor) air, 109 supply
+# air, 119 extract air, 129 exhaust air temperature (0.1 °C; 0x8000 when not available).
+id = "comair-hruc-plus"
+vendor = "ComAir"
+model = "HRUC-Plus ventilation unit"
+description = "Power, outdoor and room air temperature"
+products = [
+  "ComAir HRUC-Plus 3 250",
+  "ComAir HRUC-Plus 3 350",
+  "Vent-Axia Sentinel Kinetic Advance 250S/SX",
+  "Vent-Axia Sentinel Kinetic Advance 350S/SX",
+  "Vent-Axia Sentinel Econiq SC",
+]
+unit = 2
+poll = "30s"
+
+[defaults]
+baud = 115200
+parity = "none"
+port = 502
+
+[[assets]]
+key = "ventilation"
+kind = "load"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 9
+type = "u16"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 99
+type = "i16"
+scale = 0.1
+min_raw = -32767
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 119
+type = "i16"
+scale = 0.1
+min_raw = -32767

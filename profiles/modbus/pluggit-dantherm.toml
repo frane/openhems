@@ -1,0 +1,42 @@
+# Pluggit and Dantherm residential ventilation units (Pluggit iFlow and Dantherm Residential
+# apps) over Modbus TCP, unit 1.
+#
+# Holding registers, 32-bit floats with the low word first: 132 outdoor, 134 supply, 136
+# extract, 138 exhaust and 140 room temperature (°C, room from the HRC / APRC remote).
+id = "pluggit-dantherm"
+vendor = "Pluggit"
+model = "Ventilation unit (iFlow controller)"
+description = "Outdoor and room air temperature"
+products = [
+  "Pluggit AP190",
+  "Pluggit AP310",
+  "Bosch Vent 5000 C",
+  "Fränkische Profi-Air Flex",
+  "Fränkische Profi-Air 180 Flat",
+]
+unit = 1
+poll = "30s"
+quirks = ["In summer mode the outdoor temperature reading is not applicable."]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "ventilation"
+kind = "sensor"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 132
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "holding"
+address = 136
+type = "f32"
+word_order = "little"

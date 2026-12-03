@@ -75,6 +75,9 @@ pub struct Read {
     /// Raw values above this are "not available" markers and are skipped.
     #[serde(default)]
     pub max_raw: Option<f64>,
+    /// Raw values below this are "not available" markers and are skipped.
+    #[serde(default)]
+    pub min_raw: Option<f64>,
     /// Bit field: the raw value is shifted right by `shift` and masked with `mask` before
     /// scaling (status nibbles, packed flags).
     #[serde(default)]
@@ -972,7 +975,7 @@ impl Driver for ProfileDriver {
             let Some(mut raw) = raw else {
                 continue;
             };
-            if r.max_raw.is_some_and(|m| raw > m) {
+            if r.max_raw.is_some_and(|m| raw > m) || r.min_raw.is_some_and(|m| raw < m) {
                 continue;
             }
             if r.shift > 0 || r.mask.is_some() {

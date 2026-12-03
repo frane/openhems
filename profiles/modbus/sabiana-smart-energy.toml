@@ -1,0 +1,34 @@
+# Sabiana Smart Energy heat recovery units over Modbus RTU or TCP, unit 1.
+#
+# Holding registers: 0x0100 external air (T1), 0x0101 intake air (T2), 0x0102 extracted
+# room air (T3), 0x0103 exhaust air (T4) temperature (0.1 °C, signed).
+id = "sabiana-smart-energy"
+vendor = "Sabiana"
+model = "Smart Energy ventilation unit"
+description = "Outdoor and room air temperature"
+products = ["Sabiana RVU Smart Energy"]
+unit = 1
+poll = "30s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "ventilation"
+kind = "sensor"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 0x0100
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "holding"
+address = 0x0102
+type = "i16"
+scale = 0.1

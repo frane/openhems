@@ -1297,6 +1297,7 @@ impl Driver for HttpDriver {
                 labels: r.labels.clone(),
                 true_when_text: Vec::new(),
                 max_raw: None,
+                min_raw: None,
                 shift: 0,
                 mask: None,
                 times: None,

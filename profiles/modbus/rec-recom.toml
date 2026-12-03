@@ -1,0 +1,52 @@
+# REC Indovent Recom ventilation units (heat recovery) over Modbus TCP, unit 1.
+#
+# Input registers: 1 intake (outdoor) air, 2 supply air, 3 extract (room) air, 4 exhaust
+# air temperature (0.1 °C), 23 and 24 supply and extract fan speed (rpm). Coil 0 switches
+# the unit on and off.
+id = "rec-recom"
+vendor = "REC Indovent"
+model = "Recom ventilation unit"
+description = "Outdoor and room air temperature, on/off"
+products = [
+  "REC Indovent RECOM 2 SR EC",
+  "REC Indovent RECOM 3 SR EC",
+  "REC Indovent RECOM 4 SR EC",
+  "REC Indovent RECOM 6 SR EC",
+  "REC Indovent RECOM 2 RT EC",
+  "REC Indovent RECOM 4 RT EC",
+  "REC Indovent RECOM 6 RT EC",
+]
+unit = 1
+poll = "30s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "ventilation"
+kind = "load"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 1
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 3
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "switch_state"
+table = "coil"
+address = 0
+
+[[control]]
+control = "switch"
+register = { table = "coil", address = 0 }
