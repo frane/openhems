@@ -1,0 +1,42 @@
+# CyberPower UPS (single phase) over Modbus TCP through an RMCARD network card.
+#
+# Holding registers: 0x3020 output voltage (0.1 V), 0x3027 output load (% of the rated
+# power), 0x3082 battery capacity (%).
+id = "cyberpower-ups"
+vendor = "CyberPower"
+model = "UPS with RMCARD (Modbus)"
+description = "Load behind the UPS: power, voltage; battery capacity"
+products = ["CyberPower UPS with RMCARD"]
+quirks = [
+  "Switch on Modbus TCP in the RMCARD's web interface.",
+  "Enter the UPS's rated real power (W) as nominal power; the UPS reports its load in % of it.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "ups"
+kind = "load"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x3027
+type = "u16"
+percent_of_nominal = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x3020
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 0x3082
+type = "u16"
+
