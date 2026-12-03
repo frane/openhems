@@ -75,6 +75,7 @@ pub mod ratio;
 pub mod rct;
 pub mod renogy_ble;
 pub mod rijndael;
+pub mod samsung_ess;
 pub mod semp;
 pub mod sense;
 pub mod shelly;
@@ -285,6 +286,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SamsungEss(samsung_ess::SamsungEssConfig),
     RenogyBle(renogy_ble::RenogyBleConfig),
     /// Victron VE.Bus devices through the MK3-USB interface.
     VictronBle(victron_ble::VictronBleConfig),
@@ -620,6 +622,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SamsungEss(c) => Box::new(samsung_ess::SamsungEss::new(c.clone())),
         DriverConfig::RenogyBle(c) => Box::new(renogy_ble::RenogyBle::new(c.clone())),
         DriverConfig::VictronBle(c) => Box::new(victron_ble::VictronBle::new(c.clone())),
         DriverConfig::VictronMk3(c) => Box::new(victron_mk3::VictronMk3::new(c.clone())),
@@ -2009,6 +2012,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[f("device_path", "text", true, Some("/dev/ttyUSB0"))],
     ),
     (
+        "samsung_ess",
+        "Samsung SDI",
+        "Home storage (local web interface)",
+        &["Samsung SDI ESS"],
+        &[HOST],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2647,6 +2657,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "samsung_ess" => &["battery", "pv"],
         "dess" => &["battery", "pv"],
         "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
         "duosida" => &["wallbox"],
@@ -2954,6 +2965,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("samsung sdi", "samsung_ess"),
             ("dess monitor", "dess"),
             ("huisbaasje", "energyflip"),
             ("ultraheat", "heat_meter"),
