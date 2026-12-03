@@ -410,6 +410,13 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[CLIENT_ID, SECRET, VIN, INTERVAL],
     ),
     (
+        "smartcar",
+        "Smartcar",
+        "Smartcar API (own Smartcar application)",
+        &["Vehicles connected through Smartcar (many makes)"],
+        &[CLIENT_ID, SECRET, REDIRECT, VIN, SIGNED_IN, INTERVAL],
+    ),
+    (
         "tibber",
         "Tibber",
         "Tibber Data API",

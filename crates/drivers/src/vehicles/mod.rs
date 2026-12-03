@@ -34,6 +34,7 @@ pub mod psa;
 pub mod renault;
 pub mod saic;
 pub mod skoda;
+pub mod smartcar;
 pub mod smarthello;
 pub mod tibber;
 pub mod toyota;
@@ -561,7 +562,7 @@ pub fn browser_sign_in(brand: &str) -> bool {
     psa::brand(brand).is_some()
         || matches!(
             brand,
-            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini" | "lynkco"
+            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini" | "lynkco" | "smartcar"
         )
 }
 
@@ -578,6 +579,7 @@ pub async fn sign_in_start(http: &dyn openhems_http::Http, cfg: &VehicleConfig) 
         "ford_connect" => ford::CONNECT.url(&cfg.client_id, "https://localhost:3000"),
         "bmw" | "mini" => cardata::device_start(http, cfg).await?,
         "lynkco" => lynkco::auth_url(),
+        "smartcar" => smartcar::APP.url(&cfg.client_id, &cfg.redirect_uri),
         b => return Err(Error::Config(format!("{b} signs in without the browser"))),
     })
 }
@@ -618,6 +620,11 @@ pub async fn sign_in_finish(
         }
         "bmw" | "mini" => cardata::device_finish(http, cfg, pending).await,
         "lynkco" => lynkco::exchange(http, back, pending).await,
+        "smartcar" => {
+            smartcar::APP
+                .exchange(http, &cfg.client_id, &cfg.token, &cfg.redirect_uri, back, pending)
+                .await
+        }
         b => Err(Error::Config(format!("{b} signs in without the browser"))),
     }
 }
@@ -672,6 +679,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "acura" => Box::new(honda::Honda::acura()),
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
+        "smartcar" => Box::new(smartcar::Smartcar::default()),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
         b if vwgroup::brand(b).is_some() => {
             Box::new(vwgroup::VwGroup::new(vwgroup::brand(b).expect("checked")))
