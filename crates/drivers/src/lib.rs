@@ -73,6 +73,7 @@ pub mod myenergi;
 pub mod neurio;
 pub mod niko;
 pub mod nrgkick_ble;
+pub mod obi_energy;
 pub mod ocpp;
 pub mod ohme;
 pub mod onewire;
@@ -312,6 +313,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    ObiEnergy(obi_energy::ObiEnergyConfig),
     KraftPlugg(kraftplugg::KraftPluggConfig),
     SolarBuffer(solarbuffer::SolarBufferConfig),
     FheSolar(fhe_solar::FheSolarConfig),
@@ -680,6 +682,9 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::ObiEnergy(c) => {
+            Box::new(obi_energy::ObiEnergy::new(c.clone(), shared.state_dir.clone()))
+        }
         DriverConfig::KraftPlugg(c) => {
             Box::new(kraftplugg::KraftPlugg::new(c.clone(), shared.state_dir.clone()))
         }
@@ -2461,6 +2466,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "obi_energy",
+        "OBI",
+        "ENERGY TRACKER sensors and outlets (cloud)",
+        &["OBI ENERGY TRACKER Sensor", "OBI ENERGY TRACKER Outlet"],
+        &[
+            f("device_id", "text", false, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2845,6 +2860,14 @@ pub async fn oauth_start(
             String::new(),
         ));
     }
+    if profile == "obi_energy" {
+        let (verifier, challenge) = openhems_driver::http_json::pkce();
+        let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
+        return Ok((
+            obi_energy::oauth().authorize_url(params, &state, &challenge),
+            verifier,
+        ));
+    }
     if profile.starts_with("vehicle-") {
         let http = openhems_http::Client::new();
         return vehicles::sign_in_start(&http, &vehicle_config(params))
@@ -2889,6 +2912,12 @@ pub async fn oauth_finish(
         return hinen::sign_in(secret, returned).await;
     }
     let http = openhems_http::Client::new();
+    if profile == "obi_energy" {
+        return obi_energy::oauth()
+            .exchange(&http, params, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
     if profile.starts_with("vehicle-") {
         return vehicles::sign_in_finish(&http, &vehicle_config(params), returned, verifier)
             .await
@@ -3100,6 +3129,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "obi_energy" => &["meter", "load"],
         "kraft_plugg" => &["meter"],
         "solar_buffer" => &["heating_rod"],
         "fhe_solar" => &["pv"],
@@ -3437,6 +3467,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("obi energy tracker", "obi_energy"),
             ("kraftplugg haugaland", "kraft_plugg"),
             ("solarbuffer hub boiler", "solar_buffer"),
             ("fhe master 1000", "fhe_solar"),
