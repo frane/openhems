@@ -1,0 +1,84 @@
+# Xolta home battery (sold by Ebbefos Energy) over Modbus TCP at its site controller.
+#
+# Input registers, 32-bit floats: DC voltage 7, DC current 9, state of charge 23 (%), AC
+# power 25 (kW, + discharging), grid frequency 29, AC voltages 31/33/35, AC currents
+# 37/39/41. Input 1001 is the cluster mode, holding 1000 sets it (0 stop,
+# 1 self-consumption).
+id = "xolta"
+vendor = "Xolta"
+model = "Home battery (Modbus TCP)"
+description = "Battery: power, state of charge; stop or self-consumption"
+unit = 1
+poll = "10s"
+products = ["Xolta battery", "Ebbefos Energy battery"]
+quirks = [
+  "Modbus TCP is off from the factory; the installer (Ebbefos Energy support) enables it on the site controller.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 25
+type = "f32"
+scale = -1000.0
+
+[[read]]
+channel = "soc"
+table = "input"
+address = 23
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 31
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 33
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 35
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 37
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 39
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 41
+type = "f32"
+
+[[control]]
+control = "mode"
+register = { table = "holding", address = 1000 }
+values = { hold = 0, self_consumption = 1 }
+release = "self_consumption"

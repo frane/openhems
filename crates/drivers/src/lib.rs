@@ -41,6 +41,7 @@ pub mod fronius;
 pub mod fusionsolar;
 pub mod givenergy;
 pub mod goe;
+pub mod goodwe_sec1000;
 pub mod gpio;
 pub mod heat_meter;
 pub mod hinen;
@@ -290,6 +291,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    GoodweSec1000(goodwe_sec1000::GoodweSec1000Config),
     SmaEnnexos(sma_ennexos::SmaEnnexosConfig),
     KacoHybrid10(kaco_hybrid10::KacoHybrid10Config),
     RevPi(revpi::RevPiConfig),
@@ -634,6 +636,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::GoodweSec1000(c) => Box::new(goodwe_sec1000::GoodweSec1000::new(c.clone())),
         DriverConfig::SmaEnnexos(c) => Box::new(sma_ennexos::SmaEnnexos::new(c.clone())),
         DriverConfig::KacoHybrid10(c) => Box::new(kaco_hybrid10::KacoHybrid10::new(c.clone())),
         DriverConfig::RevPi(c) => Box::new(revpi::RevPi::new(c.clone())),
@@ -2101,6 +2104,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "goodwe_sec1000",
+        "GoodWe",
+        "Smart Energy Controller (TCP, port 1234)",
+        &["GoodWe SEC1000", "GoodWe SEC1000S"],
+        &[HOST, f("port", "number", false, Some("1234"))],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2739,6 +2749,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "goodwe_sec1000" => &["grid", "inverter"],
         "sma_ennexos" => &["grid", "pv", "battery"],
         "kaco_hybrid10" => &["battery", "pv", "grid"],
         "rev_pi" => &["load", "control_input"],
@@ -3051,6 +3062,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("goodwe sec1000", "goodwe_sec1000"),
             ("sma tripower x", "sma_ennexos"),
             ("kaco blueplanet hybrid 10", "kaco_hybrid10"),
             ("revolution pi", "rev_pi"),

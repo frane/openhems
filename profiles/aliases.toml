@@ -242,7 +242,7 @@ products = ["Finder 7M.24"]
 products = ["Finder 7M.38"]
 
 ["fox-ess-avocado"]
-products = ["FoxESS Avocado", "FoxESS MQ2200", "Solakon ONE", "Tepto Avocado Pro"]
+products = ["FoxESS Avocado", "FoxESS MQ2200", "Solakon ONE", "Tepto Avocado Pro", "NextEnergy plug-in battery"]
 
 ["fox-ess-h1"]
 products = ["FoxESS H1 Series Hybrid Inverter"]

@@ -1,0 +1,29 @@
+# Huawei ESM-48100 48 V lithium battery over Modbus RTU (RS485).
+#
+# Holding registers: bus voltage 0x0000 and pack voltage 0x0001 (0.01 V), current
+# 0x0002 (i16, 0.01 A), state of charge 0x0003 (%), state of health 0x0004 (%).
+id = "huawei-esm48100"
+vendor = "Huawei"
+model = "ESM-48100"
+description = "Battery: state of charge"
+unit = 214
+poll = "30s"
+products = ["Huawei ESM-48100", "Huawei ESM-48100B1"]
+quirks = [
+  "The sign of the current is not documented, so the battery power is not read.",
+  "Several batteries on one bus have their own addresses; add one device per battery.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 0x0003
+type = "u16"
