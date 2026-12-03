@@ -790,6 +790,8 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_plant" = "Anläggnings-ID"
+"p_device_type" = "Enhetstyp (inverters eller microinverters)"
 "p_sms_code" = "SMS-kod (skickas efter första försöket)"
 "p_id_location" = "ID-plats för den parkopplade fjärrkontrollen (1 till 50)"
 "p_controller" = "Typ av styrning (onoff eller dimmer)"

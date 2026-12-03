@@ -1,0 +1,46 @@
+# Intelbras solar inverters and micro inverters through the Solar Plus cloud
+# (https://ens-server.intelbras.com.br/api).
+#
+# POST /login with {"email"} and the header plus (the account's Solar Plus token) answers
+# accessToken.accessJWT, sent as bearer with the plus header. GET
+# /plants/<plant>/inverters?limit=20&page=1 (micro inverter plants:
+# /plants/<plant>/microinverters) answers rows[].plant.metrics with currentPower (W) and
+# energyTotal (kWh).
+id = "intelbras-solar-plus"
+vendor = "Intelbras"
+model = "Solar Plus (cloud)"
+description = "PV: power, energy"
+url = "https://ens-server.intelbras.com.br/api"
+poll = "300s"
+products = ["Intelbras solar inverter", "Intelbras micro inverter"]
+quirks = [
+  "Enter the account e-mail as user, the Solar Plus token as secret and the plant ID as plant.",
+  "For plants with micro inverters only, enter microinverters as device type; otherwise inverters.",
+]
+
+[headers]
+"plus" = "{secret}"
+
+[login]
+method = "POST"
+path = "/login"
+body = "{\"email\":\"{username}\"}"
+token = "/accessToken/accessJWT"
+bearer = true
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+channel = "power"
+path = "/plants/{plant}/{device_type}?limit=20&page=1"
+pointer = "/rows/0/plant/metrics/currentPower"
+negate = true
+
+[[read]]
+channel = "energy_out"
+path = "/plants/{plant}/{device_type}?limit=20&page=1"
+pointer = "/rows/0/plant/metrics/energyTotal"
+scale = 1000.0
+every = 4

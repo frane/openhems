@@ -790,6 +790,8 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_plant" = "ID elektrárny"
+"p_device_type" = "Typ zařízení (inverters nebo microinverters)"
 "p_sms_code" = "Kód z SMS (odeslaný po prvním pokusu)"
 "p_id_location" = "ID pozice spárovaného ovladače (1 až 50)"
 "p_controller" = "Typ ovladače (onoff nebo dimmer)"

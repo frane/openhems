@@ -790,6 +790,8 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_plant" = "Voimalan tunnus"
+"p_device_type" = "Laitetyyppi (inverters tai microinverters)"
 "p_sms_code" = "Tekstiviestikoodi (lähetetään ensimmäisen yrityksen jälkeen)"
 "p_id_location" = "Paritetun kaukosäätimen ID-paikka (1–50)"
 "p_controller" = "Ohjaimen tyyppi (onoff tai dimmer)"

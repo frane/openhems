@@ -790,6 +790,8 @@
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
 "p_unit_id" = "Geräte-ID (Unit)"
+"p_plant" = "Anlagen-ID"
+"p_device_type" = "Gerätetyp (inverters oder microinverters)"
 "p_sms_code" = "SMS-Code (nach dem ersten Versuch zugeschickt)"
 "p_id_location" = "ID-Platz der angelernten Fernbedienung (1 bis 50)"
 "p_controller" = "Art der Steuerung (onoff oder dimmer)"

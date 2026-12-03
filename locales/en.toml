@@ -790,6 +790,8 @@
 "p_station_id" = "Station ID"
 "p_rated_power" = "Rated power (W)"
 "p_unit_id" = "Unit ID"
+"p_plant" = "Plant ID"
+"p_device_type" = "Device type (inverters or microinverters)"
 "p_sms_code" = "SMS code (after the first attempt sent it)"
 "p_id_location" = "ID location of the paired remote (1 to 50)"
 "p_controller" = "Controller type (onoff or dimmer)"

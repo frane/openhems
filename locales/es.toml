@@ -790,6 +790,8 @@
 "p_station_id" = "ID de la instalación"
 "p_rated_power" = "Potencia nominal (W)"
 "p_unit_id" = "ID de la unidad"
+"p_plant" = "ID de la planta"
+"p_device_type" = "Tipo de dispositivo (inverters o microinverters)"
 "p_sms_code" = "Código SMS (enviado tras el primer intento)"
 "p_id_location" = "Posición ID del mando emparejado (1 a 50)"
 "p_controller" = "Tipo de mando (onoff o dimmer)"
