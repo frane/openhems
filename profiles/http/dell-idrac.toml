@@ -1,0 +1,24 @@
+# Dell PowerEdge servers through the iDRAC Redfish API (HTTPS with the iDRAC's own
+# certificate, basic authentication).
+#
+# GET /redfish/v1/Chassis/System.Embedded.1/Power answers PowerControl[0].PowerConsumedWatts,
+# the server's input power (W).
+id = "dell-idrac"
+vendor = "Dell"
+model = "iDRAC (Redfish)"
+description = "Server: input power"
+url = "https://{host}"
+insecure = true
+basic_auth = true
+poll = "30s"
+products = ["Dell iDRAC 8", "Dell iDRAC 9"]
+quirks = ["A read-only iDRAC user is enough."]
+
+[[assets]]
+key = "server"
+kind = "load"
+
+[[read]]
+channel = "power"
+path = "/redfish/v1/Chassis/System.Embedded.1/Power"
+pointer = "/PowerControl/0/PowerConsumedWatts"
