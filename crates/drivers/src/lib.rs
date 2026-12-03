@@ -124,6 +124,7 @@ pub mod netz_noe;
 pub mod neurio;
 pub mod niko;
 pub mod nrgkick_ble;
+pub mod nuheat;
 pub mod obi_energy;
 pub mod ocpp;
 pub mod ohme;
@@ -387,6 +388,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Nuheat(nuheat::NuheatConfig),
     Apcupsd(apcupsd::ApcupsdConfig),
     Zinvolt(zinvolt::ZinvoltConfig),
     Haismart(haismart::HaismartConfig),
@@ -827,6 +829,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Nuheat(c) => Box::new(nuheat::Nuheat::new(c.clone())),
         DriverConfig::Apcupsd(c) => Box::new(apcupsd::Apcupsd::new(c.clone())),
         DriverConfig::Zinvolt(c) => Box::new(zinvolt::Zinvolt::new(c.clone())),
         DriverConfig::Haismart(c) => Box::new(haismart::Haismart::new(c.clone(), shared.state_dir.clone())),
@@ -4040,6 +4043,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "nuheat",
+        "NuHeat",
+        "Floor heating thermostats through the MyNuHeat cloud",
+        &["nVent Signature"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4832,6 +4846,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "nuheat" => &["load"],
         "apcupsd" => &["load", "battery"],
         "zinvolt" => &["battery", "pv"],
         "haismart" => &["heat_pump"],
@@ -5244,6 +5259,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("nuheat", "nuheat"),
             ("apcupsd", "apcupsd"),
             ("zinvolt", "zinvolt"),
             ("haismart", "haismart"),
