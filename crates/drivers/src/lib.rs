@@ -48,6 +48,7 @@ pub mod felicity;
 pub mod fhe_solar;
 pub mod fritz;
 pub mod fronius;
+pub mod fronius_solarweb;
 pub mod fusionsolar;
 pub mod givenergy;
 pub mod gne;
@@ -319,6 +320,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    FroniusSolarweb(fronius_solarweb::FroniusSolarwebConfig),
     WegSolar(weg_solar::WegSolarConfig),
     Gne(gne::GneConfig),
     SmartPvRouter(smart_pv_router::SmartPvRouterConfig),
@@ -694,6 +696,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::FroniusSolarweb(c) => Box::new(fronius_solarweb::FroniusSolarweb::new(c.clone())),
         DriverConfig::WegSolar(c) => Box::new(weg_solar::WegSolar::new(c.clone())),
         DriverConfig::Gne(c) => Box::new(gne::Gne::new(c.clone())),
         DriverConfig::SmartPvRouter(c) => Box::new(smart_pv_router::SmartPvRouter::new(c.clone())),
@@ -2599,6 +2602,19 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "fronius_solarweb",
+        "Fronius",
+        "Systems through the Solar.web Query API (cloud)",
+        &["Fronius Solar.web"],
+        &[
+            f("client_id", "text", true, None),
+            f("client_secret", "password", true, None),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3252,6 +3268,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "fronius_solarweb" => &["pv", "grid", "battery"],
         "weg_solar" => &["pv"],
         "gne" => &["pv"],
         "smart_pv_router" => &["heating_rod", "grid", "pv", "battery"],
@@ -3599,6 +3616,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("fronius solar.web query", "fronius_solarweb"),
             ("weg solar portal", "weg_solar"),
             ("gne micro inverter", "gne"),
             ("smart electromation", "smart_pv_router"),
