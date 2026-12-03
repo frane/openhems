@@ -85,6 +85,7 @@ pub mod haier_smartair2_cloud;
 pub mod haipower;
 pub mod haismart;
 pub mod heat_meter;
+pub mod heatmiser_v3;
 pub mod hedno;
 pub mod hinen;
 pub mod hisense_ac;
@@ -390,6 +391,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    HeatmiserV3(heatmiser_v3::HeatmiserV3Config),
     Vistapool(vistapool::VistapoolConfig),
     Tolo(tolo::ToloConfig),
     Nuheat(nuheat::NuheatConfig),
@@ -833,6 +835,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::HeatmiserV3(c) => Box::new(heatmiser_v3::HeatmiserV3::new(c.clone())),
         DriverConfig::Vistapool(c) => Box::new(vistapool::Vistapool::new(c.clone())),
         DriverConfig::Tolo(c) => Box::new(tolo::Tolo::new(c.clone())),
         DriverConfig::Nuheat(c) => Box::new(nuheat::Nuheat::new(c.clone())),
@@ -4081,6 +4084,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "heatmiser_v3",
+        "Heatmiser PRT (V3)",
+        "Heatmiser PRT thermostats (protocol V3) on the RS-485 bus behind a TCP serial gateway (UH1)",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", true, None),
+            f("addresses", "text", true, Some("1")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4873,6 +4887,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "heatmiser_v3" => &["load"],
         "vistapool" => &["load"],
         "tolo" => &["load"],
         "nuheat" => &["load"],
@@ -5288,6 +5303,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("heatmiser prt", "heatmiser_v3"),
             ("vistapool", "vistapool"),
             ("tolo sauna", "tolo"),
             ("nuheat", "nuheat"),

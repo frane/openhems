@@ -860,6 +860,7 @@
 "p_email" = "Endereço de e-mail"
 "p_address_id" = "Local (ID do endereço, vazio: o primeiro local da conta)"
 "p_address" = "Endereço do equipamento (dialeto short)"
+"p_addresses" = "Endereços de barramento (1..32, separados por vírgulas)"
 "p_hidraw" = "Dispositivo USB da extensão (p. ex. /dev/hidraw0)"
 "p_socket" = "Tomada (1 a 4)"
 "p_device_name" = "Nome do dispositivo como na app"

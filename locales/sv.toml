@@ -860,6 +860,7 @@
 "p_email" = "E-postadress"
 "p_address_id" = "Plats (adress-ID, tomt: kontots första plats)"
 "p_address" = "Enhetsadress (dialekt short)"
+"p_addresses" = "Bussadresser (1..32, kommaseparerade)"
 "p_hidraw" = "Grenuttagets USB-enhet (t.ex. /dev/hidraw0)"
 "p_socket" = "Uttag (1 till 4)"
 "p_device_name" = "Enhetens namn som i appen"

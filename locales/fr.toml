@@ -860,6 +860,7 @@
 "p_email" = "Adresse e-mail"
 "p_address_id" = "Site (ID d'adresse, vide : le premier site du compte)"
 "p_address" = "Adresse de l'appareil (dialecte short)"
+"p_addresses" = "Adresses de bus (1..32, séparées par des virgules)"
 "p_hidraw" = "Périphérique USB de la multiprise (p. ex. /dev/hidraw0)"
 "p_socket" = "Prise (1 à 4)"
 "p_device_name" = "Nom de l'appareil comme dans l'app"

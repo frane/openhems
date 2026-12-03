@@ -860,6 +860,7 @@
 "p_email" = "Sähköpostiosoite"
 "p_address_id" = "Kohde (osoitetunnus, tyhjä: tilin ensimmäinen kohde)"
 "p_address" = "Laitteen osoite (short-murre)"
+"p_addresses" = "Väyläosoitteet (1..32, pilkuilla erotettuna)"
 "p_hidraw" = "Jatkojohdon USB-laite (esim. /dev/hidraw0)"
 "p_socket" = "Pistorasia (1–4)"
 "p_device_name" = "Laitteen nimi kuten sovelluksessa"

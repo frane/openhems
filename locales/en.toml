@@ -860,6 +860,7 @@
 "p_email" = "E-mail address"
 "p_address_id" = "Site (address ID, empty: the first site of the account)"
 "p_address" = "Device address (short dialect)"
+"p_addresses" = "Bus addresses (1..32, comma-separated)"
 "p_hidraw" = "USB device of the strip (e.g. /dev/hidraw0)"
 "p_socket" = "Socket (1 to 4)"
 "p_device_name" = "Device name as in the app"

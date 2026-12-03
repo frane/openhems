@@ -860,6 +860,7 @@
 "p_email" = "E-mailadres"
 "p_address_id" = "Locatie (adres-ID, leeg: de eerste locatie van het account)"
 "p_address" = "Apparaatadres (dialect short)"
+"p_addresses" = "Busadressen (1..32, gescheiden door komma's)"
 "p_hidraw" = "USB-apparaat van de stekkerdoos (bijv. /dev/hidraw0)"
 "p_socket" = "Stopcontact (1 tot 4)"
 "p_device_name" = "Apparaatnaam zoals in de app"

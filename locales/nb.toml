@@ -860,6 +860,7 @@
 "p_email" = "E-postadresse"
 "p_address_id" = "Sted (adresse-ID, tomt: kontoens første sted)"
 "p_address" = "Enhetsadresse (dialekt short)"
+"p_addresses" = "Bussadresser (1..32, kommaseparert)"
 "p_hidraw" = "Grenuttakets USB-enhet (f.eks. /dev/hidraw0)"
 "p_socket" = "Stikkontakt (1 til 4)"
 "p_device_name" = "Enhetens navn som i appen"

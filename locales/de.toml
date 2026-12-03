@@ -860,6 +860,7 @@
 "p_email" = "E-Mail-Adresse"
 "p_address_id" = "Standort (Adress-ID, leer: der erste Standort des Kontos)"
 "p_address" = "Geräteadresse (Dialekt short)"
+"p_addresses" = "Busadressen (1..32, durch Kommas getrennt)"
 "p_hidraw" = "USB-Gerät der Leiste (z. B. /dev/hidraw0)"
 "p_socket" = "Steckdose (1 bis 4)"
 "p_device_name" = "Gerätename wie in der App"

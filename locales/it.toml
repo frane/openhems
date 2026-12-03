@@ -860,6 +860,7 @@
 "p_email" = "Indirizzo e-mail"
 "p_address_id" = "Sito (ID indirizzo, vuoto: il primo sito dell'account)"
 "p_address" = "Indirizzo del dispositivo (dialetto short)"
+"p_addresses" = "Indirizzi bus (1..32, separati da virgole)"
 "p_hidraw" = "Dispositivo USB della ciabatta (es. /dev/hidraw0)"
 "p_socket" = "Presa (da 1 a 4)"
 "p_device_name" = "Nome del dispositivo come nell'app"

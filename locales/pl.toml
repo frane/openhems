@@ -860,6 +860,7 @@
 "p_email" = "Adres e-mail"
 "p_address_id" = "Lokalizacja (ID adresu, puste: pierwsza lokalizacja konta)"
 "p_address" = "Adres urządzenia (dialekt short)"
+"p_addresses" = "Adresy na magistrali (1..32, oddzielone przecinkami)"
 "p_hidraw" = "Urządzenie USB listwy (np. /dev/hidraw0)"
 "p_socket" = "Gniazdo (1 do 4)"
 "p_device_name" = "Nazwa urządzenia jak w aplikacji"
