@@ -8,7 +8,7 @@ use eebus::runtime::{Hub, HubEvent, Node, TrustStore, TrustedPeer};
 use eebus::spine::{Engine, LocalDevice, LocalEntity};
 use eebus::tls::ShipTls;
 use eebus::usecases::emobility::charging::{self, ChargingCurrents, EvActor, EvCharging};
-use eebus::usecases::emobility::opev;
+use eebus::usecases::emobility::{evcc, opev};
 use openhems_drivers::eebus::{self as node, EebusConfig, EebusPeer, normalize_ski};
 
 #[tokio::test(flavor = "multi_thread")]
@@ -28,13 +28,28 @@ async fn opev_current_reaches_the_car() {
         .add_entity(
             LocalEntity::new([1, 1], EntityType::EV)
                 .with_feature(charging::load_control_feature(1))
-                .with_feature(charging::electrical_connection_feature(2)),
+                .with_feature(charging::electrical_connection_feature(2))
+                .with_feature(evcc::device_configuration_feature(3))
+                .with_feature(evcc::identification_feature(4)),
         )
         .unwrap();
     let load_control = device.address_of(&[1, 1], 1);
     let electrical = device.address_of(&[1, 1], 2);
+    // What the car says about itself (EVCC): ISO 15118 and its MAC address.
+    let car = evcc::EvProfile::new()
+        .communication_standard(evcc::CommunicationStandard::Iso15118Ed2)
+        .identification(evcc::EvIdentification::eui48("AA-BB-CC-DD-EE-FF"));
+    for (feature, payload) in [
+        (3, car.key_descriptions()),
+        (3, car.key_values()),
+        (4, car.identification_data()),
+    ] {
+        let a = device.address_of(&[1, 1], feature);
+        device.resolve_mut(&a).unwrap().set_data(payload).unwrap();
+    }
     let mut engine = Engine::new(device);
     engine.add_use_case([1, 1], 1, &opev::EV);
+    engine.add_use_case([1, 1], 1, &evcc::EV);
     let mut hub = Hub::new(n, engine);
     let now = hub.now();
     let mut ev = EvActor::new(
@@ -104,10 +119,13 @@ async fn opev_current_reaches_the_car() {
             asked = true;
         }
         got = ev.charging().limit().and_then(|c| c.smallest());
-        if got == Some(10.0) {
+        if got == Some(10.0) && p.ev_id.is_some() {
             break;
         }
     }
     assert_eq!(got, Some(10.0), "the car follows 10 A; asked {asked}");
+    let p = service.peer(&ski).unwrap_or_default();
+    assert_eq!(p.ev_id.as_deref(), Some("AA-BB-CC-DD-EE-FF"));
+    assert_eq!(p.ev_standard.as_deref(), Some("iso15118-2ed2"));
     let _ = std::fs::remove_dir_all(dir);
 }

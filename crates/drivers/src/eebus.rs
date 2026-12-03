@@ -24,7 +24,7 @@ use eebus::ship::{ShipId, Ski};
 use eebus::spine::{Engine, LocalDevice, LocalEntity};
 use eebus::tls::ShipTls;
 use eebus::usecases::emobility::charging::{self, ChargingCurrents, OverloadGuardActor};
-use eebus::usecases::emobility::{evcem, evsoc, opev, oscev};
+use eebus::usecases::emobility::{evcc, evcem, evsoc, opev, oscev};
 use eebus::usecases::limitation::{
     self, ControllableSystem, ControllableSystemActor, CsConfig, CsFeatures, EffectiveLimit,
     EnergyGuardActor, GuardEvent, LimitWrite, LimitationState,
@@ -250,6 +250,12 @@ pub struct PeerInfo {
     pub currents: [Option<f64>; 3],
     /// The car's state of charge (EVSOC), %.
     pub ev_soc: Option<f64>,
+    /// The car's identification (EVCC: its ISO 15118 MAC address).
+    pub ev_id: Option<String>,
+    /// The car's maximum charge power (EVCC), W.
+    pub ev_max_w: Option<f64>,
+    /// How the car talks to the wallbox (EVCC): `iso15118-2ed1`, `iso15118-2ed2`, `iec61851`.
+    pub ev_standard: Option<String>,
     /// A heat pump compressor offering flexibility (OHPCF): (power W, running).
     pub compressor: Option<(Option<f64>, bool)>,
     /// Grid connection point power (MGCP), W, import positive.
@@ -498,6 +504,7 @@ fn build(
     engine.add_use_case([4], 1, &oscev::CEM);
     engine.add_use_case([1], 1, &evcem::ENERGY_GUARD);
     engine.add_use_case([1], 1, &evsoc::MONITORING_APPLIANCE);
+    engine.add_use_case([1], 1, &evcc::CEM);
     engine.add_use_case([1], 1, &ohpcf::CEM);
     (engine, cs, lpp, client, diagnosis)
 }
@@ -599,6 +606,9 @@ async fn run(
     let mut compressors: BTreeMap<String, (ohpcf::CompressorPeer, Option<ohpcf::CompressorOffer>)> =
         BTreeMap::new();
     let ohpcf_client = client.clone();
+    let evcc_client = client.clone();
+    // EVCC: what each car says about itself, by SKI, and the features it says it from.
+    let mut cars: BTreeMap<String, (Vec<eebus::model::FeatureAddress>, evcc::EvReader)> = BTreeMap::new();
     // Units found under MGCP: their power is the grid connection point's.
     let mut grid_units: Vec<monitoring::UnitId> = Vec::new();
     let mut monitor = MonitoringApplianceActor::new(client);
@@ -767,6 +777,52 @@ async fn run(
                     if let Some(p) = charging::locate(&remote, oscev::PURPOSE) {
                         ev_recommendation.attach(hub.engine_mut(), p, now);
                     }
+                    if let Some(uc) = remote.use_case(evcc::EV.name, evcc::EV.actor) {
+                        use eebus::model::{FeatureType, Function, Role};
+                        // Descriptions first: they say which of the car's ids is which.
+                        let wanted = [
+                            (
+                                FeatureType::DeviceConfiguration,
+                                &[
+                                    Function::DeviceConfigurationKeyValueDescriptionListData,
+                                    Function::DeviceConfigurationKeyValueListData,
+                                ][..],
+                            ),
+                            (
+                                FeatureType::ElectricalConnection,
+                                &[
+                                    Function::ElectricalConnectionParameterDescriptionListData,
+                                    Function::ElectricalConnectionPermittedValueSetListData,
+                                ][..],
+                            ),
+                            (
+                                FeatureType::Identification,
+                                &[Function::IdentificationListData][..],
+                            ),
+                        ];
+                        let mut features = Vec::new();
+                        for (ft, functions) in wanted {
+                            let Some(addr) = remote.address_of(uc, &ft, Role::Server) else {
+                                continue;
+                            };
+                            hub.engine_mut().request_subscription(&evcc_client, &addr, now);
+                            for f in functions {
+                                hub.engine_mut().read(&addr, &evcc_client, f.clone(), now);
+                            }
+                            features.push(addr);
+                        }
+                        let entry = cars.entry(k.clone()).or_default();
+                        if entry.0 != features {
+                            *entry = (features, evcc::EvReader::new());
+                        }
+                    } else if cars.remove(&k).is_some() {
+                        let mut s = status.lock().unwrap();
+                        if let Some(p) = s.peers.get_mut(&k) {
+                            p.ev_id = None;
+                            p.ev_max_w = None;
+                            p.ev_standard = None;
+                        }
+                    }
                     if let Some(c) = ohpcf::locate(&remote) {
                         c.follow(hub.engine_mut(), &ohpcf_client, now);
                         compressors.insert(k.clone(), (c, None));
@@ -795,6 +851,16 @@ async fn run(
                     feature, resolved, ..
                 } = &event
                 {
+                    for (k, (features, reader)) in cars.iter_mut() {
+                        if features.contains(feature) && reader.apply(resolved) {
+                            let car = reader.profile();
+                            let mut s = status.lock().unwrap();
+                            let p = s.peers.entry(k.clone()).or_default();
+                            p.ev_id = car.identification.as_ref().map(|i| i.value.clone());
+                            p.ev_max_w = car.charging_power.and_then(|(_, max)| max);
+                            p.ev_standard = car.communication_standard.map(|c| c.as_str().to_owned());
+                        }
+                    }
                     for (k, (peer, offer)) in compressors.iter_mut() {
                         if &peer.flexibility == feature {
                             *offer = ohpcf::CompressorOffer::read(resolved);
@@ -915,6 +981,8 @@ impl Driver for EebusDevice {
             for ph in openhems_model::Phase::ALL {
                 caps.push(Capability::Reads(Channel::PhaseCurrent(ph)));
             }
+            // The car's ISO 15118 id, once it is plugged in (EVCC).
+            caps.push(Capability::Reads(Channel::Identifier));
         }
         if p.compressor.is_some() {
             caps.push(Capability::Accepts(Control::Switch));
@@ -928,11 +996,14 @@ impl Driver for EebusDevice {
             kind: self.kind,
             capabilities: caps,
         }];
-        if p.ev_soc.is_some() {
+        if p.ev_soc.is_some() || p.ev_max_w.is_some() {
             assets.push(AssetDescription {
                 key: "vehicle".into(),
                 kind: AssetKind::Vehicle,
-                capabilities: vec![Capability::Reads(Channel::Soc)],
+                capabilities: vec![
+                    Capability::Reads(Channel::Soc),
+                    Capability::Reads(Channel::MaxChargePower),
+                ],
             });
         }
         if p.grid_w.is_some() {
@@ -1005,6 +1076,22 @@ impl Driver for EebusDevice {
                 "vehicle",
                 Channel::Soc,
                 Value::Soc(openhems_units::Soc::percent(soc)),
+                now,
+            ));
+        }
+        if let Some(w) = p.ev_max_w {
+            out.push(ChannelUpdate::new(
+                "vehicle",
+                Channel::MaxChargePower,
+                Value::Power(Power::watts(w)),
+                now,
+            ));
+        }
+        if let Some(id) = &p.ev_id {
+            out.push(ChannelUpdate::new(
+                "device",
+                Channel::Identifier,
+                Value::Text(id.clone()),
                 now,
             ));
         }
