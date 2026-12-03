@@ -790,6 +790,8 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_output" = "Wyjście (zmienna PiCtory, np. O_1)"
+"p_input" = "Wejście (zmienna PiCtory, np. I_1)"
 "p_sensor" = "ID czujnika (np. 28-0316a2794d3f)"
 "p_role" = "Rola (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Usługa (dessmonitor lub shinemonitor)"

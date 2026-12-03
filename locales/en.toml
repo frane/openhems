@@ -790,6 +790,8 @@
 "p_station_id" = "Station ID"
 "p_rated_power" = "Rated power (W)"
 "p_unit_id" = "Unit ID"
+"p_output" = "Output variable (PiCtory name, e.g. O_1)"
+"p_input" = "Input variable (PiCtory name, e.g. I_1)"
 "p_sensor" = "Sensor id (e.g. 28-0316a2794d3f)"
 "p_role" = "Role (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Service (dessmonitor or shinemonitor)"

@@ -75,6 +75,7 @@ pub mod pylontech;
 pub mod ratio;
 pub mod rct;
 pub mod renogy_ble;
+pub mod revpi;
 pub mod rijndael;
 pub mod samsung_ess;
 pub mod semp;
@@ -287,6 +288,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    RevPi(revpi::RevPiConfig),
     OneWire(onewire::OneWireConfig),
     SamsungEss(samsung_ess::SamsungEssConfig),
     RenogyBle(renogy_ble::RenogyBleConfig),
@@ -624,6 +626,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::RevPi(c) => Box::new(revpi::RevPi::new(c.clone())),
         DriverConfig::OneWire(c) => Box::new(onewire::OneWire::new(c.clone())),
         DriverConfig::SamsungEss(c) => Box::new(samsung_ess::SamsungEss::new(c.clone())),
         DriverConfig::RenogyBle(c) => Box::new(renogy_ble::RenogyBle::new(c.clone())),
@@ -2032,6 +2035,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "rev_pi",
+        "KUNBUS",
+        "Revolution Pi digital outputs and inputs (process image, on the device itself)",
+        &[
+            "Revolution Pi Connect",
+            "Revolution Pi Core",
+            "Revolution Pi DIO",
+            "Revolution Pi DO",
+            "Revolution Pi DI",
+        ],
+        &[
+            f("output", "text", true, Some("O_1")),
+            f("input", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2670,6 +2689,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "rev_pi" => &["load", "control_input"],
         "one_wire" => &["sensor"],
         "samsung_ess" => &["battery", "pv"],
         "dess" => &["battery", "pv"],
@@ -2979,6 +2999,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("revolution pi", "rev_pi"),
             ("1-wire ds18b20", "one_wire"),
             ("samsung sdi", "samsung_ess"),
             ("dess monitor", "dess"),

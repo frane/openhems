@@ -790,6 +790,8 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_output" = "Utgång (variabel i PiCtory, t.ex. O_1)"
+"p_input" = "Ingång (variabel i PiCtory, t.ex. I_1)"
 "p_sensor" = "Sensor-ID (t.ex. 28-0316a2794d3f)"
 "p_role" = "Roll (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Tjänst (dessmonitor eller shinemonitor)"
