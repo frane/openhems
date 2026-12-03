@@ -1,0 +1,79 @@
+# Dabbler.dk MEP reader for Echelon / NES smart meters (local HTTP).
+#
+# GET /getDashDataWS answers JSON with Fwd_W / Rev_W (power drawn / fed in, W), per phase
+# L1_Fwd_W.. and L1_Rev_W.., Fwd_Act_Wh / Rev_Act_Wh (energy, Wh), Freq_mHz.
+id = "dabbler-mep"
+vendor = "Dabbler.dk"
+model = "MEP reader (Echelon / NES meters)"
+description = "Grid meter: power, per-phase power, energy"
+url = "http://{host}"
+poll = "10s"
+products = ["Dabbler.dk MEP module", "Echelon 83331-3I", "NES 83331-3I"]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+channel = "power"
+path = "/getDashDataWS"
+pointer = "/Fwd_W"
+
+[[read]]
+channel = "power"
+path = "/getDashDataWS"
+pointer = "/Rev_W"
+negate = true
+add = true
+
+[[read]]
+channel = "energy_in"
+path = "/getDashDataWS"
+pointer = "/Fwd_Act_Wh"
+
+[[read]]
+channel = "energy_out"
+path = "/getDashDataWS"
+pointer = "/Rev_Act_Wh"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/getDashDataWS"
+pointer = "/L1_Fwd_W"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/getDashDataWS"
+pointer = "/L1_Rev_W"
+negate = true
+add = true
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/getDashDataWS"
+pointer = "/L2_Fwd_W"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/getDashDataWS"
+pointer = "/L2_Rev_W"
+negate = true
+add = true
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/getDashDataWS"
+pointer = "/L3_Fwd_W"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/getDashDataWS"
+pointer = "/L3_Rev_W"
+negate = true
+add = true
