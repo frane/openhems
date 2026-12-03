@@ -143,6 +143,7 @@ pub mod smgw;
 pub mod solarbuffer;
 pub mod solaredge_optimizers;
 pub mod solax_micro;
+pub mod solisart;
 pub mod sunology;
 pub mod sunpower;
 pub mod sunspec;
@@ -353,6 +354,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Solisart(solisart::SolisartConfig),
     Ravelli(ravelli::RavelliConfig),
     Eurevia(eurevia::EureviaConfig),
     Naturela(naturela::NaturelaConfig),
@@ -762,6 +764,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Solisart(c) => Box::new(solisart::Solisart::new(c.clone())),
         DriverConfig::Ravelli(c) => Box::new(ravelli::Ravelli::new(c.clone())),
         DriverConfig::Eurevia(c) => Box::new(eurevia::Eurevia::new(c.clone())),
         DriverConfig::Naturela(c) => Box::new(naturela::Naturela::new(c.clone())),
@@ -3399,6 +3402,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[f("host", "text", true, None)],
     ),
     (
+        "solisart",
+        "SolisArt",
+        "Solar heating controller (local web interface)",
+        &["SolisArt controller"],
+        &[
+            f("host", "text", true, None),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("probe_hot_water", "number", false, None),
+            f("probe_buffer", "number", false, None),
+            f("probe_outdoor", "number", false, None),
+            f("probe_room", "number", false, None),
+            f("probe_flow", "number", false, None),
+            f("heating_zone", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4168,6 +4188,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "solisart" => &["heat_pump"],
         "ravelli" => &["heat_pump"],
         "eurevia" => &["heat_pump"],
         "naturela" => &["heat_pump"],
@@ -4549,6 +4570,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("solisart", "solar heating"),
             ("ravelli", "winet"),
             ("eurevia", "regate"),
             ("naturela", "pellet burner naturela"),
