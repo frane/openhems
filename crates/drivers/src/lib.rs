@@ -98,6 +98,7 @@ pub mod keba;
 pub mod km200;
 pub mod knx;
 pub mod kraftplugg;
+pub mod lightwave;
 pub mod lightwave_energy;
 pub mod livisi;
 pub mod loex;
@@ -369,6 +370,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Lightwave(lightwave::LightwaveConfig),
     PowerniKeypad(powerni_keypad::PowerniKeypadConfig),
     HughesWatchdog(hughes_watchdog::HughesWatchdogConfig),
     Miraie(miraie::MiraieConfig),
@@ -794,6 +796,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Lightwave(c) => Box::new(lightwave::Lightwave::new(c.clone())),
         DriverConfig::PowerniKeypad(c) => Box::new(powerni_keypad::PowerniKeypad::new(c.clone())),
         DriverConfig::HughesWatchdog(c) => Box::new(hughes_watchdog::HughesWatchdog::new(c.clone())),
         DriverConfig::Miraie(c) => Box::new(miraie::Miraie::new(c.clone())),
@@ -3793,6 +3796,42 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "lightwave",
+        "Lightwave",
+        "Lightwave Smart sockets and switches (cloud)",
+        &["Lightwave L42"],
+        &[
+            f("email", "text", true, None),
+            f("password", "password", true, None),
+            f("device_name", "text", false, None),
+            f("role", "fixed", true, Some("switch")),
+        ],
+    ),
+    (
+        "lightwave",
+        "Lightwave",
+        "Lightwave Smart energy monitors (cloud)",
+        &[],
+        &[
+            f("email", "text", true, None),
+            f("password", "password", true, None),
+            f("device_name", "text", false, None),
+            f("role", "fixed", true, Some("energy")),
+        ],
+    ),
+    (
+        "lightwave",
+        "Lightwave",
+        "Lightwave Smart thermostats and radiator valves (cloud)",
+        &[],
+        &[
+            f("email", "text", true, None),
+            f("password", "password", true, None),
+            f("device_name", "text", false, None),
+            f("role", "fixed", true, Some("thermostat")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4571,6 +4610,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "lightwave" => &["load"],
         "powerni_keypad" => &["grid"],
         "hughes_watchdog" => &["load"],
         "miraie" => &["heat_pump"],
@@ -4968,6 +5008,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("lightwave", "lightwave"),
             ("power ni", "powerni_keypad"),
             ("power watchdog", "hughes_watchdog"),
             ("panasonic miraie", "miraie"),
