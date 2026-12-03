@@ -877,6 +877,7 @@
 "p_mprn" = "Číslo odběrného místa (MPRN)"
 "p_supply_number" = "Číslo odběru"
 "p_tax_number" = "DIČ majitele účtu"
+"p_energy_id" = "Energy ID"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

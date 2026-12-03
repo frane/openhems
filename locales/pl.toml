@@ -877,6 +877,7 @@
 "p_mprn" = "Numer punktu poboru (MPRN)"
 "p_supply_number" = "Numer przyłącza"
 "p_tax_number" = "NIP właściciela konta"
+"p_energy_id" = "Energy ID"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

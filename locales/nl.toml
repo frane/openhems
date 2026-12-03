@@ -877,6 +877,7 @@
 "p_mprn" = "Aansluitpuntnummer (MPRN)"
 "p_supply_number" = "Leveringsnummer"
 "p_tax_number" = "Fiscaal nummer van de rekeninghouder"
+"p_energy_id" = "Energy-ID"
 "p_server" = "Server"
 "p_interval_min" = "Uitlezen elke (minuten)"
 "p_command_proxy" = "Adres van de commandoproxy"

@@ -877,6 +877,7 @@
 "p_mprn" = "Meter Point Reference Number (MPRN)"
 "p_supply_number" = "Supply number"
 "p_tax_number" = "Tax number of the account holder"
+"p_energy_id" = "Energy ID"
 "p_server" = "Server"
 "p_interval_min" = "Read every (minutes)"
 "p_command_proxy" = "Command proxy address"

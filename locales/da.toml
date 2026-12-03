@@ -877,6 +877,7 @@
 "p_mprn" = "Målepunktsnummer (MPRN)"
 "p_supply_number" = "Forsyningsnummer"
 "p_tax_number" = "Skattenummer for kontoindehaveren"
+"p_energy_id" = "Energy-ID"
 "p_server" = "Server"
 "p_interval_min" = "Læs hvert (minutter)"
 "p_command_proxy" = "Adresse på kommandoproxy"

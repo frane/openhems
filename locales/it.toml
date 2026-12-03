@@ -877,6 +877,7 @@
 "p_mprn" = "Numero del punto di prelievo (MPRN)"
 "p_supply_number" = "Numero di fornitura"
 "p_tax_number" = "Codice fiscale dell'intestatario"
+"p_energy_id" = "Energy ID"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"

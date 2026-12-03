@@ -102,6 +102,7 @@ pub mod keba;
 pub mod km200;
 pub mod knx;
 pub mod kraftplugg;
+pub mod leneda;
 pub mod lightwave;
 pub mod lightwave_energy;
 pub mod livisi;
@@ -378,6 +379,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Leneda(leneda::LenedaConfig),
     Hedno(hedno::HednoConfig),
     EsbNetworks(esb_networks::EsbNetworksConfig),
     Energa(energa::EnergaConfig),
@@ -810,6 +812,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Leneda(c) => Box::new(leneda::Leneda::new(c.clone())),
         DriverConfig::Hedno(c) => Box::new(hedno::Hedno::new(c.clone())),
         DriverConfig::EsbNetworks(c) => Box::new(esb_networks::EsbNetworks::new(c.clone())),
         DriverConfig::Energa(c) => Box::new(energa::Energa::new(c.clone(), shared.state_dir.clone())),
@@ -3920,6 +3923,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "leneda",
+        "Leneda",
+        "Smart meter 15-minute values through the Leneda API (Luxembourg, delayed)",
+        &[],
+        &[
+            f("api_key", "password", true, None),
+            f("energy_id", "text", true, None),
+            f("meter_point", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4698,6 +4712,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "leneda" => &["grid"],
         "hedno" => &["grid"],
         "esb_networks" => &["grid"],
         "energa" => &["grid"],
@@ -5102,6 +5117,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("leneda", "leneda"),
             ("hedno", "hedno"),
             ("esb networks", "esb_networks"),
             ("energa", "energa"),

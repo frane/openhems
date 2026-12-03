@@ -877,6 +877,7 @@
 "p_mprn" = "Käyttöpaikan numero (MPRN)"
 "p_supply_number" = "Toimitusnumero"
 "p_tax_number" = "Tilinhaltijan verotunniste"
+"p_energy_id" = "Energy ID"
 "p_server" = "Palvelin"
 "p_interval_min" = "Lue (minuutin) välein"
 "p_command_proxy" = "Komentovälityspalvelimen osoite"
