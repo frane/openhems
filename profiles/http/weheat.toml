@@ -1,0 +1,100 @@
+# Weheat heat pumps (BlackBird, Sparrow, Flint) through the Weheat third-party cloud API
+# (an OAuth client from Weheat: client ID, client secret and its registered redirect
+# address).
+#
+# GET /api/v1/heat-pumps/{id}/logs/latest answers the latest log: cmMassPowerIn (electric
+# input, W), tAirIn (outdoor air), tWaterOut (flow), t1 (top of the hot water tank).
+# GET /api/v1/energy-logs/{id}/total answers the electric input per mode in kWh.
+id = "weheat"
+vendor = "Weheat"
+model = "Heat pumps (Weheat cloud)"
+description = "Heat pump through the Weheat cloud: power, outdoor, flow and hot water temperature, energy"
+url = "https://api.weheat.nl/third_party"
+poll = "2m"
+products = ["Weheat BlackBird P80", "Weheat BlackBird P60", "Weheat Sparrow P60", "Weheat Flint P40"]
+quirks = [
+  "Needs an OAuth client from Weheat (client ID, client secret, redirect address); then sign in here with the Weheat account.",
+  "The heat pump ID is the id in the answer of GET /api/v1/heat-pumps.",
+]
+
+[oauth]
+authorize = "https://auth.weheat.nl/auth/realms/Weheat/protocol/openid-connect/auth/"
+token = "https://auth.weheat.nl/auth/realms/Weheat/protocol/openid-connect/token/"
+client_id = "{client_id}"
+client_secret = "{client_secret}"
+redirect_uri = "{redirect_uri}"
+scope = "openid offline_access"
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+path = "/api/v1/heat-pumps/{heat_pump_id}/logs/latest"
+pointer = "/cmMassPowerIn"
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+path = "/api/v1/heat-pumps/{heat_pump_id}/logs/latest"
+pointer = "/tAirIn"
+
+[[read]]
+channel = "temperature"
+of = "flow"
+path = "/api/v1/heat-pumps/{heat_pump_id}/logs/latest"
+pointer = "/tWaterOut"
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+path = "/api/v1/heat-pumps/{heat_pump_id}/logs/latest"
+pointer = "/t1"
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/energy-logs/{heat_pump_id}/total"
+pointer = "/totalEInHeating"
+scale = 1000.0
+every = 15
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/energy-logs/{heat_pump_id}/total"
+pointer = "/totalEInStandby"
+scale = 1000.0
+add = true
+every = 15
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/energy-logs/{heat_pump_id}/total"
+pointer = "/totalEInDhw"
+scale = 1000.0
+add = true
+every = 15
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/energy-logs/{heat_pump_id}/total"
+pointer = "/totalEInHeatingDefrost"
+scale = 1000.0
+add = true
+every = 15
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/energy-logs/{heat_pump_id}/total"
+pointer = "/totalEInDhwDefrost"
+scale = 1000.0
+add = true
+every = 15
+
+[[read]]
+channel = "energy_in"
+path = "/api/v1/energy-logs/{heat_pump_id}/total"
+pointer = "/totalEInCooling"
+scale = 1000.0
+add = true
+every = 15

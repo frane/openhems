@@ -884,6 +884,7 @@
 "p_asset_id" = "Aansluitnummer (leeg voor het eerste)"
 "p_dial_code" = "Landnummer van het account (bijv. 66)"
 "p_battery_id" = "Batterij-ID (leeg voor de eerste batterij)"
+"p_heat_pump_id" = "Warmtepomp-ID"
 "p_server" = "Server"
 "p_interval_min" = "Uitlezen elke (minuten)"
 "p_command_proxy" = "Adres van de commandoproxy"
