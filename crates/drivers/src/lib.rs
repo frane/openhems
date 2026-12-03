@@ -62,6 +62,7 @@ pub mod heat_meter;
 pub mod hinen;
 pub mod hisense_ac;
 pub mod homevolt;
+pub mod homewizard_lite;
 pub mod homewizard_v2;
 pub mod hoymiles_cloud;
 pub mod hoymiles_dtu;
@@ -328,6 +329,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    HomewizardLite(homewizard_lite::HomewizardLiteConfig),
     Denkovi(denkovi::DenkoviConfig),
     Isypower(isypower::IsypowerConfig),
     Siseli(siseli::SiseliConfig),
@@ -712,6 +714,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::HomewizardLite(c) => Box::new(homewizard_lite::HomewizardLite::new(c.clone())),
         DriverConfig::Denkovi(c) => Box::new(denkovi::Denkovi::new(c.clone())),
         DriverConfig::Isypower(c) => Box::new(isypower::Isypower::new(c.clone())),
         DriverConfig::Siseli(c) => Box::new(siseli::Siseli::new(c.clone())),
@@ -2730,6 +2733,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "homewizard_lite",
+        "HomeWizard",
+        "Lite smart plugs (cloud, switching only)",
+        &["HomeWizard Lite"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
+            f("rated_power", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3405,6 +3420,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "homewizard_lite" => &["load"],
         "denkovi" => &["load"],
         "isypower" => &["pv", "battery"],
         "siseli" => &["pv", "battery"],
@@ -3761,6 +3777,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("homewizard lite plug", "homewizard_lite"),
             ("denkovi smartden relay", "denkovi"),
             ("isypower materfrance", "isypower"),
             ("solar of things siseli", "siseli"),
