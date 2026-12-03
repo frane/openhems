@@ -1,0 +1,182 @@
+# Siemens LOGO! over Modbus TCP: eight outputs as coils from 800, four inputs as coils from 880.
+id = "siemens-logo"
+vendor = "Siemens"
+model = "LOGO! (Modbus TCP)"
+description = "Logic module: eight switchable outputs, four inputs"
+unit = 1
+poll = "2s"
+products = ["Siemens LOGO! 8"]
+quirks = [
+  "Outputs are expected at coils 800 to 807 and inputs at coils 880 to 883; a program with other addresses needs a custom profile.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "r1"
+kind = "load"
+
+[[assets]]
+key = "r2"
+kind = "load"
+
+[[assets]]
+key = "r3"
+kind = "load"
+
+[[assets]]
+key = "r4"
+kind = "load"
+
+[[assets]]
+key = "r5"
+kind = "load"
+
+[[assets]]
+key = "r6"
+kind = "load"
+
+[[assets]]
+key = "r7"
+kind = "load"
+
+[[assets]]
+key = "r8"
+kind = "load"
+
+[[assets]]
+key = "input1"
+kind = "control_input"
+
+[[assets]]
+key = "input2"
+kind = "control_input"
+
+[[assets]]
+key = "input3"
+kind = "control_input"
+
+[[assets]]
+key = "input4"
+kind = "control_input"
+
+[[read]]
+asset = "r1"
+channel = "switch_state"
+table = "coil"
+address = 800
+
+[[read]]
+asset = "r2"
+channel = "switch_state"
+table = "coil"
+address = 801
+
+[[read]]
+asset = "r3"
+channel = "switch_state"
+table = "coil"
+address = 802
+
+[[read]]
+asset = "r4"
+channel = "switch_state"
+table = "coil"
+address = 803
+
+[[read]]
+asset = "r5"
+channel = "switch_state"
+table = "coil"
+address = 804
+
+[[read]]
+asset = "r6"
+channel = "switch_state"
+table = "coil"
+address = 805
+
+[[read]]
+asset = "r7"
+channel = "switch_state"
+table = "coil"
+address = 806
+
+[[read]]
+asset = "r8"
+channel = "switch_state"
+table = "coil"
+address = 807
+
+[[read]]
+asset = "input1"
+channel = "contact"
+table = "coil"
+address = 880
+
+[[read]]
+asset = "input2"
+channel = "contact"
+table = "coil"
+address = 881
+
+[[read]]
+asset = "input3"
+channel = "contact"
+table = "coil"
+address = 882
+
+[[read]]
+asset = "input4"
+channel = "contact"
+table = "coil"
+address = 883
+
+[[control]]
+asset = "r1"
+control = "switch"
+register = { table = "coil", address = 800 }
+release = false
+
+[[control]]
+asset = "r2"
+control = "switch"
+register = { table = "coil", address = 801 }
+release = false
+
+[[control]]
+asset = "r3"
+control = "switch"
+register = { table = "coil", address = 802 }
+release = false
+
+[[control]]
+asset = "r4"
+control = "switch"
+register = { table = "coil", address = 803 }
+release = false
+
+[[control]]
+asset = "r5"
+control = "switch"
+register = { table = "coil", address = 804 }
+release = false
+
+[[control]]
+asset = "r6"
+control = "switch"
+register = { table = "coil", address = 805 }
+release = false
+
+[[control]]
+asset = "r7"
+control = "switch"
+register = { table = "coil", address = 806 }
+release = false
+
+[[control]]
+asset = "r8"
+control = "switch"
+register = { table = "coil", address = 807 }
+release = false

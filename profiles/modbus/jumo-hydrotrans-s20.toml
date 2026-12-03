@@ -1,0 +1,28 @@
+# JUMO hydroTRANS S20 humidity and temperature transmitter over Modbus.
+#
+# Register 1001 selects the temperature unit (0 = °C), written on connect. Holding
+# registers from 6000, 32-bit floats: 6000 relative humidity (%), 6002 temperature,
+# 6004 CO2, 6006 dew point.
+id = "jumo-hydrotrans-s20"
+vendor = "JUMO"
+model = "hydroTRANS S20"
+description = "Sensor: temperature"
+unit = 1
+poll = "30s"
+products = ["JUMO hydroTRANS S20"]
+
+[[init]]
+table = "holding"
+address = 1001
+value = 0
+
+[[assets]]
+key = "sensor"
+kind = "sensor"
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "holding"
+address = 6002
+type = "f32"

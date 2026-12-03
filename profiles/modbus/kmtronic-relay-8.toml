@@ -1,0 +1,139 @@
+# KMtronic LAN relay boards with eight relays over Modbus TCP (coils 0 to 7).
+id = "kmtronic-relay-8"
+vendor = "KMtronic"
+model = "LAN relay board, 8 relays (Modbus TCP)"
+description = "Relay board: eight switchable outputs"
+unit = 1
+poll = "2s"
+products = ["KMtronic 8-port LAN relay board"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "r1"
+kind = "load"
+
+[[assets]]
+key = "r2"
+kind = "load"
+
+[[assets]]
+key = "r3"
+kind = "load"
+
+[[assets]]
+key = "r4"
+kind = "load"
+
+[[assets]]
+key = "r5"
+kind = "load"
+
+[[assets]]
+key = "r6"
+kind = "load"
+
+[[assets]]
+key = "r7"
+kind = "load"
+
+[[assets]]
+key = "r8"
+kind = "load"
+
+[[read]]
+asset = "r1"
+channel = "switch_state"
+table = "coil"
+address = 0
+
+[[read]]
+asset = "r2"
+channel = "switch_state"
+table = "coil"
+address = 1
+
+[[read]]
+asset = "r3"
+channel = "switch_state"
+table = "coil"
+address = 2
+
+[[read]]
+asset = "r4"
+channel = "switch_state"
+table = "coil"
+address = 3
+
+[[read]]
+asset = "r5"
+channel = "switch_state"
+table = "coil"
+address = 4
+
+[[read]]
+asset = "r6"
+channel = "switch_state"
+table = "coil"
+address = 5
+
+[[read]]
+asset = "r7"
+channel = "switch_state"
+table = "coil"
+address = 6
+
+[[read]]
+asset = "r8"
+channel = "switch_state"
+table = "coil"
+address = 7
+
+[[control]]
+asset = "r1"
+control = "switch"
+register = { table = "coil", address = 0 }
+release = false
+
+[[control]]
+asset = "r2"
+control = "switch"
+register = { table = "coil", address = 1 }
+release = false
+
+[[control]]
+asset = "r3"
+control = "switch"
+register = { table = "coil", address = 2 }
+release = false
+
+[[control]]
+asset = "r4"
+control = "switch"
+register = { table = "coil", address = 3 }
+release = false
+
+[[control]]
+asset = "r5"
+control = "switch"
+register = { table = "coil", address = 4 }
+release = false
+
+[[control]]
+asset = "r6"
+control = "switch"
+register = { table = "coil", address = 5 }
+release = false
+
+[[control]]
+asset = "r7"
+control = "switch"
+register = { table = "coil", address = 6 }
+release = false
+
+[[control]]
+asset = "r8"
+control = "switch"
+register = { table = "coil", address = 7 }
+release = false
