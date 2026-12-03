@@ -64,6 +64,7 @@ pub mod km200;
 pub mod knx;
 pub mod lightwave_energy;
 pub mod livisi;
+pub mod maxsmart;
 pub mod meters;
 pub mod myenergi;
 pub mod neurio;
@@ -307,6 +308,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    MaxSmart(maxsmart::MaxSmartConfig),
     Bromic(bromic::BromicConfig),
     Smartbox(smartbox::SmartboxConfig),
     TSmart(tsmart::TSmartConfig),
@@ -670,6 +672,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::MaxSmart(c) => Box::new(maxsmart::MaxSmart::new(c.clone())),
         DriverConfig::Bromic(c) => Box::new(bromic::Bromic::new(c.clone())),
         DriverConfig::Smartbox(c) => Box::new(smartbox::Smartbox::new(c.clone())),
         DriverConfig::TSmart(c) => Box::new(tsmart::TSmart::new(c.clone())),
@@ -2387,6 +2390,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "max_smart",
+        "Max Hauri",
+        "MaxSmart power strips and plugs (local)",
+        &["Max Hauri MaxSmart", "Revogi power strip"],
+        &[
+            HOST,
+            f("outlet", "number", false, Some("0")),
+            f("serial", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3026,6 +3040,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "max_smart" => &["load"],
         "bromic" => &["load"],
         "smartbox" => &["load"],
         "t_smart" => &["heating_rod"],
@@ -3358,6 +3373,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("maxsmart revogi strip", "max_smart"),
             ("bromic smart heat link", "bromic"),
             ("helki smartbox heaters", "smartbox"),
             ("t-smart immersion thermostat", "t_smart"),
