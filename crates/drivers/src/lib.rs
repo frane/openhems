@@ -14,6 +14,7 @@ pub mod apsystems_ecu;
 pub mod bluetti_ble;
 pub mod charge_amps;
 pub mod chargebig;
+pub mod chargepoint;
 pub mod chargeu;
 pub mod cognito;
 pub mod comlynx;
@@ -296,6 +297,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    ChargePoint(chargepoint::ChargePointConfig),
     ChargeAmps(charge_amps::ChargeAmpsConfig),
     PaceBms(pace_bms::PaceBmsConfig),
     LightwaveEnergy(lightwave_energy::LightwaveEnergyConfig),
@@ -646,6 +648,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::ChargePoint(c) => Box::new(chargepoint::ChargePoint::new(c.clone())),
         DriverConfig::ChargeAmps(c) => Box::new(charge_amps::ChargeAmps::new(c.clone())),
         DriverConfig::PaceBms(c) => Box::new(pace_bms::PaceBms::new(c.clone())),
         DriverConfig::LightwaveEnergy(c) => Box::new(lightwave_energy::LightwaveEnergy::new(c.clone())),
@@ -2180,6 +2183,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "charge_point",
+        "ChargePoint",
+        "Home Flex (ChargePoint cloud)",
+        &["ChargePoint Home Flex"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", false, None),
+            f("token", "password", false, None),
+            f("charger", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2819,6 +2834,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "charge_point" => &["wallbox"],
         "charge_amps" => &["wallbox"],
         "pace_bms" => &["battery"],
         "lightwave_energy" => &["meter"],
@@ -3137,6 +3153,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("chargepoint home flex", "charge_point"),
             ("charge amps", "charge_amps"),
             ("pace bms gobel", "pace_bms"),
             ("lightwaverf energy", "lightwave_energy"),
