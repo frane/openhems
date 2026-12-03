@@ -788,6 +788,8 @@
 "p_smile_id" = "Smile ID (på gatewayens etiket)"
 "p_pvs_password" = "Adgangskode (de sidste fem tegn i PVS-serienummeret)"
 "p_client_secret" = "Klienthemmelighed"
+"p_user_prefix" = "Appens brugerpræfiks"
+"p_app_version" = "App-version"
 "p_dhw_point" = "Varmtvandspunkt (normalt domesticHotWaterTank)"
 "p_ocid" = "Laderens OCID"
 "p_charger_id" = "Lader-ID (tom for den første)"

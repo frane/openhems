@@ -788,6 +788,8 @@
 "p_smile_id" = "Smile-ID (auf dem Etikett des Gateways)"
 "p_pvs_password" = "Passwort (die letzten fünf Zeichen der PVS-Seriennummer)"
 "p_client_secret" = "Client-Secret"
+"p_user_prefix" = "Benutzerpräfix der App"
+"p_app_version" = "App-Version"
 "p_dhw_point" = "Warmwasser-Punkt (meist domesticHotWaterTank)"
 "p_ocid" = "OCID der Wallbox"
 "p_charger_id" = "Wallbox-ID (leer für die erste Wallbox)"

@@ -788,6 +788,8 @@
 "p_smile_id" = "Smile ID (sur l'étiquette de la passerelle)"
 "p_pvs_password" = "Mot de passe (les cinq derniers caractères du numéro de série du PVS)"
 "p_client_secret" = "Secret client"
+"p_user_prefix" = "Préfixe utilisateur de l'app"
+"p_app_version" = "Version de l'app"
 "p_dhw_point" = "Point eau chaude (en général domesticHotWaterTank)"
 "p_ocid" = "OCID de la borne"
 "p_charger_id" = "ID de la borne (vide pour la première)"

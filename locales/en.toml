@@ -788,6 +788,8 @@
 "p_smile_id" = "Smile ID (on the gateway's label)"
 "p_pvs_password" = "Password (last five characters of the PVS serial number)"
 "p_client_secret" = "Client secret"
+"p_user_prefix" = "User prefix of the app"
+"p_app_version" = "App version"
 "p_dhw_point" = "Hot water point (usually domesticHotWaterTank)"
 "p_ocid" = "OCID of the charger"
 "p_charger_id" = "Charger ID (empty for the first charger)"

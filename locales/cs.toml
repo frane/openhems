@@ -788,6 +788,8 @@
 "p_smile_id" = "Smile ID (na štítku brány)"
 "p_pvs_password" = "Heslo (posledních pět znaků sériového čísla PVS)"
 "p_client_secret" = "Tajný klíč klienta"
+"p_user_prefix" = "Předpona uživatele aplikace"
+"p_app_version" = "Verze aplikace"
 "p_dhw_point" = "Bod teplé vody (obvykle domesticHotWaterTank)"
 "p_ocid" = "OCID nabíječky"
 "p_charger_id" = "ID nabíječky (prázdné pro první)"

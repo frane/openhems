@@ -149,6 +149,7 @@ pub mod toon;
 pub mod tsmart;
 pub mod tuya;
 pub mod ugreen_ble;
+pub mod vaillant_vsmart;
 pub mod vehicle_charger;
 pub mod vehicles;
 pub mod victron_ble;
@@ -345,6 +346,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    VaillantVsmart(vaillant_vsmart::VaillantVsmartConfig),
     Centrometal(centrometal::CentrometalConfig),
     MadokaBle(madoka_ble::MadokaBleConfig),
     DknCloud(dkn_cloud::DknCloudConfig),
@@ -746,6 +748,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::VaillantVsmart(c) => Box::new(vaillant_vsmart::VaillantVsmart::new(c.clone())),
         DriverConfig::Centrometal(c) => Box::new(centrometal::Centrometal::new(c.clone())),
         DriverConfig::MadokaBle(c) => Box::new(madoka_ble::MadokaBle::new(c.clone())),
         DriverConfig::DknCloud(c) => Box::new(dkn_cloud::DknCloud::new(c.clone())),
@@ -3260,6 +3263,34 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "vaillant_vsmart",
+        "Vaillant",
+        "vSMART thermostats through the Netatmo cloud (client secret of the app)",
+        &["Vaillant vSMART", "Vaillant vSMART Control"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("client_secret", "password", true, None),
+            f("client_id", "text", false, Some("na_client_android_vaillant")),
+            f("user_prefix", "text", false, Some("vaillant")),
+            f("app_version", "text", false, Some("1.0.4.0")),
+        ],
+    ),
+    (
+        "vaillant_vsmart",
+        "Saunier Duval",
+        "MiGo thermostats through the Netatmo cloud (client secret of the app)",
+        &["Saunier Duval MiGo"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("client_secret", "password", true, None),
+            f("client_id", "text", false, Some("na_client_android_sdbg")),
+            f("user_prefix", "text", false, Some("sdbg")),
+            f("app_version", "text", false, Some("1.3.0.4")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4029,6 +4060,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "vaillant_vsmart" => &["heat_pump"],
         "centrometal" => &["heat_pump"],
         "madoka_ble" => &["heat_pump"],
         "dkn_cloud" => &["heat_pump"],
@@ -4402,6 +4434,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("vaillant vsmart netatmo", "vaillant_vsmart"),
             ("centrometal web boiler", "centrometal"),
             ("daikin madoka bluetooth", "madoka_ble"),
             ("daikin dkn cloud", "dkn_cloud"),

@@ -788,6 +788,8 @@
 "p_smile_id" = "Smile ID (sull'etichetta del gateway)"
 "p_pvs_password" = "Password (gli ultimi cinque caratteri del numero di serie del PVS)"
 "p_client_secret" = "Segreto client"
+"p_user_prefix" = "Prefisso utente dell'app"
+"p_app_version" = "Versione dell'app"
 "p_dhw_point" = "Punto acqua calda (di solito domesticHotWaterTank)"
 "p_ocid" = "OCID del caricatore"
 "p_charger_id" = "ID del caricatore (vuoto per il primo)"
