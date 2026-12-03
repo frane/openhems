@@ -12,6 +12,7 @@ use sha2::Digest;
 
 pub mod apsystems_ecu;
 pub mod bluetti_ble;
+pub mod charge_amps;
 pub mod chargebig;
 pub mod chargeu;
 pub mod cognito;
@@ -295,6 +296,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    ChargeAmps(charge_amps::ChargeAmpsConfig),
     PaceBms(pace_bms::PaceBmsConfig),
     LightwaveEnergy(lightwave_energy::LightwaveEnergyConfig),
     OwlCm160(owl_cm160::OwlCm160Config),
@@ -644,6 +646,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::ChargeAmps(c) => Box::new(charge_amps::ChargeAmps::new(c.clone())),
         DriverConfig::PaceBms(c) => Box::new(pace_bms::PaceBms::new(c.clone())),
         DriverConfig::LightwaveEnergy(c) => Box::new(lightwave_energy::LightwaveEnergy::new(c.clone())),
         DriverConfig::OwlCm160(c) => Box::new(owl_cm160::OwlCm160::new(c.clone())),
@@ -2164,6 +2167,19 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "charge_amps",
+        "Charge Amps",
+        "Chargers (Charge Amps cloud API)",
+        &["Charge Amps Halo", "Charge Amps Aura"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("api_key", "password", true, None),
+            f("charger", "text", false, None),
+            f("connector", "number", false, Some("1")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2515,6 +2531,7 @@ const CLOUD_NATIVE: &[&str] = &[
     "evduty",
     "dess",
     "energyflip",
+    "charge_amps",
 ];
 
 /// What [`oauth_start`] returns instead of an address when the sign-in code arrives by
@@ -2802,6 +2819,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "charge_amps" => &["wallbox"],
         "pace_bms" => &["battery"],
         "lightwave_energy" => &["meter"],
         "owl_cm160" => &["meter"],
@@ -3119,6 +3137,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("charge amps", "charge_amps"),
             ("pace bms gobel", "pace_bms"),
             ("lightwaverf energy", "lightwave_energy"),
             ("owl cm160", "owl_cm160"),
