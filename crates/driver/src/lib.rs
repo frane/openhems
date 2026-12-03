@@ -24,6 +24,7 @@ pub mod http_json;
 pub mod modbus;
 pub mod mqtt;
 pub mod profile;
+pub mod site;
 
 /// One asset a device provides (a hybrid inverter provides PV, battery and grid meter).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -132,6 +133,8 @@ pub struct DriverCx {
     pub clock: Arc<dyn Clock>,
     pub http: Arc<dyn Http>,
     pub capture: Option<capture::Capture>,
+    /// The latest measurements of the whole site (absent in tests and one-off tools).
+    pub site: Option<site::SiteView>,
 }
 
 impl DriverCx {
@@ -140,7 +143,21 @@ impl DriverCx {
             clock,
             http,
             capture: None,
+            site: None,
         }
+    }
+
+    pub fn with_site(mut self, site: site::SiteView) -> Self {
+        self.site = Some(site);
+        self
+    }
+
+    /// A copy of the site's latest measurements (empty without a site).
+    pub fn site(&self) -> site::Snapshot {
+        self.site
+            .as_ref()
+            .map(site::SiteView::snapshot)
+            .unwrap_or_default()
     }
 
     pub fn now(&self) -> Timestamp {

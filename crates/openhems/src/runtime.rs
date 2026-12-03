@@ -244,6 +244,8 @@ struct Spawner {
     clock: Arc<dyn Clock>,
     http: Arc<dyn openhems_http::Http>,
     core_tx: mpsc::Sender<CoreMsg>,
+    /// Latest site measurements, readable by drivers.
+    site_view: openhems_driver::site::SiteView,
 }
 
 impl Spawner {
@@ -258,7 +260,7 @@ impl Spawner {
         let every = poll_interval(d, drv.as_ref());
         let desc = drv.describe();
         let (tx, rx) = mpsc::channel(32);
-        let cx = DriverCx::new(self.clock.clone(), self.http.clone());
+        let cx = DriverCx::new(self.clock.clone(), self.http.clone()).with_site(self.site_view.clone());
         {
             use tracing::Instrument;
             let span = tracing::info_span!("device", device = %d.id);
@@ -297,6 +299,8 @@ struct Core {
     secrets_path: Option<std::path::PathBuf>,
     /// Devices a blocking signal held off in the last cycle.
     last_blocked: BTreeSet<AssetId>,
+    /// Battery modes an external optimizer asked for in the last cycle.
+    last_advice: Vec<(AssetId, openhems_control::BatteryMode)>,
     site: Site,
     cal: Calendar,
     clock: Arc<dyn Clock>,
@@ -376,6 +380,8 @@ impl Core {
     }
 
     fn on_updates(&mut self, device: &str, updates: Vec<ChannelUpdate>) {
+        let view = self.spawner.site_view.clone();
+        view.set_kinds(self.site.assets.iter().map(|a| (a.id.clone(), a.kind)));
         for u in updates {
             let Some(id) = self.asset_for(device, &u.asset) else {
                 continue;
@@ -394,6 +400,7 @@ impl Core {
             if let Some(x) = u.value.as_f64() {
                 self.samples.push((id.clone(), u.channel, u.at, x, u.quality));
             }
+            view.record(&id, u.channel, u.value.clone(), u.at);
             let a = self.state.asset_mut(&id);
             a.health = Health::Online;
             a.set(u.channel, u.value, u.at, u.quality);
@@ -920,11 +927,28 @@ impl Core {
             self.replan = true;
             self.last_blocked = blocked.clone();
         }
+        // External optimizers (devices reporting a control mode) steer the batteries.
+        let advice = self.advised_battery_modes(now);
+        if advice != self.last_advice {
+            self.replan = true;
+            self.last_advice = advice.clone();
+        }
         let blocked_modes;
-        let modes = if blocked.is_empty() {
+        let modes = if blocked.is_empty() && advice.is_empty() {
             &self.modes
         } else {
             let mut m = self.modes.clone();
+            for (id, bm) in &advice {
+                // The owner's own override wins.
+                if !m.overrides.iter().any(|o| &o.asset == id && o.is_active(now)) {
+                    m.set_override(openhems_control::Override {
+                        asset: id.clone(),
+                        mode: openhems_control::Mode::Battery(*bm),
+                        until: None,
+                        temperature: None,
+                    });
+                }
+            }
             for id in &blocked {
                 let mode = match self.site.asset(id).map(|a| a.kind) {
                     Some(AssetKind::HeatPump | AssetKind::HeatingRod) => {
@@ -1425,6 +1449,47 @@ impl Core {
     }
 
     /// Devices held off by an active blocking signal.
+    /// Battery modes requested by control inputs that report a mode (`no_discharge`,
+    /// `charge_from_grid` with a power limit), for every battery; the latest request counts
+    /// for two minutes.
+    fn advised_battery_modes(&self, now: Timestamp) -> Vec<(AssetId, openhems_control::BatteryMode)> {
+        let fresh = std::time::Duration::from_secs(120);
+        let mut mode = None;
+        for a in self
+            .site
+            .assets
+            .iter()
+            .filter(|a| a.kind == AssetKind::ControlInput)
+        {
+            let Some(st) = self.state.asset(&a.id) else {
+                continue;
+            };
+            let Some(Value::Text(m)) = st.fresh(Channel::ControlMode, now, fresh) else {
+                continue;
+            };
+            let power = st
+                .fresh(Channel::PowerLimit, now, fresh)
+                .and_then(Value::as_f64)
+                .filter(|w| *w > 0.0)
+                .map(Power::watts);
+            mode = match m.as_str() {
+                "no_discharge" => Some(openhems_control::BatteryMode::Hold),
+                "charge_from_grid" => Some(openhems_control::BatteryMode::ChargeTo {
+                    soc: openhems_units::Soc::percent(100.0),
+                    power,
+                }),
+                _ => mode,
+            };
+        }
+        let Some(m) = mode else { return Vec::new() };
+        self.site
+            .assets
+            .iter()
+            .filter(|a| a.kind == AssetKind::Battery)
+            .map(|a| (a.id.clone(), m))
+            .collect()
+    }
+
     fn blocked_assets(&self) -> BTreeSet<AssetId> {
         self.cfg
             .grid
@@ -2124,6 +2189,7 @@ pub async fn run(
         clock: clock.clone(),
         http: http.clone(),
         core_tx: core_tx.clone(),
+        site_view: openhems_driver::site::SiteView::new(),
     });
     let mut devices = BTreeMap::new();
     for d in cfg.devices.iter().filter(|d| d.enabled != Some(false)) {
@@ -2239,6 +2305,7 @@ pub async fn run(
         config_path: opts.config_path.clone(),
         secrets_path: opts.secrets_path.clone(),
         last_blocked: BTreeSet::new(),
+        last_advice: Vec::new(),
     };
     // A fresh demo house starts with a month behind it.
     if openhems_api::demo_mode() {

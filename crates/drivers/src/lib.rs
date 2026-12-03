@@ -27,6 +27,7 @@ pub mod charge_amps;
 pub mod chargebig;
 pub mod chargepoint;
 pub mod chargeu;
+pub mod clever_pv;
 pub mod cognito;
 pub mod comlynx;
 pub mod composite;
@@ -393,6 +394,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    CleverPv(clever_pv::CleverPvConfig),
     SamsungDplug(samsung_dplug::SamsungDplugConfig),
     BraiinsOs(braiins_os::BraiinsOsConfig),
     HeatmiserV3(heatmiser_v3::HeatmiserV3Config),
@@ -839,6 +841,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::CleverPv(c) => Box::new(clever_pv::CleverPv::new(c.clone())),
         DriverConfig::SamsungDplug(c) => Box::new(samsung_dplug::SamsungDplug::new(
             c.clone(),
             shared.state_dir.clone(),
@@ -4127,6 +4130,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "clever_pv",
+        "clever-PV",
+        "Sends the site's figures to clever-PV; with remote control, clever-PV can hold the batteries or charge them from the grid",
+        &[],
+        &[
+            f("url", "text", true, None),
+            f("remote_control", "bool", false, Some("false")),
+            f("max_charge_power", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4919,6 +4933,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "clever_pv" => &["control_input"],
         "samsung_dplug" => &["load"],
         "braiins_os" => &["load"],
         "heatmiser_v3" => &["load"],
@@ -5337,6 +5352,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("clever-pv", "clever_pv"),
             ("samsung dplug", "samsung_dplug"),
             ("braiins", "braiins_os"),
             ("heatmiser prt", "heatmiser_v3"),
