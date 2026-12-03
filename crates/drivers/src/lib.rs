@@ -2322,7 +2322,10 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "esphome_device",
         "ESPHome",
         "Any device with ESPHome (native API)",
-        &["ESPHome devices"],
+        &[
+            "ESPHome devices",
+            "CircuitSetup Expandable 6 Channel ESP32 Energy Meter",
+        ],
         &[
             HOST,
             f("port", "number", false, Some("6053")),
