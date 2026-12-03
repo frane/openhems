@@ -790,6 +790,7 @@
 "p_station_id" = "ID de l'installation"
 "p_rated_power" = "Puissance nominale (W)"
 "p_unit_id" = "ID de l'unité"
+"p_voltage" = "Tension pour l'estimation de la puissance (V)"
 "p_pairing_code" = "Code d'appairage (six chiffres, sur la carte ou dans l'appli)"
 "p_pulses_per_kwh" = "Impulsions du compteur (imp/kWh)"
 "p_ident_key" = "Clé d'identification (16 chiffres hex, firmware 8)"

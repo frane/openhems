@@ -790,6 +790,7 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_voltage" = "Spanning voor de vermogensschatting (V)"
 "p_pairing_code" = "Koppelcode (zes cijfers, van de kaart of uit de app)"
 "p_pulses_per_kwh" = "Pulsen van de meter (imp/kWh)"
 "p_ident_key" = "Identificatiesleutel (16 hex-cijfers, firmware 8)"

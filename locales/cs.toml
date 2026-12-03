@@ -790,6 +790,7 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_voltage" = "Napětí pro odhad výkonu (V)"
 "p_pairing_code" = "Párovací kód (šest číslic, z karty nebo aplikace)"
 "p_pulses_per_kwh" = "Počet impulzů elektroměru (imp/kWh)"
 "p_ident_key" = "Identifikační klíč (16 hex číslic, firmware 8)"

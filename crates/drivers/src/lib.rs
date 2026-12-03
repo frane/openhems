@@ -68,6 +68,7 @@ pub mod onewire;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod optolink;
+pub mod owl_cm160;
 pub mod plugwise;
 pub mod podpoint;
 pub mod powerpal_ble;
@@ -292,6 +293,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    OwlCm160(owl_cm160::OwlCm160Config),
     PowerpalBle(powerpal_ble::PowerpalBleConfig),
     GoodweSec1000(goodwe_sec1000::GoodweSec1000Config),
     SmaEnnexos(sma_ennexos::SmaEnnexosConfig),
@@ -638,6 +640,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::OwlCm160(c) => Box::new(owl_cm160::OwlCm160::new(c.clone())),
         DriverConfig::PowerpalBle(c) => Box::new(powerpal_ble::PowerpalBle::new(c.clone())),
         DriverConfig::GoodweSec1000(c) => Box::new(goodwe_sec1000::GoodweSec1000::new(c.clone())),
         DriverConfig::SmaEnnexos(c) => Box::new(sma_ennexos::SmaEnnexos::new(c.clone())),
@@ -2126,6 +2129,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "owl_cm160",
+        "OWL",
+        "Energy monitor with USB receiver (current clamp)",
+        &["OWL CM160"],
+        &[
+            f("device_path", "text", true, Some("/dev/ttyUSB0")),
+            f("voltage", "number", false, Some("230")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2764,6 +2777,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "owl_cm160" => &["meter"],
         "powerpal_ble" => &["meter"],
         "goodwe_sec1000" => &["grid", "inverter"],
         "sma_ennexos" => &["grid", "pv", "battery"],
@@ -3078,6 +3092,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("owl cm160", "owl_cm160"),
             ("powerpal", "powerpal_ble"),
             ("goodwe sec1000", "goodwe_sec1000"),
             ("sma tripower x", "sma_ennexos"),

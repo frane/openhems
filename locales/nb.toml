@@ -790,6 +790,7 @@
 "p_station_id" = "Anleggs-ID"
 "p_rated_power" = "Merkeeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_voltage" = "Spenning for effektanslaget (V)"
 "p_pairing_code" = "Paringskode (seks sifre, fra kortet eller appen)"
 "p_pulses_per_kwh" = "Målerens pulstall (imp/kWh)"
 "p_ident_key" = "Identifikasjonsnøkkel (16 heks-sifre, fastvare 8)"
