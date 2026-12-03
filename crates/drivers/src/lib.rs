@@ -91,6 +91,7 @@ pub mod knx;
 pub mod kraftplugg;
 pub mod lightwave_energy;
 pub mod livisi;
+pub mod loex;
 pub mod madoka_ble;
 pub mod maxsmart;
 pub mod meters;
@@ -349,6 +350,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Loex(loex::LoexConfig),
     Besmart(besmart::BesmartConfig),
     DuepiEvo(duepi_evo::DuepiEvoConfig),
     VaillantPlus(vaillant_plus::VaillantPlusConfig),
@@ -754,6 +756,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Loex(c) => Box::new(loex::Loex::new(c.clone())),
         DriverConfig::Besmart(c) => Box::new(besmart::Besmart::new(c.clone())),
         DriverConfig::DuepiEvo(c) => Box::new(duepi_evo::DuepiEvo::new(c.clone())),
         DriverConfig::VaillantPlus(c) => Box::new(vaillant_plus::VaillantPlus::new(c.clone())),
@@ -3321,6 +3324,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "loex",
+        "Loex",
+        "Radiant heating and cooling with the Xsmart controller (cloud)",
+        &["Loex Xsmart"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", true, None),
+            f("plant", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4090,6 +4105,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "loex" => &["sensor"],
         "besmart" => &["heat_pump"],
         "duepi_evo" => &["heat_pump"],
         "vaillant_plus" => &["heat_pump"],
@@ -4467,6 +4483,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("loex xsmart", "loex"),
             ("riello besmart boiler", "besmart"),
             ("duepi evo pellet stove", "duepi_evo"),
             ("vaillant plus china", "vaillant_plus"),
