@@ -612,6 +612,7 @@ pub async fn scan(opts: &Options, ocpp: Option<&crate::ocpp::Server>, known: &[S
                 driver: Some(DriverConfig::Ocpp {
                     charge_point: id.clone(),
                     max_current: 16.0,
+                    power_limit_key: None,
                 }),
                 suggested_id: slug(&id),
                 note: None,

@@ -550,6 +550,8 @@ pub struct OcppCharger {
     pub id: String,
     pub max_current: f64,
     profile_id: u64,
+    /// Limits go to this configuration key in W instead of a charging profile.
+    power_limit_key: Option<String>,
 }
 
 impl OcppCharger {
@@ -559,8 +561,19 @@ impl OcppCharger {
             id: id.into(),
             max_current,
             profile_id: 1,
+            power_limit_key: None,
         }
     }
+
+    pub fn with_power_limit_key(mut self, key: Option<String>) -> Self {
+        self.power_limit_key = key.filter(|k| !k.trim().is_empty());
+        self
+    }
+}
+
+/// The power of a current limit on three phases at 230 V, in whole W.
+pub fn three_phase_watts(amps: f64) -> i64 {
+    (amps * 230.0 * 3.0).round() as i64
 }
 
 #[async_trait]
@@ -739,7 +752,13 @@ impl Driver for OcppCharger {
             ),
             c => return Err(Error::Unsupported(format!("{c}"))),
         };
-        let (action, payload) = session.current_profile(amps, phases, self.profile_id);
+        let (action, payload) = match (&self.power_limit_key, phases, version) {
+            (Some(key), None, Version::V16) => (
+                "ChangeConfiguration",
+                json!({ "key": key, "value": three_phase_watts(amps).to_string() }),
+            ),
+            _ => session.current_profile(amps, phases, self.profile_id),
+        };
         let r = self
             .server
             .call(&self.id, action, payload)
@@ -751,7 +770,7 @@ impl Driver for OcppCharger {
         } else {
             ApplyOutcome::Ignored {
                 read_back: None,
-                detail: format!("SetChargingProfile: {status}"),
+                detail: format!("{action}: {status}"),
             }
         })
     }

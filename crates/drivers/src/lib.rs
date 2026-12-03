@@ -394,6 +394,10 @@ pub enum DriverConfig {
         charge_point: String,
         #[serde(default = "sixteen")]
         max_current: f64,
+        /// Configuration key that takes a power limit in W (`ChangeConfiguration`), for
+        /// chargers that do not follow charging profiles.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        power_limit_key: Option<String>,
     },
     /// A device speaking EEBUS (LPC Controllable System, MPC Monitored Unit).
     Eebus {
@@ -676,11 +680,11 @@ pub fn build_with(
         DriverConfig::Ocpp {
             charge_point,
             max_current,
-        } => Box::new(ocpp::OcppCharger::new(
-            shared.ocpp.clone(),
-            charge_point,
-            *max_current,
-        )),
+            power_limit_key,
+        } => Box::new(
+            ocpp::OcppCharger::new(shared.ocpp.clone(), charge_point, *max_current)
+                .with_power_limit_key(power_limit_key.clone()),
+        ),
         DriverConfig::SgReadyRelays { a, a_key, b, b_key } => Box::new(composite::SgReadyRelays::new(
             build_with(a, profiles, shared)?,
             a_key,
@@ -1642,6 +1646,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[
             f("charge_point", "text", true, None),
             f("max_current", "number", false, Some("16")),
+        ],
+    ),
+    (
+        "ocpp",
+        "IES",
+        "Keywatt DC charger (OCPP 1.6, power limit by configuration key)",
+        &["IES Keywatt Single CCS"],
+        &[
+            f("charge_point", "text", true, None),
+            f("max_current", "number", false, Some("16")),
+            f("power_limit_key", "fixed", true, Some("PowerLimit")),
         ],
     ),
     (
