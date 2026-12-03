@@ -175,6 +175,7 @@ pub mod wallbox_bapi;
 pub mod waterkotte;
 pub mod wattpilot;
 pub mod weg_solar;
+pub mod wf_rac;
 pub mod wolf;
 pub mod xcc;
 pub mod zendure;
@@ -361,6 +362,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    WfRac(wf_rac::WfRacConfig),
     PoolLab(pool_lab::PoolLabConfig),
     Intellipool(intellipool::IntellipoolConfig),
     IntelliCenter(intellicenter::IntelliCenterConfig),
@@ -778,6 +780,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::WfRac(c) => Box::new(wf_rac::WfRac::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::PoolLab(c) => Box::new(pool_lab::PoolLab::new(c.clone())),
         DriverConfig::Intellipool(c) => Box::new(intellipool::Intellipool::new(c.clone())),
         DriverConfig::IntelliCenter(c) => Box::new(intellicenter::IntelliCenter::new(c.clone())),
@@ -3643,6 +3646,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "wf_rac",
+        "Mitsubishi Heavy Industries",
+        "Air conditioners with the WF-RAC Wi-Fi module (local)",
+        &[
+            "Mitsubishi Heavy Industries SRK20ZS-WF",
+            "Mitsubishi Heavy Industries SRK35ZS-WF",
+            "Mitsubishi Heavy Industries WF-RAC Wi-Fi module",
+        ],
+        &[f("host", "text", true, None)],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4412,6 +4426,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "wf_rac" => &["heat_pump"],
         "pool_lab" => &["load"],
         "intellipool" => &["load"],
         "intelli_center" => &["load"],
@@ -4801,6 +4816,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("mitsubishi heavy wf-rac", "wf_rac"),
             ("pool lab pl35", "pool_lab"),
             ("pentair intellipool", "intellipool"),
             ("pentair intellicenter", "intelli_center"),
