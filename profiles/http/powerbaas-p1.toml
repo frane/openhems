@@ -1,0 +1,97 @@
+# Powerbaas P1 meter reader (local HTTP).
+#
+# GET / answers JSON with meterReading: powerUsage (W, negative while feeding in),
+# powerDeliverHigh / powerDeliverLow and powerReturnHigh / powerReturnLow (Wh), voltageL1..3,
+# currentL1..3, powerUsageL1..3 (W).
+id = "powerbaas-p1"
+vendor = "Powerbaas"
+model = "P1 meter (local HTTP)"
+description = "Grid meter: power, per-phase values, energy"
+url = "http://{host}"
+poll = "5s"
+products = ["Powerbaas P1 meter"]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+channel = "power"
+path = "/"
+pointer = "/meterReading/powerUsage"
+
+[[read]]
+channel = "energy_in"
+path = "/"
+pointer = "/meterReading/powerDeliverHigh"
+
+[[read]]
+channel = "energy_in"
+path = "/"
+pointer = "/meterReading/powerDeliverLow"
+add = true
+
+[[read]]
+channel = "energy_out"
+path = "/"
+pointer = "/meterReading/powerReturnHigh"
+
+[[read]]
+channel = "energy_out"
+path = "/"
+pointer = "/meterReading/powerReturnLow"
+add = true
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/"
+pointer = "/meterReading/powerUsageL1"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/"
+pointer = "/meterReading/voltageL1"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/"
+pointer = "/meterReading/currentL1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/"
+pointer = "/meterReading/powerUsageL2"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/"
+pointer = "/meterReading/voltageL2"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/"
+pointer = "/meterReading/currentL2"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/"
+pointer = "/meterReading/powerUsageL3"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/"
+pointer = "/meterReading/voltageL3"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/"
+pointer = "/meterReading/currentL3"

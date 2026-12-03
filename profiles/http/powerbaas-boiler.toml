@@ -1,0 +1,33 @@
+# Powerbaas Boiler Controller: continuously adjustable power for an electric water heater
+# (local HTTP).
+#
+# GET /api/status answers {heatingPercentage, errors}; POST /api/heat/watts with
+# {"watts": n} sets the heating power (the controller is calibrated to the heater).
+id = "powerbaas-boiler"
+vendor = "Powerbaas"
+model = "Boiler Controller (local HTTP)"
+description = "Water heater power controller: heating power set point"
+url = "http://{host}"
+poll = "10s"
+products = ["Powerbaas Boiler Controller"]
+quirks = [
+  "Run the calibration in the Powerbaas app first so the controller knows the heater's power.",
+]
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+# The heating level in percent, shown as status.
+[[read]]
+channel = "status"
+path = "/api/status"
+pointer = "/heatingPercentage"
+
+[[control]]
+control = "power_setpoint"
+method = "POST"
+path = "/api/heat/watts"
+body = "{\"watts\":{int}}"
+min = 0.0
+release = 0
