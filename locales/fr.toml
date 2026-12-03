@@ -790,6 +790,7 @@
 "p_station_id" = "ID de l'installation"
 "p_rated_power" = "Puissance nominale (W)"
 "p_unit_id" = "ID de l'unité"
+"p_indoor_unit" = "Numéro de l'unité intérieure (0 à 63)"
 "p_switch_dp" = "Point de données marche/arrêt"
 "p_water_dp" = "Point de données température de l'eau"
 "p_outdoor_dp" = "Point de données température extérieure"

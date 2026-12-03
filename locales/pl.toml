@@ -790,6 +790,7 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_indoor_unit" = "Numer jednostki wewnętrznej (0 do 63)"
 "p_switch_dp" = "Punkt danych wł./wył."
 "p_water_dp" = "Punkt danych temperatura wody"
 "p_outdoor_dp" = "Punkt danych temperatura zewnętrzna"

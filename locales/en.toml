@@ -790,6 +790,7 @@
 "p_station_id" = "Station ID"
 "p_rated_power" = "Rated power (W)"
 "p_unit_id" = "Unit ID"
+"p_indoor_unit" = "Indoor unit number (0 to 63)"
 "p_switch_dp" = "Data point on/off"
 "p_water_dp" = "Data point water temperature"
 "p_outdoor_dp" = "Data point outdoor temperature"

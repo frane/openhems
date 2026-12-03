@@ -790,6 +790,7 @@
 "p_station_id" = "Anleggs-ID"
 "p_rated_power" = "Merkeeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_indoor_unit" = "Nummer på innedelen (0 til 63)"
 "p_switch_dp" = "Datapunkt på/av"
 "p_water_dp" = "Datapunkt vanntemperatur"
 "p_outdoor_dp" = "Datapunkt utetemperatur"

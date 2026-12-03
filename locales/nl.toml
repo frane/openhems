@@ -790,6 +790,7 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_indoor_unit" = "Nummer van de binnenunit (0 tot 63)"
 "p_switch_dp" = "Datapunt aan/uit"
 "p_water_dp" = "Datapunt watertemperatuur"
 "p_outdoor_dp" = "Datapunt buitentemperatuur"

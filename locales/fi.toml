@@ -790,6 +790,7 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_indoor_unit" = "Sisäyksikön numero (0–63)"
 "p_switch_dp" = "Datapiste päälle/pois"
 "p_water_dp" = "Datapiste veden lämpötila"
 "p_outdoor_dp" = "Datapiste ulkolämpötila"

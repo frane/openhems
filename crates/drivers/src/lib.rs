@@ -19,6 +19,7 @@ pub mod chargeu;
 pub mod cognito;
 pub mod comlynx;
 pub mod composite;
+pub mod d3net;
 pub mod daikin_hotwater;
 pub mod defa;
 pub mod dess;
@@ -302,6 +303,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    D3net(d3net::D3netConfig),
     DaikinHotWater(daikin_hotwater::DaikinHotWaterConfig),
     SmartGuard(smartguard::SmartGuardConfig),
     Rego(rego::RegoConfig),
@@ -660,6 +662,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::D3net(c) => Box::new(d3net::D3net::new(c.clone())),
         DriverConfig::DaikinHotWater(c) => Box::new(daikin_hotwater::DaikinHotWater::new(c.clone())),
         DriverConfig::SmartGuard(c) => Box::new(smartguard::SmartGuard::new(c.clone())),
         DriverConfig::Rego(c) => Box::new(rego::Rego::new(c.clone())),
@@ -2315,6 +2318,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST],
     ),
     (
+        "d3net",
+        "Daikin",
+        "VRV / Sky Air indoor units through the DIII-Net Modbus adapter",
+        &["Daikin DTA116A51", "Daikin VRV"],
+        &[
+            HOST,
+            f("port", "number", false, Some("502")),
+            f("unit_id", "number", false, Some("1")),
+            f("indoor_unit", "number", false, Some("0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2954,6 +2969,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "d3net" => &["heat_pump"],
         "daikin_hot_water" => &["heat_pump"],
         "smart_guard" => &["heat_pump"],
         "rego" => &["heat_pump"],
@@ -3281,6 +3297,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("daikin diii-net dta116a51", "d3net"),
             ("daikin airbase hot water", "daikin_hot_water"),
             ("meier tobler smartguard", "smart_guard"),
             ("rego 600 heat pump", "rego"),
