@@ -883,6 +883,7 @@
 "p_session_cookie" = "Plik cookie sesji portalu (po zalogowaniu w przeglądarce)"
 "p_asset_id" = "Numer przyłącza (puste dla pierwszego)"
 "p_dial_code" = "Numer kierunkowy kraju konta (np. 66)"
+"p_battery_id" = "ID baterii (puste dla pierwszej)"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

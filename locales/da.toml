@@ -883,6 +883,7 @@
 "p_session_cookie" = "Portalens sessionscookie (efter login i en browser)"
 "p_asset_id" = "Tilslutningsnummer (tom for det første)"
 "p_dial_code" = "Kontoens landekode (f.eks. 66)"
+"p_battery_id" = "Batteri-ID (tom for det første batteri)"
 "p_server" = "Server"
 "p_interval_min" = "Læs hvert (minutter)"
 "p_command_proxy" = "Adresse på kommandoproxy"

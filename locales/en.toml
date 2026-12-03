@@ -883,6 +883,7 @@
 "p_session_cookie" = "Session cookie of the portal (after signing in with a browser)"
 "p_asset_id" = "Asset number (empty for the first one)"
 "p_dial_code" = "Country calling code of the account (e.g. 66)"
+"p_battery_id" = "Battery ID (empty for the first battery)"
 "p_server" = "Server"
 "p_interval_min" = "Read every (minutes)"
 "p_command_proxy" = "Command proxy address"
