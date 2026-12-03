@@ -15,6 +15,7 @@ pub mod anker_solix;
 pub mod apcupsd;
 pub mod apsystems_ecu;
 pub mod base_power;
+pub mod battery_system;
 pub mod beem;
 pub mod besmart;
 pub mod bluetti_ble;
@@ -395,6 +396,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    BatterySystem(battery_system::BatterySystemConfig),
     NilanCts600(nilan_cts600::NilanCts600Config),
     CleverPv(clever_pv::CleverPvConfig),
     SamsungDplug(samsung_dplug::SamsungDplugConfig),
@@ -843,6 +845,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::BatterySystem(c) => Box::new(battery_system::BatterySystem::new(c.clone())),
         DriverConfig::NilanCts600(c) => Box::new(nilan_cts600::NilanCts600::new(c.clone())),
         DriverConfig::CleverPv(c) => Box::new(clever_pv::CleverPv::new(c.clone())),
         DriverConfig::SamsungDplug(c) => Box::new(samsung_dplug::SamsungDplug::new(
@@ -4156,6 +4159,27 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "battery_system",
+        "Battery inverter + BMS",
+        "Storage from a battery inverter (KACO blueplanet gridsave, REFU REFUstore, Sinexcel) and a separate BMS (BYD Battery-Box Commercial C130, Soltaro single rack A/B/C and cluster B/C, BMW i3 rack): limits passed on before every setpoint",
+        &[],
+        &[
+            f("bms", "text", true, Some("byd_c130")),
+            f("bms_host", "text", true, None),
+            f("bms_port", "number", false, Some("502")),
+            f("bms_unit", "number", false, None),
+            f("inverter", "text", true, Some("kaco_gridsave")),
+            f("inverter_host", "text", true, None),
+            f("inverter_port", "number", false, Some("502")),
+            f("inverter_unit", "number", false, None),
+            f("racks", "number", false, None),
+            f("modules", "number", false, None),
+            f("bms_username", "text", false, None),
+            f("bms_password", "password", false, None),
+            f("battery_index", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4948,6 +4972,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "battery_system" => &["battery"],
         "nilan_cts600" => &["heat_pump"],
         "clever_pv" => &["control_input"],
         "samsung_dplug" => &["load"],
@@ -5368,6 +5393,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("soltaro", "battery_system"),
             ("nilan cts600", "nilan_cts600"),
             ("clever-pv", "clever_pv"),
             ("samsung dplug", "samsung_dplug"),
