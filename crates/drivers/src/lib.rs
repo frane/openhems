@@ -101,6 +101,7 @@ pub mod rego;
 pub mod renogy_ble;
 pub mod revpi;
 pub mod rijndael;
+pub mod saj_ble;
 pub mod saj_esolar;
 pub mod samsung_ess;
 pub mod semp;
@@ -322,6 +323,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SajBle(saj_ble::SajBleConfig),
     SajEsolar(saj_esolar::SajEsolarConfig),
     FoxessCloud(foxess_cloud::FoxessCloudConfig),
     FroniusSolarweb(fronius_solarweb::FroniusSolarwebConfig),
@@ -700,6 +702,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SajBle(c) => Box::new(saj_ble::SajBle::new(c.clone())),
         DriverConfig::SajEsolar(c) => Box::new(saj_esolar::SajEsolar::new(c.clone())),
         DriverConfig::FoxessCloud(c) => Box::new(foxess_cloud::FoxessCloud::new(c.clone())),
         DriverConfig::FroniusSolarweb(c) => Box::new(fronius_solarweb::FroniusSolarweb::new(c.clone())),
@@ -2644,6 +2647,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "saj_ble",
+        "SAJ",
+        "Inverters with the MC20 Bluetooth module (local)",
+        &["SAJ MC20"],
+        &[
+            f("mac", "text", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3297,6 +3310,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "saj_ble" => &["pv"],
         "saj_esolar" => &["pv", "battery", "grid"],
         "foxess_cloud" => &["pv", "grid", "battery"],
         "fronius_solarweb" => &["pv", "grid", "battery"],
@@ -3647,6 +3661,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("saj mc20 bluetooth", "saj_ble"),
             ("saj esolar portal", "saj_esolar"),
             ("foxess cloud openapi", "foxess_cloud"),
             ("fronius solar.web query", "fronius_solarweb"),
