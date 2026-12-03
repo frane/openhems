@@ -33,6 +33,7 @@ pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
+pub mod emporia;
 pub mod energenie;
 pub mod energyflip;
 pub mod ep_cube;
@@ -313,6 +314,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Emporia(emporia::EmporiaConfig),
     ObiEnergy(obi_energy::ObiEnergyConfig),
     KraftPlugg(kraftplugg::KraftPluggConfig),
     SolarBuffer(solarbuffer::SolarBufferConfig),
@@ -682,6 +684,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Emporia(c) => Box::new(emporia::Emporia::new(c.clone())),
         DriverConfig::ObiEnergy(c) => {
             Box::new(obi_energy::ObiEnergy::new(c.clone(), shared.state_dir.clone()))
         }
@@ -2476,6 +2479,54 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "emporia",
+        "Emporia",
+        "Energy monitors (cloud)",
+        &["Emporia Vue 2", "Emporia Vue 3"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("kind", "fixed", true, Some("monitor")),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
+        "emporia",
+        "Emporia",
+        "EV chargers (cloud)",
+        &["Emporia EV Charger"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("kind", "fixed", true, Some("charger")),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
+        "emporia",
+        "Emporia",
+        "Smart outlets (cloud)",
+        &["Emporia Smart Plug"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("kind", "fixed", true, Some("outlet")),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
+        "emporia",
+        "Emporia",
+        "Vehicles linked in the Emporia app (cloud)",
+        &[],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("kind", "fixed", true, Some("vehicle")),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3129,6 +3180,10 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "emporia" if e.id == "emporia-monitor" => &["grid"],
+        "emporia" if e.id == "emporia-charger" => &["wallbox"],
+        "emporia" if e.id == "emporia-vehicle" => &["vehicle"],
+        "emporia" => &["load"],
         "obi_energy" => &["meter", "load"],
         "kraft_plugg" => &["meter"],
         "solar_buffer" => &["heating_rod"],
@@ -3467,6 +3522,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("emporia vue", "emporia"),
             ("obi energy tracker", "obi_energy"),
             ("kraftplugg haugaland", "kraft_plugg"),
             ("solarbuffer hub boiler", "solar_buffer"),
