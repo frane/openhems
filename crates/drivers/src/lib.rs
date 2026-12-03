@@ -182,6 +182,7 @@ pub mod tcl_home;
 pub mod tesla;
 pub mod thermia;
 pub mod tibber_pulse;
+pub mod tolo;
 pub mod toon;
 pub mod tsmart;
 pub mod tuya;
@@ -388,6 +389,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Tolo(tolo::ToloConfig),
     Nuheat(nuheat::NuheatConfig),
     Apcupsd(apcupsd::ApcupsdConfig),
     Zinvolt(zinvolt::ZinvoltConfig),
@@ -829,6 +831,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Tolo(c) => Box::new(tolo::Tolo::new(c.clone())),
         DriverConfig::Nuheat(c) => Box::new(nuheat::Nuheat::new(c.clone())),
         DriverConfig::Apcupsd(c) => Box::new(apcupsd::Apcupsd::new(c.clone())),
         DriverConfig::Zinvolt(c) => Box::new(zinvolt::Zinvolt::new(c.clone())),
@@ -4054,6 +4057,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "tolo",
+        "TOLO",
+        "Steam bath and sauna controllers (TOLO App Box) on the local network",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", false, Some("51500")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4846,6 +4859,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "tolo" => &["load"],
         "nuheat" => &["load"],
         "apcupsd" => &["load", "battery"],
         "zinvolt" => &["battery", "pv"],
@@ -5259,6 +5273,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("tolo sauna", "tolo"),
             ("nuheat", "nuheat"),
             ("apcupsd", "apcupsd"),
             ("zinvolt", "zinvolt"),
