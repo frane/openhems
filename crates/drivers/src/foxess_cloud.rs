@@ -7,8 +7,9 @@
 //! `POST /op/v0/device/list` with `{currentPage, pageSize}` lists `data[].deviceSN`; `POST
 //! /op/v1/device/real/query` with `{sns: [..]}` answers `[{deviceSN, datas[] {variable,
 //! value, unit}}]` with `pvPower`, `feedinPower`, `gridConsumptionPower`, `batChargePower`,
-//! `batDischargePower` (magnitudes, kW) and `SoC` (%). The quota is 1440 calls a day per
-//! inverter and one call per second per interface.
+//! `batDischargePower` (magnitudes, kW), `invBatPower` (kW, negative while charging) and
+//! `SoC` (%). The quota is 1440 calls a day per inverter and one call per second per
+//! interface.
 
 use async_trait::async_trait;
 use md5::{Digest, Md5};
@@ -203,12 +204,12 @@ impl Driver for FoxessCloud {
             );
         }
         if self.battery {
-            if let (Some(c), Some(dc)) = (var_w(&d, "batChargePower"), var_w(&d, "batDischargePower")) {
-                push(
-                    "battery",
-                    Channel::Power,
-                    Value::Power(Power::watts(c.abs() - dc.abs())),
-                );
+            let w = match (var_w(&d, "batChargePower"), var_w(&d, "batDischargePower")) {
+                (Some(c), Some(dc)) => Some(c.abs() - dc.abs()),
+                _ => var_w(&d, "invBatPower").map(|w| -w),
+            };
+            if let Some(w) = w {
+                push("battery", Channel::Power, Value::Power(Power::watts(w)));
             }
             if let Some(s) = var_w(&d, "SoC") {
                 push("battery", Channel::Soc, Value::Soc(Soc::percent(s)));
