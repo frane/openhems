@@ -1,0 +1,50 @@
+# nVent RAYCHEM SENZ thermostats (electric floor heating) through the SENZ cloud API (an
+# OAuth client from nVent: client ID, client secret and its registered redirect address).
+#
+# GET /Thermostat/{serial} answers currentTemperature and setPointTemperature in 0.01 °C
+# and isHeating (the heating relay is on). PUT /Mode/manual with serialNumber, temperature
+# (0.01 °C) and temperatureType 0 (absolute) sets a fixed set point.
+id = "nvent-senz"
+vendor = "nVent"
+model = "RAYCHEM SENZ thermostat (cloud)"
+description = "Floor heating thermostat through the SENZ cloud: room temperature, heating relay, set point"
+url = "https://api.senzthermostat.chemelex.com/api/v1"
+poll = "2m"
+products = ["nVent RAYCHEM SENZ WIFI"]
+quirks = [
+  "Needs an OAuth client from nVent (client ID, client secret, redirect address); then sign in here with the SENZ account.",
+  "The serial number is the serialNumber in the answer of GET /api/v1/Thermostat.",
+  "Writing the set point switches the thermostat to manual mode.",
+]
+
+[oauth]
+authorize = "https://id.senzthermostat.chemelex.com/connect/authorize"
+token = "https://id.senzthermostat.chemelex.com/connect/token"
+client_id = "{client_id}"
+client_secret = "{client_secret}"
+redirect_uri = "{redirect_uri}"
+scope = "restapi offline_access openid"
+
+[[assets]]
+key = "heating"
+kind = "load"
+
+[[read]]
+channel = "temperature"
+of = "room"
+path = "/Thermostat/{serial}"
+pointer = "/currentTemperature"
+scale = 0.01
+
+[[read]]
+channel = "active"
+path = "/Thermostat/{serial}"
+pointer = "/isHeating"
+
+[[control]]
+control = "temperature_setpoint"
+of = "room"
+method = "PUT"
+path = "/Mode/manual"
+body = "{\"serialNumber\":\"{serial}\",\"temperature\":{int},\"temperatureType\":0}"
+scale = 100.0
