@@ -1,8 +1,29 @@
-# Zendure Solarflow AC / Pro.
+# Zendure SolarFlow batteries over the local API (ZenSDK).
+#
+# GET /properties/report answers properties.packInputPower (W, discharging),
+# outputPackPower (W, charging) and electricLevel (%). POST /properties/write with
+# {"sn": <serial>, "properties": {...}} sets acMode (1 charge from the grid, 2 discharge to
+# the house) with inputLimit or outputLimit (W); smartMode 1 keeps the values in RAM instead
+# of flash.
 id = "zendure-solarflow-battery"
 vendor = "Zendure"
-model = "Solarflow AC / Pro"
-description = "Battery: power, state of charge"
+model = "SolarFlow AC / Pro / Mix (local API)"
+description = "Battery: power, state of charge, power setpoint"
+products = [
+  "Zendure SolarFlow 800",
+  "Zendure SolarFlow 800 Plus",
+  "Zendure SolarFlow 800 Pro",
+  "Zendure SolarFlow 1600 AC+",
+  "Zendure SolarFlow 2400 AC+",
+  "Zendure SolarFlow 2400 AC Pro",
+  "Zendure SolarFlow 3000 Mix AC+",
+  "Zendure SolarFlow 4000 Mix AC+",
+  "Zendure SolarFlow 4000 Mix Pro",
+]
+quirks = [
+  "Switch HEMS off in the Zendure app while OpenHEMS controls the battery; with HEMS on the device takes over again after a few seconds.",
+  "The serial number is the device's sn as shown in the app.",
+]
 
 [[assets]]
 key = "battery"
@@ -27,3 +48,13 @@ asset = "battery"
 channel = "soc"
 path = "/properties/report"
 pointer = "/properties/electricLevel"
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+method = "POST"
+path = "/properties/write"
+body = "{\"sn\":\"{serial}\",\"properties\":{\"acMode\":1,\"inputLimit\":{int},\"smartMode\":1}}"
+when_negative = { method = "POST", path = "/properties/write", body = "{\"sn\":\"{serial}\",\"properties\":{\"acMode\":2,\"outputLimit\":{int},\"smartMode\":1}}" }
+when_zero = { method = "POST", path = "/properties/write", body = "{\"sn\":\"{serial}\",\"properties\":{\"acMode\":2,\"outputLimit\":0,\"smartMode\":1}}" }
+release = 0.0
