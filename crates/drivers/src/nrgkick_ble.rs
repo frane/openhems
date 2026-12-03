@@ -526,6 +526,12 @@ pub(crate) mod bluez {
             c.get().await.map_err(err)
         }
 
+        /// Drops the connection so that other centrals (such as a phone app) can connect.
+        pub async fn disconnect(&self) -> Result<()> {
+            let d = proxy(&self.conn, self.device.as_str(), "org.bluez.Device1").await?;
+            d.call("Disconnect", &()).await.map_err(err)
+        }
+
         /// Whether the device is still connected.
         pub async fn connected(&self) -> bool {
             match proxy(&self.conn, self.device.as_str(), "org.bluez.Device1").await {

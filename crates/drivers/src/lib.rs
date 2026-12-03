@@ -124,6 +124,7 @@ pub mod panasonic_cc;
 pub mod plugwise;
 pub mod podpoint;
 pub mod pool_lab;
+pub mod powerni_keypad;
 pub mod powerpal_ble;
 pub mod powersensor;
 pub mod powervault;
@@ -368,6 +369,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    PowerniKeypad(powerni_keypad::PowerniKeypadConfig),
     HughesWatchdog(hughes_watchdog::HughesWatchdogConfig),
     Miraie(miraie::MiraieConfig),
     PanasonicCc(panasonic_cc::PanasonicCcConfig),
@@ -792,6 +794,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::PowerniKeypad(c) => Box::new(powerni_keypad::PowerniKeypad::new(c.clone())),
         DriverConfig::HughesWatchdog(c) => Box::new(hughes_watchdog::HughesWatchdog::new(c.clone())),
         DriverConfig::Miraie(c) => Box::new(miraie::Miraie::new(c.clone())),
         DriverConfig::PanasonicCc(c) => Box::new(panasonic_cc::PanasonicCc::new(
@@ -3780,6 +3783,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "powerni_keypad",
+        "Power NI",
+        "Keypad+ prepayment meters over Bluetooth, paired once with the keypad PIN",
+        &["Power NI Keypad+"],
+        &[
+            f("mac", "text", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4558,6 +4571,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "powerni_keypad" => &["grid"],
         "hughes_watchdog" => &["load"],
         "miraie" => &["heat_pump"],
         "panasonic_cc" => &["heat_pump"],
@@ -4954,6 +4968,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("power ni", "powerni_keypad"),
             ("power watchdog", "hughes_watchdog"),
             ("panasonic miraie", "miraie"),
             ("panasonic comfort cloud", "panasonic_cc"),
