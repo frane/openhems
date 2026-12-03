@@ -122,3 +122,11 @@ value = 60000
 [keepalive]
 every = "20s"
 writes = [{ table = "holding", address = 257, value = 60000 }]
+
+# UID of the RFID card that started charging (firmware with RFID support).
+[[read]]
+channel = "identifier"
+table = "input"
+address = 2002
+type = { hex = 6 }
+every = 3

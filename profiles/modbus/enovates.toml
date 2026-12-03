@@ -104,3 +104,11 @@ min = 0.0
 max = 32.0
 zero_below = 6.0
 release = -0.001
+
+# Token of the session.
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 401
+type = { string = 16 }
+every = 3

@@ -840,7 +840,7 @@ impl Driver for ProfileDriver {
             for (reg, slot) in [(info.serial, 0), (info.firmware, 1)] {
                 let Some(r) = reg else { continue };
                 let s = match r.ty {
-                    RegType::Str(n) | RegType::Utf16(n) | RegType::StrSwapped(n) => {
+                    RegType::Str(n) | RegType::Utf16(n) | RegType::StrSwapped(n) | RegType::Hex(n) => {
                         decode_text(&self.bus.read(self.unit, r.table, r.address, n).await?, r.ty)
                     }
                     _ => self
@@ -920,10 +920,7 @@ impl Driver for ProfileDriver {
                     .map(|i| words.get(&(r.reg.table, r.reg.address + i)).copied())
                     .collect()
             };
-            if matches!(
-                r.reg.ty,
-                RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)
-            ) {
+            if r.reg.ty.is_text() {
                 let w = match cached {
                     Some(w) => w,
                     None => match self

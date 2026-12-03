@@ -122,3 +122,11 @@ table = "holding"
 address = 102
 value = 300
 write = "single"
+
+# Identification of the session.
+[[read]]
+channel = "identifier"
+table = "input"
+address = 1040
+type = { string = 20 }
+every = 3

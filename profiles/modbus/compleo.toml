@@ -99,3 +99,11 @@ register = { table = "holding", address = 256, write = "single" }
 min = 0.0
 max = 22000.0
 zero_below = 1380.0
+
+# Id tag of the session (connector 1).
+[[read]]
+channel = "identifier"
+table = "input"
+address = 4096
+type = { string = 10 }
+every = 3

@@ -126,3 +126,11 @@ table = "holding"
 address = 12294
 value = 60
 write = "multiple"
+
+# Last RFID card.
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 4124
+type = { hex = 2 }
+every = 3

@@ -138,3 +138,11 @@ control = "phases"
 register = { table = "holding", address = 501, write = "multiple" }
 min = 1.0
 max = 3.0
+
+# UID of the RFID card that started charging.
+[[read]]
+channel = "identifier"
+table = "input"
+address = 2002
+type = { hex = 6 }
+every = 3

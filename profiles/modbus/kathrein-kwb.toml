@@ -128,3 +128,11 @@ min = 0.0
 max = 32.0
 zero_below = 6.0
 before = [{ table = "holding", address = 160, value = 32768, write = "single" }]
+
+# RFID tag of the session.
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 112
+type = { string = 24 }
+every = 3

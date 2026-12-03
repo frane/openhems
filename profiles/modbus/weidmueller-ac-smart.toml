@@ -126,3 +126,11 @@ table = "holding"
 address = 11000
 value = 1
 write = "single"
+
+# UID of the RFID tag.
+[[read]]
+channel = "identifier"
+table = "holding"
+address = 1000
+type = { string = 11 }
+every = 3

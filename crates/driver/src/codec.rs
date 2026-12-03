@@ -25,6 +25,10 @@ pub enum RegType {
     /// ASCII string over `n` registers with the two bytes of each register swapped.
     #[serde(rename = "string_swapped")]
     StrSwapped(u16),
+    /// Raw bytes over `n` registers as lower-case hex (RFID UIDs, vehicle ids); empty
+    /// while all bytes are zero.
+    #[serde(rename = "hex")]
+    Hex(u16),
 }
 
 impl RegType {
@@ -33,8 +37,16 @@ impl RegType {
             Self::U16 | Self::I16 | Self::Bit(_) => 1,
             Self::U32 | Self::I32 | Self::F32 => 2,
             Self::U64 | Self::I64 | Self::F64 => 4,
-            Self::Str(n) | Self::Utf16(n) | Self::StrSwapped(n) => n,
+            Self::Str(n) | Self::Utf16(n) | Self::StrSwapped(n) | Self::Hex(n) => n,
         }
+    }
+
+    /// Whether the register holds text rather than a number.
+    pub fn is_text(self) -> bool {
+        matches!(
+            self,
+            Self::Str(_) | Self::Utf16(_) | Self::StrSwapped(_) | Self::Hex(_)
+        )
     }
 
     /// SunSpec "not implemented" markers.
@@ -78,14 +90,7 @@ pub fn decode(words: &[u16], ty: RegType, order: WordOrder) -> Option<f64> {
     if words.len() < n {
         return None;
     }
-    let w = ordered(
-        &words[..n],
-        if matches!(ty, RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_)) {
-            WordOrder::Big
-        } else {
-            order
-        },
-    );
+    let w = ordered(&words[..n], if ty.is_text() { WordOrder::Big } else { order });
     let u64v = w.iter().fold(0u64, |acc, x| (acc << 16) | u64::from(*x));
     Some(match ty {
         RegType::U16 => f64::from(w[0]),
@@ -97,7 +102,7 @@ pub fn decode(words: &[u16], ty: RegType, order: WordOrder) -> Option<f64> {
         RegType::F32 => f64::from(f32::from_bits(u64v as u32)),
         RegType::F64 => f64::from_bits(u64v),
         RegType::Bit(b) => f64::from((w[0] >> b) & 1),
-        RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_) => return None,
+        RegType::Str(_) | RegType::Utf16(_) | RegType::StrSwapped(_) | RegType::Hex(_) => return None,
     })
 }
 
@@ -108,6 +113,14 @@ pub fn decode_text(words: &[u16], ty: RegType) -> String {
             .trim_end_matches(['\0', ' '])
             .trim()
             .to_owned(),
+        RegType::Hex(_) => {
+            let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_be_bytes()).collect();
+            if bytes.iter().all(|b| *b == 0) {
+                String::new()
+            } else {
+                bytes.iter().map(|b| format!("{b:02x}")).collect()
+            }
+        }
         RegType::StrSwapped(_) => {
             let swapped: Vec<u16> = words.iter().map(|w| w.swap_bytes()).collect();
             decode_string(&swapped)
@@ -154,7 +167,7 @@ pub fn encode(value: f64, ty: RegType, order: WordOrder) -> Vec<u16> {
             vec![(v >> 48) as u16, (v >> 32) as u16, (v >> 16) as u16, v as u16]
         }
         RegType::Bit(b) => vec![u16::from(value != 0.0) << b],
-        RegType::Str(n) | RegType::Utf16(n) | RegType::StrSwapped(n) => vec![0; n as usize],
+        RegType::Str(n) | RegType::Utf16(n) | RegType::StrSwapped(n) | RegType::Hex(n) => vec![0; n as usize],
     };
     ordered(&words, order)
 }
@@ -190,5 +203,7 @@ mod tests {
         assert_eq!(decode(&[0b100], RegType::Bit(2), WordOrder::Big), Some(1.0));
         assert_eq!(decode_string(&[0x5349, 0x4720, 0x0000]), "SIG");
         assert!(RegType::I16.is_unimplemented(&[0x8000]));
+        assert_eq!(decode_text(&[0x04a1, 0xb2c3], RegType::Hex(2)), "04a1b2c3");
+        assert_eq!(decode_text(&[0, 0], RegType::Hex(2)), "");
     }
 }

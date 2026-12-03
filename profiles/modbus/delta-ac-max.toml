@@ -63,3 +63,11 @@ register = { table = "holding", address = 1600, type = "u32", write = "multiple"
 min = 0.0
 max = 22000.0
 zero_below = 1380.0
+
+# Authentication id of the session (connector 1).
+[[read]]
+channel = "identifier"
+table = "input"
+address = 1100
+type = { string = 20 }
+every = 3

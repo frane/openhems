@@ -85,3 +85,19 @@ tolerance = 0.1
 hold_on_zero = true
 when_zero = [{ table = "holding", address = 100, type = "u32", value = 1547 }]
 release = 63.0
+
+# RFID or app id tag of the session.
+[[read]]
+channel = "identifier"
+table = "input"
+address = 122
+type = { string = 10 }
+every = 3
+
+# The vehicle's id (EVCCID) over ISO 15118, read last so it takes precedence.
+[[read]]
+channel = "identifier"
+table = "input"
+address = 118
+type = { hex = 4 }
+every = 3
