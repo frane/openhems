@@ -66,6 +66,7 @@ pub mod hoymiles_cloud;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
 pub mod ingeteam;
+pub mod isypower;
 pub mod kaco_hybrid10;
 pub mod kaco_nh3;
 pub mod kasa;
@@ -326,6 +327,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Isypower(isypower::IsypowerConfig),
     Siseli(siseli::SiseliConfig),
     HoymilesCloud(hoymiles_cloud::HoymilesCloudConfig),
     GrowattShiner(growatt_shiner::GrowattShinerConfig),
@@ -708,6 +710,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Isypower(c) => Box::new(isypower::Isypower::new(c.clone())),
         DriverConfig::Siseli(c) => Box::new(siseli::Siseli::new(c.clone())),
         DriverConfig::HoymilesCloud(c) => Box::new(hoymiles_cloud::HoymilesCloud::new(c.clone())),
         DriverConfig::GrowattShiner(c) => Box::new(growatt_shiner::GrowattShiner::new(c.clone())),
@@ -2701,6 +2704,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "isypower",
+        "Materfrance",
+        "Isypower installations through Isypower Cloud",
+        &["Isypower"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3375,6 +3389,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "isypower" => &["pv", "battery"],
         "siseli" => &["pv", "battery"],
         "hoymiles_cloud" => &["pv", "battery"],
         "growatt_shiner" => &["pv", "grid", "battery"],
@@ -3729,6 +3744,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("isypower materfrance", "isypower"),
             ("solar of things siseli", "siseli"),
             ("hoymiles s-miles home cloud", "hoymiles_cloud"),
             ("growatt shiner cloud", "growatt_shiner"),
