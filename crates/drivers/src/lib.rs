@@ -149,6 +149,7 @@ pub mod toon;
 pub mod tsmart;
 pub mod tuya;
 pub mod ugreen_ble;
+pub mod vaillant_plus;
 pub mod vaillant_vsmart;
 pub mod vehicle_charger;
 pub mod vehicles;
@@ -346,6 +347,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    VaillantPlus(vaillant_plus::VaillantPlusConfig),
     VaillantVsmart(vaillant_vsmart::VaillantVsmartConfig),
     Centrometal(centrometal::CentrometalConfig),
     MadokaBle(madoka_ble::MadokaBleConfig),
@@ -748,6 +750,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::VaillantPlus(c) => Box::new(vaillant_plus::VaillantPlus::new(c.clone())),
         DriverConfig::VaillantVsmart(c) => Box::new(vaillant_vsmart::VaillantVsmart::new(c.clone())),
         DriverConfig::Centrometal(c) => Box::new(centrometal::Centrometal::new(c.clone())),
         DriverConfig::MadokaBle(c) => Box::new(madoka_ble::MadokaBle::new(c.clone())),
@@ -3000,11 +3003,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "base_power",
         "Base Power",
         "Home batteries through the Base app (sign-in code by e-mail)",
-        &[
-            "Base Power home battery",
-            "Base Power Core",
-            "Base Power dual battery",
-        ],
+        &["Base Power home battery"],
         &[
             f("email", "text", true, None),
             f("address_id", "text", false, None),
@@ -3089,11 +3088,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "energytrak",
         "Briggs & Stratton",
         "Standby generators through EnergyTrak (paste the sign-in link from the e-mail)",
-        &[
-            "Briggs & Stratton standby generator",
-            "Briggs & Stratton PowerProtect",
-            "Briggs & Stratton Fortress",
-        ],
+        &["Briggs & Stratton standby generator"],
         &[
             f("email", "text", true, None),
             f("site_id", "text", false, None),
@@ -3208,11 +3203,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "tcl_heat_pump",
         "TCL",
         "Air-to-water heat pumps through the TCL Home cloud",
-        &[
-            "TCL air-to-water heat pump",
-            "TCL TACM monobloc heat pump",
-            "TCL split heat pump",
-        ],
+        &["TCL air-to-water heat pump", "TCL ATW R290 heat pump"],
         &[
             f("username", "text", true, None),
             f("password", "password", true, None),
@@ -3251,10 +3242,11 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "Pellet and wood boilers through the web-boiler portal (CM WiFi box)",
         &[
             "Centrometal PelTec",
-            "Centrometal BioTec",
-            "Centrometal BioTec Plus",
-            "Centrometal CM Pelet-set",
-            "Centrometal EKO-CK P",
+            "Centrometal PelTec-lambda",
+            "Centrometal BioTec-L",
+            "Centrometal BioTec-Plus",
+            "Centrometal Cm Pelet-set",
+            "Centrometal EKO-CK P with Cm Pelet-set",
         ],
         &[
             f("username", "text", true, None),
@@ -3288,6 +3280,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("client_id", "text", false, Some("na_client_android_sdbg")),
             f("user_prefix", "text", false, Some("sdbg")),
             f("app_version", "text", false, Some("1.3.0.4")),
+        ],
+    ),
+    (
+        "vaillant_plus",
+        "Vaillant",
+        "Boilers on the Vaillant Plus app (China)",
+        &["Vaillant boiler on Vaillant Plus"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
         ],
     ),
     (
@@ -4060,6 +4063,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "vaillant_plus" => &["heat_pump"],
         "vaillant_vsmart" => &["heat_pump"],
         "centrometal" => &["heat_pump"],
         "madoka_ble" => &["heat_pump"],
@@ -4434,6 +4438,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("vaillant plus china", "vaillant_plus"),
             ("vaillant vsmart netatmo", "vaillant_vsmart"),
             ("centrometal web boiler", "centrometal"),
             ("daikin madoka bluetooth", "madoka_ble"),
