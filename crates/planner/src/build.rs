@@ -8,7 +8,7 @@ use openhems_forecast::Forecast;
 use openhems_forecast::weather::WeatherForecast;
 use openhems_model::{
     Asset, AssetId, AssetKind, Channel, CopPoint, Direction, Goal, HeatPumpParams, HotWaterTank, Site,
-    SiteState, Strictness, Target, TempRole,
+    SiteState, Strictness, Target, TempRole, Value,
 };
 use openhems_tariff::PriceCurve;
 use openhems_units::{Co2Intensity, Interval, Power, Temperature, interval};
@@ -114,6 +114,23 @@ pub fn cop_at(points: &[CopPoint], outdoor: f64, flow: f64) -> f64 {
         sc += w * p.cop;
     }
     (sc / sw).clamp(1.0, 8.0)
+}
+
+/// The energy a vehicle asks for and when it wants to leave, as it reports them over
+/// ISO 15118 (first state that has both wins). Only a departure still ahead counts.
+fn vehicle_request(states: &[&openhems_model::AssetState], now: Timestamp) -> Option<(f64, Timestamp)> {
+    states.iter().find_map(|s| {
+        let wh = s
+            .get(Channel::EnergyRequest)
+            .and_then(|r| r.value.as_f64())
+            .filter(|w| *w > 0.0)?;
+        let by = s
+            .get(Channel::Departure)
+            .and_then(|r| r.value.as_f64())
+            .and_then(|t| Timestamp::from_second(t as i64).ok())
+            .filter(|t| *t > now)?;
+        Some((wh, by))
+    })
 }
 
 fn tank_capacity(t: &HotWaterTank) -> f64 {
@@ -296,7 +313,21 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
             }
             AssetKind::Wallbox => {
                 let Some(c) = a.charger() else { continue };
-                let car = site.children_of(&a.id).find(|x| x.kind == AssetKind::Vehicle);
+                // The vehicle the charger identified (RFID, eMAID or the ISO 15118 MAC
+                // address), else the one modelled behind it.
+                let ident = st
+                    .and_then(|s| s.get(Channel::Identifier))
+                    .and_then(|r| match &r.value {
+                        Value::Text(t) if !t.is_empty() => Some(t.as_str()),
+                        _ => None,
+                    });
+                let car = ident
+                    .and_then(|i| {
+                        site.assets
+                            .iter()
+                            .find(|v| v.vehicle().is_some_and(|p| p.identifiers.iter().any(|x| x == i)))
+                    })
+                    .or_else(|| site.children_of(&a.id).find(|x| x.kind == AssetKind::Vehicle));
                 let connected = st
                     .and_then(|s| s.flag(Channel::VehicleConnected))
                     .unwrap_or(false);
@@ -313,7 +344,21 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                     .and_then(|v| v.max_current)
                     .map_or(c.max_current, |m| m.min(c.max_current));
                 let min_w = Power::from_current(c.min_current, c.voltage, min_phases).w();
+                // What the vehicle reports itself (ISO 15118 or its cloud): on the vehicle,
+                // else on the charger.
+                let ev_states: Vec<_> = car
+                    .and_then(|v| inp.state.asset(&v.id))
+                    .into_iter()
+                    .chain(st)
+                    .collect();
+                let reported = ev_states
+                    .iter()
+                    .find_map(|s| s.get(Channel::MaxChargePower))
+                    .and_then(|r| r.value.as_power())
+                    .map(|p| p.w())
+                    .filter(|w| *w > 0.0);
                 let max_w = Power::from_current(max_current, c.voltage, phases).w();
+                let max_w = reported.map_or(max_w, |r| max_w.min(r).max(min_w));
                 let eta = vp.map_or(0.9, |v| v.charge_efficiency);
                 let room_wh = match (capacity, car_soc) {
                     (Some(cap), Some(s)) => (1.0 - s.as_fraction()) * cap,
@@ -342,7 +387,15 @@ pub fn build(inp: &Inputs<'_>) -> Result<Problem, String> {
                         });
                         (need, dl, g.strictness, g.max_price.map(|p| p.as_per_kwh()))
                     }
-                    None => (0.0, None, Strictness::Opportunistic, None),
+                    // No goal set: the vehicle's own request (ISO 15118 charging needs),
+                    // energy by its departure time.
+                    None => match vehicle_request(&ev_states, inp.now) {
+                        Some((wh, by)) => {
+                            let dl = steps.iter().rposition(|s| s.end <= by).or(Some(0));
+                            (wh, dl, Strictness::Required, None)
+                        }
+                        None => (0.0, None, Strictness::Opportunistic, None),
+                    },
                 };
                 let not_before = goal.and_then(|g| g.not_before);
                 let available = steps

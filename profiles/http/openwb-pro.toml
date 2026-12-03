@@ -2,12 +2,12 @@
 #
 # GET /connect.php answers JSON with power_all (W), powers/currents/voltages per phase,
 # imported/exported (Wh), plug_state, charge_state, offered_current (A) and the vehicle's
-# state of charge as transmitted over ISO 15118 (soc_value, soc_timestamp). POST
-# ampere=<A> sets the current (0 stops), phasetarget=1|3 switches the phases.
+# state of charge as transmitted over ISO 15118 (soc_value, soc_timestamp), rfid_tag and
+# vehicle_id (the vehicle's ISO 15118 id). POST ampere=<A> sets the current (0 stops), phasetarget=1|3 switches the phases.
 id = "openwb-pro"
 vendor = "openWB"
 model = "Pro (local HTTP)"
-description = "Wallbox: status, power, energy, vehicle state of charge (ISO 15118), current limit"
+description = "Wallbox: status, power, energy, vehicle state of charge and id (ISO 15118), current limit, phase switching"
 url = "http://{host}"
 poll = "5s"
 products = ["openWB Pro"]
@@ -83,6 +83,19 @@ pointer = "/soc_value"
 channel = "identifier"
 path = "/connect.php"
 pointer = "/rfid_tag"
+
+# The vehicle's own id (ISO 15118), `--` while there is none; read last so it takes
+# precedence over the RFID tag.
+[[read]]
+channel = "identifier"
+path = "/connect.php"
+pointer = "/vehicle_id"
+
+[[control]]
+control = "phases"
+method = "POST"
+path = "/connect.php"
+body = "phasetarget={int}"
 
 [[control]]
 control = "current_limit"

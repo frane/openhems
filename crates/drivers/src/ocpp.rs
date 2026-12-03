@@ -597,6 +597,8 @@ impl Driver for OcppCharger {
                     capabilities: vec![
                         Capability::Reads(Channel::Soc),
                         Capability::Reads(Channel::MaxChargePower),
+                        Capability::Reads(Channel::EnergyRequest),
+                        Capability::Reads(Channel::Departure),
                     ],
                 },
             ],
@@ -676,6 +678,26 @@ impl Driver for OcppCharger {
                 "vehicle",
                 Channel::MaxChargePower,
                 Value::Power(Power::watts(w)),
+                now,
+            ));
+        }
+        if let Some(wh) = st.ev_energy_wh {
+            out.push(ChannelUpdate::new(
+                "vehicle",
+                Channel::EnergyRequest,
+                Value::Energy(Energy::wh(wh)),
+                now,
+            ));
+        }
+        if let Some(t) = st
+            .departure
+            .as_deref()
+            .and_then(|t| t.parse::<jiff::Timestamp>().ok())
+        {
+            out.push(ChannelUpdate::new(
+                "vehicle",
+                Channel::Departure,
+                Value::Number(t.as_second() as f64),
                 now,
             ));
         }

@@ -64,6 +64,8 @@ pub fn ha_meta(ch: Channel) -> (Option<&'static str>, Option<&'static str>, Opti
         | Channel::MaxDischargePower => (Some("power"), Some("W"), Some("measurement")),
         Channel::EnergyIn | Channel::EnergyOut => (Some("energy"), Some("Wh"), Some("total_increasing")),
         Channel::StoredEnergy => (Some("energy_storage"), Some("Wh"), Some("measurement")),
+        Channel::EnergyRequest => (Some("energy"), Some("Wh"), Some("measurement")),
+        Channel::Departure => (Some("timestamp"), None, None),
         Channel::PhaseCurrent(_) | Channel::CurrentLimit => (Some("current"), Some("A"), Some("measurement")),
         Channel::PhaseVoltage(_) => (Some("voltage"), Some("V"), Some("measurement")),
         Channel::Soc => (Some("battery"), Some("%"), Some("measurement")),
@@ -79,6 +81,11 @@ fn publish_value(ch: Channel, v: &openhems_model::Value) -> Option<String> {
         openhems_model::Value::Soc(s) => Some(format!("{:.1}", s.as_percent())),
         openhems_model::Value::Text(t) => Some(t.clone()),
         openhems_model::Value::Bool(b) => Some(if *b { "ON" } else { "OFF" }.into()),
+        openhems_model::Value::Number(x) if ch == Channel::Departure => {
+            jiff::Timestamp::from_second(*x as i64)
+                .ok()
+                .map(|t| t.to_string())
+        }
         _ => v.as_f64().map(|x| {
             if matches!(ch, Channel::EnergyIn | Channel::EnergyOut) {
                 format!("{x:.0}")

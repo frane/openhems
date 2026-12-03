@@ -1232,6 +1232,10 @@ impl Driver for HttpDriver {
                 let Some(t) = pointer_text(doc, &pointer) else {
                     continue;
                 };
+                // No identifier: empty or a placeholder such as `--`.
+                if r.channel == Channel::Identifier && t.chars().all(|c| c == '-') {
+                    continue;
+                }
                 let v = if r.true_when_text.is_empty() {
                     Value::Text(r.labels.get(&t).cloned().unwrap_or(t))
                 } else {

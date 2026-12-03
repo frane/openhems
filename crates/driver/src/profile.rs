@@ -522,7 +522,9 @@ pub fn channel_value(ch: Channel, x: f64, read: Option<&Read>) -> Value {
         | Channel::PowerLimit
         | Channel::MaxChargePower
         | Channel::MaxDischargePower => Value::Power(Power::watts(x)),
-        Channel::EnergyIn | Channel::EnergyOut | Channel::StoredEnergy => Value::Energy(Energy::wh(x)),
+        Channel::EnergyIn | Channel::EnergyOut | Channel::StoredEnergy | Channel::EnergyRequest => {
+            Value::Energy(Energy::wh(x))
+        }
         Channel::PhaseCurrent(_) | Channel::CurrentLimit => Value::Current(Current::amps(x)),
         Channel::Soc => Value::Soc(Soc::percent(x)),
         Channel::Temperature(_) => Value::Temperature(Temperature::celsius(x)),

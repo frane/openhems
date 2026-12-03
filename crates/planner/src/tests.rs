@@ -457,6 +457,72 @@ mod build {
         let charged: f64 = plan.device_energy_wh(&AssetId::new("wb"));
         assert!(charged * 0.9 >= 23_900.0, "{charged}");
     }
+
+    #[test]
+    fn vehicle_request_without_goal() {
+        // No goal set: the vehicle asks over ISO 15118 for 30 kWh by the morning and accepts
+        // at most 7 kW.
+        let site = site();
+        let now = t0();
+        let mut state = SiteState::default();
+        let set = |st: &mut SiteState, a: &str, c: Channel, v: Value| {
+            st.asset_mut(&AssetId::new(a)).set(c, v, now, Quality::Measured);
+        };
+        set(&mut state, "wb", Channel::VehicleConnected, Value::Bool(true));
+        set(
+            &mut state,
+            "car",
+            Channel::EnergyRequest,
+            Value::Energy(openhems_units::Energy::wh(30_000.0)),
+        );
+        let by: jiff::Timestamp = "2026-11-30T06:00:00Z".parse().unwrap();
+        set(
+            &mut state,
+            "car",
+            Channel::Departure,
+            Value::Number(by.as_second() as f64),
+        );
+        set(
+            &mut state,
+            "car",
+            Channel::MaxChargePower,
+            Value::Power(openhems_units::Power::watts(7000.0)),
+        );
+        let span = Interval::starting(now, core::time::Duration::from_secs(48 * 3600));
+        let prices = PriceCurve::new(
+            span.steps(core::time::Duration::from_secs(3600))
+                .into_iter()
+                .map(|s| PricePoint {
+                    quality: Quality::Final,
+                    ..PricePoint::new(s, Price::per_kwh(0.3))
+                })
+                .collect(),
+        );
+        let inputs = Inputs {
+            site: &site,
+            state: &state,
+            now,
+            horizon: Horizon::default(),
+            import_prices: &prices,
+            export_prices: None,
+            pv: None,
+            base_load: None,
+            heat_demand: BTreeMap::new(),
+            weather: None,
+            co2: None,
+            goals: &[],
+            appliances: &[],
+            export_cap: None,
+            objective: Objective::default(),
+            excluded: &[],
+            tariff: None,
+        };
+        let p = build(&inputs).unwrap();
+        let v = &p.vehicles[0];
+        assert!((v.energy_wh - 30_000.0).abs() < 1.0);
+        assert!(v.deadline.is_some());
+        assert!((v.max_w - 7000.0).abs() < 1.0);
+    }
 }
 
 #[test]

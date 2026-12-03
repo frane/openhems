@@ -96,6 +96,10 @@ pub enum Channel {
     Climate,
     /// Identifier of whoever started charging (RFID card, vehicle id), as text.
     Identifier,
+    /// Energy the vehicle asks for to reach its target (ISO 15118), as energy.
+    EnergyRequest,
+    /// When the vehicle wants to leave (ISO 15118), as seconds since the Unix epoch.
+    Departure,
     /// The tariff period the meter reports now, as text (e.g. Linky `HPJB`: peak hours of
     /// a blue Tempo day).
     TariffPeriod,
