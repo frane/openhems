@@ -50,6 +50,7 @@ pub mod fritz;
 pub mod fronius;
 pub mod fusionsolar;
 pub mod givenergy;
+pub mod gne;
 pub mod goe;
 pub mod goodwe_sec1000;
 pub mod gpio;
@@ -317,6 +318,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Gne(gne::GneConfig),
     SmartPvRouter(smart_pv_router::SmartPvRouterConfig),
     Beem(beem::BeemConfig),
     ElevenEnergy(eleven_energy::ElevenEnergyConfig),
@@ -690,6 +692,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Gne(c) => Box::new(gne::Gne::new(c.clone())),
         DriverConfig::SmartPvRouter(c) => Box::new(smart_pv_router::SmartPvRouter::new(c.clone())),
         DriverConfig::Beem(c) => Box::new(beem::Beem::new(c.clone())),
         DriverConfig::ElevenEnergy(c) => Box::new(eleven_energy::ElevenEnergy::new(c.clone())),
@@ -2571,6 +2574,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "gne",
+        "GNE",
+        "Micro inverters through the GNE open API (cloud)",
+        &["GNE micro inverter"],
+        &[
+            f("client_id", "text", true, None),
+            f("client_secret", "password", true, None),
+            f("device_id", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3224,6 +3238,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "gne" => &["pv"],
         "smart_pv_router" => &["heating_rod", "grid", "pv", "battery"],
         "beem" => &["battery", "pv", "grid"],
         "eleven_energy" => &["pv", "battery"],
@@ -3569,6 +3584,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("gne micro inverter", "gne"),
             ("smart electromation", "smart_pv_router"),
             ("beem battery", "beem"),
             ("eleven energy hybrid", "eleven_energy"),
