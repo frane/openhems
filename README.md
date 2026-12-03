@@ -41,11 +41,11 @@ Then open http://localhost:8080. The setup asks for your home, your devices and 
 
 ## Works with
 
-The [device list](https://openhems.net/#devices) has more than 400 entries: inverters and batteries (SMA, Fronius, Huawei, Sungrow, Sigenergy, Kostal and many more), wallboxes over OCPP, EEBUS or Modbus, heat pumps over EEBUS, eBUS, SG-Ready or Modbus, smart meters, Shelly, FRITZ!DECT, KNX, Home Assistant and cars through their makers' apps. Prices come from day-ahead markets across Europe or from suppliers such as Tibber, Octopus, aWATTar and Nomos.
+The [device list](https://openhems.net/#devices) has more than 700 entries and a search: inverters and batteries (SMA, Fronius, Huawei, Sungrow, Sigenergy, Kostal and many more), wallboxes over OCPP, EEBUS or Modbus, heat pumps over EEBUS, eBUS, SG-Ready or Modbus, smart meters, Shelly, FRITZ!DECT, KNX, Home Assistant and cars through their makers' apps. Prices come from day-ahead markets across Europe or from suppliers such as Tibber, Octopus, aWATTar and Nomos.
 
 ## Documentation
 
-[Getting started](docs/getting-started.md), [installation](docs/install.md), [vehicles](docs/vehicles.md) and [everything else](docs/README.md).
+[Getting started](docs/getting-started.md), [installation](docs/install.md), [devices](docs/devices.md), [vehicles](docs/vehicles.md) and [everything else](docs/README.md).
 
 ## License
 

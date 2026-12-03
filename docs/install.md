@@ -44,6 +44,8 @@ cargo build --release -p openhems
 # the program is target/release/openhems
 ```
 
+Older Samsung air conditioners (DPLUG, port 2878) only speak TLS 1.0, which needs OpenSSL. Their driver is left out of the downloads and the default build. To include it, install the OpenSSL development files (`libssl-dev` on Debian and Ubuntu) and build with `cargo build --release -p openhems --features dplug`.
+
 Building on a Raspberry Pi works but takes a while. Building for the Pi on a faster machine is quicker with [cross](https://github.com/cross-rs/cross): `cross build --release --target aarch64-unknown-linux-musl -p openhems`. The result is a static program that runs on any Linux, including Raspberry Pi OS.
 
 ## Run as a service

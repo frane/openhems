@@ -41,11 +41,11 @@ Dann http://localhost:8080 öffnen. Die Einrichtung fragt nach deinem Zuhause, d
 
 ## Funktioniert mit
 
-Die [Geräteliste](https://openhems.net/de/#devices) hat über 400 Einträge: Wechselrichter und Speicher (SMA, Fronius, Huawei, Sungrow, Sigenergy, Kostal und viele mehr), Wallboxen über OCPP, EEBUS oder Modbus, Wärmepumpen über EEBUS, eBUS, SG-Ready oder Modbus, Stromzähler, Shelly, FRITZ!DECT, KNX, Home Assistant und Autos über die Apps der Hersteller. Preise kommen von den Day-Ahead-Märkten in ganz Europa oder von Anbietern wie Tibber, Octopus, aWATTar und Nomos.
+Die [Geräteliste](https://openhems.net/de/#devices) hat über 700 Einträge und eine Suche: Wechselrichter und Speicher (SMA, Fronius, Huawei, Sungrow, Sigenergy, Kostal und viele mehr), Wallboxen über OCPP, EEBUS oder Modbus, Wärmepumpen über EEBUS, eBUS, SG-Ready oder Modbus, Stromzähler, Shelly, FRITZ!DECT, KNX, Home Assistant und Autos über die Apps der Hersteller. Preise kommen von den Day-Ahead-Märkten in ganz Europa oder von Anbietern wie Tibber, Octopus, aWATTar und Nomos.
 
 ## Dokumentation
 
-[Erste Schritte](docs/getting-started.md), [Installation](docs/install.md), [Fahrzeuge](docs/vehicles.de.md) und [alles Weitere](docs/README.md).
+[Erste Schritte](docs/getting-started.md), [Installation](docs/install.md), [Geräte](docs/devices.de.md), [Fahrzeuge](docs/vehicles.de.md) und [alles Weitere](docs/README.md).
 
 ## Lizenz
 
