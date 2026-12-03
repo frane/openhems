@@ -838,6 +838,7 @@
 "p_collector_port" = "Port som insamlaren ansluter till (8899)"
 "p_protocol" = "Protokoll (pi30, eller pi18 på nyare modeller)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb eller q1"
+"p_site_id" = "Anläggnings-ID (i portalens adress)"
 "p_address" = "Enhetsadress (dialekt short)"
 "p_hidraw" = "Grenuttagets USB-enhet (t.ex. /dev/hidraw0)"
 "p_socket" = "Uttag (1 till 4)"

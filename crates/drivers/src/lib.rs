@@ -125,6 +125,7 @@ pub mod smartbox;
 pub mod smartguard;
 pub mod smgw;
 pub mod solarbuffer;
+pub mod solaredge_optimizers;
 pub mod solax_micro;
 pub mod sunology;
 pub mod sunpower;
@@ -332,6 +333,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SolaredgeOptimizers(solaredge_optimizers::SolaredgeOptimizersConfig),
     Haipower(haipower::HaipowerConfig),
     EybondAscii(eybond_ascii::EybondAsciiConfig),
     Miio(miio::MiioConfig),
@@ -720,6 +722,9 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SolaredgeOptimizers(c) => {
+            Box::new(solaredge_optimizers::SolaredgeOptimizers::new(c.clone()))
+        }
         DriverConfig::Haipower(c) => Box::new(haipower::Haipower::new(c.clone())),
         DriverConfig::EybondAscii(c) => Box::new(eybond_ascii::EybondAscii::new(c.clone())),
         DriverConfig::Miio(c) => Box::new(miio::Miio::new(c.clone())),
@@ -2808,6 +2813,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "solaredge_optimizers",
+        "SolarEdge",
+        "Power optimizers (panel level) through the monitoring portal",
+        &[
+            "SolarEdge power optimizers",
+            "SolarEdge P-series optimizers",
+            "SolarEdge S-series optimizers",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("site_id", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3506,6 +3526,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "solaredge_optimizers" => &["pv"],
         "haipower" => &["pv", "battery", "load"],
         "eybond_ascii" => &["load", "pv", "battery"],
         "miio" => &["load"],
@@ -3866,6 +3887,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("solaredge optimizers panel", "solaredge_optimizers"),
             ("haipower sandisolar cloud", "haipower"),
             ("zl power gsiii eybond", "eybond_ascii"),
             ("xiaomi chuangmi plug miio", "miio"),

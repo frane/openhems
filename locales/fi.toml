@@ -838,6 +838,7 @@
 "p_collector_port" = "Portti, johon keräin ottaa yhteyden (8899)"
 "p_protocol" = "Protokolla (pi30, tai pi18 uudemmissa malleissa)"
 "p_dialect" = "Murre: g_ascii, 09c1, short, vphb tai q1"
+"p_site_id" = "Laitoksen tunnus (portaalin osoitteessa)"
 "p_address" = "Laitteen osoite (short-murre)"
 "p_hidraw" = "Jatkojohdon USB-laite (esim. /dev/hidraw0)"
 "p_socket" = "Pistorasia (1–4)"

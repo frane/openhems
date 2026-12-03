@@ -838,6 +838,7 @@
 "p_collector_port" = "Port, z którym łączy się kolektor (8899)"
 "p_protocol" = "Protokół (pi30 lub pi18 w nowszych modelach)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb lub q1"
+"p_site_id" = "ID instalacji (w adresie portalu)"
 "p_address" = "Adres urządzenia (dialekt short)"
 "p_hidraw" = "Urządzenie USB listwy (np. /dev/hidraw0)"
 "p_socket" = "Gniazdo (1 do 4)"

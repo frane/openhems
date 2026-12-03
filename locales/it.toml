@@ -838,6 +838,7 @@
 "p_collector_port" = "Porta a cui si collega il collettore (8899)"
 "p_protocol" = "Protocollo (pi30, o pi18 sui modelli più recenti)"
 "p_dialect" = "Dialetto: g_ascii, 09c1, short, vphb o q1"
+"p_site_id" = "ID impianto (nell'indirizzo del portale)"
 "p_address" = "Indirizzo del dispositivo (dialetto short)"
 "p_hidraw" = "Dispositivo USB della ciabatta (es. /dev/hidraw0)"
 "p_socket" = "Presa (da 1 a 4)"

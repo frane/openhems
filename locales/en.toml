@@ -838,6 +838,7 @@
 "p_collector_port" = "Port for the collector to connect to (8899)"
 "p_protocol" = "Protocol (pi30, or pi18 for newer models)"
 "p_dialect" = "Dialect: g_ascii, 09c1, short, vphb or q1"
+"p_site_id" = "Site ID (in the portal address)"
 "p_address" = "Device address (short dialect)"
 "p_hidraw" = "USB device of the strip (e.g. /dev/hidraw0)"
 "p_socket" = "Socket (1 to 4)"

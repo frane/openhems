@@ -838,6 +838,7 @@
 "p_collector_port" = "Port, som collectoren forbinder til (8899)"
 "p_protocol" = "Protokol (pi30, eller pi18 på nyere modeller)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb eller q1"
+"p_site_id" = "Anlægs-ID (i portalens adresse)"
 "p_address" = "Enhedsadresse (dialekt short)"
 "p_hidraw" = "Stikdåsens USB-enhed (f.eks. /dev/hidraw0)"
 "p_socket" = "Stikkontakt (1 til 4)"

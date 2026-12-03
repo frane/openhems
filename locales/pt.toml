@@ -838,6 +838,7 @@
 "p_collector_port" = "Porta à qual o coletor se liga (8899)"
 "p_protocol" = "Protocolo (pi30, ou pi18 em modelos mais recentes)"
 "p_dialect" = "Dialeto: g_ascii, 09c1, short, vphb ou q1"
+"p_site_id" = "ID da instalação (no endereço do portal)"
 "p_address" = "Endereço do equipamento (dialeto short)"
 "p_hidraw" = "Dispositivo USB da extensão (p. ex. /dev/hidraw0)"
 "p_socket" = "Tomada (1 a 4)"
