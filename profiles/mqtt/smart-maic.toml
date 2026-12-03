@@ -1,0 +1,118 @@
+# Smart MAIC energy meters (D101 single-phase, D103 three-phase) over MQTT.
+#
+# The meter publishes one JSON object to <prefix>/<device id>/JSON: W power drawn, rW power
+# fed back (W), Wh and rWh energy counters; the three-phase D103 adds V1..V3, A1..A3,
+# W1..W3 and rW1..rW3 per phase.
+id = "smart-maic"
+vendor = "Smart MAIC"
+model = "D101 / D103 (MQTT)"
+description = "Meter: power, energy, per-phase values"
+prefix_placeholder = "%base%"
+products = ["Smart MAIC D101", "Smart MAIC D103"]
+quirks = [
+  "Enter the topic up to the device id (for example smart-maic/123456) and point the meter's MQTT settings at the same broker with separate topics.",
+]
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+topic = "%base%/JSON"
+pointer = "/W"
+
+[[read]]
+channel = "power"
+topic = "%base%/JSON"
+pointer = "/rW"
+negate = true
+add = true
+
+[[read]]
+channel = "energy_in"
+topic = "%base%/JSON"
+pointer = "/Wh"
+
+[[read]]
+channel = "energy_out"
+topic = "%base%/JSON"
+pointer = "/rWh"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+topic = "%base%/JSON"
+pointer = "/W1"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+topic = "%base%/JSON"
+pointer = "/rW1"
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+topic = "%base%/JSON"
+pointer = "/V1"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+topic = "%base%/JSON"
+pointer = "/A1"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+topic = "%base%/JSON"
+pointer = "/W2"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+topic = "%base%/JSON"
+pointer = "/rW2"
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+topic = "%base%/JSON"
+pointer = "/V2"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+topic = "%base%/JSON"
+pointer = "/A2"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+topic = "%base%/JSON"
+pointer = "/W3"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+topic = "%base%/JSON"
+pointer = "/rW3"
+negate = true
+add = true
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+topic = "%base%/JSON"
+pointer = "/V3"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+topic = "%base%/JSON"
+pointer = "/A3"
