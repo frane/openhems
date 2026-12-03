@@ -1,0 +1,83 @@
+# LuxPower / EG4 inverters through a Monitor My Solar dongle over MQTT.
+#
+# The dongle publishes JSON to <dongle id>/inputbank1 with the values under "payload":
+# ppv1..ppv3 (PV power, W), soc (%), pcharge / pdischarge (battery, W), ptogrid / ptouser
+# (power fed into / drawn from the grid, W).
+id = "monitormysolar-luxpower"
+vendor = "LuxPower"
+model = "Inverter via Monitor My Solar dongle (MQTT)"
+description = "Grid, PV, battery: power, state of charge"
+prefix_placeholder = "%base%"
+products = ["Monitor My Solar dongle", "LuxPower inverters", "EG4 inverters"]
+quirks = [
+  "Enter the dongle id as topic and point the dongle's local MQTT server setting at the same broker.",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/ptouser"
+
+[[read]]
+asset = "grid"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/ptogrid"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/pcharge"
+
+[[read]]
+asset = "battery"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/pdischarge"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+topic = "%base%/inputbank1"
+pointer = "/payload/soc"
+
+[[read]]
+asset = "pv"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/ppv1"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/ppv2"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+topic = "%base%/inputbank1"
+pointer = "/payload/ppv3"
+negate = true
+add = true
