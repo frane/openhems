@@ -42,6 +42,7 @@ pub mod evduty;
 pub mod evnex;
 pub mod evsemaster;
 pub mod felicity;
+pub mod fhe_solar;
 pub mod fritz;
 pub mod fronius;
 pub mod fusionsolar;
@@ -103,6 +104,7 @@ pub mod smappee_ev;
 pub mod smartbox;
 pub mod smartguard;
 pub mod smgw;
+pub mod solarbuffer;
 pub mod solax_micro;
 pub mod sunology;
 pub mod sunpower;
@@ -309,6 +311,8 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SolarBuffer(solarbuffer::SolarBufferConfig),
+    FheSolar(fhe_solar::FheSolarConfig),
     HomeWizardV2(homewizard_v2::HomeWizardV2Config),
     MaxSmart(maxsmart::MaxSmartConfig),
     Bromic(bromic::BromicConfig),
@@ -674,6 +678,8 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SolarBuffer(c) => Box::new(solarbuffer::SolarBuffer::new(c.clone())),
+        DriverConfig::FheSolar(c) => Box::new(fhe_solar::FheSolar::new(c.clone())),
         DriverConfig::HomeWizardV2(c) => Box::new(homewizard_v2::HomeWizardV2::new(c.clone())),
         DriverConfig::MaxSmart(c) => Box::new(maxsmart::MaxSmart::new(c.clone())),
         DriverConfig::Bromic(c) => Box::new(bromic::Bromic::new(c.clone())),
@@ -2416,6 +2422,29 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST, f("token", "password", false, None)],
     ),
     (
+        "fhe_solar",
+        "FHE",
+        "Micro inverters through the FHE cloud",
+        &["FHE Master 1000"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
+        "solar_buffer",
+        "SolarBuffer",
+        "Hot water boilers through the SolarBuffer hub (local)",
+        &["SolarBuffer"],
+        &[
+            HOST,
+            f("port", "number", false, Some("5001")),
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3055,6 +3084,8 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "solar_buffer" => &["heating_rod"],
+        "fhe_solar" => &["pv"],
         "home_wizard_v2" => &["meter", "battery", "load"],
         "max_smart" => &["load"],
         "bromic" => &["load"],
@@ -3389,6 +3420,8 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("solarbuffer hub boiler", "solar_buffer"),
+            ("fhe master 1000", "fhe_solar"),
             ("homewizard api v2 plug-in battery", "home_wizard_v2"),
             ("max hauri maxsmart", "max_smart"),
             ("bromic smart heat link", "bromic"),
