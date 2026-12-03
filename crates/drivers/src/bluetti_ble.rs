@@ -67,7 +67,7 @@ pub fn updates(w: &[u16], now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let mut out = Vec::new();
     let mut push = |asset: &str, ch: Channel, v: Value| out.push(ChannelUpdate::new(asset, ch, v, now));
     if let Some(p) = w.first() {
-        push("pv", Channel::Power, Value::Power(Power::watts(f64::from(*p))));
+        push("pv", Channel::Power, Value::Power(Power::watts(-f64::from(*p))));
     }
     if let Some(p) = w.get(1) {
         push("grid", Channel::Power, Value::Power(Power::watts(f64::from(*p))));
@@ -185,7 +185,7 @@ mod tests {
         a.extend_from_slice(&c);
         let w = words(&a).unwrap();
         let u = updates(&w, jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(450.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-450.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(150.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(87.0)));
         assert!(words(&a[..10]).is_none());

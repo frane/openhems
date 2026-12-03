@@ -22,7 +22,7 @@ method = "POST"
 path = "/ApiStations/getStationInfo?stationID={station_id}"
 pointer = "/Data/Power"
 units = true
-
+negate = true
 [[read]]
 channel = "energy_out"
 method = "POST"

@@ -394,7 +394,7 @@ impl Driver for KacoHybrid10 {
                 out.push(ChannelUpdate::new(
                     "pv",
                     Channel::Power,
-                    Value::Power(Power::watts(first)),
+                    Value::Power(Power::watts(-first)),
                     now,
                 ));
             } else if (hash == java_hash(P_INT) || hash == java_hash(P_EXT)) && v.len() == 3 {

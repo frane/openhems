@@ -41,21 +41,21 @@ asset = "pv"
 channel = "power"
 table = "input"
 address = 7
-
+negate = true
 [[read]]
 asset = "pv"
 channel = "power"
 table = "input"
 address = 8
 add = true
-
+negate = true
 [[read]]
 asset = "pv"
 channel = "power"
 table = "input"
 address = 9
 add = true
-
+negate = true
 [[read]]
 asset = "battery"
 channel = "power"

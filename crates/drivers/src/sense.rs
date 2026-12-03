@@ -48,7 +48,7 @@ pub fn updates(d: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
         out.push(ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(w)),
+            Value::Power(Power::watts(-w)),
             now,
         ));
     }
@@ -207,6 +207,6 @@ mod tests {
             jiff::Timestamp::UNIX_EPOCH,
         );
         assert_eq!(u[0].value, Value::Power(Power::watts(812.5)));
-        assert_eq!(u[1].value, Value::Power(Power::watts(2400.0)));
+        assert_eq!(u[1].value, Value::Power(Power::watts(-2400.0)));
     }
 }

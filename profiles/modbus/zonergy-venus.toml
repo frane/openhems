@@ -64,7 +64,7 @@ channel = "power"
 table = "input"
 address = 2241
 type = "u32"
-
+negate = true
 [[read]]
 asset = "pv"
 channel = "energy_out"

@@ -68,7 +68,7 @@ pub fn updates(e: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let mut out = Vec::new();
     let mut push = |a: &str, c: Channel, v: Value| out.push(ChannelUpdate::new(a, c, v, now));
     if let Some(w) = get("pv") {
-        push("pv", Channel::Power, Value::Power(Power::watts(w)));
+        push("pv", Channel::Power, Value::Power(Power::watts(-w)));
     }
     if let Some(w) = get("W") {
         push("grid", Channel::Power, Value::Power(Power::watts(w)));
@@ -181,7 +181,7 @@ mod tests {
         let s = "HTTP/1.1 200 OK\r\n\r\n4a\r\nevent: /ems/sse/phases\ndata: {\"Phases\":[{\"Phase\":1,\"pv\":1},{\"Phase\":4,\"pv\":2500,\"cons\":800,\"W\":-1200,\"soc\":64,\"PacCharge\":500,\"PacDischarge\":0,\"StatusBat\":2}]}\n\n";
         let e = phases_event(s).unwrap();
         let u = updates(&e, jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(2500.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-2500.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(-1200.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(500.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(64.0)));

@@ -546,7 +546,7 @@ pub fn updates(kind: TuyaKind, dps: &Map<String, Json>, now: jiff::Timestamp) ->
                     out.push(ChannelUpdate::new(
                         "pv",
                         Channel::Power,
-                        Value::Power(Power::watts(pa / 10.0 * v)),
+                        Value::Power(Power::watts(-(pa / 10.0 * v))),
                         now,
                     ));
                 }
@@ -912,6 +912,6 @@ mod tests {
         dps.insert("108".into(), json!(20));
         let u = updates(TuyaKind::Powerness, &dps, jiff::Timestamp::UNIX_EPOCH);
         assert_eq!(u[0].value, Value::Soc(Soc::percent(57.0)));
-        assert_eq!(u[2].value, Value::Power(Power::watts(104.6)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(-104.6)));
     }
 }

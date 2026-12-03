@@ -116,7 +116,7 @@ pub fn updates(kind: RenogyKind, w: &[u16], now: jiff::Timestamp) -> Vec<Channel
         );
     }
     if let Some(p) = f(9) {
-        push("pv", Channel::Power, Value::Power(Power::watts(p)));
+        push("pv", Channel::Power, Value::Power(Power::watts(-p)));
     }
     if let (Some(hi), Some(lo)) = (f(28), f(29)) {
         let raw = hi * 65536.0 + lo;
@@ -337,7 +337,7 @@ mod tests {
         let u = updates(RenogyKind::Controller, &w, jiff::Timestamp::UNIX_EPOCH);
         assert_eq!(u[0].value, Value::Soc(Soc::percent(76.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(112.2)));
-        assert_eq!(u[2].value, Value::Power(Power::watts(118.0)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(-118.0)));
         assert_eq!(u[3].value, Value::Energy(Energy::wh(321_000.0)));
         assert_eq!(u[4].value, Value::Power(Power::watts(40.0)));
         assert_eq!(u[5].value, Value::Bool(true));

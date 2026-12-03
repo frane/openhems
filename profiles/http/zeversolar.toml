@@ -19,3 +19,4 @@ channel = "power"
 path = "/home.cgi"
 pointer = ""
 regex = '^\s*(?:\S+\s+){11}(?:[^0-9\s]\S*\s+)?([0-9]+)\s'
+negate = true

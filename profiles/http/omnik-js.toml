@@ -21,7 +21,7 @@ channel = "power"
 path = "/js/status.js"
 pointer = ""
 regex = '(?:webData|myDeviceArray\[0\])="(?:[^,]*,){5}\s*([0-9]+)'
-
+negate = true
 [[read]]
 channel = "energy_out"
 path = "/js/status.js"

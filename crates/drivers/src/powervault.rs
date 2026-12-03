@@ -66,7 +66,7 @@ pub fn local_updates(d: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
         out.push(ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts((-w).max(0.0))),
+            Value::Power(Power::watts(w.min(0.0))),
             now,
         ));
     }
@@ -222,7 +222,7 @@ mod tests {
         ]);
         let u = local_updates(&d, jiff::Timestamp::UNIX_EPOCH);
         assert_eq!(u[1].value, Value::Power(Power::watts(-800.0)));
-        assert_eq!(u[2].value, Value::Power(Power::watts(1500.0)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(-1500.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(64.0)));
     }
 }

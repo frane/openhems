@@ -145,7 +145,7 @@ impl Driver for Powersensor {
             out.push(ChannelUpdate::new(
                 "pv",
                 Channel::Power,
-                Value::Power(Power::watts((-w).max(0.0))),
+                Value::Power(Power::watts(w.min(0.0))),
                 now,
             ));
         }

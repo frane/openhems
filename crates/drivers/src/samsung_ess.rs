@@ -33,7 +33,7 @@ pub fn updates(v: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let mut out = Vec::new();
     let mut push = |a: &str, c: Channel, v: Value| out.push(ChannelUpdate::new(a, c, v, now));
     if let Some(kw) = num(&s["PvPw"]) {
-        push("pv", Channel::Power, Value::Power(Power::watts(kw * 1000.0)));
+        push("pv", Channel::Power, Value::Power(Power::watts(-kw * 1000.0)));
     }
     if let (Some(kw), Some(dir)) = (num(&s["GridPw"]), num(&s["GridStusCd"])) {
         let w = match dir as i64 {
@@ -135,7 +135,7 @@ mod tests {
         let v = serde_json::json!({"ESSRealtimeStatus": {"PvPw": 3.2, "GridPw": 0.8, "GridStusCd": 1,
             "PcsPw": 1500, "BtStusCd": 1, "ConsPw": 0.9, "BtSoc": 55}});
         let u = updates(&v, jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(3200.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-3200.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(-800.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(1500.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(55.0)));

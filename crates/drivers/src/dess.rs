@@ -170,7 +170,7 @@ pub fn updates(points: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
         out.push(ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(w)),
+            Value::Power(Power::watts(-w)),
             now,
         ));
     }
@@ -396,7 +396,7 @@ mod tests {
             {"title": "Battery discharge current", "val": "12", "unit": "A"}
         ]);
         let u = updates(&p, jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(1230.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-1230.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(-628.8)));
         assert_eq!(u[2].value, Value::Soc(Soc::percent(57.0)));
         assert_eq!(u[3].value, Value::Power(Power::watts(1310.0)));
@@ -404,7 +404,7 @@ mod tests {
             {"title": "PV1 Power", "val": "1000", "unit": "W"}]);
         assert_eq!(
             updates(&p, jiff::Timestamp::UNIX_EPOCH)[0].value,
-            Value::Power(Power::watts(2000.0))
+            Value::Power(Power::watts(-2000.0))
         );
         assert_eq!(
             action_text("queryCollectorDevices", &[("pn", "W0 1/2".into())]),

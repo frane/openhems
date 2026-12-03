@@ -18,7 +18,7 @@ kind = "pv"
 channel = "power"
 path = "/status.json?CMD=inv_query"
 pointer = "/i_pow_n"
-
+negate = true
 [[read]]
 channel = "energy_out"
 path = "/status.json?CMD=inv_query"

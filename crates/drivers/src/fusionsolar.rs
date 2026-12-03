@@ -70,7 +70,7 @@ pub fn updates(type_id: i64, data: &Json, now: jiff::Timestamp) -> Vec<ChannelUp
             out.push(ChannelUpdate::new(
                 "pv",
                 Channel::Power,
-                Value::Power(Power::watts(kw.iter().sum::<f64>() * 1000.0)),
+                Value::Power(Power::watts(-kw.iter().sum::<f64>() * 1000.0)),
                 now,
             ));
         }
@@ -289,7 +289,7 @@ mod tests {
         let inv = json!([{"devId": 1, "dataItemMap": {"active_power": 3.25}}, {"devId": 2, "dataItemMap": {"active_power": "1.5"}}]);
         assert_eq!(
             updates(38, &inv, now)[0].value,
-            Value::Power(Power::watts(4750.0))
+            Value::Power(Power::watts(-4750.0))
         );
         let bat = json!([{"dataItemMap": {"battery_soc": 81.0}}]);
         assert_eq!(updates(39, &bat, now)[0].value, Value::Soc(Soc::percent(81.0)));

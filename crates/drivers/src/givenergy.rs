@@ -111,7 +111,7 @@ pub fn updates(r: &[u16], now: jiff::Timestamp) -> Vec<ChannelUpdate> {
         ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(u(18) + u(20))),
+            Value::Power(Power::watts(-(u(18) + u(20)))),
             now,
         ),
         ChannelUpdate::new("grid", Channel::Power, Value::Power(Power::watts(-s(30))), now),
@@ -285,7 +285,7 @@ mod tests {
         let (rf, base, v) = response(payload).unwrap();
         assert_eq!((rf, base, v.len()), (4, 0, 60));
         let u = updates(&v, jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(245.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-245.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(-21.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(-360.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(74.0)));

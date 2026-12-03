@@ -247,7 +247,7 @@ pub fn updates(
         out.push(ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(w)),
+            Value::Power(Power::watts(-w)),
             now,
         ));
     }
@@ -614,7 +614,7 @@ mod tests {
         assert_eq!(u[0].value, Value::Energy(Energy::wh(3000.0)));
         assert_eq!(u[1].value, Value::Energy(Energy::wh(11.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(7300.0)));
-        assert_eq!(u[3].value, Value::Power(Power::watts(900.0)));
+        assert_eq!(u[3].value, Value::Power(Power::watts(-900.0)));
         assert_eq!(aspect("$.channelData[12]"), Some(("channelData".into(), 12)));
     }
 }

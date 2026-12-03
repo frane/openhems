@@ -93,7 +93,7 @@ impl Driver for ApsystemsEcu {
         let (w, wh) = parse(&d).ok_or_else(|| Error::Protocol("unexpected ECU answer".into()))?;
         let now = cx.now();
         Ok(vec![
-            ChannelUpdate::new("pv", Channel::Power, Value::Power(Power::watts(w)), now),
+            ChannelUpdate::new("pv", Channel::Power, Value::Power(Power::watts(-w)), now),
             ChannelUpdate::new("pv", Channel::EnergyOut, Value::Energy(Energy::wh(wh)), now),
         ])
     }

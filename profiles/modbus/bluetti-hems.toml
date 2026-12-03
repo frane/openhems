@@ -35,7 +35,7 @@ table = "holding"
 address = 50004
 type = "u32"
 word_order = "little"
-
+negate = true
 [[read]]
 asset = "grid"
 channel = "power"

@@ -33,7 +33,7 @@ asset = "pv"
 channel = "power"
 table = "holding"
 address = 50004
-
+negate = true
 [[read]]
 asset = "grid"
 channel = "power"

@@ -199,7 +199,7 @@ impl Driver for Sunology {
             out.push(ChannelUpdate::new(
                 "pv",
                 Channel::Power,
-                Value::Power(Power::watts(self.pv.values().sum())),
+                Value::Power(Power::watts(-self.pv.values().sum::<f64>())),
                 now,
             ));
         }

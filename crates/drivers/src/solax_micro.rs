@@ -146,7 +146,7 @@ impl Driver for SolaxMicro {
         let mut out = vec![ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(w)),
+            Value::Power(Power::watts(-w)),
             now,
         )];
         if let Some(wh) = wh {

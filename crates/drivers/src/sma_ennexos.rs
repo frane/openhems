@@ -58,7 +58,7 @@ pub fn updates(v: &BTreeMap<String, f64>, now: jiff::Timestamp) -> Vec<ChannelUp
         push("grid", Channel::Power, Value::Power(Power::watts(w)));
     }
     if let Some(w) = g("GridMs.TotW.Pv") {
-        push("pv", Channel::Power, Value::Power(Power::watts(w)));
+        push("pv", Channel::Power, Value::Power(Power::watts(-w)));
     }
     match (g("Metering.GridMs.TotWIn.Bat"), g("Metering.GridMs.TotWOut.Bat")) {
         (None, None) => {}
@@ -264,7 +264,7 @@ mod tests {
         ]);
         let u = updates(&values(&live), jiff::Timestamp::UNIX_EPOCH);
         assert_eq!(u[0].value, Value::Power(Power::watts(-1200.0)));
-        assert_eq!(u[1].value, Value::Power(Power::watts(4100.0)));
+        assert_eq!(u[1].value, Value::Power(Power::watts(-4100.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(2500.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(63.0)));
         assert_eq!(urlencoding("Plant:1"), "Plant%3A1");

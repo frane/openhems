@@ -63,7 +63,7 @@ pub fn updates(v: &[(String, f64)], now: jiff::Timestamp) -> Vec<ChannelUpdate> 
         out.push(ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(p * 1000.0)),
+            Value::Power(Power::watts(-(p * 1000.0))),
             now,
         ));
     }

@@ -156,7 +156,7 @@ pub fn updates(p: &HashMap<String, f64>, now: jiff::Timestamp) -> Vec<ChannelUpd
     let mut out = Vec::new();
     let mut push = |asset: &str, ch: Channel, v: Value| out.push(ChannelUpdate::new(asset, ch, v, now));
     if let Some(w) = get("GenerationPower") {
-        push("pv", Channel::Power, Value::Power(Power::watts(w)));
+        push("pv", Channel::Power, Value::Power(Power::watts(-w)));
     }
     if let (Some(i), Some(e)) = (
         sum(&["GridToLoadPower", "GridToBatteryPower"]),
@@ -396,7 +396,7 @@ mod tests {
             {"identifier": "CumulativeGridFeedIn", "value": 12.5}
         ]});
         let u = updates(&properties(&info), jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(3200.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-3200.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(-900.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(1500.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(55.0)));

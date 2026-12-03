@@ -64,7 +64,7 @@ channel = "power"
 table = "holding"
 address = 15502
 type = "u16"
-
+negate = true
 [[read]]
 asset = "battery"
 channel = "power"

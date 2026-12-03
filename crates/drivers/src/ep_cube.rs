@@ -64,7 +64,7 @@ pub fn updates(d: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     let mut push = |a: &str, c: Channel, v: Value| out.push(ChannelUpdate::new(a, c, v, now));
     let (pv, grid) = (w("solarPower"), w("gridPower"));
     if let Some(p) = pv {
-        push("pv", Channel::Power, Value::Power(Power::watts(p)));
+        push("pv", Channel::Power, Value::Power(Power::watts(-p)));
     }
     if let Some(g) = grid {
         push("grid", Channel::Power, Value::Power(Power::watts(g)));
@@ -360,7 +360,7 @@ mod tests {
         let d = json!({"devId": 77, "solarPower": 320, "gridPower": -17, "backUpPower": 50,
             "nonBackUpPower": 20, "evPower": 0, "batterySoc": 64});
         let u = updates(&d, jiff::Timestamp::UNIX_EPOCH);
-        assert_eq!(u[0].value, Value::Power(Power::watts(3200.0)));
+        assert_eq!(u[0].value, Value::Power(Power::watts(-3200.0)));
         assert_eq!(u[1].value, Value::Power(Power::watts(-170.0)));
         assert_eq!(u[2].value, Value::Power(Power::watts(2330.0)));
         assert_eq!(u[3].value, Value::Soc(Soc::percent(64.0)));

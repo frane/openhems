@@ -1,0 +1,47 @@
+# ABB / FIMER inverters through the VSN300 data logger (local REST API).
+#
+# GET /v1/livedata answers {"<device id>": {"points": [{"name": .., "value": ..}]}} with one
+# entry per device behind the logger.
+id = "fimer-vsn300"
+vendor = "FIMER"
+model = "VSN300 (local REST)"
+description = "Inverter: AC power, energy"
+url = "http://{host}"
+poll = "15s"
+basic_auth = true
+products = ["ABB VSN300 Wifi Logger Card", "FIMER VSN300", "ABB PVI inverters with VSN300"]
+quirks = [
+  "The VSN300 answers with a digest challenge; enter the user name and password of its web interface.",
+]
+
+[[assets]]
+key = "inverter"
+kind = "inverter"
+
+[[read]]
+asset = "inverter"
+channel = "power"
+path = "/v1/livedata"
+pointer = "/[points.*.name=m103_1_W]/points/[name=m103_1_W]/value"
+negate = true
+
+[[read]]
+asset = "inverter"
+channel = "power"
+path = "/v1/livedata"
+pointer = "/[points.*.name=m101_1_W]/points/[name=m101_1_W]/value"
+negate = true
+
+[[read]]
+asset = "inverter"
+channel = "energy_out"
+path = "/v1/livedata"
+pointer = "/[points.*.name=m103_1_WH]/points/[name=m103_1_WH]/value"
+scale = 1000.0
+
+[[read]]
+asset = "inverter"
+channel = "energy_out"
+path = "/v1/livedata"
+pointer = "/[points.*.name=m101_1_WH]/points/[name=m101_1_WH]/value"
+scale = 1000.0

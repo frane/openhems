@@ -1,0 +1,72 @@
+# ABB / FIMER inverters through the VSN700 data logger (local REST API).
+#
+# GET /v1/livedata answers {"<device id>": {"points": [{"name": .., "value": ..}]}} with one
+# entry per device behind the logger.
+id = "fimer-vsn700"
+vendor = "FIMER"
+model = "VSN700 (local REST)"
+description = "Inverter, PV, battery state of charge, grid energy"
+url = "http://{host}"
+poll = "15s"
+basic_auth = true
+products = ["ABB VSN700 Data Logger", "FIMER VSN700", "ABB REACT2 with VSN700"]
+quirks = [
+  "The VSN700 expects basic authentication with the user name and password of its web interface.",
+]
+
+[[assets]]
+key = "inverter"
+kind = "inverter"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "inverter"
+channel = "power"
+path = "/v1/livedata"
+pointer = "/[points.*.name=Pgrid]/points/[name=Pgrid]/value"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/v1/livedata"
+pointer = "/[points.*.name=Pin]/points/[name=Pin]/value"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+path = "/v1/livedata"
+pointer = "/[points.*.name=Soc]/points/[name=Soc]/value"
+
+[[read]]
+asset = "inverter"
+channel = "energy_out"
+path = "/v1/livedata"
+pointer = "/[points.*.name=ETotal]/points/[name=ETotal]/value"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+path = "/v1/livedata"
+pointer = "/[points.*.name=EGridImport]/points/[name=EGridImport]/value"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+path = "/v1/livedata"
+pointer = "/[points.*.name=EGridExport]/points/[name=EGridExport]/value"
+scale = 1000.0

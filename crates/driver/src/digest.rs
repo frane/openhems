@@ -3,9 +3,11 @@
 use md5::Md5;
 use sha2::{Digest, Sha256};
 
-/// Parameters of a `WWW-Authenticate: Digest …` challenge.
+/// Parameters of a `WWW-Authenticate: Digest …` challenge (or `X-Digest …`, the same
+/// scheme under another name, which the answer then repeats).
 #[derive(Debug, Default, PartialEq)]
 pub struct Challenge {
+    pub scheme: String,
     pub realm: String,
     pub nonce: String,
     pub opaque: Option<String>,
@@ -14,8 +16,13 @@ pub struct Challenge {
 }
 
 pub fn parse(header: &str) -> Option<Challenge> {
-    let rest = header.trim().strip_prefix("Digest")?.trim();
+    let h = header.trim();
+    let scheme = ["X-Digest", "Digest"]
+        .into_iter()
+        .find(|s| h.len() >= s.len() && h[..s.len()].eq_ignore_ascii_case(s))?;
+    let rest = h[scheme.len()..].trim();
     let mut c = Challenge {
+        scheme: scheme.into(),
         algorithm: "MD5".into(),
         ..Default::default()
     };
@@ -76,8 +83,10 @@ pub fn authorization(
         hash(alg, &format!("{ha1}:{}:{ha2}", c.nonce))
     };
     let mut h = format!(
-        "Digest username=\"{user}\", realm=\"{}\", nonce=\"{}\", uri=\"{uri}\", algorithm={alg}, response=\"{response}\"",
-        c.realm, c.nonce
+        "{} username=\"{user}\", realm=\"{}\", nonce=\"{}\", uri=\"{uri}\", algorithm={alg}, response=\"{response}\"",
+        if c.scheme.is_empty() { "Digest" } else { &c.scheme },
+        c.realm,
+        c.nonce
     );
     if auth {
         h.push_str(&format!(", qop=auth, nc={nc}, cnonce=\"{cnonce}\""));
@@ -108,6 +117,10 @@ mod tests {
             "0a4f113b",
         );
         assert!(h.contains("response=\"6629fae49393a05397450978507c4ef1\""), "{h}");
+        assert!(h.starts_with("Digest "));
+        let x = parse(r#"X-Digest realm="device", nonce="abc", qop="auth""#).unwrap();
+        assert_eq!(x.scheme, "X-Digest");
+        assert!(authorization(&x, "GET", "/v1/livedata", "user", "secret", "01").starts_with("X-Digest "));
         assert!(h.contains("opaque=\"5ccc069c403ebaf9f0171e9517f40e41\""));
     }
 
