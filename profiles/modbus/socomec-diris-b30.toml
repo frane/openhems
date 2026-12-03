@@ -1,0 +1,110 @@
+# Socomec DIRIS B-30 (Modbus).
+#
+# Holding registers: voltages 0x480C.. (u32, 0.01 V), currents 0x481A.. (u32, mA), total
+# power 0x482C (i32, W), power per phase 0x4838.. (i32, W), energy drawn 0x4D83 and fed in
+# 0x4D86 (u32, kWh).
+id = "socomec-diris-b30"
+vendor = "Socomec"
+model = "DIRIS B-30"
+description = "Meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+products = ["Socomec DIRIS B-30"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 18476
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 18488
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 18490
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 18492
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 18444
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 18446
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 18448
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 18458
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 18460
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 18462
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 19843
+type = "u32"
+scale = 1000.0
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 19846
+type = "u32"
+scale = 1000.0
+every = 10

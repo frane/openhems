@@ -1,0 +1,110 @@
+# Janitza UMG 604 / UMG 104 power analysers (Modbus TCP or RTU).
+#
+# Holding registers, 32-bit floats: 1317.. voltages, 1325.. currents, 1333.. power per
+# phase, 1369 total power, 1439 frequency, 9851 energy drawn and 9863 energy fed in (Wh).
+id = "janitza-umg604"
+vendor = "Janitza"
+model = "UMG 604 / UMG 104"
+description = "Meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+products = ["Janitza UMG 604", "Janitza UMG 604-PRO", "Janitza UMG 104"]
+quirks = [
+  "Power is positive while drawing; swap the energy counters if the meter is installed the other way round.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1369
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 1333
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 1335
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 1337
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 1317
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 1319
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 1321
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 1325
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 1327
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 1329
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 1439
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 9851
+type = "f32"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 9863
+type = "f32"
+every = 10

@@ -395,7 +395,7 @@ products = ["IOmeter"]
 products = ["IoTaWatt Energy Monitor"]
 
 ["janitza-b23"]
-products = ["Janitza B series", "Janitza UMG series"]
+products = ["Janitza B23", "Janitza B24", "Janitza UMG 96RM-E", "Janitza UMG 96-PQ-L", "Janitza UMG 801", "Janitza UMG 806", "Weidmüller 525"]
 
 ["kaco_nh3"]
 products = ["KACO blueplanet hybrid NH3"]
@@ -779,7 +779,7 @@ products = ["Smartfox Box", "Smartfox Reg", "Smartfox Reg extended"]
 products = ["Smartfox Light", "Smartfox Pro", "Smartfox Pro 2", "Smartfox Pro Light", "Smartfox Pro Light 2"]
 
 ["socomec-countis"]
-products = ["Socomec Countis E3x/E4x"]
+products = ["Socomec Countis E3x/E4x", "Socomec Countis E23", "Socomec Countis E24", "Socomec Countis E27", "Socomec Countis E28", "Socomec Countis E34", "Socomec Countis E44", "Socomec Countis E47", "Socomec Countis E48", "Socomec DIRIS A10", "Socomec DIRIS A14"]
 
 ["sofar-hyd-g3"]
 products = ["SofarSolar HYD 3…6K-EP", "SofarSolar HYD 5…20K-3PH", "SofarSolar SOFAR 5…24KTL-G3", "SofarSolar SOFAR 80…136KTL"]

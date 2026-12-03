@@ -1,0 +1,95 @@
+# B+G E-Tech DRT428M-2 three-phase meter (Modbus RTU).
+#
+# Holding registers, 32-bit floats: voltages 14/16/18 (V), frequency 20 (Hz), currents
+# 22/24/26 (A), total power 28 (kW), power per phase 30/32/34 (kW).
+id = "bgetech-drt428m2"
+vendor = "B+G E-Tech"
+model = "DRT428M-2"
+description = "Meter: power, per-phase values"
+unit = 1
+poll = "2s"
+products = ["B+G E-Tech DRT428M-2"]
+
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 28
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 30
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 32
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 34
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 14
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 16
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 18
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 22
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 24
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 26
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 20
+type = "f32"

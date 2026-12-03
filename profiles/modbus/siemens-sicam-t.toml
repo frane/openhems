@@ -1,0 +1,93 @@
+# Siemens SICAM T 7KG966 power monitoring device (Modbus TCP).
+#
+# Holding registers, 32-bit floats: voltages 200/202/204, currents 208/210/212, power per
+# phase 226/228/230, total power 232, frequency 274.
+id = "siemens-sicam-t"
+vendor = "Siemens"
+model = "SICAM T 7KG966"
+description = "Meter: power, per-phase values"
+unit = 1
+poll = "2s"
+products = ["Siemens SICAM T 7KG966"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 232
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 226
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 228
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 230
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 200
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 202
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 204
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 208
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 210
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 212
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 274
+type = "f32"

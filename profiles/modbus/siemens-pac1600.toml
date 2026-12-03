@@ -1,0 +1,119 @@
+# Siemens SENTRON PAC1600 meter (Modbus).
+#
+# Holding registers: voltages from 1 (u32, 0.01 V), currents from 7 (u32, 0.1 mA), power per
+# phase from 19 (i32, 0.01 W), frequency 49 (0.01 Hz), total power 57 (i32, 0.01 W), energy
+# 6687 drawn and 6689 fed in (u32, Wh).
+id = "siemens-pac1600"
+vendor = "Siemens"
+model = "SENTRON PAC1600"
+description = "Meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+products = ["Siemens SENTRON PAC1600"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 57
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 19
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 21
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 23
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 1
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 3
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 5
+type = "u32"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 7
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 9
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 11
+type = "u32"
+scale = 0.0001
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 49
+type = "i32"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 6687
+type = "u32"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 6689
+type = "u32"
+every = 10

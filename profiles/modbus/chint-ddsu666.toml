@@ -1,0 +1,51 @@
+# CHINT DDSU666 single-phase meter (Modbus RTU).
+#
+# Holding registers, 32-bit floats: voltage 0x2000 (V), current 0x2002 (A), power 0x2004
+# (kW), frequency 0x200E (Hz), energy 0x4000 (kWh).
+id = "chint-ddsu666"
+vendor = "CHINT"
+model = "DDSU666"
+description = "Single-phase meter: power, voltage, current, energy"
+unit = 1
+poll = "2s"
+products = ["CHINT DDSU666"]
+
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 8196
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 8192
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 8194
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 8206
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 16384
+type = "f32"
+scale = 1000.0
+every = 10

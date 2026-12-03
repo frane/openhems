@@ -1,0 +1,121 @@
+# Hager ECR380D three-phase meter (Modbus).
+#
+# Holding registers from 0xB000: voltages (u16, 0.01 V), frequency (0xB006, 0.01 Hz),
+# currents (0xB009.., u32, mA), total power (0xB011, i32, 10 W), power per phase
+# (0xB019.., i32, 10 W); energy from 0xB060 (u32, kWh): drawn 0xB060, fed in 0xB064.
+id = "hager-ecr380d"
+vendor = "Hager"
+model = "ECR380D"
+description = "Meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+products = ["Hager ECR380D"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 45073
+type = "i32"
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 45081
+type = "i32"
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 45083
+type = "i32"
+scale = 10.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 45085
+type = "i32"
+scale = 10.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 45056
+type = "u16"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 45057
+type = "u16"
+scale = 0.01
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 45058
+type = "u16"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 45065
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 45067
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 45069
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 45062
+type = "u16"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 45152
+type = "u32"
+scale = 1000.0
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 45156
+type = "u32"
+scale = 1000.0
+every = 10

@@ -1,0 +1,110 @@
+# Janitza UMG 511 power quality analyser (Modbus TCP).
+#
+# Holding registers, 32-bit floats: 3845.. voltages, 3853.. currents, 3861.. power per
+# phase, 3925 total power, 3995 frequency, 19068 energy drawn and 19076 energy fed in (Wh).
+id = "janitza-umg511"
+vendor = "Janitza"
+model = "UMG 511"
+description = "Meter: power, per-phase values and energy"
+unit = 1
+poll = "2s"
+products = ["Janitza UMG 511"]
+quirks = [
+  "Power is positive while drawing; swap the energy counters if the meter is installed the other way round.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 3925
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 3861
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 3863
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 3865
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 3845
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 3847
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 3849
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 3853
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 3855
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 3857
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 3995
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 19068
+type = "f32"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 19076
+type = "f32"
+every = 10
