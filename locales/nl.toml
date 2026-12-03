@@ -884,6 +884,7 @@
 "p_asset_id" = "Aansluitnummer (leeg voor het eerste)"
 "p_dial_code" = "Landnummer van het account (bijv. 66)"
 "p_battery_id" = "Batterij-ID (leeg voor de eerste batterij)"
+"p_pool_id" = "Zwembad-ID (leeg voor het eerste zwembad)"
 "p_heat_pump_id" = "Warmtepomp-ID"
 "p_system_id" = "Systeem-ID"
 "p_server" = "Server"

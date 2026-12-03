@@ -884,6 +884,7 @@
 "p_asset_id" = "Anschlussnummer (leer für den ersten)"
 "p_dial_code" = "Ländervorwahl des Kontos (z. B. 66)"
 "p_battery_id" = "Batterie-ID (leer für die erste Batterie)"
+"p_pool_id" = "Pool-ID (leer für den ersten Pool)"
 "p_heat_pump_id" = "Wärmepumpen-ID"
 "p_system_id" = "System-ID"
 "p_server" = "Server"

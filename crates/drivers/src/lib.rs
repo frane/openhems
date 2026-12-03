@@ -194,6 +194,7 @@ pub mod vehicles;
 pub mod vestel;
 pub mod victron_ble;
 pub mod victron_mk3;
+pub mod vistapool;
 pub mod volkszaehler_ws;
 pub mod voltronic;
 pub mod wallbox_bapi;
@@ -389,6 +390,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Vistapool(vistapool::VistapoolConfig),
     Tolo(tolo::ToloConfig),
     Nuheat(nuheat::NuheatConfig),
     Apcupsd(apcupsd::ApcupsdConfig),
@@ -831,6 +833,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Vistapool(c) => Box::new(vistapool::Vistapool::new(c.clone())),
         DriverConfig::Tolo(c) => Box::new(tolo::Tolo::new(c.clone())),
         DriverConfig::Nuheat(c) => Box::new(nuheat::Nuheat::new(c.clone())),
         DriverConfig::Apcupsd(c) => Box::new(apcupsd::Apcupsd::new(c.clone())),
@@ -4067,6 +4070,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "vistapool",
+        "Hayward Vistapool",
+        "Pool controllers (Hayward / Sugar Valley Aquarite) through the Vistapool cloud: filtration pump and water temperature",
+        &[],
+        &[
+            f("email", "text", true, None),
+            f("password", "password", true, None),
+            f("pool_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4859,6 +4873,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "vistapool" => &["load"],
         "tolo" => &["load"],
         "nuheat" => &["load"],
         "apcupsd" => &["load", "battery"],
@@ -5273,6 +5288,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("vistapool", "vistapool"),
             ("tolo sauna", "tolo"),
             ("nuheat", "nuheat"),
             ("apcupsd", "apcupsd"),

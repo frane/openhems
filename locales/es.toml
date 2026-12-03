@@ -884,6 +884,7 @@
 "p_asset_id" = "Número de toma (vacío para la primera)"
 "p_dial_code" = "Prefijo telefónico del país de la cuenta (p. ej. 66)"
 "p_battery_id" = "ID de la batería (vacío para la primera)"
+"p_pool_id" = "ID de la piscina (vacío para la primera)"
 "p_heat_pump_id" = "ID de la bomba de calor"
 "p_system_id" = "ID del sistema"
 "p_server" = "Servidor"

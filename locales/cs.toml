@@ -884,6 +884,7 @@
 "p_asset_id" = "Číslo přípojky (prázdné pro první)"
 "p_dial_code" = "Mezinárodní předvolba účtu (např. 66)"
 "p_battery_id" = "ID baterie (prázdné pro první baterii)"
+"p_pool_id" = "ID bazénu (prázdné pro první bazén)"
 "p_heat_pump_id" = "ID tepelného čerpadla"
 "p_system_id" = "ID systému"
 "p_server" = "Server"

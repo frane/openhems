@@ -884,6 +884,7 @@
 "p_asset_id" = "Liitännän numero (tyhjä: ensimmäinen)"
 "p_dial_code" = "Tilin maatunnus (esim. 66)"
 "p_battery_id" = "Akun tunnus (tyhjä: ensimmäinen akku)"
+"p_pool_id" = "Altaan tunnus (tyhjä = ensimmäinen allas)"
 "p_heat_pump_id" = "Lämpöpumpun tunnus"
 "p_system_id" = "Järjestelmän tunnus"
 "p_server" = "Palvelin"

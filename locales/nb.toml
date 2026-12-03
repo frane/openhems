@@ -884,6 +884,7 @@
 "p_asset_id" = "Tilkoblingsnummer (tomt for det første)"
 "p_dial_code" = "Kontoens landskode (f.eks. 66)"
 "p_battery_id" = "Batteri-ID (tomt for det første batteriet)"
+"p_pool_id" = "Basseng-ID (tom for det første bassenget)"
 "p_heat_pump_id" = "Varmepumpe-ID"
 "p_system_id" = "System-ID"
 "p_server" = "Server"
