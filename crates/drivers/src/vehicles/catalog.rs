@@ -240,6 +240,13 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         USER_PW,
     ),
     (
+        "fisker",
+        "Fisker",
+        "Ocean with the Ocean Pulse device (pairing code from the Pulse dashboard)",
+        &["Fisker Ocean"],
+        &[SECRET, INTERVAL],
+    ),
+    (
         "honda",
         "Honda",
         "HondaLink app (North America)",
