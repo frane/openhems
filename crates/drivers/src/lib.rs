@@ -118,6 +118,7 @@ pub mod openwb_native;
 pub mod optolink;
 pub mod owl_cm160;
 pub mod pace_bms;
+pub mod panasonic_cc;
 pub mod plugwise;
 pub mod podpoint;
 pub mod pool_lab;
@@ -365,6 +366,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    PanasonicCc(panasonic_cc::PanasonicCcConfig),
     Vestel(vestel::VestelConfig),
     TclAc(tcl_ac::TclAcConfig),
     HaierSmartAir2(haier_smartair2::HaierSmartAir2Config),
@@ -786,6 +788,10 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::PanasonicCc(c) => Box::new(panasonic_cc::PanasonicCc::new(
+            c.clone(),
+            shared.state_dir.clone(),
+        )),
         DriverConfig::Vestel(c) => Box::new(vestel::Vestel::new(c.clone())),
         DriverConfig::TclAc(c) => Box::new(tcl_ac::TclAc::new(c.clone())),
         DriverConfig::HaierSmartAir2(c) => Box::new(haier_smartair2::HaierSmartAir2::new(c.clone())),
@@ -3708,6 +3714,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "panasonic_cc",
+        "Panasonic",
+        "Air conditioners on Comfort Cloud (cloud, browser sign-in)",
+        &["Panasonic air conditioners (Comfort Cloud app)"],
+        &[
+            f("credentials", "hidden", false, None),
+            f("app_version", "text", false, Some("1.21.0")),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4136,6 +4153,10 @@ pub async fn oauth_start(
             .map_err(|e| e.to_string())?;
         return Ok((CODE_SIGN_IN.into(), state));
     }
+    if profile == "panasonic_cc" {
+        // The browser ends at the app's address; it is pasted back into the form.
+        return Ok(panasonic_cc::sign_in_start());
+    }
     if profile == "obi_energy" {
         let (verifier, challenge) = openhems_driver::http_json::pkce();
         let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
@@ -4227,6 +4248,11 @@ pub async fn oauth_finish(
         let password = params.get("password").map(String::as_str).unwrap_or_default();
         let user = params.get("username").map(|v| v.trim()).unwrap_or_default();
         return haipower::sign_in_finish(&http, user, password, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if profile == "panasonic_cc" {
+        return panasonic_cc::sign_in_finish(&http, returned, verifier)
             .await
             .map_err(|e| e.to_string());
     }
@@ -4477,6 +4503,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "panasonic_cc" => &["heat_pump"],
         "vestel" => &["heat_pump"],
         "tcl_ac" => &["heat_pump"],
         "haier_smart_air2" => &["heat_pump"],
@@ -4870,6 +4897,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("panasonic comfort cloud", "panasonic_cc"),
             ("vestel air conditioners", "vestel"),
             ("tcl intelligent ac", "tcl_ac"),
             ("haier smartair2", "haier_smart_air2"),
