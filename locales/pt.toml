@@ -790,6 +790,8 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_sensor" = "ID do sensor (p. ex. 28-0316a2794d3f)"
+"p_role" = "Função (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Serviço (dessmonitor ou shinemonitor)"
 "p_encryption_key" = "Chave de cifra (instant readout, 32 dígitos hex)"
 "p_spot_id" = "ID do ponto de carregamento no portal"

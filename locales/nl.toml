@@ -790,6 +790,8 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_sensor" = "Sensor-ID (bijv. 28-0316a2794d3f)"
+"p_role" = "Rol (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Dienst (dessmonitor of shinemonitor)"
 "p_encryption_key" = "Sleutel (instant readout, 32 hex-cijfers)"
 "p_spot_id" = "Laadpunt-ID in het portaal"

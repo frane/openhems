@@ -790,6 +790,8 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_sensor" = "ID čidla (např. 28-0316a2794d3f)"
+"p_role" = "Role (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Služba (dessmonitor nebo shinemonitor)"
 "p_encryption_key" = "Šifrovací klíč (instant readout, 32 hex číslic)"
 "p_spot_id" = "ID nabíjecího bodu v portálu"

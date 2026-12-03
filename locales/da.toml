@@ -790,6 +790,8 @@
 "p_station_id" = "Anlægs-ID"
 "p_rated_power" = "Nominel effekt (W)"
 "p_unit_id" = "Enheds-ID"
+"p_sensor" = "Sensor-id (f.eks. 28-0316a2794d3f)"
+"p_role" = "Rolle (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Tjeneste (dessmonitor eller shinemonitor)"
 "p_encryption_key" = "Krypteringsnøgle (instant readout, 32 hex-cifre)"
 "p_spot_id" = "Ladepunktets ID i portalen"

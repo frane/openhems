@@ -790,6 +790,8 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_sensor" = "Anturin tunnus (esim. 28-0316a2794d3f)"
+"p_role" = "Rooli (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Palvelu (dessmonitor tai shinemonitor)"
 "p_encryption_key" = "Salausavain (instant readout, 32 heksanumeroa)"
 "p_spot_id" = "Latauspisteen tunnus portaalissa"

@@ -62,6 +62,7 @@ pub mod niko;
 pub mod nrgkick_ble;
 pub mod ocpp;
 pub mod ohme;
+pub mod onewire;
 pub mod opendtu;
 pub mod openwb_native;
 pub mod optolink;
@@ -286,6 +287,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    OneWire(onewire::OneWireConfig),
     SamsungEss(samsung_ess::SamsungEssConfig),
     RenogyBle(renogy_ble::RenogyBleConfig),
     /// Victron VE.Bus devices through the MK3-USB interface.
@@ -622,6 +624,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::OneWire(c) => Box::new(onewire::OneWire::new(c.clone())),
         DriverConfig::SamsungEss(c) => Box::new(samsung_ess::SamsungEss::new(c.clone())),
         DriverConfig::RenogyBle(c) => Box::new(renogy_ble::RenogyBle::new(c.clone())),
         DriverConfig::VictronBle(c) => Box::new(victron_ble::VictronBle::new(c.clone())),
@@ -2019,6 +2022,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST],
     ),
     (
+        "one_wire",
+        "1-Wire",
+        "Temperature sensors through the Linux w1 subsystem (GPIO or USB adapter)",
+        &["DS18B20", "DS18S20", "DS1822", "MAX31850"],
+        &[
+            f("sensor", "text", true, None),
+            f("role", "text", false, Some("room")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2657,6 +2670,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "one_wire" => &["sensor"],
         "samsung_ess" => &["battery", "pv"],
         "dess" => &["battery", "pv"],
         "victron_mk3" | "pylontech" | "victron_ble" => &["battery"],
@@ -2965,6 +2979,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("1-wire ds18b20", "one_wire"),
             ("samsung sdi", "samsung_ess"),
             ("dess monitor", "dess"),
             ("huisbaasje", "energyflip"),

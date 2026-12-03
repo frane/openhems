@@ -790,6 +790,8 @@
 "p_station_id" = "ID de l'installation"
 "p_rated_power" = "Puissance nominale (W)"
 "p_unit_id" = "ID de l'unité"
+"p_sensor" = "Identifiant du capteur (p. ex. 28-0316a2794d3f)"
+"p_role" = "Rôle (outdoor, room, flow, return, hot_water, buffer, pool)"
 "p_service" = "Service (dessmonitor ou shinemonitor)"
 "p_encryption_key" = "Clé de chiffrement (instant readout, 32 chiffres hex)"
 "p_spot_id" = "ID de la borne dans le portail"
