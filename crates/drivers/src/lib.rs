@@ -97,6 +97,7 @@ pub mod maxsmart;
 pub mod meters;
 pub mod miio;
 pub mod myenergi;
+pub mod naturela;
 pub mod neurio;
 pub mod niko;
 pub mod nrgkick_ble;
@@ -350,6 +351,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Naturela(naturela::NaturelaConfig),
     Loex(loex::LoexConfig),
     Besmart(besmart::BesmartConfig),
     DuepiEvo(duepi_evo::DuepiEvoConfig),
@@ -756,6 +758,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Naturela(c) => Box::new(naturela::Naturela::new(c.clone())),
         DriverConfig::Loex(c) => Box::new(loex::Loex::new(c.clone())),
         DriverConfig::Besmart(c) => Box::new(besmart::Besmart::new(c.clone())),
         DriverConfig::DuepiEvo(c) => Box::new(duepi_evo::DuepiEvo::new(c.clone())),
@@ -3336,6 +3339,30 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "naturela_burnertouch",
+        "Naturela",
+        "Pellet burner controller BurnerTouch (cloud)",
+        &["Naturela BurnerTouch NPBC_V6T_2"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", true, None),
+            f("controller", "fixed", true, Some("burnertouch")),
+        ],
+    ),
+    (
+        "naturela_npbc",
+        "Naturela",
+        "Pellet burner controller NPBC-V3C-1 (cloud)",
+        &["Naturela NPBC-V3C-1"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", true, None),
+            f("controller", "fixed", true, Some("burner")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4105,6 +4132,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "naturela" => &["heat_pump"],
         "loex" => &["sensor"],
         "besmart" => &["heat_pump"],
         "duepi_evo" => &["heat_pump"],
@@ -4483,6 +4511,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("naturela", "pellet burner naturela"),
             ("loex xsmart", "loex"),
             ("riello besmart boiler", "besmart"),
             ("duepi evo pellet stove", "duepi_evo"),
