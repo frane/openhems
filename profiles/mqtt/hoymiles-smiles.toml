@@ -1,0 +1,60 @@
+# Hoymiles MS-A2 and HiBattery storage through the MQTT service of the S-Miles Home app.
+#
+# The battery publishes JSON to homeassistant/sensor/<device id>/quick/state: soc (%),
+# bat_p (W, positive while discharging), bat_sts (standby, charge, discharge) and, on
+# models with their own solar inputs, pv_p (W). Paired systems add sys_soc and sys_bat_p.
+# External control: "mqtt_ctrl" to homeassistant/select/<device id>/ems_mode/command, then
+# the power to homeassistant/number/<device id>/power_ctrl/set (W, positive discharges,
+# negative charges); "general" hands control back.
+id = "hoymiles-smiles"
+vendor = "Hoymiles"
+model = "MS-A2 / HiBattery (S-Miles MQTT)"
+description = "Battery: power, state of charge, solar input, power setpoint"
+prefix_placeholder = "%dev%"
+products = [
+  "Hoymiles MS-A2",
+  "Hoymiles HiBattery 1920 AC",
+  "Hoymiles HiBattery 4020 AC",
+  "Hoymiles HiBattery 4020 X",
+]
+quirks = [
+  "Enable MQTT in the S-Miles Home app and point it at the same broker; enter the battery's device ID as the topic.",
+  "On paired systems each unit is added with its own device ID.",
+]
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+topic = "homeassistant/sensor/%dev%/quick/state"
+pointer = "/soc"
+
+[[read]]
+asset = "battery"
+channel = "power"
+topic = "homeassistant/sensor/%dev%/quick/state"
+pointer = "/bat_p"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+topic = "homeassistant/sensor/%dev%/quick/state"
+pointer = "/pv_p"
+negate = true
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+topic = "homeassistant/number/%dev%/power_ctrl/set"
+scale = -1.0
+release = 0.0
+before = [{ topic = "homeassistant/select/%dev%/ems_mode/command", payload = "mqtt_ctrl" }]
+on_release = [{ topic = "homeassistant/select/%dev%/ems_mode/command", payload = "general" }]

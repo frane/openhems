@@ -254,6 +254,21 @@ pub struct TopicControl {
     /// profiles' `values`; other values use `payload`.
     #[serde(default)]
     pub values: std::collections::BTreeMap<String, String>,
+    /// Messages published before each value (devices that must first be switched to
+    /// external control).
+    #[serde(default)]
+    pub before: Vec<Publish>,
+    /// Messages published on release after the release value (back to the device's own
+    /// mode).
+    #[serde(default)]
+    pub on_release: Vec<Publish>,
+}
+
+/// One MQTT message of a profile.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Publish {
+    pub topic: String,
+    pub payload: String,
 }
 
 fn value_t() -> String {
@@ -468,6 +483,17 @@ impl Driver for MqttDriver {
                 crate::http_json::fill(&def.payload, x / def.scale)
             }
         };
+        for m in &def.before {
+            conn.client
+                .publish(
+                    self.topic(&m.topic),
+                    QoS::AtLeastOnce,
+                    false,
+                    m.payload.clone().into_bytes(),
+                )
+                .await
+                .map_err(|e| Error::Connect(e.to_string()))?;
+        }
         conn.client
             .publish(
                 self.topic(&def.topic),
@@ -514,6 +540,17 @@ impl Driver for MqttDriver {
                         QoS::AtLeastOnce,
                         def.retain,
                         payload.into_bytes(),
+                    )
+                    .await;
+            }
+            for m in &def.on_release {
+                let _ = conn
+                    .client
+                    .publish(
+                        self.topic(&m.topic),
+                        QoS::AtLeastOnce,
+                        false,
+                        m.payload.clone().into_bytes(),
                     )
                     .await;
             }
