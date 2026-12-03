@@ -1,0 +1,95 @@
+# PQ Plus UMD 96 power analyser (Modbus TCP). Holding registers, 32-bit floats: 0x1004
+# frequency (Hz), 0x1100.. voltages (V), 0x1200.. currents (A), 0x1314 active power and
+# 0x1320.. per phase (W).
+id = "pqplus-umd96"
+vendor = "PQ Plus"
+model = "UMD 96"
+description = "Three-phase meter: power, voltages, currents"
+unit = 1
+poll = "2s"
+products = ["PQ Plus UMD 96"]
+quirks = [
+  "Power is positive while drawing; the meter has no energy counter in this register map.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 4884
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 4896
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 4352
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 4608
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 4898
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 4354
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 4610
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 4900
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 4356
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 4612
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 4100
+type = "f32"

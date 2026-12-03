@@ -1,0 +1,106 @@
+# Camille Bauer APLUS (Modbus TCP). Holding registers, 32-bit floats with the low word first:
+# 101.. voltages (V), 117.. currents (A), 133 active power and 135.. per phase (W), 157
+# frequency (Hz).
+id = "camillebauer-aplus"
+vendor = "Camille Bauer"
+model = "APLUS"
+description = "Three-phase meter: power, voltages, currents"
+unit = 1
+poll = "2s"
+products = ["Camille Bauer APLUS"]
+quirks = [
+  "Power is positive while drawing; the meter has no energy counter in this register map.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 133
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 135
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 101
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 117
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 137
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 103
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 119
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 139
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 105
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 121
+type = "f32"
+word_order = "little"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 157
+type = "f32"
+word_order = "little"

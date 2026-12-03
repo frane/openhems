@@ -1,0 +1,122 @@
+# Artemes AM2 (Modbus TCP). Input registers: 0x0000.. voltages (mV, u32), 0x000E.. currents
+# (mA, i32), 0x0018.. active power per phase and 0x0024 total (mW, i64), 0x0072 frequency
+# (mHz), 0x0418 and 0x041C energy counters of the two directions (0.1 Wh, u64).
+id = "artemes-am2"
+vendor = "Artemes"
+model = "AM2"
+description = "Three-phase meter: power, energy, voltages, currents"
+unit = 1
+poll = "2s"
+products = ["Artemes AM2"]
+quirks = [
+  "Power is positive while drawing; swap the energy counters if the meter is installed the other way round.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 36
+type = "i64"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 24
+type = "i64"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 0
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 14
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 28
+type = "i64"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 2
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 16
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 32
+type = "i64"
+scale = 0.001
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 4
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 18
+type = "i32"
+scale = 0.001
+
+[[read]]
+channel = "frequency"
+table = "input"
+address = 114
+type = "u32"
+scale = 0.001
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 1052
+type = "u64"
+scale = 0.1
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 1048
+type = "u64"
+scale = 0.1
+every = 10
