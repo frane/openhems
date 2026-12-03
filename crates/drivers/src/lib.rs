@@ -3166,6 +3166,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ecoflow_app",
+        "EcoFlow",
+        "STREAM AC 5000 and STREAM 5000 through the EcoFlow app connection (account)",
+        &["EcoFlow STREAM AC 5000", "EcoFlow STREAM 5000"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", true, None),
+            f("family", "fixed", true, Some("stream5000")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
