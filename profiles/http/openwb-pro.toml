@@ -1,0 +1,94 @@
+# openWB Pro through its local HTTP interface (connect.php).
+#
+# GET /connect.php answers JSON with power_all (W), powers/currents/voltages per phase,
+# imported/exported (Wh), plug_state, charge_state, offered_current (A) and the vehicle's
+# state of charge as transmitted over ISO 15118 (soc_value, soc_timestamp). POST
+# ampere=<A> sets the current (0 stops), phasetarget=1|3 switches the phases.
+id = "openwb-pro"
+vendor = "openWB"
+model = "Pro (local HTTP)"
+description = "Wallbox: status, power, energy, vehicle state of charge (ISO 15118), current limit"
+url = "http://{host}"
+poll = "5s"
+products = ["openWB Pro"]
+quirks = [
+  "The state of charge comes from the vehicle over ISO 15118 and stays at its last value when the vehicle stops sending it.",
+]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/connect.php"
+pointer = "/plug_state"
+true_when = [1]
+
+[[read]]
+channel = "active"
+path = "/connect.php"
+pointer = "/charge_state"
+true_when = [1]
+
+[[read]]
+channel = "power"
+path = "/connect.php"
+pointer = "/power_all"
+
+[[read]]
+channel = "energy_in"
+path = "/connect.php"
+pointer = "/imported"
+
+[[read]]
+channel = "energy_out"
+path = "/connect.php"
+pointer = "/exported"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/connect.php"
+pointer = "/currents/0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/connect.php"
+pointer = "/currents/1"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/connect.php"
+pointer = "/currents/2"
+
+[[read]]
+channel = "phases_in_use"
+path = "/connect.php"
+pointer = "/phases_in_use"
+
+[[read]]
+channel = "current_limit"
+path = "/connect.php"
+pointer = "/offered_current"
+
+[[read]]
+channel = "soc"
+path = "/connect.php"
+pointer = "/soc_value"
+
+[[read]]
+channel = "identifier"
+path = "/connect.php"
+pointer = "/rfid_tag"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/connect.php"
+body = "ampere={int}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
