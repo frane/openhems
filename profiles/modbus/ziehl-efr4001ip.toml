@@ -1,0 +1,129 @@
+# Ziehl EFR4001IP three-phase meter (Modbus TCP).
+#
+# Holding registers, 32-bit with the low word first: 0x00B0.. voltages (0.1 V), 0x00B6..
+# currents (mA), 0x00BC.. active power L1..L3 and 0x00C2 total (W), 0x00DA frequency
+# (0.01 Hz); 0x0156.. energy per phase and total (Wh) in one direction, 0x015E.. the other.
+id = "ziehl-efr4001ip"
+vendor = "Ziehl"
+model = "EFR4001IP"
+description = "Three-phase meter: power, energy, voltages, currents"
+unit = 1
+poll = "2s"
+products = ["Ziehl EFR4001IP"]
+quirks = ["Power is positive while drawing; swap the energy counters if the meter is installed the other way round."]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x00c2
+type = "i32"
+word_order = "little"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 0x00bc
+type = "i32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x00b0
+type = "u32"
+word_order = "little"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x00b6
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 0x00be
+type = "i32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 0x00b2
+type = "u32"
+word_order = "little"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 0x00b8
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 0x00c0
+type = "i32"
+word_order = "little"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 0x00b4
+type = "u32"
+word_order = "little"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 0x00ba
+type = "u32"
+word_order = "little"
+scale = 0.001
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 0x00da
+type = "i32"
+word_order = "little"
+scale = 0.01
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 0x015c
+type = "i32"
+word_order = "little"
+every = 10
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x0164
+type = "i32"
+word_order = "little"
+every = 10

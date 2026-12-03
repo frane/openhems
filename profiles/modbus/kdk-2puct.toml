@@ -1,0 +1,118 @@
+# KDK 420506PRO20-U (2PU CT) three-phase meter.
+#
+# Holding registers, 32-bit floats: 0x5002/0x5004/0x5006 voltage L1..L3 (V), 0x5008
+# frequency, 0x500C/0x500E/0x5010 current (A), 0x5012 active power (kW), 0x5014..0x5018
+# per phase (kW), 0x600C and 0x6018 energy counters (kWh) of the two directions.
+id = "kdk-2puct"
+vendor = "KDK"
+model = "420506PRO20-U (2PU CT)"
+description = "Three-phase meter with current transformers: power, energy, voltages, currents"
+unit = 1
+poll = "2s"
+products = ["KDK 420506PRO20-U", "KDK 2PU CT"]
+quirks = [
+  "Firmware with checksum 0x22291973 (register 0x4023) reports secondary values: multiply power and current by the transformer ratio (register 0x401F primary / 0x4020 secondary current).",
+  "Power is positive while drawing; swap the energy counters if the meter is installed the other way round.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x5012
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 0x5014
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 0x5016
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 0x5018
+type = "f32"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x5002
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 0x5004
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 0x5006
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x500C
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 0x500E
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 0x5010
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 0x5008
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x6018
+type = "f32"
+scale = 1000.0
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 0x600C
+type = "f32"
+scale = 1000.0
+every = 10
