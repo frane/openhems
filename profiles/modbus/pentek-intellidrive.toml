@@ -1,0 +1,55 @@
+# Pentek IntelliDrive variable frequency drives for well pumps (PID50 and related), over
+# Modbus (RS-485 through a Modbus TCP gateway), unit 2.
+#
+# Holding registers, 32-bit values high word first: 5149 power (u32, W), 5151 / 5153 / 5155
+# phase A/B/C current (f32, A), 5157 phase voltage (f32, V), 40 operation state (0 stopped,
+# 1 initializing, 2 target pressure, 3 boosting, 4 sleeping, 5 maintaining, 6 stopping,
+# 7 fault, 8 fault recovery).
+id = "pentek-intellidrive"
+vendor = "Pentek"
+model = "IntelliDrive (Modbus)"
+description = "Well pump drive: power, phase currents, state"
+unit = 2
+word_order = "big"
+products = ["Pentek PID50 IntelliDrive"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pump"
+kind = "load"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 5149
+type = "u32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 5151
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 5153
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 5155
+type = "f32"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 40
+type = "u16"
+labels = { "0" = "stopped", "1" = "initializing", "2" = "target pressure", "3" = "boosting", "4" = "sleeping", "5" = "maintaining", "6" = "stopping", "7" = "fault", "8" = "fault recovery" }
