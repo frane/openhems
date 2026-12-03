@@ -108,6 +108,7 @@ pub mod tesla;
 pub mod thermia;
 pub mod tibber_pulse;
 pub mod toon;
+pub mod tsmart;
 pub mod tuya;
 pub mod vehicle_charger;
 pub mod vehicles;
@@ -304,6 +305,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    TSmart(tsmart::TSmartConfig),
     Toon(toon::ToonConfig),
     D3net(d3net::D3netConfig),
     DaikinHotWater(daikin_hotwater::DaikinHotWaterConfig),
@@ -664,6 +666,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::TSmart(c) => Box::new(tsmart::TSmart::new(c.clone())),
         DriverConfig::Toon(c) => Box::new(toon::Toon::new(c.clone())),
         DriverConfig::D3net(c) => Box::new(d3net::D3net::new(c.clone())),
         DriverConfig::DaikinHotWater(c) => Box::new(daikin_hotwater::DaikinHotWater::new(c.clone())),
@@ -2340,6 +2343,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST],
     ),
     (
+        "t_smart",
+        "T-Smart",
+        "Immersion heater thermostat (local)",
+        &["T-Smart thermostat"],
+        &[HOST],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2979,6 +2989,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "t_smart" => &["heating_rod"],
         "toon" => &["grid", "pv"],
         "d3net" => &["heat_pump"],
         "daikin_hot_water" => &["heat_pump"],
@@ -3308,6 +3319,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("t-smart immersion thermostat", "t_smart"),
             ("eneco toon meter", "toon"),
             ("daikin diii-net dta116a51", "d3net"),
             ("daikin airbase hot water", "daikin_hot_water"),
