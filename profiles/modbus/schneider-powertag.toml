@@ -1,0 +1,112 @@
+# Schneider Electric PowerTag sensors through a PowerTag Link gateway, Smartlink or Panel
+# Server (Modbus TCP, one unit id per PowerTag).
+#
+# Holding registers, 32-bit floats: currents 2999/3001/3003 (A), voltages L-N 3035/3037/3039
+# (V), active power per phase 3053/3055/3057 and total 3059 (W), frequency 3109 (Hz); energy
+# delivered 3207 and received 3211 (i64, Wh).
+id = "schneider-powertag"
+vendor = "Schneider Electric"
+model = "PowerTag (through PowerTag Link / Smartlink / Panel Server)"
+description = "Meter: power, energy, voltages, currents"
+unit = 150
+poll = "2s"
+products = ["Schneider Electric PowerTag", "Schneider Electric PowerTag Link", "Schneider Electric Acti9 PowerTag Link HD", "Schneider Electric Panel Server"]
+quirks = [
+  "Each PowerTag has its own unit id; on a Smartlink they are set from 150 upwards. Add one device per PowerTag.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "meter"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 3059
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "holding"
+address = 3053
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "holding"
+address = 3055
+type = "f32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "holding"
+address = 3057
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 3035
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 3037
+type = "f32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 3039
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 2999
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "holding"
+address = 3001
+type = "f32"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "holding"
+address = 3003
+type = "f32"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 3109
+type = "f32"
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 3207
+type = "i64"
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "holding"
+address = 3211
+type = "i64"
+every = 10
