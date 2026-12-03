@@ -227,6 +227,7 @@ impl Client {
             reqwest::Client::builder()
                 .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(Duration::from_secs(10))
+                .http1_only()
         };
         let inner = b().build().expect("http client");
         let manual = b()
@@ -243,6 +244,7 @@ impl Client {
                 .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(Duration::from_secs(5))
                 .danger_accept_invalid_certs(true)
+                .http1_only()
         };
         let inner = b().build().expect("http client");
         let manual = b()
@@ -468,6 +470,70 @@ pub async fn send_with_retry(
         }
     }
     Err(last)
+}
+
+/// A unary gRPC call over HTTP/2: `POST <base>/<service>/<method>` with the message in a
+/// gRPC frame (0, 32-bit big-endian length, message). Answers the message of the first
+/// frame; a `grpc-status` other than 0 in the headers is an error with `grpc-message`.
+pub async fn grpc(url: &str, headers: &[(&str, &str)], message: &[u8]) -> Result<Vec<u8>, Error> {
+    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    let c = CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .user_agent(concat!("OpenHEMS/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(30))
+            .http2_prior_knowledge()
+            .build()
+            .expect("grpc client")
+    });
+    let mut body = vec![0u8];
+    body.extend_from_slice(&(message.len() as u32).to_be_bytes());
+    body.extend_from_slice(message);
+    let mut r = c
+        .post(url)
+        .header("content-type", "application/grpc")
+        .header("te", "trailers");
+    for (k, v) in headers {
+        r = r.header(*k, *v);
+    }
+    let resp = r
+        .body(body)
+        .send()
+        .await
+        .map_err(|e| Error::Connect(e.to_string()))?;
+    let status = resp.status().as_u16();
+    let grpc_status = resp
+        .headers()
+        .get("grpc-status")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<i32>().ok());
+    let grpc_message = resp
+        .headers()
+        .get("grpc-message")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_owned();
+    let bytes = resp.bytes().await.map_err(|e| Error::Connect(e.to_string()))?;
+    if let Some(s) = grpc_status.filter(|s| *s != 0) {
+        return Err(Error::Status(
+            status.max(400),
+            format!("gRPC status {s}: {grpc_message}"),
+        ));
+    }
+    if !(200..300).contains(&status) {
+        return Err(Error::Status(
+            status,
+            String::from_utf8_lossy(&bytes).into_owned(),
+        ));
+    }
+    let n = bytes
+        .get(1..5)
+        .map(|b| u32::from_be_bytes(b.try_into().expect("4")) as usize)
+        .ok_or_else(|| Error::Decode("gRPC answer without a message".into()))?;
+    bytes
+        .get(5..5 + n)
+        .map(<[u8]>::to_vec)
+        .ok_or_else(|| Error::Decode("gRPC answer cut short".into()))
 }
 
 #[cfg(test)]

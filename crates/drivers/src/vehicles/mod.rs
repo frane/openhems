@@ -19,6 +19,7 @@ pub mod honda;
 pub mod hyundai_us;
 pub mod jlr;
 pub mod livewire;
+pub mod lucid;
 pub mod lynkco;
 pub mod mazda;
 pub mod mercedes;
@@ -700,6 +701,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "tibber" => Box::new(tibber::Tibber::default()),
         "smartcar" => Box::new(smartcar::Smartcar::default()),
         "nio" => Box::new(nio::Nio),
+        "lucid" => Box::new(lucid::Lucid::default()),
         "nissan_ca" => Box::new(nissan_na::NissanNa),
         "toyota_na" => Box::new(toyota_na::ToyotaNa::new(false)),
         "lexus_na" => Box::new(toyota_na::ToyotaNa::new(true)),

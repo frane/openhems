@@ -431,6 +431,19 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[USER, PASSWORD, VIN_REQ, INTERVAL],
     ),
     (
+        "lucid",
+        "Lucid",
+        "Lucid app",
+        &["Lucid Air", "Lucid Gravity"],
+        &[
+            USER,
+            PASSWORD,
+            VIN,
+            f("region", "text", false, Some("eu")),
+            INTERVAL,
+        ],
+    ),
+    (
         "nio",
         "NIO",
         "Open Telematics (Europe, own application)",

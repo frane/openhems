@@ -125,11 +125,11 @@ pub fn fields(b: &[u8]) -> Vec<(u32, Wire)> {
     out
 }
 
-fn get(fs: &[(u32, Wire)], f: u32) -> Option<&Wire> {
+pub fn get(fs: &[(u32, Wire)], f: u32) -> Option<&Wire> {
     fs.iter().find(|(n, _)| *n == f).map(|(_, w)| w)
 }
 
-fn get_u32(fs: &[(u32, Wire)], f: u32) -> Option<u32> {
+pub fn get_u32(fs: &[(u32, Wire)], f: u32) -> Option<u32> {
     match get(fs, f)? {
         Wire::Fixed32(v) => Some(*v),
         Wire::Varint(v) => Some(*v as u32),
@@ -137,11 +137,11 @@ fn get_u32(fs: &[(u32, Wire)], f: u32) -> Option<u32> {
     }
 }
 
-fn get_bool(fs: &[(u32, Wire)], f: u32) -> bool {
+pub fn get_bool(fs: &[(u32, Wire)], f: u32) -> bool {
     matches!(get(fs, f), Some(Wire::Varint(v)) if *v != 0)
 }
 
-fn get_str(fs: &[(u32, Wire)], f: u32) -> Option<String> {
+pub fn get_str(fs: &[(u32, Wire)], f: u32) -> Option<String> {
     match get(fs, f)? {
         Wire::Bytes(b) => Some(String::from_utf8_lossy(b).into_owned()),
         _ => None,
