@@ -95,6 +95,7 @@ pub mod sigenergy;
 pub mod sma_ennexos;
 pub mod sma_speedwire;
 pub mod smappee_ev;
+pub mod smartguard;
 pub mod smgw;
 pub mod solax_micro;
 pub mod sunology;
@@ -300,6 +301,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SmartGuard(smartguard::SmartGuardConfig),
     Rego(rego::RegoConfig),
     EsphomeDevice(Box<esphome::EsphomeDeviceConfig>),
     EsphomeTesla(esphome::EsphomeTeslaConfig),
@@ -656,6 +658,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SmartGuard(c) => Box::new(smartguard::SmartGuard::new(c.clone())),
         DriverConfig::Rego(c) => Box::new(rego::Rego::new(c.clone())),
         DriverConfig::EsphomeDevice(c) => Box::new(esphome::EsphomeDevice::new((**c).clone())),
         DriverConfig::EsphomeTesla(c) => Box::new(esphome::EsphomeTesla::new(c.clone())),
@@ -2272,6 +2275,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "smart_guard",
+        "Meier Tobler",
+        "SmartGuard 2.0 (local API)",
+        &["Meier Tobler SmartGuard 2.0"],
+        &[HOST],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2911,6 +2921,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "smart_guard" => &["heat_pump"],
         "rego" => &["heat_pump"],
         "esphome_device" => &["grid", "pv", "battery", "load"],
         "esphome_tesla" => &["wallbox"],
@@ -3235,6 +3246,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("meier tobler smartguard", "smart_guard"),
             ("rego 600 heat pump", "rego"),
             ("esphome native api", "esphome_device"),
             ("tesla esphome bluetooth", "esphome_tesla"),

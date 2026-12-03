@@ -1,0 +1,66 @@
+# SPRSUN heat pumps with the CHICO controller (Modbus RTU through an RS485-to-network
+# converter).
+id = "sprsun-chico"
+vendor = "SPRSUN"
+model = "Heat pump with CHICO controller"
+description = "Heat pump: on/off, water, hot water and ambient temperatures, heat output"
+unit = 1
+poll = "10s"
+products = ["SPRSUN CGK-025V3L-B"]
+quirks = [
+  "Holding register 0x0032 bit 0 is the power switch, also writable as coil 0x0320.",
+  "Water temperatures are 0.1 °C, the ambient temperature 0.5 °C (signed); register 0x0019 is the heating or cooling capacity in W.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 0x0032
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "temperature"
+of = "return"
+table = "holding"
+address = 0x000E
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "holding"
+address = 0x0012
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 0x000F
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 0x0011
+type = "i16"
+scale = 0.5
+
+[[read]]
+channel = "heat_power"
+table = "holding"
+address = 0x0019
+
+[[control]]
+control = "switch"
+register = { table = "coil", address = 0x0320 }
+release = true
