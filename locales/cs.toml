@@ -736,6 +736,7 @@
 "f_circuit" = "Okruh (např. E1)"
 "p_mac" = "Adresa Bluetooth (AA:BB:CC:DD:EE:FF)"
 "p_mac_address" = "MAC adresa jednotky (AA:BB:CC:DD:EE:FF)"
+"p_appliance" = "ID spotřebiče (MAC)"
 "p_pin" = "PIN"
 "p_adapter" = "Adaptér Bluetooth"
 "p_pair_key" = "Párovací klíč (32 znaků; prázdné: z přihlášení k účtu DJI)"

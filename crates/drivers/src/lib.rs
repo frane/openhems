@@ -67,6 +67,7 @@ pub mod fritz;
 pub mod fronius;
 pub mod fronius_solarweb;
 pub mod fusionsolar;
+pub mod ge_smarthq;
 pub mod givenergy;
 pub mod gne;
 pub mod goe;
@@ -357,6 +358,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    GeSmartHq(ge_smarthq::GeSmartHqConfig),
     HaierEvo(haier_evo::HaierEvoConfig),
     BradfordWhiteWave(bradford_white_wave::BradfordWhiteWaveConfig),
     BradfordWhiteConnect(bradford_white_connect::BradfordWhiteConnectConfig),
@@ -770,6 +772,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::GeSmartHq(c) => Box::new(ge_smarthq::GeSmartHq::new(c.clone())),
         DriverConfig::HaierEvo(c) => Box::new(haier_evo::HaierEvo::new(c.clone())),
         DriverConfig::BradfordWhiteWave(c) => {
             Box::new(bradford_white_wave::BradfordWhiteWave::new(c.clone()))
@@ -3565,6 +3568,39 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ge_smarthq_us",
+        "GE Appliances",
+        "Water heaters and air conditioners on SmartHQ, US accounts (cloud)",
+        &[
+            "GE whole home water heater",
+            "GE portable air conditioner",
+            "GE split air conditioner",
+            "GE window air conditioner",
+            "GE built-in air conditioner",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("region", "fixed", true, Some("US")),
+            f("appliance", "text", false, None),
+        ],
+    ),
+    (
+        "ge_smarthq_eu",
+        "GE Appliances",
+        "Water heaters and air conditioners on SmartHQ, EU accounts (cloud)",
+        &[
+            "GE GeoSpring heat pump water heater",
+            "GE air conditioners (SmartHQ)",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("region", "fixed", true, Some("EU")),
+            f("appliance", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4334,6 +4370,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "ge_smarthq" => &["heat_pump"],
         "haier_evo" => &["heat_pump"],
         "bradford_white_wave" => &["heat_pump"],
         "bradford_white_connect" => &["heat_pump"],
@@ -4719,6 +4756,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("ge appliances", "smarthq"),
             ("haier evo", "haier water heater"),
             ("bradford white wave", "bradford white"),
             ("bradford white", "aerotherm"),

@@ -736,6 +736,7 @@
 "f_circuit" = "Circuit (e.g. E1)"
 "p_mac" = "Bluetooth address (AA:BB:CC:DD:EE:FF)"
 "p_mac_address" = "Unit MAC address (AA:BB:CC:DD:EE:FF)"
+"p_appliance" = "Appliance ID (MAC)"
 "p_pin" = "PIN"
 "p_adapter" = "Bluetooth adapter"
 "p_pair_key" = "Pair key (32 characters; empty: from the DJI account sign-in)"

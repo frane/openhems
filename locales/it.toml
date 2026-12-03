@@ -736,6 +736,7 @@
 "f_circuit" = "Circuito (es. E1)"
 "p_mac" = "Indirizzo Bluetooth (AA:BB:CC:DD:EE:FF)"
 "p_mac_address" = "Indirizzo MAC dell'unità (AA:BB:CC:DD:EE:FF)"
+"p_appliance" = "ID dell'apparecchio (MAC)"
 "p_pin" = "PIN"
 "p_adapter" = "Adattatore Bluetooth"
 "p_pair_key" = "Chiave di abbinamento (32 caratteri; vuota: dall'accesso all'account DJI)"
