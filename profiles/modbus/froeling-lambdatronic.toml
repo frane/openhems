@@ -6,7 +6,7 @@ model = "Lambdatronic boiler controller"
 description = "Boiler: boiler, outdoor, buffer and hot water temperatures, hot water set temperature"
 unit = 2
 poll = "60s"
-products = ["Fröling Lambdatronic"]
+products = ["Fröling Lambdatronic", "Fröling Lambdatronic S3200", "Fröling Lambdatronic P3200", "Fröling SP Dual Compact"]
 quirks = [
   "Enable Modbus under Settings > General Settings > MODBUS Settings (Modbus Protokoll RTU = 1); COM2 is RS232, a null modem cable is needed.",
   "Register numbers in the manual start at 30001 (input) and 40001 (holding); temperatures are in 0.5 °C.",
