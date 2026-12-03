@@ -59,6 +59,9 @@ pub enum TuyaKind {
     /// side), DP 107 lifetime PV energy (0.1 kWh), DP 101 charging allowed, DP 102
     /// discharging allowed.
     Powerness,
+    /// Heat pumps (mostly pool heat pumps) with the data points set in the configuration:
+    /// on/off, water and outdoor temperature, set temperature, power.
+    HeatPump,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -73,6 +76,57 @@ pub struct TuyaConfig {
     /// 3.3, 3.4 or 3.5; found out by trying when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// Heat pumps: data point numbers (they differ between models).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub switch_dp: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub water_dp: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outdoor_dp: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setpoint_dp: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_dp: Option<String>,
+    /// Factor of the temperature data points (1 or 0.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temp_scale: Option<f64>,
+}
+
+fn dp(o: &Option<String>) -> Option<&str> {
+    o.as_deref().map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// Channel updates of a heat pump from its configured data points.
+pub fn heat_pump_updates(
+    cfg: &TuyaConfig,
+    dps: &Map<String, Json>,
+    now: jiff::Timestamp,
+) -> Vec<ChannelUpdate> {
+    let scale = cfg.temp_scale.unwrap_or(1.0);
+    let num = |d: Option<&str>| d.and_then(|d| dps.get(d)).and_then(Json::as_f64);
+    let mut out = Vec::new();
+    let mut push = |c: Channel, v: Value| out.push(ChannelUpdate::new("heat_pump", c, v, now));
+    if let Some(on) = dp(&cfg.switch_dp)
+        .and_then(|d| dps.get(d))
+        .and_then(Json::as_bool)
+    {
+        push(Channel::Active, Value::Bool(on));
+    }
+    for (d, role) in [
+        (dp(&cfg.water_dp), openhems_model::TempRole::Flow),
+        (dp(&cfg.outdoor_dp), openhems_model::TempRole::Outdoor),
+    ] {
+        if let Some(t) = num(d) {
+            push(
+                Channel::Temperature(role),
+                Value::Temperature(openhems_units::Temperature::celsius(t * scale)),
+            );
+        }
+    }
+    if let Some(w) = num(dp(&cfg.power_dp)) {
+        push(Channel::Power, Value::Power(Power::watts(w)));
+    }
+    out
 }
 
 fn hmac256(key: &[u8], data: &[u8]) -> [u8; 32] {
@@ -527,6 +581,7 @@ pub fn updates(kind: TuyaKind, dps: &Map<String, Json>, now: jiff::Timestamp) ->
     let num = |dp: &str| dps.get(dp).and_then(Json::as_f64);
     let mut out = Vec::new();
     match kind {
+        TuyaKind::HeatPump => {}
         TuyaKind::Powerness => {
             let stack = dps.get("10").and_then(Json::as_str).and_then(powerness_stack);
             if let Some((soc, v, a)) = stack {
@@ -710,6 +765,32 @@ impl Driver for Tuya {
             };
         }
         let (key, kind, model, caps) = match self.cfg.kind {
+            TuyaKind::HeatPump => {
+                let mut caps = Vec::new();
+                if dp(&self.cfg.switch_dp).is_some() {
+                    caps.push(Capability::Reads(Channel::Active));
+                    caps.push(Capability::Accepts(Control::Switch));
+                }
+                if dp(&self.cfg.water_dp).is_some() {
+                    caps.push(Capability::Reads(Channel::Temperature(
+                        openhems_model::TempRole::Flow,
+                    )));
+                }
+                if dp(&self.cfg.outdoor_dp).is_some() {
+                    caps.push(Capability::Reads(Channel::Temperature(
+                        openhems_model::TempRole::Outdoor,
+                    )));
+                }
+                if dp(&self.cfg.power_dp).is_some() {
+                    caps.push(Capability::Reads(Channel::Power));
+                }
+                if dp(&self.cfg.setpoint_dp).is_some() {
+                    caps.push(Capability::Accepts(Control::TemperatureSetpoint(
+                        openhems_model::TempRole::Flow,
+                    )));
+                }
+                ("heat_pump", AssetKind::HeatPump, "Heat pump", caps)
+            }
             TuyaKind::Plug => (
                 "plug",
                 AssetKind::Load,
@@ -780,6 +861,9 @@ impl Driver for Tuya {
         let v = self.cfg.version.clone().unwrap_or_default();
         let (cmd, q) = self.query_msg(&v);
         self.exchange(cmd, q).await?;
+        if self.cfg.kind == TuyaKind::HeatPump {
+            return Ok(heat_pump_updates(&self.cfg, &self.dps, now));
+        }
         Ok(updates(self.cfg.kind, &self.dps, now))
     }
 
@@ -791,6 +875,24 @@ impl Driver for Tuya {
         value: &Value,
     ) -> Result<ApplyOutcome> {
         match (self.cfg.kind, control) {
+            (TuyaKind::HeatPump, Control::Switch) => {
+                let d = dp(&self.cfg.switch_dp)
+                    .ok_or_else(|| Error::Unsupported("switch".into()))?
+                    .to_owned();
+                self.set(json!({ d: value.as_bool().unwrap_or(false) })).await?;
+            }
+            (TuyaKind::HeatPump, Control::TemperatureSetpoint(_)) => {
+                let d = dp(&self.cfg.setpoint_dp)
+                    .ok_or_else(|| Error::Unsupported("set temperature".into()))?
+                    .to_owned();
+                let t = value
+                    .as_temperature()
+                    .map(|t| t.c())
+                    .or_else(|| value.as_f64())
+                    .ok_or_else(|| Error::Unsupported(format!("value {value}")))?;
+                let raw = (t / self.cfg.temp_scale.unwrap_or(1.0)).round() as i64;
+                self.set(json!({ d: raw })).await?;
+            }
             (TuyaKind::Plug, Control::Switch) => {
                 self.set(json!({ "1": value.as_bool().unwrap_or(false) })).await?;
             }

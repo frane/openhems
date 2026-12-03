@@ -1,0 +1,76 @@
+# Acond heat pumps (Acond Therm controller, Modbus TCP).
+id = "acond-therm"
+vendor = "Acond"
+model = "Heat pump (Acond Therm)"
+description = "Heat pump: running, room, hot water, return and outdoor temperatures, hot water setpoint"
+unit = 1
+poll = "10s"
+products = ["Acond Therm"]
+quirks = [
+  "Temperatures are signed tenths of °C. Input register 30007 holds the status bits (bit 0 on, bit 1 running).",
+  "Without Modbus traffic for 30 s (MaxCommDataRefresh) the heat pump returns to its own regulation.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "active"
+table = "input"
+address = 6
+shift = 1
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 1
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 5
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "return"
+table = "input"
+address = 8
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 9
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 17
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+register = { table = "holding", address = 4, type = "i16" }
+scale = 0.1
+min = 20.0
+max = 55.0
+tolerance = 0.5

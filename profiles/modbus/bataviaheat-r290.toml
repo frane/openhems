@@ -1,0 +1,57 @@
+# BataviaHeat R290 monobloc heat pumps (Modbus RTU through an RS485-to-network converter).
+id = "bataviaheat-r290"
+vendor = "BataviaHeat"
+model = "R290 monobloc"
+description = "Heat pump: on/off, ambient, water outlet, room and hot water temperatures"
+unit = 1
+poll = "15s"
+products = ["BataviaHeat R290 3-8 kW Monobloc"]
+quirks = [
+  "Measured values come from input registers (signed tenths of °C); holding register 912 bit 0 is the unit's on/off state.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 912
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 22
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 137
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 3348
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 3351
+type = "i16"
+scale = 0.1

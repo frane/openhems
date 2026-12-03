@@ -244,7 +244,7 @@ pub enum DriverConfig {
         host: String,
     },
     /// Tuya plugs and chargers over the local protocol.
-    Tuya(tuya::TuyaConfig),
+    Tuya(Box<tuya::TuyaConfig>),
     /// TP-Link Tapo plugs over the local KLAP protocol.
     Tapo(tapo::TapoConfig),
     /// Fronius Wattpilot over its WebSocket API.
@@ -564,7 +564,7 @@ pub fn build_with(
         DriverConfig::NrgkickBle(c) => {
             Box::new(nrgkick_ble::NrgkickBle::new(c.clone()).map_err(|e| e.to_string())?)
         }
-        DriverConfig::Tuya(c) => Box::new(tuya::Tuya::new(c.clone())),
+        DriverConfig::Tuya(c) => Box::new(tuya::Tuya::new((**c).clone())),
         DriverConfig::Tapo(c) => Box::new(tapo::Tapo::new(c.clone())),
         DriverConfig::Wattpilot { host, password } => Box::new(wattpilot::Wattpilot::new(host, password)),
         DriverConfig::Tesla(c) => Box::new(tesla::Tesla::new(c.clone(), shared.state_dir.clone())),
@@ -1493,6 +1493,29 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("device_id", "text", true, None),
             f("local_key", "password", true, None),
             f("kind", "fixed", true, Some("plug")),
+        ],
+    ),
+    (
+        "tuya",
+        "Tuya",
+        "Heat pumps, mostly pool heat pumps (local protocol)",
+        &[
+            "Fairland Inverter Plus",
+            "Poolex Dreamline",
+            "Adlar Castra",
+            "Tuya pool heat pump",
+        ],
+        &[
+            HOST,
+            f("device_id", "text", true, None),
+            f("local_key", "password", true, None),
+            f("kind", "fixed", true, Some("heat_pump")),
+            f("switch_dp", "text", false, Some("1")),
+            f("water_dp", "text", false, None),
+            f("outdoor_dp", "text", false, None),
+            f("setpoint_dp", "text", false, None),
+            f("power_dp", "text", false, None),
+            f("temp_scale", "number", false, Some("1")),
         ],
     ),
     (
@@ -2952,6 +2975,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "volkszaehler_ws" | "tibber_pulse" => &["grid"],
         "niko" | "tapo" | "kasa" | "fritz" => &["load"],
         "tuya" if e.id == "tuya-powerness" => &["battery", "pv"],
+        "tuya" if e.id == "tuya-heat_pump" => &["heat_pump"],
         "tuya" if e.id != "tuya-plug" => &["wallbox"],
         "tuya" => &["load"],
         _ => &[],
