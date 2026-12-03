@@ -790,6 +790,7 @@
 "p_station_id" = "Anleggs-ID"
 "p_rated_power" = "Merkeeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_sms_code" = "SMS-kode (sendt etter første forsøk)"
 "p_id_location" = "ID-plass for den sammenkoblede fjernkontrollen (1 til 50)"
 "p_controller" = "Type styring (onoff eller dimmer)"
 "p_client" = "App-klient (Base64 id:secret, hvis ikke den generelle)"

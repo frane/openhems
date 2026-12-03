@@ -64,6 +64,7 @@ pub mod kasa;
 pub mod keba;
 pub mod km200;
 pub mod knx;
+pub mod kraftplugg;
 pub mod lightwave_energy;
 pub mod livisi;
 pub mod maxsmart;
@@ -311,6 +312,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    KraftPlugg(kraftplugg::KraftPluggConfig),
     SolarBuffer(solarbuffer::SolarBufferConfig),
     FheSolar(fhe_solar::FheSolarConfig),
     HomeWizardV2(homewizard_v2::HomeWizardV2Config),
@@ -678,6 +680,9 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::KraftPlugg(c) => {
+            Box::new(kraftplugg::KraftPlugg::new(c.clone(), shared.state_dir.clone()))
+        }
         DriverConfig::SolarBuffer(c) => Box::new(solarbuffer::SolarBuffer::new(c.clone())),
         DriverConfig::FheSolar(c) => Box::new(fhe_solar::FheSolar::new(c.clone())),
         DriverConfig::HomeWizardV2(c) => Box::new(homewizard_v2::HomeWizardV2::new(c.clone())),
@@ -2445,6 +2450,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "kraft_plugg",
+        "Haugaland Kraft",
+        "KraftPlugg HAN reader through Mitt Hjem (cloud, import only)",
+        &["KraftPlugg"],
+        &[
+            f("phone", "text", true, None),
+            f("sms_code", "text", false, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3084,6 +3100,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "kraft_plugg" => &["meter"],
         "solar_buffer" => &["heating_rod"],
         "fhe_solar" => &["pv"],
         "home_wizard_v2" => &["meter", "battery", "load"],
@@ -3420,6 +3437,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("kraftplugg haugaland", "kraft_plugg"),
             ("solarbuffer hub boiler", "solar_buffer"),
             ("fhe master 1000", "fhe_solar"),
             ("homewizard api v2 plug-in battery", "home_wizard_v2"),

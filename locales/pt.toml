@@ -790,6 +790,7 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_sms_code" = "Código SMS (enviado após a primeira tentativa)"
 "p_id_location" = "Posição ID do comando emparelhado (1 a 50)"
 "p_controller" = "Tipo de comando (onoff ou dimmer)"
 "p_client" = "Cliente da app (Base64 id:secret, se não for o genérico)"

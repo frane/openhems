@@ -790,6 +790,7 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_sms_code" = "Sms-code (verstuurd na de eerste poging)"
 "p_id_location" = "ID-plaats van de gekoppelde afstandsbediening (1 tot 50)"
 "p_controller" = "Type bediening (onoff of dimmer)"
 "p_client" = "App-client (Base64 id:secret, indien niet de algemene)"

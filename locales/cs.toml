@@ -790,6 +790,7 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_sms_code" = "Kód z SMS (odeslaný po prvním pokusu)"
 "p_id_location" = "ID pozice spárovaného ovladače (1 až 50)"
 "p_controller" = "Typ ovladače (onoff nebo dimmer)"
 "p_client" = "Klient aplikace (Base64 id:secret, pokud není obecný)"

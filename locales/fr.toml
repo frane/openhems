@@ -790,6 +790,7 @@
 "p_station_id" = "ID de l'installation"
 "p_rated_power" = "Puissance nominale (W)"
 "p_unit_id" = "ID de l'unité"
+"p_sms_code" = "Code SMS (envoyé après la première tentative)"
 "p_id_location" = "Emplacement ID de la télécommande appairée (1 à 50)"
 "p_controller" = "Type de commande (onoff ou dimmer)"
 "p_client" = "Client de l'app (Base64 id:secret, si ce n'est pas le générique)"

@@ -790,6 +790,7 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_sms_code" = "SMS-kod (skickas efter första försöket)"
 "p_id_location" = "ID-plats för den parkopplade fjärrkontrollen (1 till 50)"
 "p_controller" = "Typ av styrning (onoff eller dimmer)"
 "p_client" = "Appklient (Base64 id:secret, om inte den allmänna)"
