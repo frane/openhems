@@ -80,6 +80,7 @@ pub mod lightwave_energy;
 pub mod livisi;
 pub mod maxsmart;
 pub mod meters;
+pub mod miio;
 pub mod myenergi;
 pub mod neurio;
 pub mod niko;
@@ -329,6 +330,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Miio(miio::MiioConfig),
     HomewizardLite(homewizard_lite::HomewizardLiteConfig),
     Denkovi(denkovi::DenkoviConfig),
     Isypower(isypower::IsypowerConfig),
@@ -714,6 +716,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Miio(c) => Box::new(miio::Miio::new(c.clone())),
         DriverConfig::HomewizardLite(c) => Box::new(homewizard_lite::HomewizardLite::new(c.clone())),
         DriverConfig::Denkovi(c) => Box::new(denkovi::Denkovi::new(c.clone())),
         DriverConfig::Isypower(c) => Box::new(isypower::Isypower::new(c.clone())),
@@ -2745,6 +2748,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "miio",
+        "Xiaomi",
+        "Smart plugs and power strips over miIO (local)",
+        &[
+            "Xiaomi Mi Smart Plug",
+            "Xiaomi Mi Power Strip",
+            "Chuangmi smart plug",
+        ],
+        &[HOST, f("token", "password", true, None)],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3420,6 +3434,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "miio" => &["load"],
         "homewizard_lite" => &["load"],
         "denkovi" => &["load"],
         "isypower" => &["pv", "battery"],
@@ -3777,6 +3792,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("xiaomi chuangmi plug miio", "miio"),
             ("homewizard lite plug", "homewizard_lite"),
             ("denkovi smartden relay", "denkovi"),
             ("isypower materfrance", "isypower"),
