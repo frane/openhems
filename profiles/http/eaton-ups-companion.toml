@@ -1,0 +1,31 @@
+# Eaton UPS with the Eaton UPS Companion software (USB-connected UPS, local web service of
+# the companion on port 4679).
+#
+# POST /euc-data.js with {"cmd":"getData","fromDate":0} answers status.outputPower (W),
+# status.nominalPower (W) and status.batteryCapacity (%).
+id = "eaton-ups-companion"
+vendor = "Eaton"
+model = "UPS through Eaton UPS Companion"
+description = "Load behind the UPS: power; battery capacity"
+url = "http://{host}:4679"
+poll = "15s"
+products = ["Eaton UPS Companion"]
+quirks = ["The host is the computer running Eaton UPS Companion; its web service must be reachable from the network."]
+
+[[assets]]
+key = "ups"
+kind = "load"
+
+[[read]]
+channel = "power"
+method = "POST"
+body = "{\"cmd\":\"getData\",\"fromDate\":0}"
+path = "/euc-data.js"
+pointer = "/status/outputPower"
+
+[[read]]
+channel = "soc"
+method = "POST"
+body = "{\"cmd\":\"getData\",\"fromDate\":0}"
+path = "/euc-data.js"
+pointer = "/status/batteryCapacity"
