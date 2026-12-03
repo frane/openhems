@@ -1,0 +1,52 @@
+# Smart PV-Router by Smart Electromation Technology (solar diverter, local HTTP, firmware
+# V12_36 or later).
+#
+# GET /getjson answers PIN (power drawn from the grid, W), INJECT_I (power fed in, W),
+# PROD (PV power, W) and POUT (power diverted to the heater, W).
+id = "smart-pv-router"
+vendor = "Smart Electromation"
+model = "Smart PV-Router (local HTTP)"
+description = "Grid, PV and diverted heater power"
+url = "http://{host}"
+poll = "5s"
+products = ["Smart PV-Router"]
+quirks = ["The router keeps diverting surplus on its own; OpenHEMS reads its measurements."]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "heater"
+kind = "heating_rod"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/getjson"
+pointer = "/PIN"
+
+[[read]]
+asset = "grid"
+channel = "power"
+path = "/getjson"
+pointer = "/INJECT_I"
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/getjson"
+pointer = "/PROD"
+negate = true
+
+[[read]]
+asset = "heater"
+channel = "power"
+path = "/getjson"
+pointer = "/POUT"
