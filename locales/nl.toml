@@ -880,6 +880,8 @@
 "p_energy_id" = "Energy-ID"
 "p_cpe" = "CPE van de meter (PT…)"
 "p_listen_port" = "Lokale poort voor de toegezonden gegevens"
+"p_session_cookie" = "Sessiecookie van het portaal (na inloggen in een browser)"
+"p_asset_id" = "Aansluitnummer (leeg voor het eerste)"
 "p_server" = "Server"
 "p_interval_min" = "Uitlezen elke (minuten)"
 "p_command_proxy" = "Adres van de commandoproxy"

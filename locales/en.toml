@@ -880,6 +880,8 @@
 "p_energy_id" = "Energy ID"
 "p_cpe" = "CPE of the meter (PT…)"
 "p_listen_port" = "Local port for the pushes"
+"p_session_cookie" = "Session cookie of the portal (after signing in with a browser)"
+"p_asset_id" = "Asset number (empty for the first one)"
 "p_server" = "Server"
 "p_interval_min" = "Read every (minutes)"
 "p_command_proxy" = "Command proxy address"

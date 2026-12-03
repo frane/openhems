@@ -110,6 +110,7 @@ pub mod livisi;
 pub mod loex;
 pub mod madoka_ble;
 pub mod maxsmart;
+pub mod meter_macs;
 pub mod meters;
 pub mod miio;
 pub mod miraie;
@@ -380,6 +381,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    MeterMacs(meter_macs::MeterMacsConfig),
     ERedes(e_redes::ERedesConfig),
     Leneda(leneda::LenedaConfig),
     Hedno(hedno::HednoConfig),
@@ -814,6 +816,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::MeterMacs(c) => Box::new(meter_macs::MeterMacs::new(c.clone())),
         DriverConfig::ERedes(c) => Box::new(e_redes::ERedes::new(c.clone())),
         DriverConfig::Leneda(c) => Box::new(leneda::Leneda::new(c.clone())),
         DriverConfig::Hedno(c) => Box::new(hedno::Hedno::new(c.clone())),
@@ -3948,6 +3951,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "meter_macs",
+        "Meter MACS",
+        "Prepaid electricity bollards: meter reading from the Meter MACS portal (browser session cookie)",
+        &[],
+        &[
+            f("session_cookie", "password", true, None),
+            f("asset_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4726,6 +4739,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "meter_macs" => &["grid"],
         "e_redes" => &["grid"],
         "leneda" => &["grid"],
         "hedno" => &["grid"],
@@ -5132,6 +5146,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("meter macs", "meter_macs"),
             ("e-redes", "e_redes"),
             ("leneda", "leneda"),
             ("hedno", "hedno"),
