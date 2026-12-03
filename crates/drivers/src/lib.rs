@@ -3662,7 +3662,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     (
         "haier_smart_air2",
         "Haier",
-        "SmartAir2 air conditioner with a byte-layout module, e.g. MK-QTWIFI08 (local)",
+        "SmartAir2 air conditioner with a byte-layout module (local)",
         &["Haier air conditioners (SmartAir2 app)"],
         &[
             f("host", "text", true, None),
