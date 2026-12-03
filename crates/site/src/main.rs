@@ -49,6 +49,11 @@ struct Text {
     legend_doc: &'static str,
     legend_hw: &'static str,
     cloud: &'static str,
+    search_ph: &'static str,
+    found: &'static str,
+    none: &'static str,
+    none_link: &'static str,
+    local_only: &'static str,
     cats: [&'static str; 7],
     validate_h: &'static str,
     validate: &'static str,
@@ -82,6 +87,11 @@ const EN: Text = Text {
     devices_intro: "What openHEMS can read and control, taken from the list in the app. Each entry follows its manufacturer's documentation. Entries confirmed on real hardware are marked as such.",
     legend_doc: "Built from the manufacturer's documentation",
     legend_hw: "Confirmed on hardware",
+    search_ph: "Search: brand, model or kind of device (wallbox, heat pump, battery)",
+    found: "{n} devices",
+    none: "No device matches.",
+    none_link: "Ask for it on GitHub",
+    local_only: "Local only, without cloud",
     cloud: "cloud",
     cats: [
         "Wallboxes",
@@ -124,6 +134,11 @@ const DE: Text = Text {
     devices_intro: "Was openHEMS lesen und steuern kann, aus der Liste in der App. Jeder Eintrag folgt der Dokumentation seines Herstellers. Einträge, die an echter Hardware bestätigt sind, sind so markiert.",
     legend_doc: "Nach Herstellerdokumentation gebaut",
     legend_hw: "An Hardware bestätigt",
+    search_ph: "Suche: Marke, Modell oder Geräteart (Wallbox, Wärmepumpe, Speicher)",
+    found: "{n} Geräte",
+    none: "Kein Gerät passt.",
+    none_link: "Auf GitHub anfragen",
+    local_only: "Nur lokal, ohne Cloud",
     cloud: "Cloud",
     cats: [
         "Wallboxen",
@@ -176,6 +191,7 @@ struct Device {
     products: Vec<String>,
     cloud: bool,
     confirmed: bool,
+    search: String,
 }
 
 fn devices() -> [Vec<Device>; 7] {
@@ -189,6 +205,7 @@ fn devices() -> [Vec<Device>; 7] {
             cloud: e.cloud || e.id.starts_with("vehicle-"),
             // No device has a hardware report yet; reports flip this per entry.
             confirmed: false,
+            search: e.search_text(),
         });
     }
     for c in &mut cats {
@@ -199,6 +216,24 @@ fn devices() -> [Vec<Device>; 7] {
     }
     cats
 }
+
+/// Device search on the page: the same rules as in the app (word starts; from five
+/// letters also parts of words and one typo), accents ignored.
+const JS: &str = r#"(function(){
+var q=document.getElementById('q'),loc=document.getElementById('loc'),cnt=document.getElementById('cnt'),none=document.getElementById('none');
+var secs=[].slice.call(document.querySelectorAll('#list details'));
+function fold(s){return s.toLowerCase().replace(/ß/g,'ss').replace(/æ/g,'ae').replace(/ø/g,'o').normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(Boolean)}
+function edit1(a,b){if(a===b)return true;var la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;var i=0;while(i<Math.min(la,lb)&&a[i]===b[i])i++;
+if(la===lb)return a.slice(i+1)===b.slice(i+1)||(i+1<la&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));return la>lb?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1)}
+function near(w,h){var n=[h.length,w.length-1,w.length,w.length+1];for(var k=0;k<n.length;k++){if(n[k]<=h.length&&n[k]>=4&&edit1(w,h.slice(0,n[k])))return true}return false}
+function hit(ws,hay){return ws.every(function(w){return hay.some(function(h){return h.indexOf(w)===0})||(w.length>=5&&hay.some(function(h){return h.indexOf(w)>=0||near(w,h)}))})}
+function run(){var ws=fold(q.value),only=loc.checked,total=0;
+secs.forEach(function(d){var n=0;[].forEach.call(d.querySelectorAll('li'),function(li){var ok=(!only||li.dataset.c!=='1')&&(!ws.length||hit(ws,li.dataset.s.split(' ')));li.hidden=!ok;if(ok)n++});
+d.hidden=n===0;d.querySelector('.n').textContent=n;if(ws.length||only){d.open=n>0&&ws.length>0}total+=n});
+cnt.textContent=(ws.length||only)?'FOUND'.replace('{n}',total):'';none.hidden=total>0}
+q.addEventListener('input',run);loc.addEventListener('change',run);
+if(location.hash.indexOf('#q=')===0){q.value=decodeURIComponent(location.hash.slice(3));run()}
+})();"#;
 
 const CSS: &str = r#"
 @font-face{font-family:"Mona Sans";font-style:normal;font-display:swap;font-weight:200 900;font-stretch:75% 125%;src:url(ASSETS/mona-latin-ext.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -254,6 +289,12 @@ details li small{display:block;color:var(--ink-3);font-size:13px}
 .validate p{margin:0;max-width:60ch;color:var(--ink-2)}
 footer{padding:34px 0 48px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 footer a{color:var(--ink-2)}
+.finder{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:0 0 18px}
+.finder input[type=search]{flex:1 1 320px;font:inherit;font-size:16px;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink)}
+.finder input[type=search]:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.finder label{font-size:15px;color:var(--ink-2);display:flex;gap:8px;align-items:center}
+#cnt{color:var(--ink-3);font-size:15px;font-variant-numeric:tabular-nums}
+.none{color:var(--ink-2)}
 @media (max-width:860px){
  .hero{grid-template-columns:1fr;gap:36px;padding:20px 0 48px}
  .stage{padding-bottom:30px;margin-left:24px}
@@ -292,7 +333,9 @@ fn page(t: &Text, demo: &str, assets: &str) -> String {
                 .join(", ");
             let _ = write!(
                 list,
-                r#"<li><span class="mark{hw}" title="{title}"></span><b>{vendor}</b> {model}{cloud}{products}</li>"#,
+                r#"<li data-s="{search}" data-c="{c}"><span class="mark{hw}" title="{title}"></span><b>{vendor}</b> {model}{cloud}{products}</li>"#,
+                search = esc(&d.search),
+                c = u8::from(d.cloud),
                 hw = if d.confirmed { " hw" } else { "" },
                 title = esc(if d.confirmed { t.legend_hw } else { t.legend_doc }),
                 vendor = esc(&d.vendor),
@@ -360,7 +403,10 @@ fn page(t: &Text, demo: &str, assets: &str) -> String {
 <h2>{devices_h} <span style="color:var(--ink-3);font-weight:500">{total}</span></h2>
 <p class="lede">{devices_intro}</p>
 <p class="legend"><span><span class="mark"></span>{legend_doc}</span><span><span class="mark hw"></span>{legend_hw}</span></p>
-{list}
+<div class="finder"><input id="q" type="search" placeholder="{search_ph}" aria-label="{search_ph}" autocomplete="off"><label><input id="loc" type="checkbox"> {local_only}</label><span id="cnt" aria-live="polite"></span></div>
+<p id="none" class="none" hidden>{none} <a href="{repo}/issues/new">{none_link}</a></p>
+<div id="list">{list}</div>
+<script>{js}</script>
 </section>
 <section class="validate">
 <div><h2>{validate_h}</h2><p>{validate}</p></div>
@@ -396,6 +442,11 @@ fn page(t: &Text, demo: &str, assets: &str) -> String {
         shot_devices = esc(t.shot_devices),
         devices_h = esc(t.devices_h),
         devices_intro = esc(t.devices_intro),
+        search_ph = esc(t.search_ph),
+        none = esc(t.none),
+        none_link = esc(t.none_link),
+        local_only = esc(t.local_only),
+        js = JS.replace("FOUND", t.found),
         legend_doc = esc(t.legend_doc),
         legend_hw = esc(t.legend_hw),
         validate_h = esc(t.validate_h),
@@ -437,7 +488,8 @@ mod tests {
         let de = page(&DE, "https://demo.example/", "../assets");
         assert!(en.contains(r#"href="de/""#) && de.contains(r#"href="../""#));
         assert!(en.contains("Open the live demo") && de.contains("Live-Demo öffnen"));
-        assert!(en.matches("<li>").count() > 300);
+        assert!(en.matches("<li data-s=").count() > 300);
+        assert!(en.contains(r#"id="q""#) && de.contains("Nur lokal"));
         assert!(!en.contains("ASSETS"));
         assert_eq!(category(&["pv".into(), "battery".into()]), 3);
         assert_eq!(category(&["wallbox".into(), "pv".into()]), 0);

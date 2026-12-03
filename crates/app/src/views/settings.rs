@@ -263,6 +263,9 @@ pub fn AddDevice() -> Element {
     let be = use_context::<Backend>();
     let l = ctx.l;
     let mut query = use_signal(String::new);
+    // Browse by kind of device, alone or together with the search words.
+    let mut kind_filter = use_signal(|| None::<AssetKind>);
+    let mut show_all = use_signal(|| false);
     let mut chosen = use_signal(|| None::<usize>);
     let mut id = use_signal(String::new);
     let mut transport = use_signal(|| "tcp".to_string());
@@ -282,37 +285,56 @@ pub fn AddDevice() -> Element {
     let mut password = use_signal(String::new);
     let mut params = use_signal(std::collections::BTreeMap::<String, String>::new);
     // Matches: (catalog index, name, how it connects and the products it covers).
-    let hits: Vec<(usize, String, String)> = if query().trim().len() < 2 {
-        Vec::new()
-    } else {
-        openhems_drivers::search(&query())
-            .into_iter()
-            .take(12)
-            .map(|(i, e)| {
-                let how = match e.driver {
-                    "modbus" => "Modbus",
-                    _ if e.cloud => l.t("via_cloud"),
-                    "http" => l.t("via_network"),
-                    "mqtt" => "MQTT",
-                    "eebus" => "EEBUS",
-                    "vehicle" => l.t("via_cloud"),
-                    _ => l.t("via_network"),
-                };
-                let kinds: Vec<String> = openhems_drivers::catalog_kinds(e)
-                    .iter()
-                    .filter_map(|k| serde_json::from_value::<AssetKind>(serde_json::json!(k)).ok())
-                    .map(|k| kind_name(l, k))
-                    .collect();
-                let products = e.products.iter().take(4).cloned().collect::<Vec<_>>().join(", ");
-                let sub = [kinds.join(", "), how.to_owned(), products]
-                    .into_iter()
-                    .filter(|x| !x.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" · ");
-                (i, format!("{} {}", e.vendor, e.model), sub)
-            })
+    let kind_of = |e: &openhems_drivers::CatalogEntry| -> Vec<AssetKind> {
+        openhems_drivers::catalog_kinds(e)
+            .iter()
+            .filter_map(|k| serde_json::from_value::<AssetKind>(serde_json::json!(k)).ok())
             .collect()
     };
+    let found: Vec<(usize, &'static openhems_drivers::CatalogEntry)> = if query().trim().len() >= 2 {
+        openhems_drivers::search(&query())
+    } else if kind_filter().is_some() {
+        let mut v: Vec<_> = catalog().iter().enumerate().collect();
+        v.sort_by_key(|(_, e)| (e.vendor.to_lowercase(), e.model.to_lowercase()));
+        v
+    } else {
+        Vec::new()
+    };
+    let found: Vec<_> = found
+        .into_iter()
+        .filter(|(_, e)| kind_filter().is_none_or(|k| kind_of(e).contains(&k)))
+        .collect();
+    let total = found.len();
+    let hits: Vec<(usize, String, String)> = found
+        .into_iter()
+        .take(if show_all() { usize::MAX } else { 30 })
+        .map(|(i, e)| {
+            let how = match e.driver {
+                "modbus" => "Modbus",
+                _ if e.cloud => l.t("via_cloud"),
+                "http" => l.t("via_network"),
+                "mqtt" => "MQTT",
+                "eebus" => "EEBUS",
+                "vehicle" => l.t("via_cloud"),
+                _ => l.t("via_network"),
+            };
+            let kinds: Vec<String> = openhems_drivers::catalog_kinds(e)
+                .iter()
+                .filter_map(|k| serde_json::from_value::<AssetKind>(serde_json::json!(k)).ok())
+                .map(|k| kind_name(l, k))
+                .collect();
+            let products = e.products.iter().take(4).cloned().collect::<Vec<_>>().join(", ");
+            let sub = [kinds.join(", "), how.to_owned(), products]
+                .into_iter()
+                .filter(|x| !x.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · ");
+            (i, format!("{} {}", e.vendor, e.model), sub)
+        })
+        .collect();
+    let hits_len = hits.len();
+    let count_text = l.t("n_devices").replace("{n}", &total.to_string());
+    let all_text = l.t("show_all").replace("{n}", &total.to_string());
     // Meters on a serial port or a reader: found by their interface.
     let meter_hits: Vec<(&'static str, &'static str)> = if query().trim().len() < 2 {
         Vec::new()
@@ -535,7 +557,36 @@ pub fn AddDevice() -> Element {
                     query.set(e.value());
                     chosen.set(None);
                     meter.set(None);
+                    show_all.set(false);
                 } }
+            if entry.is_none() && meter().is_none() {
+                div { class: "seg", style: "margin-top:8px",
+                    for k in [
+                        AssetKind::Wallbox,
+                        AssetKind::Battery,
+                        AssetKind::Pv,
+                        AssetKind::Inverter,
+                        AssetKind::HeatPump,
+                        AssetKind::HeatingRod,
+                        AssetKind::Meter,
+                        AssetKind::Load,
+                        AssetKind::Vehicle,
+                    ] {
+                        button {
+                            class: if kind_filter() == Some(k) { "on" } else { "" },
+                            onclick: move |_| {
+                                kind_filter.set(if kind_filter() == Some(k) { None } else { Some(k) });
+                                show_all.set(false);
+                                chosen.set(None);
+                            },
+                            "{kind_name(l, k)}"
+                        }
+                    }
+                }
+                if total > 0 {
+                    div { class: "faint", style: "margin-top:6px", "{count_text}" }
+                }
+            }
             if entry.is_none() && meter().is_none() && (!hits.is_empty() || !meter_hits.is_empty()) {
                 div { class: "list", style: "margin-top:8px",
                     for (i, name, sub) in hits {
@@ -544,6 +595,11 @@ pub fn AddDevice() -> Element {
                                 div { class: "t", "{name}" }
                                 if !sub.is_empty() { div { class: "d", "{sub}" } }
                             }
+                        }
+                    }
+                    if total > hits_len && !show_all() {
+                        div { class: "li", style: "cursor:pointer", onclick: move |_| show_all.set(true),
+                            div { class: "what", div { class: "t", "{all_text}" } }
                         }
                     }
                     for (p, label) in meter_hits {
@@ -556,7 +612,7 @@ pub fn AddDevice() -> Element {
                         }
                     }
                 }
-            } else if query().trim().len() >= 2 && entry.is_none() && meter().is_none() {
+            } else if (query().trim().len() >= 2 || kind_filter().is_some()) && entry.is_none() && meter().is_none() {
                 div { class: "faint", style: "margin-top:8px", "{l.t(\"no_profile_match\")}" }
             }
             if let Some(p) = meter() {

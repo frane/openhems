@@ -4786,36 +4786,237 @@ impl CatalogEntry {
         self.score(q).is_some()
     }
 
-    /// How well `q` fits, lower is better; `None` when it does not. A hit in the vendor
-    /// or the model counts more than one in a product name.
+    /// How well `q` fits, lower is better; `None` when it does not. Every word of `q` must
+    /// start a word of the vendor or model (best), of a product, the id or the kind of
+    /// device; failing that, from five letters, be part of one or one typo away from one. Case, accents and separators do not matter ("go-e" and
+    /// "goe", "Haßfurt" and "hassfurt").
     pub fn score(&self, q: &str) -> Option<u32> {
-        let words = |s: &str| -> Vec<String> {
-            s.to_lowercase()
-                .split(|c: char| !c.is_alphanumeric())
-                .filter(|w| !w.is_empty())
-                .map(str::to_owned)
-                .collect()
-        };
-        let head = words(&format!("{} {}", self.vendor, self.model));
-        let rest = words(&format!(
+        let (head, rest) = self.search_index();
+        score_words(&head, &rest, q)
+    }
+
+    /// Words of the vendor and model, and the other words a search looks at.
+    fn search_index(&self) -> (Vec<String>, Vec<String>) {
+        let mut head = search_words(&format!("{} {}", self.vendor, self.model));
+        head.extend(joined(&head));
+        let mut rest = search_words(&format!(
             "{} {}",
             self.products.join(" "),
             self.id.replace(['-', '_'], " ")
         ));
-        let mut score = 0;
-        let mut any = false;
-        for w in words(q) {
-            any = true;
-            if head.iter().any(|h| h.starts_with(&w)) {
-                continue;
-            }
-            if rest.iter().any(|h| h.starts_with(&w)) {
-                score += 1;
-                continue;
-            }
-            return None;
+        rest.extend(joined(&rest));
+        for k in catalog_kinds(self) {
+            rest.extend(kind_words(&k).iter().flat_map(|w| search_words(w)));
         }
-        any.then_some(score)
+        (head, rest)
+    }
+
+    /// The words a search looks at, as one text (for the website's search).
+    pub fn search_text(&self) -> String {
+        let mut v = search_words(&format!(
+            "{} {} {} {}",
+            self.vendor,
+            self.model,
+            self.products.join(" "),
+            self.id.replace(['-', '_'], " ")
+        ));
+        v.extend(joined(&search_words(&format!("{} {}", self.vendor, self.model))));
+        for k in catalog_kinds(self) {
+            v.extend(kind_words(&k).iter().flat_map(|w| search_words(w)));
+        }
+        v.sort();
+        v.dedup();
+        v.join(" ")
+    }
+}
+
+fn score_words(head: &[String], rest: &[String], q: &str) -> Option<u32> {
+    let mut score = 0;
+    let mut any = false;
+    for w in search_words(q) {
+        any = true;
+        if head.iter().any(|h| h.starts_with(&w)) {
+            continue;
+        }
+        if rest.iter().any(|h| h.starts_with(&w)) {
+            score += 1;
+            continue;
+        }
+        let long = w.chars().count() >= 5;
+        if long && head.iter().chain(rest).any(|h| h.contains(&w)) {
+            score += 2;
+            continue;
+        }
+        if long && head.iter().chain(rest).any(|h| near(&w, h)) {
+            score += 3;
+            continue;
+        }
+        return None;
+    }
+    any.then_some(score)
+}
+
+/// Lower case without accents (ß as ss, æ as ae).
+pub fn fold(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars().flat_map(char::to_lowercase) {
+        match c {
+            'ß' => out.push_str("ss"),
+            'æ' => out.push_str("ae"),
+            'ø' => out.push('o'),
+            'œ' => out.push_str("oe"),
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ą' => out.push('a'),
+            'ç' | 'č' | 'ć' => out.push('c'),
+            'ď' => out.push('d'),
+            'è' | 'é' | 'ê' | 'ë' | 'ě' | 'ę' | 'ē' => out.push('e'),
+            'ì' | 'í' | 'î' | 'ï' => out.push('i'),
+            'ł' => out.push('l'),
+            'ñ' | 'ň' | 'ń' => out.push('n'),
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ő' => out.push('o'),
+            'ř' => out.push('r'),
+            'š' | 'ś' => out.push('s'),
+            'ť' => out.push('t'),
+            'ù' | 'ú' | 'û' | 'ü' | 'ů' | 'ű' => out.push('u'),
+            'ý' | 'ÿ' => out.push('y'),
+            'ž' | 'ź' | 'ż' => out.push('z'),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// The words of a text for searching.
+pub fn search_words(s: &str) -> Vec<String> {
+    fold(s)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Neighbouring words written together ("go e" as "goe", "smart fox" as "smartfox").
+fn joined(w: &[String]) -> Vec<String> {
+    let mut v: Vec<String> = w.windows(2).map(|p| format!("{}{}", p[0], p[1])).collect();
+    if w.len() > 2 {
+        v.push(w.concat());
+    }
+    v
+}
+
+/// Whether `w` is one edit (insert, delete, replace, swap) from `h` or from its start.
+fn near(w: &str, h: &str) -> bool {
+    let a: Vec<char> = w.chars().collect();
+    let b: Vec<char> = h.chars().collect();
+    if b.len() + 1 < a.len() {
+        return false;
+    }
+    // Compare against the whole word and against its start of about the same length.
+    let cands = [b.len(), a.len().saturating_sub(1), a.len(), a.len() + 1];
+    cands
+        .iter()
+        .filter(|n| **n <= b.len() && **n >= 4)
+        .any(|n| edit1(&a, &b[..*n]))
+}
+
+fn edit1(a: &[char], b: &[char]) -> bool {
+    if a == b {
+        return true;
+    }
+    let (la, lb) = (a.len(), b.len());
+    if la.abs_diff(lb) > 1 {
+        return false;
+    }
+    let mut i = 0;
+    while i < la.min(lb) && a[i] == b[i] {
+        i += 1;
+    }
+    if la == lb {
+        // One replacement, or two neighbours swapped.
+        a[i + 1..] == b[i + 1..]
+            || (i + 1 < la && a[i] == b[i + 1] && a[i + 1] == b[i] && a[i + 2..] == b[i + 2..])
+    } else if la > lb {
+        a[i + 1..] == b[i..]
+    } else {
+        a[i..] == b[i + 1..]
+    }
+}
+
+/// Words people use for a kind of device, in English and German.
+pub fn kind_words(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "battery" => &[
+            "battery",
+            "storage",
+            "home battery",
+            "speicher",
+            "batterie",
+            "akku",
+            "stromspeicher",
+        ],
+        "pv" => &["pv", "solar", "photovoltaics", "photovoltaik", "solaranlage"],
+        "inverter" => &["inverter", "wechselrichter", "hybrid"],
+        "wallbox" => &[
+            "wallbox",
+            "charger",
+            "charging station",
+            "evse",
+            "ladestation",
+            "ladepunkt",
+            "ladegeraet",
+        ],
+        "vehicle" => &[
+            "vehicle",
+            "car",
+            "ev",
+            "electric car",
+            "auto",
+            "fahrzeug",
+            "elektroauto",
+        ],
+        "heat_pump" => &[
+            "heat pump",
+            "heatpump",
+            "waermepumpe",
+            "heating",
+            "heizung",
+            "air conditioner",
+            "klimaanlage",
+        ],
+        "heating_rod" => &[
+            "heating rod",
+            "immersion heater",
+            "heizstab",
+            "hot water",
+            "warmwasser",
+        ],
+        "appliance" => &["appliance", "geraet", "haushaltsgeraet"],
+        "load" => &[
+            "load",
+            "consumer",
+            "verbraucher",
+            "plug",
+            "steckdose",
+            "relay",
+            "relais",
+            "switch",
+            "schalter",
+            "air conditioner",
+            "klimaanlage",
+            "klima",
+        ],
+        "meter" => &["meter", "energy meter", "zaehler", "stromzaehler", "smart meter"],
+        "grid" => &[
+            "grid",
+            "grid meter",
+            "netz",
+            "netzanschluss",
+            "smart meter",
+            "smartmeter",
+            "zaehler",
+        ],
+        "sensor" => &["sensor", "temperature", "temperatur", "fuehler"],
+        "control_input" => &["control box", "steuerbox", "ripple control", "rundsteuer", "14a"],
+        _ => &[],
     }
 }
 
@@ -4864,10 +5065,12 @@ pub fn modbus_transports(e: &CatalogEntry) -> Vec<&'static str> {
 
 /// Catalog entries for a search, best first.
 pub fn search(q: &str) -> Vec<(usize, &'static CatalogEntry)> {
+    static INDEX: std::sync::LazyLock<Vec<(Vec<String>, Vec<String>)>> =
+        std::sync::LazyLock::new(|| catalog().iter().map(CatalogEntry::search_index).collect());
     let mut v: Vec<(u32, usize, &'static CatalogEntry)> = catalog()
         .iter()
         .enumerate()
-        .filter_map(|(i, e)| e.score(q).map(|s| (s, i, e)))
+        .filter_map(|(i, e)| score_words(&INDEX[i].0, &INDEX[i].1, q).map(|s| (s, i, e)))
         .collect();
     v.sort_by_key(|(s, i, _)| (*s, *i));
     v.into_iter().map(|(_, i, e)| (i, e)).collect()
@@ -5338,12 +5541,29 @@ mod catalog_tests {
     }
 
     #[test]
+    fn search_folds_joins_and_forgives() {
+        let has = |q: &str, id: &str| crate::search(q).iter().any(|(_, e)| e.id == id);
+        assert!(has("goe", "go_e"));
+        assert!(has("go-e", "go_e"));
+        assert!(has("braiins", "braiins_os"));
+        assert!(has("brains os", "braiins_os"));
+        assert!(has("ladestation zappi", "myenergi") || has("zappi", "myenergi"));
+        assert!(has("wärmepumpe nilan", "nilan_cts600"));
+        assert!(has("samsung klimaanlage", "samsung_dplug"));
+        assert!(super::search_words("Haßfurt Göteborg") == ["hassfurt", "goteborg"]);
+        assert!(super::edit1(
+            &['s', 'o', 'l', 'a', 'x'],
+            &['s', 'o', 'l', 'x', 'a']
+        ));
+    }
+
+    #[test]
     fn catalog_lists_profiles() {
         let c = super::catalog();
         assert!(c.len() > 100, "{}", c.len());
         assert!(c.iter().any(|e| e.id == "solarmanager-local" && e.secret));
         assert!(c.iter().any(|e| e.matches("thermondo")));
-        // Word starts only: "elli" is not "intelligent".
+        // Word starts for short words: "elli" is not "intelligent".
         assert!(
             !crate::search("elli")
                 .iter()
