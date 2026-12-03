@@ -33,6 +33,7 @@ pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
 pub mod eebus;
+pub mod eleven_energy;
 pub mod emporia;
 pub mod energenie;
 pub mod energyflip;
@@ -314,6 +315,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    ElevenEnergy(eleven_energy::ElevenEnergyConfig),
     Emporia(emporia::EmporiaConfig),
     ObiEnergy(obi_energy::ObiEnergyConfig),
     KraftPlugg(kraftplugg::KraftPluggConfig),
@@ -684,6 +686,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::ElevenEnergy(c) => Box::new(eleven_energy::ElevenEnergy::new(c.clone())),
         DriverConfig::Emporia(c) => Box::new(emporia::Emporia::new(c.clone())),
         DriverConfig::ObiEnergy(c) => {
             Box::new(obi_energy::ObiEnergy::new(c.clone(), shared.state_dir.clone()))
@@ -2527,6 +2530,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "eleven_energy",
+        "Eleven Energy",
+        "Hybrid inverters with battery (cloud API key)",
+        &["Eleven Energy hybrid inverter"],
+        &[
+            f("token", "password", true, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3180,6 +3193,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "eleven_energy" => &["pv", "battery"],
         "emporia" if e.id == "emporia-monitor" => &["grid"],
         "emporia" if e.id == "emporia-charger" => &["wallbox"],
         "emporia" if e.id == "emporia-vehicle" => &["vehicle"],
@@ -3522,6 +3536,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("eleven energy hybrid", "eleven_energy"),
             ("emporia vue", "emporia"),
             ("obi energy tracker", "obi_energy"),
             ("kraftplugg haugaland", "kraft_plugg"),
