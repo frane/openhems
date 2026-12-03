@@ -1,0 +1,60 @@
+# APC Smart-UPS (SMT, SMX, SRT, SmartConnect) over Modbus TCP through a Network Management
+# Card or a serial gateway, unit 1.
+#
+# Holding registers of APC's Modbus map: 0x0088 output real power in % of the rated real
+# power (raw / 256), 0x008C output current (raw / 32 A), 0x008E output voltage (raw / 64 V),
+# 0x0091 output energy (u32, Wh), 0x0082 battery charge (raw / 512 %).
+id = "apc-smart-ups"
+vendor = "APC"
+model = "Smart-UPS (Modbus)"
+description = "Load behind the UPS: power, current, voltage, energy; battery charge"
+products = ["APC Smart-UPS SMT", "APC Smart-UPS SMX", "APC Smart-UPS SRT", "APC Smart-UPS SmartConnect"]
+quirks = [
+  "Switch on Modbus in the Network Management Card (Configuration, Network, Modbus).",
+  "Enter the UPS's rated real power (W) as nominal power; the UPS reports its load in % of it.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "ups"
+kind = "load"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x0088
+type = "u16"
+scale = 0.00390625
+percent_of_nominal = true
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x008C
+type = "u16"
+scale = 0.03125
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x008E
+type = "u16"
+scale = 0.015625
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x0091
+type = "u32"
+every = 6
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 0x0082
+type = "u16"
+scale = 0.001953125

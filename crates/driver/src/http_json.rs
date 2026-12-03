@@ -1306,6 +1306,7 @@ impl Driver for HttpDriver {
                 firmware_max: None,
                 add: false,
                 sign_from: None,
+                percent_of_nominal: false,
             };
             if r.add
                 && let Some(prev) = out

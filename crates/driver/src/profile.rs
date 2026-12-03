@@ -103,6 +103,9 @@ pub struct Read {
     /// Devices that report a magnitude and the direction in a status bit.
     #[serde(default)]
     pub sign_from: Option<SignFlag>,
+    /// The value is in % of the device's nominal power, which the user enters.
+    #[serde(default)]
+    pub percent_of_nominal: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -982,6 +985,10 @@ impl Driver for ProfileDriver {
                     Ok(Some(y)) => x *= y * f.scale,
                     _ => continue,
                 }
+            }
+            if r.percent_of_nominal {
+                let Some(n) = self.nominal_w else { continue };
+                x = x * n / 100.0;
             }
             if let Some(e) = &r.exponent {
                 match self.read_reg(e).await {

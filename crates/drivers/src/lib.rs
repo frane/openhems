@@ -3321,12 +3321,13 @@ pub fn search(q: &str) -> Vec<(usize, &'static CatalogEntry)> {
 fn modbus_params(
     circuits: &Option<openhems_driver::profile::Circuits>,
     control: &[openhems_driver::profile::ControlDef],
+    read: &[openhems_driver::profile::Read],
 ) -> Vec<String> {
     let mut v = Vec::new();
     if circuits.is_some() {
         v.push("circuit".to_owned());
     }
-    if control.iter().any(|c| c.percent_of_nominal) {
+    if control.iter().any(|c| c.percent_of_nominal) || read.iter().any(|r| r.percent_of_nominal) {
         v.push("nominal_power".to_owned());
     }
     v
@@ -3484,7 +3485,7 @@ pub fn catalog() -> &'static [CatalogEntry] {
                     login: false,
                     cloud: false,
                     oauth: false,
-                    params: modbus_params(&p.circuits, &p.control),
+                    params: modbus_params(&p.circuits, &p.control, &p.read),
                     optional: if p.circuits.is_some() {
                         vec!["circuit".into()]
                     } else {
