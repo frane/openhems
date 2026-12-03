@@ -390,9 +390,36 @@ pub fn reading(data: &Data) -> Reading {
         assign(&mut r, obis, v * scale);
     }
     if !any_obis {
-        kaifa(&items, &mut r);
+        if items.first().is_some_and(|d| d.number().is_some()) {
+            positional(&items, &mut r);
+        } else {
+            kaifa(&items, &mut r);
+        }
     }
     r
+}
+
+/// Lists without OBIS codes that start with the values (Landis+Gyr E450 at Netz
+/// Burgenland): U1-3 (V), I1-3 (0.01 A), P+ P− (W), A+ A− (Wh), then phase angles and the
+/// meter id.
+fn positional(items: &[&Data], r: &mut Reading) {
+    let n: Vec<f64> = items.iter().filter_map(|d| d.number()).collect();
+    if n.len() < 10 {
+        return;
+    }
+    for k in 0..3 {
+        r.phase_voltage_v[k] = Some(n[k]);
+        r.phase_current_a[k] = Some(n[3 + k] / 100.0);
+    }
+    r.power_w = Some(n[6] - n[7]);
+    r.import_wh = Some(n[8]);
+    r.export_wh = Some(n[9]);
+    r.meter_id = items.iter().find_map(|d| match d {
+        Data::Bytes(b) if !b.is_empty() && b.iter().all(u8::is_ascii_graphic) => {
+            Some(String::from_utf8_lossy(b).into_owned())
+        }
+        _ => None,
+    });
 }
 
 /// Kaifa lists without OBIS codes: version, meter id, type, then P+ P− Q+ Q− (W, var),
@@ -579,6 +606,23 @@ mod tests {
         let r = apdu_reading(&frames[0], Some(&key)).unwrap();
         assert_eq!(r.power_w, Some(1234.0));
         assert!(apdu_reading(&frames[0], None).is_none());
+    }
+
+    #[test]
+    fn burgenland_positional_list() {
+        let mut d = vec![0x0f, 0x40, 0, 0, 0, 0x00, 0x02, 0x0e];
+        for v in [231u32, 232, 230, 150, 0, 25, 345, 0, 1_234_567, 89, 10, 20, 30] {
+            d.push(0x06);
+            d.extend(v.to_be_bytes());
+        }
+        d.extend([0x09, 0x04]);
+        d.extend(b"1ESY");
+        let r = apdu_reading(&d, None).unwrap();
+        assert_eq!(r.power_w, Some(345.0));
+        assert_eq!(r.phase_current_a[0], Some(1.5));
+        assert_eq!(r.phase_voltage_v[1], Some(232.0));
+        assert_eq!(r.export_wh, Some(89.0));
+        assert_eq!(r.meter_id.as_deref(), Some("1ESY"));
     }
 
     #[test]
