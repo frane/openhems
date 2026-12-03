@@ -53,6 +53,14 @@ pub struct CpState {
     pub soc: Option<f64>,
     pub transaction: Option<String>,
     pub offered_a: Option<f64>,
+    /// Who started charging: RFID tag, or the vehicle's contract or MAC address when it
+    /// identifies itself over ISO 15118.
+    pub identifier: Option<String>,
+    /// What the vehicle asks for over ISO 15118 (OCPP 2.0.1 `NotifyEVChargingNeeds`):
+    /// energy in Wh, maximum DC power in W, departure time.
+    pub ev_energy_wh: Option<f64>,
+    pub ev_max_power_w: Option<f64>,
+    pub departure: Option<String>,
     pub last_seen: Option<Timestamp>,
 }
 
@@ -66,6 +74,25 @@ impl CpState {
 
     pub fn charging(&self) -> bool {
         self.status.as_deref() == Some("Charging")
+    }
+}
+
+/// Applies an OCPP 2.0.1 `NotifyEVChargingNeeds` (ISO 15118 charging parameters).
+pub fn apply_charging_needs(st: &mut CpState, p: &Json) {
+    let Some(n) = p.get("chargingNeeds") else { return };
+    let f = |v: Option<&Json>| v.and_then(Json::as_f64);
+    if let Some(t) = n.get("departureTime").and_then(Json::as_str) {
+        st.departure = Some(t.to_owned());
+    }
+    if let Some(dc) = n.get("dcChargingParameters") {
+        if let Some(soc) = f(dc.get("stateOfCharge")) {
+            st.soc = Some(soc);
+        }
+        st.ev_energy_wh = f(dc.get("energyAmount")).or(st.ev_energy_wh);
+        st.ev_max_power_w = f(dc.get("evMaxPower")).or(st.ev_max_power_w);
+    }
+    if let Some(ac) = n.get("acChargingParameters") {
+        st.ev_energy_wh = f(ac.get("energyAmount")).or(st.ev_energy_wh);
     }
 }
 
@@ -214,9 +241,24 @@ impl Session {
                 }
                 json!({})
             }
-            (Version::V16, "Authorize") => json!({ "idTagInfo": { "status": "Accepted" } }),
-            (Version::V201, "Authorize") => json!({ "idTokenInfo": { "status": "Accepted" } }),
+            (Version::V16, "Authorize") => {
+                self.state.identifier = s(p, "idTag").or(self.state.identifier.take());
+                json!({ "idTagInfo": { "status": "Accepted" } })
+            }
+            (Version::V201, "Authorize") => {
+                if let Some(t) = p.pointer("/idToken/idToken").and_then(Json::as_str) {
+                    self.state.identifier = Some(t.to_owned());
+                }
+                json!({ "idTokenInfo": { "status": "Accepted" } })
+            }
+            (Version::V201, "NotifyEVChargingNeeds") => {
+                apply_charging_needs(&mut self.state, p);
+                json!({ "status": "Accepted" })
+            }
             (Version::V16, "StartTransaction") => {
+                if let Some(t) = s(p, "idTag") {
+                    self.state.identifier = Some(t);
+                }
                 let id = self.tx_counter;
                 self.tx_counter += 1;
                 self.state.transaction = Some(id.to_string());
@@ -233,8 +275,16 @@ impl Session {
                 json!({ "idTagInfo": { "status": "Accepted" } })
             }
             (Version::V201, "TransactionEvent") => {
+                if let Some(t) = p.pointer("/idToken/idToken").and_then(Json::as_str) {
+                    self.state.identifier = Some(t.to_owned());
+                }
                 match s(p, "eventType").as_deref() {
-                    Some("Ended") => self.state.transaction = None,
+                    Some("Ended") => {
+                        self.state.transaction = None;
+                        self.state.ev_energy_wh = None;
+                        self.state.ev_max_power_w = None;
+                        self.state.departure = None;
+                    }
                     _ => {
                         self.state.transaction = p
                             .pointer("/transactionInfo/transactionId")
@@ -523,6 +573,7 @@ impl Driver for OcppCharger {
             Capability::Reads(Channel::VehicleConnected),
             Capability::Reads(Channel::Active),
             Capability::Reads(Channel::Status),
+            Capability::Reads(Channel::Identifier),
             Capability::Accepts(Control::CurrentLimit),
             Capability::Accepts(Control::Phases),
         ];
@@ -543,7 +594,10 @@ impl Driver for OcppCharger {
                 AssetDescription {
                     key: "vehicle".into(),
                     kind: AssetKind::Vehicle,
-                    capabilities: vec![Capability::Reads(Channel::Soc)],
+                    capabilities: vec![
+                        Capability::Reads(Channel::Soc),
+                        Capability::Reads(Channel::MaxChargePower),
+                    ],
                 },
             ],
         }
@@ -614,6 +668,22 @@ impl Driver for OcppCharger {
                 "vehicle",
                 Channel::Soc,
                 Value::Soc(Soc::percent(s)),
+                now,
+            ));
+        }
+        if let Some(w) = st.ev_max_power_w {
+            out.push(ChannelUpdate::new(
+                "vehicle",
+                Channel::MaxChargePower,
+                Value::Power(Power::watts(w)),
+                now,
+            ));
+        }
+        if let Some(t) = st.identifier.as_ref().filter(|t| !t.is_empty()) {
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::Identifier,
+                Value::Text(t.clone()),
                 now,
             ));
         }
@@ -734,6 +804,21 @@ mod tests {
         assert!(s.state.charging());
         assert_eq!(s.state.power_w, Some(11000.0));
         assert_eq!(s.state.transaction.as_deref(), Some("t1"));
+        let r = s.handle(
+            r#"[2,"3","NotifyEVChargingNeeds",{"evseId":1,"chargingNeeds":{"requestedEnergyTransfer":"DC",
+              "departureTime":"2026-11-30T17:00:00Z",
+              "dcChargingParameters":{"evMaxCurrent":300,"evMaxVoltage":800,"energyAmount":42000,"evMaxPower":150000,"stateOfCharge":37}}}]"#,
+            now,
+        );
+        assert!(matches!(r, Incoming::Reply(t) if t.contains("Accepted")));
+        assert_eq!(s.state.soc, Some(37.0));
+        assert_eq!(s.state.ev_energy_wh, Some(42000.0));
+        assert_eq!(s.state.ev_max_power_w, Some(150000.0));
+        s.handle(
+            r#"[2,"4","Authorize",{"idToken":{"idToken":"DE*ABC*E123456*7","type":"eMAID"}}]"#,
+            now,
+        );
+        assert_eq!(s.state.identifier.as_deref(), Some("DE*ABC*E123456*7"));
     }
 
     #[tokio::test]
