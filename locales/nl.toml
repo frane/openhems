@@ -839,6 +839,8 @@
 "p_protocol" = "Protocol (pi30, of pi18 bij nieuwere modellen)"
 "p_dialect" = "Dialect: g_ascii, 09c1, short, vphb of q1"
 "p_site_id" = "Installatie-ID (in het portaaladres)"
+"p_email" = "E-mailadres"
+"p_address_id" = "Locatie (adres-ID, leeg: de eerste locatie van het account)"
 "p_address" = "Apparaatadres (dialect short)"
 "p_hidraw" = "USB-apparaat van de stekkerdoos (bijv. /dev/hidraw0)"
 "p_socket" = "Stopcontact (1 tot 4)"

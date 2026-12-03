@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 pub mod apsystems_ecu;
+pub mod base_power;
 pub mod beem;
 pub mod bluetti_ble;
 pub mod bromic;
@@ -333,6 +334,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    BasePower(base_power::BasePowerConfig),
     SolaredgeOptimizers(solaredge_optimizers::SolaredgeOptimizersConfig),
     Haipower(haipower::HaipowerConfig),
     EybondAscii(eybond_ascii::EybondAsciiConfig),
@@ -722,6 +724,9 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::BasePower(c) => {
+            Box::new(base_power::BasePower::new(c.clone(), shared.state_dir.clone()))
+        }
         DriverConfig::SolaredgeOptimizers(c) => {
             Box::new(solaredge_optimizers::SolaredgeOptimizers::new(c.clone()))
         }
@@ -2828,6 +2833,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "base_power",
+        "Base Power",
+        "Home batteries through the Base app (sign-in code by e-mail)",
+        &[
+            "Base Power home battery",
+            "Base Power Core",
+            "Base Power dual battery",
+        ],
+        &[
+            f("email", "text", true, None),
+            f("address_id", "text", false, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3235,6 +3255,17 @@ pub async fn oauth_start(
         let http = openhems_http::Client::new();
         return haipower::sign_in_start(&http).await.map_err(|e| e.to_string());
     }
+    if profile == "base_power" {
+        let email = params.get("email").map(|p| p.trim()).unwrap_or_default();
+        if email.is_empty() {
+            return Err("e-mail address missing".into());
+        }
+        let http = openhems_http::Client::new();
+        let state = base_power::sign_in_start(&http, email)
+            .await
+            .map_err(|e| e.to_string())?;
+        return Ok((CODE_SIGN_IN.into(), state));
+    }
     if profile == "obi_energy" {
         let (verifier, challenge) = openhems_driver::http_json::pkce();
         let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
@@ -3294,6 +3325,11 @@ pub async fn oauth_finish(
             .unwrap_or("https://shiner-us.growatt.com");
         let password = params.get("password").map(String::as_str).unwrap_or_default();
         return growatt_shiner::sign_in_finish(&http, server, get("username"), password, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if profile == "base_power" {
+        return base_power::sign_in_finish(&http, returned, verifier)
             .await
             .map_err(|e| e.to_string());
     }
@@ -3526,6 +3562,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "base_power" => &["battery", "pv", "grid", "load"],
         "solaredge_optimizers" => &["pv"],
         "haipower" => &["pv", "battery", "load"],
         "eybond_ascii" => &["load", "pv", "battery"],
@@ -3887,6 +3924,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("base power battery", "base_power"),
             ("solaredge optimizers panel", "solaredge_optimizers"),
             ("haipower sandisolar cloud", "haipower"),
             ("zl power gsiii eybond", "eybond_ascii"),

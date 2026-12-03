@@ -839,6 +839,8 @@
 "p_protocol" = "Protokół (pi30 lub pi18 w nowszych modelach)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb lub q1"
 "p_site_id" = "ID instalacji (w adresie portalu)"
+"p_email" = "Adres e-mail"
+"p_address_id" = "Lokalizacja (ID adresu, puste: pierwsza lokalizacja konta)"
 "p_address" = "Adres urządzenia (dialekt short)"
 "p_hidraw" = "Urządzenie USB listwy (np. /dev/hidraw0)"
 "p_socket" = "Gniazdo (1 do 4)"

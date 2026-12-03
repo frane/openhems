@@ -839,6 +839,8 @@
 "p_protocol" = "Protokoll (pi30, eller pi18 på nyere modeller)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb eller q1"
 "p_site_id" = "Anleggs-ID (i portaladressen)"
+"p_email" = "E-postadresse"
+"p_address_id" = "Sted (adresse-ID, tomt: kontoens første sted)"
 "p_address" = "Enhetsadresse (dialekt short)"
 "p_hidraw" = "Grenuttakets USB-enhet (f.eks. /dev/hidraw0)"
 "p_socket" = "Stikkontakt (1 til 4)"

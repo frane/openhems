@@ -839,6 +839,8 @@
 "p_protocol" = "Protocolo (pi30, o pi18 en modelos más nuevos)"
 "p_dialect" = "Dialecto: g_ascii, 09c1, short, vphb o q1"
 "p_site_id" = "ID de la instalación (en la dirección del portal)"
+"p_email" = "Correo electrónico"
+"p_address_id" = "Ubicación (ID de dirección, vacío: la primera de la cuenta)"
 "p_address" = "Dirección del equipo (dialecto short)"
 "p_hidraw" = "Dispositivo USB de la regleta (p. ej. /dev/hidraw0)"
 "p_socket" = "Enchufe (1 a 4)"

@@ -839,6 +839,8 @@
 "p_protocol" = "Protocole (pi30, ou pi18 sur les modèles récents)"
 "p_dialect" = "Dialecte : g_ascii, 09c1, short, vphb ou q1"
 "p_site_id" = "ID du site (dans l'adresse du portail)"
+"p_email" = "Adresse e-mail"
+"p_address_id" = "Site (ID d'adresse, vide : le premier site du compte)"
 "p_address" = "Adresse de l'appareil (dialecte short)"
 "p_hidraw" = "Périphérique USB de la multiprise (p. ex. /dev/hidraw0)"
 "p_socket" = "Prise (1 à 4)"

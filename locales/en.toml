@@ -839,6 +839,8 @@
 "p_protocol" = "Protocol (pi30, or pi18 for newer models)"
 "p_dialect" = "Dialect: g_ascii, 09c1, short, vphb or q1"
 "p_site_id" = "Site ID (in the portal address)"
+"p_email" = "E-mail address"
+"p_address_id" = "Site (address ID, empty: the first site of the account)"
 "p_address" = "Device address (short dialect)"
 "p_hidraw" = "USB device of the strip (e.g. /dev/hidraw0)"
 "p_socket" = "Socket (1 to 4)"

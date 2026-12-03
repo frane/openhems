@@ -839,6 +839,8 @@
 "p_protocol" = "Protokol (pi30, u novějších modelů pi18)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb nebo q1"
 "p_site_id" = "ID elektrárny (v adrese portálu)"
+"p_email" = "E-mailová adresa"
+"p_address_id" = "Místo (ID adresy, prázdné: první místo účtu)"
 "p_address" = "Adresa zařízení (dialekt short)"
 "p_hidraw" = "USB zařízení lišty (např. /dev/hidraw0)"
 "p_socket" = "Zásuvka (1 až 4)"

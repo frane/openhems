@@ -839,6 +839,8 @@
 "p_protocol" = "Protokoll (pi30, oder pi18 bei neueren Modellen)"
 "p_dialect" = "Dialekt: g_ascii, 09c1, short, vphb oder q1"
 "p_site_id" = "Anlagen-ID (in der Portal-Adresse)"
+"p_email" = "E-Mail-Adresse"
+"p_address_id" = "Standort (Adress-ID, leer: der erste Standort des Kontos)"
 "p_address" = "Geräteadresse (Dialekt short)"
 "p_hidraw" = "USB-Gerät der Leiste (z. B. /dev/hidraw0)"
 "p_socket" = "Steckdose (1 bis 4)"
