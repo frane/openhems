@@ -119,6 +119,7 @@ pub mod owl_cm160;
 pub mod pace_bms;
 pub mod plugwise;
 pub mod podpoint;
+pub mod pool_lab;
 pub mod powerpal_ble;
 pub mod powersensor;
 pub mod powervault;
@@ -360,6 +361,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    PoolLab(pool_lab::PoolLabConfig),
     Intellipool(intellipool::IntellipoolConfig),
     IntelliCenter(intellicenter::IntelliCenterConfig),
     GeSmartHq(ge_smarthq::GeSmartHqConfig),
@@ -776,6 +778,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::PoolLab(c) => Box::new(pool_lab::PoolLab::new(c.clone())),
         DriverConfig::Intellipool(c) => Box::new(intellipool::Intellipool::new(c.clone())),
         DriverConfig::IntelliCenter(c) => Box::new(intellicenter::IntelliCenter::new(c.clone())),
         DriverConfig::GeSmartHq(c) => Box::new(ge_smarthq::GeSmartHq::new(c.clone())),
@@ -3630,6 +3633,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "pool_lab",
+        "Pool Lab",
+        "PL MAX pool controller (local)",
+        &["Pool Lab PL25 MAX", "Pool Lab PL35 MAX", "Pool Lab PL45 MAX"],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", false, Some("8080")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4399,6 +4412,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "pool_lab" => &["load"],
         "intellipool" => &["load"],
         "intelli_center" => &["load"],
         "ge_smart_hq" => &["heat_pump"],
@@ -4787,6 +4801,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("pool lab pl35", "pool_lab"),
             ("pentair intellipool", "intellipool"),
             ("pentair intellicenter", "intelli_center"),
             ("ge appliances smarthq", "ge_smart_hq"),
