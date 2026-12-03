@@ -64,6 +64,7 @@ pub mod ocpp;
 pub mod ohme;
 pub mod opendtu;
 pub mod openwb_native;
+pub mod optolink;
 pub mod plugwise;
 pub mod podpoint;
 pub mod powersensor;
@@ -282,6 +283,7 @@ pub enum DriverConfig {
     /// Bosch and Buderus appliances behind a KM200-family gateway.
     Km200(km200::Km200Config),
     /// Pylontech high-voltage batteries through the console.
+    Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
     RenogyBle(renogy_ble::RenogyBleConfig),
     /// Victron VE.Bus devices through the MK3-USB interface.
@@ -616,6 +618,7 @@ pub fn build_with(
         DriverConfig::Duosida(c) => Box::new(duosida::Duosida::new(c.clone())),
         DriverConfig::Ingeteam(c) => Box::new(ingeteam::Ingeteam::new(c.clone())),
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
+        DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
         DriverConfig::RenogyBle(c) => Box::new(renogy_ble::RenogyBle::new(c.clone())),
         DriverConfig::VictronBle(c) => Box::new(victron_ble::VictronBle::new(c.clone())),
@@ -1999,6 +2002,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "optolink",
+        "Viessmann",
+        "Vitotronic 100 KC2 boiler controllers through an Optolink adapter (serial port)",
+        &["Viessmann Vitotronic 100 KC2", "Viessmann Optolink"],
+        &[f("device_path", "text", true, Some("/dev/ttyUSB0"))],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2634,6 +2644,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         | "ratio" | "evnex" | "evcnet" | "evduty" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
         "neurio" | "energyflip" | "heat_meter" => &["meter"],
+        "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
         "dess" => &["battery", "pv"],
@@ -2946,6 +2957,7 @@ mod catalog_tests {
             ("dess monitor", "dess"),
             ("huisbaasje", "energyflip"),
             ("ultraheat", "heat_meter"),
+            ("vitotronic 100 kc2", "optolink"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),
