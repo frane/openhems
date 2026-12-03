@@ -82,6 +82,7 @@ pub mod haier_evo;
 pub mod haier_smartair2;
 pub mod haier_smartair2_cloud;
 pub mod haipower;
+pub mod haismart;
 pub mod heat_meter;
 pub mod hedno;
 pub mod hinen;
@@ -384,6 +385,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Haismart(haismart::HaismartConfig),
     TclHome(tcl_home::TclHomeConfig),
     HaierSmartAir2Cloud(haier_smartair2_cloud::HaierSmartAir2CloudConfig),
     MeterMacs(meter_macs::MeterMacsConfig),
@@ -821,6 +823,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Haismart(c) => Box::new(haismart::Haismart::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::TclHome(c) => Box::new(tcl_home::TclHome::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::HaierSmartAir2Cloud(c) => Box::new(haier_smartair2_cloud::HaierSmartAir2Cloud::new(
             c.clone(),
@@ -3995,6 +3998,20 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "haismart",
+        "Haier",
+        "Air conditioners on the Haier / Haismart app, over the local network with the unit's key",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("dial_code", "text", false, None),
+            f("device_id", "text", false, None),
+            f("local_key", "password", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4787,6 +4804,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "haismart" => &["heat_pump"],
         "tcl_home" => &["heat_pump"],
         "haier_smart_air2_cloud" => &["heat_pump"],
         "meter_macs" => &["grid"],
@@ -5196,6 +5214,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("haismart", "haismart"),
             ("tcl home", "tcl_home"),
             ("haier smartair2 cloud", "haier_smart_air2_cloud"),
             ("meter macs", "meter_macs"),

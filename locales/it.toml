@@ -882,6 +882,7 @@
 "p_listen_port" = "Porta locale per gli invii"
 "p_session_cookie" = "Cookie di sessione del portale (dopo l'accesso nel browser)"
 "p_asset_id" = "Numero della presa (vuoto per la prima)"
+"p_dial_code" = "Prefisso internazionale dell'account (es. 66)"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"

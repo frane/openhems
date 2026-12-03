@@ -882,6 +882,7 @@
 "p_listen_port" = "Místní port pro zasílaná data"
 "p_session_cookie" = "Cookie relace portálu (po přihlášení v prohlížeči)"
 "p_asset_id" = "Číslo přípojky (prázdné pro první)"
+"p_dial_code" = "Mezinárodní předvolba účtu (např. 66)"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

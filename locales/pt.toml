@@ -882,6 +882,7 @@
 "p_listen_port" = "Porta local para os envios"
 "p_session_cookie" = "Cookie de sessão do portal (após entrar num navegador)"
 "p_asset_id" = "Número da tomada (vazio para a primeira)"
+"p_dial_code" = "Indicativo telefónico do país da conta (p. ex. 66)"
 "p_server" = "Servidor"
 "p_interval_min" = "Ler a cada (minutos)"
 "p_command_proxy" = "Endereço do proxy de comandos"

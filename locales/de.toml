@@ -882,6 +882,7 @@
 "p_listen_port" = "Lokaler Port für die Zustellungen"
 "p_session_cookie" = "Sitzungs-Cookie des Portals (nach Anmeldung im Browser)"
 "p_asset_id" = "Anschlussnummer (leer für den ersten)"
+"p_dial_code" = "Ländervorwahl des Kontos (z. B. 66)"
 "p_server" = "Server"
 "p_interval_min" = "Abfrage alle (Minuten)"
 "p_command_proxy" = "Adresse des Befehls-Proxys"

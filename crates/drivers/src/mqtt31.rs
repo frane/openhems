@@ -66,10 +66,22 @@ fn packet(first: u8, body: &[u8]) -> Vec<u8> {
     p
 }
 
-/// CONNECT with a clean session, user name and password.
+/// CONNECT (MQTT 3.1) with a clean session, user name and password.
 pub fn connect_packet(client_id: &str, user: &str, password: &str, keep_alive: u16) -> Vec<u8> {
-    let mut b = string(b"MQIsdp");
-    b.push(3);
+    connect_packet_as(b"MQIsdp", 3, client_id, user, password, keep_alive)
+}
+
+/// CONNECT under a protocol name and level (`MQTT`, 4 for 3.1.1).
+pub fn connect_packet_as(
+    name: &[u8],
+    level: u8,
+    client_id: &str,
+    user: &str,
+    password: &str,
+    keep_alive: u16,
+) -> Vec<u8> {
+    let mut b = string(name);
+    b.push(level);
     b.push(0x80 | 0x40 | 0x02);
     b.extend(keep_alive.to_be_bytes());
     b.extend(string(client_id.as_bytes()));
@@ -111,11 +123,31 @@ pub struct Client {
 
 impl Client {
     pub async fn connect(host: &str, port: u16, client_id: &str, user: &str, password: &str) -> Result<Self> {
+        Self::connect_as(host, port, connect_packet(client_id, user, password, 120)).await
+    }
+
+    /// As [`Client::connect`], speaking MQTT 3.1.1.
+    pub async fn connect_311(
+        host: &str,
+        port: u16,
+        client_id: &str,
+        user: &str,
+        password: &str,
+    ) -> Result<Self> {
+        Self::connect_as(
+            host,
+            port,
+            connect_packet_as(b"MQTT", 4, client_id, user, password, 120),
+        )
+        .await
+    }
+
+    async fn connect_as(host: &str, port: u16, packet: Vec<u8>) -> Result<Self> {
         let mut c = Self {
             io: tls(host, port).await?,
             next_id: 1,
         };
-        c.send(&connect_packet(client_id, user, password, 120)).await?;
+        c.send(&packet).await?;
         let (t, _, body) = c.read(Duration::from_secs(15)).await?;
         if t != 2 || body.get(1) != Some(&0) {
             return Err(Error::Connect(format!(
