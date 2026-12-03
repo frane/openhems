@@ -1,0 +1,28 @@
+# Vertiv UPS through the Vertiv PowerAssist software (local service of the computer the UPS
+# is connected to, HTTPS on port 8210 with a self-signed certificate).
+#
+# GET /api/PowerAssist answers a list of UPS with status.remainingCapacityInPercent,
+# status.percentLoad (load in % of the rating), status.isAcPresent and status.isCharging.
+id = "vertiv-powerassist"
+vendor = "Vertiv"
+model = "UPS through Vertiv PowerAssist"
+description = "UPS battery capacity and charging"
+url = "https://{host}:8210"
+insecure = true
+poll = "30s"
+products = ["Vertiv PowerAssist"]
+quirks = ["The host is the computer running Vertiv PowerAssist."]
+
+[[assets]]
+key = "ups"
+kind = "load"
+
+[[read]]
+channel = "soc"
+path = "/api/PowerAssist"
+pointer = "/0/status/remainingCapacityInPercent"
+
+[[read]]
+channel = "active"
+path = "/api/PowerAssist"
+pointer = "/0/status/isCharging"
