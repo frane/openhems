@@ -1,0 +1,128 @@
+# Hoymiles HIT-L-G3 hybrid inverters (5 to 20 kW) over Modbus RTU, usually through a
+# Modbus TCP gateway (115200 baud, 8N1, unit 1).
+#
+# Input registers: PV power 190 (u32, W), battery power 50 (i32, W, + discharging),
+# state of charge 1025 (%), grid power per phase 1078/1080/1082 (i32, W, + fed in on the
+# reference installation), grid energy imported 2040 and exported 2048 (u32, 0.1 kWh).
+id = "hoymiles-hit-g3"
+vendor = "Hoymiles"
+model = "HIT-L-G3 hybrid inverter"
+description = "Hybrid inverter: grid, PV, battery power, state of charge, grid energy"
+unit = 1
+poll = "5s"
+products = ["Hoymiles HIT-10L-G3", "Hoymiles HIT-L-G3 (5 to 20 kW)"]
+quirks = [
+  "Register map from a HIT-10L-G3; the other power classes of the series are expected to match.",
+  "The grid power sign follows the meter's mounting: if drawing from the grid shows as feeding in, the meter is mounted the other way round.",
+]
+
+[defaults]
+port = 502
+baud = 115200
+parity = "none"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 190
+type = "u32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 50
+type = "i32"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 1025
+type = "u16"
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "input"
+address = 2040
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "input"
+address = 2048
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 1078
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1078
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 1080
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1080
+type = "i32"
+negate = true
+add = true
+
+[[read]]
+asset = "grid"
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 1082
+type = "i32"
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 1082
+type = "i32"
+negate = true
+add = true
