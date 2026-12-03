@@ -1,0 +1,88 @@
+# Wallboxes with the ConnectIQ local HTTP API.
+#
+# GET /charge/status answers {amps, pp, status, std} with status "ready" (no vehicle),
+# "ev" (vehicle connected) or "charging". GET /charge/max_amps answers {max}; POST with
+# {max} sets the current (0 stops). GET /meter/status answers per-phase arrays: pow (kW),
+# curr (A), volt (V). GET /meter/read answers {energy} (kWh).
+id = "connectiq"
+vendor = "ConnectIQ"
+model = "Wallbox (local HTTP API)"
+description = "Wallbox: status, power, energy, phase currents, current limit"
+url = "http://{host}"
+poll = "5s"
+products = ["ConnectIQ wallbox"]
+
+[[assets]]
+key = "charger"
+kind = "wallbox"
+
+[[read]]
+channel = "vehicle_connected"
+path = "/charge/status"
+pointer = "/status"
+true_when_text = ["ev", "charging"]
+
+[[read]]
+channel = "active"
+path = "/charge/status"
+pointer = "/status"
+true_when_text = ["charging"]
+
+[[read]]
+channel = "power"
+path = "/meter/status"
+pointer = "/pow/0"
+scale = 1000.0
+
+[[read]]
+channel = "power"
+path = "/meter/status"
+pointer = "/pow/1"
+scale = 1000.0
+add = true
+
+[[read]]
+channel = "power"
+path = "/meter/status"
+pointer = "/pow/2"
+scale = 1000.0
+add = true
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/meter/status"
+pointer = "/curr/0"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/meter/status"
+pointer = "/curr/1"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/meter/status"
+pointer = "/curr/2"
+
+[[read]]
+channel = "energy_in"
+path = "/meter/read"
+pointer = "/energy"
+scale = 1000.0
+every = 6
+
+[[read]]
+channel = "current_limit"
+path = "/charge/max_amps"
+pointer = "/max"
+
+[[control]]
+control = "current_limit"
+method = "POST"
+path = "/charge/max_amps"
+body = "{\"max\":{int}}"
+min = 0.0
+max = 32.0
+zero_below = 6.0
