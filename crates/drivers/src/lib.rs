@@ -87,6 +87,7 @@ pub mod hoymiles_dtu;
 pub mod hypervolt;
 pub mod ingeteam;
 pub mod intellicenter;
+pub mod intellipool;
 pub mod isypower;
 pub mod kaco_hybrid10;
 pub mod kaco_nh3;
@@ -359,6 +360,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Intellipool(intellipool::IntellipoolConfig),
     IntelliCenter(intellicenter::IntelliCenterConfig),
     GeSmartHq(ge_smarthq::GeSmartHqConfig),
     HaierEvo(haier_evo::HaierEvoConfig),
@@ -774,6 +776,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Intellipool(c) => Box::new(intellipool::Intellipool::new(c.clone())),
         DriverConfig::IntelliCenter(c) => Box::new(intellicenter::IntelliCenter::new(c.clone())),
         DriverConfig::GeSmartHq(c) => Box::new(ge_smarthq::GeSmartHq::new(c.clone())),
         DriverConfig::HaierEvo(c) => Box::new(haier_evo::HaierEvo::new(c.clone())),
@@ -3615,6 +3618,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "intellipool",
+        "Pentair",
+        "Intellipool pool controller (cloud)",
+        &["Pentair Intellipool INTP-1010B"],
+        &[
+            f("api_key", "password", true, None),
+            f("installation_id", "text", true, None),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4384,6 +4399,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "intellipool" => &["load"],
         "intelli_center" => &["load"],
         "ge_smart_hq" => &["heat_pump"],
         "haier_evo" => &["heat_pump"],
@@ -4771,6 +4787,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("pentair intellipool", "intellipool"),
             ("pentair intellicenter", "intelli_center"),
             ("ge appliances smarthq", "ge_smart_hq"),
             ("haier evo", "haier_evo"),
