@@ -17,6 +17,7 @@ pub mod base_power;
 pub mod beem;
 pub mod bluetti_ble;
 pub mod bromic;
+pub mod centrometal;
 pub mod charge_amps;
 pub mod chargebig;
 pub mod chargepoint;
@@ -344,6 +345,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Centrometal(centrometal::CentrometalConfig),
     MadokaBle(madoka_ble::MadokaBleConfig),
     DknCloud(dkn_cloud::DknCloudConfig),
     TclHeatPump(tcl_heat_pump::TclHeatPumpConfig),
@@ -744,6 +746,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Centrometal(c) => Box::new(centrometal::Centrometal::new(c.clone())),
         DriverConfig::MadokaBle(c) => Box::new(madoka_ble::MadokaBle::new(c.clone())),
         DriverConfig::DknCloud(c) => Box::new(dkn_cloud::DknCloud::new(c.clone())),
         DriverConfig::TclHeatPump(c) => Box::new(tcl_heat_pump::TclHeatPump::new(c.clone())),
@@ -3240,6 +3243,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "centrometal",
+        "Centrometal",
+        "Pellet and wood boilers through the web-boiler portal (CM WiFi box)",
+        &[
+            "Centrometal PelTec",
+            "Centrometal BioTec",
+            "Centrometal BioTec Plus",
+            "Centrometal CM Pelet-set",
+            "Centrometal EKO-CK P",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4009,6 +4029,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "centrometal" => &["heat_pump"],
         "madoka_ble" => &["heat_pump"],
         "dkn_cloud" => &["heat_pump"],
         "tcl_heat_pump" => &["heat_pump"],
@@ -4381,6 +4402,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("centrometal web boiler", "centrometal"),
             ("daikin madoka bluetooth", "madoka_ble"),
             ("daikin dkn cloud", "dkn_cloud"),
             ("tcl heat pump cloud", "tcl_heat_pump"),
