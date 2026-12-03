@@ -670,6 +670,7 @@
 "p_meter_channel" = "Målekanal"
 "p_serial" = "Serienummer"
 "p_token" = "Token eller klienthemmelighed"
+"p_client_certificate" = "Klientcertifikat (PEM: nøgle og kæde, eller filsti)"
 "yes" = "Ja"
 "no" = "Nej"
 "p_phases1p3p" = "Relæ til faseskift monteret"

@@ -670,6 +670,7 @@
 "p_meter_channel" = "Měřicí kanál"
 "p_serial" = "Sériové číslo"
 "p_token" = "Token nebo tajný klíč klienta"
+"p_client_certificate" = "Klientský certifikát (PEM: klíč a řetězec, nebo cesta k souboru)"
 "yes" = "Ano"
 "no" = "Ne"
 "p_phases1p3p" = "Osazené relé přepínání fází"

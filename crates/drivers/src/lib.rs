@@ -156,6 +156,7 @@ pub mod revpi;
 pub mod rijndael;
 pub mod saj_ble;
 pub mod saj_esolar;
+pub mod samsung_dplug;
 pub mod samsung_ess;
 pub mod semp;
 pub mod sense;
@@ -392,6 +393,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SamsungDplug(samsung_dplug::SamsungDplugConfig),
     BraiinsOs(braiins_os::BraiinsOsConfig),
     HeatmiserV3(heatmiser_v3::HeatmiserV3Config),
     Vistapool(vistapool::VistapoolConfig),
@@ -837,6 +839,10 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SamsungDplug(c) => Box::new(samsung_dplug::SamsungDplug::new(
+            c.clone(),
+            shared.state_dir.clone(),
+        )),
         DriverConfig::BraiinsOs(c) => Box::new(braiins_os::BraiinsOs::new(c.clone())),
         DriverConfig::HeatmiserV3(c) => Box::new(heatmiser_v3::HeatmiserV3::new(c.clone())),
         DriverConfig::Vistapool(c) => Box::new(vistapool::Vistapool::new(c.clone())),
@@ -4109,6 +4115,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "samsung_dplug",
+        "Samsung air conditioner (DPLUG)",
+        "Older Samsung split air conditioners (AR..HSFS, Wi-Fi module SWL-Bxxx) over the local DPLUG protocol on port 2878",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", false, Some("2878")),
+            f("token", "password", false, None),
+            f("client_certificate", "password", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4901,6 +4919,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "samsung_dplug" => &["load"],
         "braiins_os" => &["load"],
         "heatmiser_v3" => &["load"],
         "vistapool" => &["load"],
@@ -5318,6 +5337,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("samsung dplug", "samsung_dplug"),
             ("braiins", "braiins_os"),
             ("heatmiser prt", "heatmiser_v3"),
             ("vistapool", "vistapool"),

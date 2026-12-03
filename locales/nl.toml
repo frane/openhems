@@ -670,6 +670,7 @@
 "p_meter_channel" = "Meetkanaal"
 "p_serial" = "Serienummer"
 "p_token" = "Token of clientgeheim"
+"p_client_certificate" = "Clientcertificaat (PEM: sleutel en keten, of bestandspad)"
 "yes" = "Ja"
 "no" = "Nee"
 "p_phases1p3p" = "Relais voor fasewisseling ingebouwd"

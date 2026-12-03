@@ -670,6 +670,7 @@
 "p_meter_channel" = "Kanał pomiarowy"
 "p_serial" = "Numer seryjny"
 "p_token" = "Token lub sekret klienta"
+"p_client_certificate" = "Certyfikat klienta (PEM: klucz i łańcuch lub ścieżka pliku)"
 "yes" = "Tak"
 "no" = "Nie"
 "p_phases1p3p" = "Zamontowany przekaźnik przełączania faz"

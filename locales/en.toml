@@ -670,6 +670,7 @@
 "p_meter_channel" = "Meter channel"
 "p_serial" = "Serial number"
 "p_token" = "Token or client secret"
+"p_client_certificate" = "Client certificate (PEM: key and chain, or file path)"
 "yes" = "Yes"
 "no" = "No"
 "p_phases1p3p" = "Phase switching relay fitted"

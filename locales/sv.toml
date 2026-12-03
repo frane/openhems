@@ -670,6 +670,7 @@
 "p_meter_channel" = "Mätkanal"
 "p_serial" = "Serienummer"
 "p_token" = "Token eller klienthemlighet"
+"p_client_certificate" = "Klientcertifikat (PEM: nyckel och kedja, eller filsökväg)"
 "yes" = "Ja"
 "no" = "Nej"
 "p_phases1p3p" = "Relä för fasomkoppling monterat"

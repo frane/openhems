@@ -54,6 +54,11 @@ flate2.workspace = true
 # TLS for protocols spoken over raw TCP (MQTT 3.1 gateways).
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 webpki-roots = "1"
+# Legacy TLS 1.0 with client certificates (Samsung DPLUG air conditioners), optional.
+openssl = { version = "0.10", optional = true }
+
+[features]
+dplug = ["dep:openssl"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc.workspace = true

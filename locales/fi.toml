@@ -670,6 +670,7 @@
 "p_meter_channel" = "Mittauskanava"
 "p_serial" = "Sarjanumero"
 "p_token" = "Tunnus tai asiakassalaisuus"
+"p_client_certificate" = "Asiakasvarmenne (PEM: avain ja ketju, tai tiedostopolku)"
 "yes" = "Kyllä"
 "no" = "Ei"
 "p_phases1p3p" = "Vaiheenvaihtorele asennettu"

@@ -670,6 +670,7 @@
 "p_meter_channel" = "Canale di misura"
 "p_serial" = "Numero di serie"
 "p_token" = "Token o segreto client"
+"p_client_certificate" = "Certificato client (PEM: chiave e catena, o percorso del file)"
 "yes" = "Sì"
 "no" = "No"
 "p_phases1p3p" = "Relè di commutazione fasi installato"

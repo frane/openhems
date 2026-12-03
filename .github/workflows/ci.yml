@@ -30,6 +30,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - run: cargo clippy -p openhems-drivers --features dplug --all-targets -- -D warnings
+      - run: cargo test -p openhems-drivers --features dplug
 
   # Release binaries only for tags and manual runs, not for every push.
   build:

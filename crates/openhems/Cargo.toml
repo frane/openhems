@@ -47,5 +47,9 @@ mdns-sd.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
 
+[features]
+# Samsung DPLUG air conditioners (TLS 1.0 through OpenSSL).
+dplug = ["openhems-drivers/dplug"]
+
 [lints]
 workspace = true
