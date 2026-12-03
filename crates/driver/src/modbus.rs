@@ -117,6 +117,21 @@ pub enum Endpoint {
         #[serde(default = "port8899")]
         port: u16,
     },
+    /// Through an EyeBond Wi-Fi collector (SmartESS, WatchPower, DESS Monitor), which
+    /// connects to OpenHEMS: on request when `host` is the collector's address (callback),
+    /// or by itself when the router points its cloud names here (redirect).
+    Eybond {
+        /// Address of the collector; empty to accept any collector (redirect).
+        #[serde(default)]
+        host: String,
+        /// TCP port OpenHEMS listens on: 8899 for the callback, the cloud port (502 or
+        /// 18899) for a redirect.
+        #[serde(default = "port8899")]
+        port: u16,
+        /// Own address told to the collector; found from the route to it when empty.
+        #[serde(default)]
+        callback_host: String,
+    },
     Rtu {
         device: String,
         #[serde(default = "baud")]
@@ -232,6 +247,9 @@ impl Client {
                 Endpoint::Aa55 { .. } => return Err(Error::Config("use Aa55Client for AA55".into())),
                 Endpoint::Solarman { .. } => {
                     return Err(Error::Config("use SolarmanClient for Solarman loggers".into()));
+                }
+                Endpoint::Eybond { .. } => {
+                    return Err(Error::Config("use EybondClient for EyeBond collectors".into()));
                 }
                 Endpoint::Ascii { .. } | Endpoint::AsciiOverTcp { .. } => {
                     return Err(Error::Config("use AsciiClient for Modbus ASCII".into()));
@@ -762,6 +780,84 @@ impl Bus for SolarmanClient {
     }
 }
 
+// ---- EyeBond collectors. ----
+
+/// Modbus RTU through an EyeBond collector.
+pub struct EybondClient(pub crate::eybond::Collector);
+
+impl EybondClient {
+    pub fn new(host: &str, port: u16, callback_host: &str) -> Self {
+        Self(crate::eybond::Collector::new(host, port, callback_host))
+    }
+
+    async fn call(&mut self, unit: u8, pdu: Vec<u8>) -> Result<Vec<u8>> {
+        let answer = self
+            .0
+            .exchange(&rtu_frame(unit, &pdu), crate::eybond::rtu_complete)
+            .await?;
+        let n = answer.len();
+        let pdu = parse_rtu(&answer)?;
+        if answer.first() != Some(&unit) {
+            return Err(Error::Protocol(format!(
+                "answer from unit {:?}, not {unit} ({n} bytes)",
+                answer.first()
+            )));
+        }
+        Ok(pdu.to_vec())
+    }
+}
+
+#[async_trait]
+impl Bus for EybondClient {
+    async fn read(&mut self, unit: u8, table: Table, addr: u16, count: u16) -> Result<Vec<u16>> {
+        let p = self.call(unit, read_pdu(table, addr, count)).await?;
+        parse_read(table, count, &p)
+    }
+    async fn write_registers(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        let p = self.call(unit, write_pdu(addr, words)).await?;
+        if p.first().is_some_and(|f| f & 0x80 != 0) {
+            return Err(Error::Device(format!(
+                "Modbus exception {}",
+                p.get(1).copied().unwrap_or(0)
+            )));
+        }
+        Ok(())
+    }
+    async fn write_multiple(&mut self, unit: u8, addr: u16, words: &[u16]) -> Result<()> {
+        let mut pdu = vec![16];
+        pdu.extend_from_slice(&addr.to_be_bytes());
+        pdu.extend_from_slice(&(words.len() as u16).to_be_bytes());
+        pdu.push((words.len() * 2) as u8);
+        for w in words {
+            pdu.extend_from_slice(&w.to_be_bytes());
+        }
+        let p = self.call(unit, pdu).await?;
+        if p.first().is_some_and(|f| f & 0x80 != 0) {
+            return Err(Error::Device(format!(
+                "Modbus exception {}",
+                p.get(1).copied().unwrap_or(0)
+            )));
+        }
+        Ok(())
+    }
+    async fn write_coil(&mut self, unit: u8, addr: u16, on: bool) -> Result<()> {
+        let mut pdu = vec![5];
+        pdu.extend_from_slice(&addr.to_be_bytes());
+        pdu.extend_from_slice(&(if on { 0xFF00u16 } else { 0 }).to_be_bytes());
+        let p = self.call(unit, pdu).await?;
+        if p.first().is_some_and(|f| f & 0x80 != 0) {
+            return Err(Error::Device("Modbus exception".into()));
+        }
+        Ok(())
+    }
+    async fn reset(&mut self) {
+        self.0.close();
+    }
+    fn describe(&self) -> String {
+        self.0.describe()
+    }
+}
+
 // ---- Modbus ASCII. ----
 
 /// Longitudinal redundancy check: two's complement of the byte sum.
@@ -948,6 +1044,11 @@ fn open_raw(endpoint: &Endpoint) -> Box<dyn Bus> {
             port,
             logger_serial,
         } => Box::new(SolarmanClient::new(host, *port, *logger_serial)),
+        Endpoint::Eybond {
+            host,
+            port,
+            callback_host,
+        } => Box::new(EybondClient::new(host, *port, callback_host)),
         e @ (Endpoint::Ascii { .. } | Endpoint::AsciiOverTcp { .. }) => Box::new(AsciiClient::new(e.clone())),
         e => Box::new(Client::new(e.clone())),
     }

@@ -230,6 +230,7 @@ fn transport_label(t: &str, serial: bool) -> &'static str {
         "ascii" => "transport_ascii",
         "ascii_over_tcp" => "transport_ascii_tcp",
         "aa55" => "transport_aa55",
+        "eybond" => "transport_eybond",
         _ => "transport_tcp",
     }
 }
@@ -469,7 +470,7 @@ pub fn AddDevice() -> Element {
                 t => {
                     cfg["host"] = host().trim().into();
                     let default_port = match t {
-                        "solarman" | "aa55" => 8899,
+                        "solarman" | "aa55" | "eybond" => 8899,
                         "rtu_over_tcp" | "ascii_over_tcp" => 8899,
                         _ => 502,
                     };
@@ -611,7 +612,7 @@ pub fn AddDevice() -> Element {
                                     let t = e.value();
                                     // Solarman loggers listen on 8899, Modbus TCP on 502.
                                     match (t.as_str(), port().trim()) {
-                                        ("solarman" | "aa55", "" | "502") => port.set("8899".into()),
+                                        ("solarman" | "aa55" | "eybond", "" | "502") => port.set("8899".into()),
                                         ("tcp", "8899") => port.set("502".into()),
                                         _ => {}
                                     }
@@ -668,6 +669,9 @@ pub fn AddDevice() -> Element {
                                 }
                             }
                         }
+                    }
+                    if e.driver == "modbus" && transport() == "eybond" {
+                        div { class: "field-hint", style: "grid-column:1/-1", "{l.t(\"eybond_hint\")}" }
                     }
                     if e.driver == "modbus" && transport() == "solarman" {
                         div { class: "field",

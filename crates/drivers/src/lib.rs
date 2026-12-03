@@ -2944,7 +2944,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
     (
         "voltronic",
         "Voltronic",
-        "Off-grid and hybrid inverters (USB or RS232)",
+        "Off-grid and hybrid inverters (USB, RS232 or Wi-Fi collector)",
         &[
             "Axpert King",
             "Axpert VM III",
@@ -2954,8 +2954,15 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             "EASUN ISolar",
             "PowMr inverter",
             "Voltronic Power inverter",
+            "PowMr 6.2 kW (Wi-Fi, PI30)",
+            "Yingfa YF6.2K-LEL-1B",
+            "Victor NM-PRO-6.2KW",
         ],
-        &[f("device_path", "text", true, Some("/dev/hidraw0"))],
+        &[
+            f("device_path", "text", false, Some("/dev/hidraw0")),
+            f("collector", "text", false, Some("192.168.1.60")),
+            f("collector_port", "number", false, Some("8899")),
+        ],
     ),
     (
         "neurio",
@@ -3327,6 +3334,7 @@ pub fn modbus_transports(e: &CatalogEntry) -> Vec<&'static str> {
     let mut v: Vec<&'static str> = Vec::new();
     match e.defaults.get("transport").and_then(|t| t.as_str()) {
         Some("aa55") => v.push("aa55"),
+        Some("eybond") => v.push("eybond"),
         Some("ascii") => v.extend(["ascii_over_tcp", "ascii"]),
         _ => {}
     }
@@ -3345,6 +3353,9 @@ pub fn modbus_transports(e: &CatalogEntry) -> Vec<&'static str> {
     }
     if text.contains("aa55") && !v.contains(&"aa55") {
         v.push("aa55");
+    }
+    if text.contains("eybond") && !v.contains(&"eybond") {
+        v.push("eybond");
     }
     v
 }

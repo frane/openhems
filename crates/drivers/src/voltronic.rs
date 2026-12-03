@@ -1,6 +1,6 @@
 //! Off-grid and hybrid inverters with the Voltronic protocol (Axpert, MPP Solar, EASUN,
-//! PowMr and other relabelled units) over USB (Linux hidraw, USB 0665:5161) or the RS232
-//! port (2400 baud 8N1).
+//! PowMr and other relabelled units) over USB (Linux hidraw, USB 0665:5161), the RS232
+//! port (2400 baud 8N1) or their EyeBond Wi-Fi collector (see `openhems_driver::eybond`).
 //!
 //! A command is ASCII followed by its CRC-16/XMODEM (high byte first; a CRC byte equal to
 //! `(`, CR or LF is incremented) and CR; the answer is `(`, the data, the CRC and CR. Over
@@ -26,13 +26,22 @@ pub const MODES: [(&str, &str); 3] = [("utility_first", "00"), ("solar_first", "
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VoltronicConfig {
-    /// `/dev/hidrawN` for USB, a serial port (e.g. `/dev/ttyUSB0`) for RS232.
+    /// `/dev/hidrawN` for USB, a serial port (e.g. `/dev/ttyUSB0`) for RS232; empty when
+    /// the inverter is reached through its Wi-Fi collector.
+    #[serde(default)]
     pub device_path: String,
+    /// IP address of the EyeBond Wi-Fi collector, asked to connect back to OpenHEMS.
+    #[serde(default)]
+    pub collector: String,
+    /// TCP port OpenHEMS listens on for the collector (8899 when empty).
+    #[serde(default)]
+    pub collector_port: Option<u16>,
 }
 
 pub struct Voltronic {
     cfg: VoltronicConfig,
     priority_before: Option<String>,
+    collector: Option<openhems_driver::eybond::Collector>,
 }
 
 pub fn crc(data: &[u8]) -> [u8; 2] {
@@ -106,7 +115,7 @@ pub fn updates(qpigs: &str, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
         out.push(ChannelUpdate::new(
             "pv",
             Channel::Power,
-            Value::Power(Power::watts(w)),
+            Value::Power(Power::watts(-w.abs())),
             now,
         ));
     }
@@ -171,16 +180,26 @@ fn hid_exchange(_path: &str, _cmd: &[u8]) -> Result<Vec<u8>> {
 
 impl Voltronic {
     pub fn new(cfg: VoltronicConfig) -> Self {
+        let collector = (cfg.device_path.trim().is_empty() && !cfg.collector.trim().is_empty()).then(|| {
+            openhems_driver::eybond::Collector::new(&cfg.collector, cfg.collector_port.unwrap_or(8899), "")
+        });
         Self {
             cfg,
             priority_before: None,
+            collector,
         }
     }
 
-    async fn command(&self, cmd: &str) -> Result<String> {
+    async fn command(&mut self, cmd: &str) -> Result<String> {
         let f = frame(cmd);
         let port = self.cfg.device_path.trim().to_string();
-        let raw = if port.contains("hidraw") {
+        let raw = if let Some(c) = self.collector.as_mut() {
+            c.exchange(&f, openhems_driver::eybond::line_complete).await?
+        } else if port.is_empty() {
+            return Err(Error::Config(
+                "enter a USB or serial device, or the Wi-Fi collector's address".into(),
+            ));
+        } else if port.contains("hidraw") {
             tokio::task::spawn_blocking(move || hid_exchange(&port, &f))
                 .await
                 .map_err(|e| Error::Device(e.to_string()))??
@@ -295,7 +314,7 @@ mod tests {
         let u = updates(&a, jiff::Timestamp::UNIX_EPOCH);
         assert_eq!(u[0].value, Value::Power(Power::watts(53.2)));
         assert_eq!(u[1].value, Value::Soc(Soc::percent(80.0)));
-        assert_eq!(u[2].value, Value::Power(Power::watts(56.0)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(-56.0)));
         assert_eq!(u[3].value, Value::Power(Power::watts(2.0)));
     }
 }

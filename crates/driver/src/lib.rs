@@ -19,6 +19,7 @@ pub mod capture;
 pub mod codec;
 pub mod counter;
 pub mod digest;
+pub mod eybond;
 pub mod http_json;
 pub mod modbus;
 pub mod mqtt;
