@@ -30,6 +30,7 @@ pub mod denkovi;
 pub mod dess;
 pub mod dewarmte;
 pub mod discovery;
+pub mod dji_power_ble;
 pub mod dlms;
 pub mod duosida;
 pub mod e3dc_rscp;
@@ -337,6 +338,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    DjiPowerBle(dji_power_ble::DjiPowerBleConfig),
     AllpowersBle(allpowers_ble::AllpowersBleConfig),
     UgreenBle(ugreen_ble::UgreenBleConfig),
     EcoflowUsb(ecoflow_usb::EcoflowUsbConfig),
@@ -730,6 +732,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::DjiPowerBle(c) => Box::new(dji_power_ble::DjiPowerBle::new(c.clone())),
         DriverConfig::AllpowersBle(c) => Box::new(allpowers_ble::AllpowersBle::new(c.clone())),
         DriverConfig::UgreenBle(c) => Box::new(ugreen_ble::UgreenBle::new(c.clone())),
         DriverConfig::EcoflowUsb(c) => Box::new(ecoflow_usb::EcoflowUsb::new(c.clone())),
@@ -3023,6 +3026,40 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "dji_power_ble",
+        "DJI",
+        "Power stations over Bluetooth (pair key from the DJI account)",
+        &[
+            "DJI Power 1000 V2",
+            "DJI Power 1000 Mini",
+            "DJI Power 2000",
+            "DJI Power Auro 2000 Elite",
+        ],
+        &[
+            f("mac", "text", true, None),
+            f("pair_key", "password", false, None),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("credentials", "hidden", false, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "dji_power_ble",
+        "DJI",
+        "Power 1000 over Bluetooth (pair key from the DJI account)",
+        &["DJI Power 1000"],
+        &[
+            f("mac", "text", true, None),
+            f("pair_key", "password", false, None),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("credentials", "hidden", false, None),
+            f("model", "fixed", true, Some("power1000")),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3430,6 +3467,12 @@ pub async fn oauth_start(
         let http = openhems_http::Client::new();
         return haipower::sign_in_start(&http).await.map_err(|e| e.to_string());
     }
+    if profile == "dji_power_ble" {
+        let http = openhems_http::Client::new();
+        return dji_power_ble::sign_in_start(&http)
+            .await
+            .map_err(|e| e.to_string());
+    }
     if profile == "base_power" {
         let email = params.get("email").map(|p| p.trim()).unwrap_or_default();
         if email.is_empty() {
@@ -3507,6 +3550,20 @@ pub async fn oauth_finish(
         return base_power::sign_in_finish(&http, returned, verifier)
             .await
             .map_err(|e| e.to_string());
+    }
+    if profile == "dji_power_ble" {
+        let get = |k: &str| params.get(k).map(|v| v.trim()).unwrap_or_default();
+        let password = params.get("password").map(String::as_str).unwrap_or_default();
+        return dji_power_ble::sign_in_finish(
+            &http,
+            get("username"),
+            password,
+            returned,
+            verifier,
+            get("mac"),
+        )
+        .await
+        .map_err(|e| e.to_string());
     }
     if profile == "haipower" {
         let password = params.get("password").map(String::as_str).unwrap_or_default();
@@ -3755,6 +3812,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "dji_power_ble" => &["battery"],
         "allpowers_ble" => &["battery"],
         "ugreen_ble" => &["battery"],
         "ecoflow_usb" => &["battery", "pv"],
@@ -4120,6 +4178,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("dji power bluetooth", "dji_power_ble"),
             ("allpowers bluetooth", "allpowers_ble"),
             ("ugreen powerroam bluetooth", "ugreen_ble"),
             ("ecoflow river 3 usb", "ecoflow_usb"),

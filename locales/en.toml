@@ -730,6 +730,7 @@
 "p_mac" = "Bluetooth address (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN"
 "p_adapter" = "Bluetooth adapter"
+"p_pair_key" = "Pair key (32 characters; empty: from the DJI account sign-in)"
 "p_capacity_wh" = "Battery capacity (Wh)"
 "p_ohmpilot" = "Ohmpilot number (0 for the first)"
 "p_channel" = "Channel or phase (1, 2, 3)"

@@ -730,6 +730,7 @@
 "p_mac" = "Bluetooth-adress (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "Pinkod"
 "p_adapter" = "Bluetooth-adapter"
+"p_pair_key" = "Parkopplingsnyckel (32 tecken; tom: från inloggningen på DJI-kontot)"
 "p_capacity_wh" = "Batterikapacitet (Wh)"
 "p_ohmpilot" = "Ohmpilot-nummer (0 för den första)"
 "p_channel" = "Kanal eller fas (1, 2, 3)"
