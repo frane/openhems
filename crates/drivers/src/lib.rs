@@ -156,6 +156,7 @@ pub mod sunology;
 pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
+pub mod tcl_ac;
 pub mod tcl_heat_pump;
 pub mod tesla;
 pub mod thermia;
@@ -363,6 +364,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    TclAc(tcl_ac::TclAcConfig),
     HaierSmartAir2(haier_smartair2::HaierSmartAir2Config),
     WfRac(wf_rac::WfRacConfig),
     PoolLab(pool_lab::PoolLabConfig),
@@ -782,6 +784,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::TclAc(c) => Box::new(tcl_ac::TclAc::new(c.clone())),
         DriverConfig::HaierSmartAir2(c) => Box::new(haier_smartair2::HaierSmartAir2::new(c.clone())),
         DriverConfig::WfRac(c) => Box::new(wf_rac::WfRac::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::PoolLab(c) => Box::new(pool_lab::PoolLab::new(c.clone())),
@@ -3682,6 +3685,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "tcl_ac",
+        "TCL",
+        "Air conditioners on the Intelligent AC app (local)",
+        &["TCL XA71I", "Star-Light ACT-12EAWF"],
+        &[
+            f("host", "text", true, None),
+            f("mac_address", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4451,6 +4464,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "tcl_ac" => &["heat_pump"],
         "haier_smart_air2" => &["heat_pump"],
         "wf_rac" => &["heat_pump"],
         "pool_lab" => &["load"],
@@ -4842,6 +4856,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("tcl intelligent ac", "tcl_ac"),
             ("haier smartair2", "haier_smart_air2"),
             ("mitsubishi heavy wf-rac", "wf_rac"),
             ("pool lab pl35", "pool_lab"),
