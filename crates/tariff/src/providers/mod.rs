@@ -29,6 +29,7 @@ pub mod omie;
 pub mod ostrom;
 pub mod pun;
 pub mod simulation;
+pub mod smard;
 pub mod smartenergy;
 pub mod stekker;
 pub mod tibber;
@@ -195,6 +196,25 @@ pub enum ProviderConfig {
     /// EWS Schönau Ökostrom dynamisch (API key).
     Ews {
         token: String,
+    },
+    /// SMARD (Bundesnetzagentur) day-ahead prices: DE-LU, AT, BE, NL or CZ.
+    Smard {
+        #[serde(default = "de_lu")]
+        zone: String,
+    },
+    /// Corrently market prices for a German postcode.
+    Corrently {
+        zip: String,
+    },
+    /// Stadtwerke Haßfurt haStrom FLEX (`pro` for FLEX PRO): all-in hourly prices.
+    Hassfurt {
+        #[serde(default)]
+        pro: bool,
+    },
+    /// Swisspower dynamic tariffs by metering code (access token).
+    Swisspower {
+        token: String,
+        metering_code: String,
     },
     /// Primeo Energie NetzDynamisch (CH).
     Primeo {
@@ -396,6 +416,12 @@ impl ProviderConfig {
             } => Box::new(ostrom::Ostrom::new(client_id, client_secret, contract.as_deref())),
             Self::FrankEnergie { market } => Box::new(json::JsonPrices::frank_energie(*market)),
             Self::Ews { token } => Box::new(json::JsonPrices::ews(token)),
+            Self::Smard { zone } => Box::new(smard::Smard::new(zone)?),
+            Self::Corrently { zip } => Box::new(json::JsonPrices::corrently(zip)),
+            Self::Hassfurt { pro } => Box::new(json::JsonPrices::hassfurt(*pro)),
+            Self::Swisspower { token, metering_code } => {
+                Box::new(json::JsonPrices::swisspower(token, metering_code))
+            }
             Self::Primeo { tariff } => Box::new(json::JsonPrices::swiss(
                 "primeo",
                 format!(

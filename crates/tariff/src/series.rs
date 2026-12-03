@@ -56,6 +56,9 @@ pub struct SeriesSpec {
     /// Further bodies posted to the same address (tomorrow's query).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub more_bodies: Vec<String>,
+    /// IANA time zone of date-times without an offset (UTC when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<String>,
 }
 
 impl Default for SeriesSpec {
@@ -76,6 +79,7 @@ impl Default for SeriesSpec {
             columns: None,
             body: None,
             more_bodies: Vec::new(),
+            timezone: None,
         }
     }
 }
@@ -155,6 +159,17 @@ pub fn time(v: &serde_json::Value) -> Option<Timestamp> {
         .or_else(|| s.parse::<i64>().ok().and_then(|n| time(&serde_json::json!(n))))
 }
 
+/// A timestamp; date-times without an offset are read in `tz` when given.
+pub fn time_in(v: &serde_json::Value, tz: Option<&jiff::tz::TimeZone>) -> Option<Timestamp> {
+    if let (Some(tz), Some(s)) = (tz, v.as_str())
+        && let Ok(dt) = s.trim().replacen(' ', "T", 1).parse::<jiff::civil::DateTime>()
+        && let Ok(t) = tz.to_timestamp(dt)
+    {
+        return Some(t);
+    }
+    time(v)
+}
+
 /// Fills the date placeholders of a URL.
 pub fn fill_url(url: &str, now: Timestamp) -> String {
     let day = |d: i64| {
@@ -215,6 +230,11 @@ pub fn parse(spec: &SeriesSpec, body: &[u8]) -> Result<Vec<(Interval, f64)>, Err
         (all, std::borrow::Cow::Borrowed(spec))
     };
     let spec: &SeriesSpec = &spec;
+    let tz = match spec.timezone.as_deref() {
+        Some(z) => Some(jiff::tz::TimeZone::get(z).map_err(Error::parse)?),
+        None => None,
+    };
+    let tz = tz.as_ref();
     let filter = spec.filter.as_deref().and_then(|f| f.split_once('='));
     let step = i64::from(spec.step_minutes) * 60;
     let mut rows: Vec<(Timestamp, Option<Timestamp>, f64)> = Vec::new();
@@ -225,12 +245,16 @@ pub fn parse(spec: &SeriesSpec, body: &[u8]) -> Result<Vec<(Interval, f64)>, Err
             continue;
         }
         let (Some(t), Some(v)) = (
-            lookup(it, &spec.start).and_then(time),
+            lookup(it, &spec.start).and_then(|x| time_in(x, tz)),
             lookup(it, &spec.value).and_then(number),
         ) else {
             continue;
         };
-        let end = spec.end.as_deref().and_then(|e| lookup(it, e)).and_then(time);
+        let end = spec
+            .end
+            .as_deref()
+            .and_then(|e| lookup(it, e))
+            .and_then(|x| time_in(x, tz));
         let (s, e) = if spec.time_is_end {
             (
                 Timestamp::from_second(t.as_second() - step).map_err(Error::parse)?,

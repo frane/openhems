@@ -751,6 +751,10 @@ fn price_fields_base() -> Vec<Field> {
                 ("ckw", "CKW (CH)"),
                 ("bkw", "BKW feed-in (CH)"),
                 ("ews", "EWS Schönau (DE)"),
+                ("smard", "SMARD (DE/AT/BE/NL/CZ)"),
+                ("corrently", "Corrently (DE)"),
+                ("hassfurt", "Stadtwerke Haßfurt haStrom FLEX (DE)"),
+                ("swisspower", "Swisspower (CH)"),
                 ("ostrom", "Ostrom (DE)"),
                 ("energy_forecast", "energyforecast.de (DE)"),
                 ("spotty", "Spotty Energie (AT)"),
@@ -784,6 +788,7 @@ fn price_fields_base() -> Vec<Field> {
                 &[
                     "energy_charts",
                     "entsoe",
+                    "smard",
                     "voltcast",
                     "elpriser",
                     "energy_forecast",
@@ -828,6 +833,10 @@ fn price_fields_base() -> Vec<Field> {
         Field::new("prices.0.prosumer", "f_prosumer", Kind::Bool).show_if("prices.0.provider", &["pstryk"]),
         Field::new("prices.0.market", "f_market_price", Kind::Bool)
             .show_if("prices.0.provider", &["frank_energie"]),
+        Field::new("prices.0.zip", "f_zip", Kind::Text).show_if("prices.0.provider", &["corrently"]),
+        Field::new("prices.0.pro", "f_flex_pro", Kind::Bool).show_if("prices.0.provider", &["hassfurt"]),
+        Field::new("prices.0.metering_code", "f_metering_code", Kind::Text)
+            .show_if("prices.0.provider", &["swisspower"]),
         Field::new("prices.0.final_price", "f_final_price", Kind::Bool)
             .show_if("prices.0.provider", &["spotovyradar"]),
         Field::new("prices.0.token", "f_token", Kind::Secret).show_if(
@@ -838,6 +847,7 @@ fn price_fields_base() -> Vec<Field> {
                 "amber",
                 "esios",
                 "ews",
+                "swisspower",
                 "energy_forecast",
                 "enever",
                 "lekker",

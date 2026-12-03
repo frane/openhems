@@ -136,6 +136,61 @@ impl JsonPrices {
         p
     }
 
+    /// Corrently market prices (€/MWh) for a German postcode, quarter-hourly.
+    pub fn corrently(zip: &str) -> Self {
+        Self::simple(
+            "corrently",
+            format!(
+                "https://api.corrently.io/v2.0/gsi/marketdata?zip={}&resolution=900",
+                zip.trim()
+            ),
+            "/data",
+            "/start_timestamp",
+            Some("/end_timestamp"),
+            "/marketprice",
+            15,
+            PriceUnit::PerMwh,
+            PriceKind::Spot,
+        )
+    }
+
+    /// Stadtwerke Haßfurt haStrom FLEX / FLEX PRO: hourly all-in prices in ct/kWh, local
+    /// German time without offset.
+    pub fn hassfurt(pro: bool) -> Self {
+        let (path, value) = if pro {
+            ("/flexpro", "/t_price_has_pro_incl_vat")
+        } else {
+            ("", "/t_price_has_incl_vat")
+        };
+        let mut p = Self::simple(
+            "hassfurt",
+            format!("http://eex.stwhas.de/api/spotprices{path}?start_date={{today}}&end_date={{day_after}}"),
+            "/data",
+            "/start_timestamp",
+            Some("/end_timestamp"),
+            value,
+            60,
+            PriceUnit::CentsPerKwh,
+            PriceKind::AllIn,
+        );
+        p.spec.timezone = Some("Europe/Berlin".into());
+        p
+    }
+
+    /// Swisspower dynamic tariffs (CHF/kWh) by metering code.
+    pub fn swisspower(token: &str, metering_code: &str) -> Self {
+        let mut p = Self::swiss(
+            "swisspower",
+            format!(
+                "https://portal.dynamische-stromtarife.ch/api/v2/metering_code?start_timestamp={{hour}}&end_timestamp={{in_48h}}&metering_code={}",
+                metering_code.trim()
+            ),
+        )
+        .with_header("Authorization", format!("Bearer {}", token.trim()));
+        p.spec.value = "/integrated/0/value".into();
+        p
+    }
+
     /// All in Power (NL): parallel arrays of hourly times and prices.
     pub fn allinpower() -> Self {
         let mut p = Self::simple(
@@ -448,7 +503,6 @@ impl JsonPrices {
         p
     }
 
-    /// Swiss dynamic tariffs with the common "integrated" price format (EKZ, Groupe E).
     /// PSE (Poland) RCE: `value[]` items with the end of each quarter hour in UTC
     /// (`dtime_utc`, `YYYY-MM-DD HH:MM:SS`) and the price in PLN/MWh (`rce_pln`).
     pub fn pse_rce() -> Self {
@@ -473,6 +527,7 @@ impl JsonPrices {
         }
     }
 
+    /// Swiss dynamic tariffs with the common "integrated" price format (EKZ, Groupe E).
     pub fn swiss(id: &str, url: String) -> Self {
         Self {
             id: id.into(),
@@ -571,6 +626,29 @@ mod localvolts_tests {
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].0.start.to_string(), "2026-12-01T00:00:00Z");
         assert!((r[0].1 - 31.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn corrently_hassfurt_swisspower() {
+        let c = super::JsonPrices::corrently("69168");
+        let b = br#"{"object":"list","data":[{"start_timestamp":1716328800000,"end_timestamp":1716329700000,"marketprice":80.5,"unit":"Eur/MWh"}]}"#;
+        let r = openhems_tariff_parse(&c, b);
+        assert_eq!(r.len(), 1);
+        assert!((c.points(r)[0].price.as_per_kwh() - 0.0805).abs() < 1e-9);
+
+        let h = super::JsonPrices::hassfurt(true);
+        assert!(h.spec.url.contains("/flexpro?start_date="));
+        let b = br#"{"object":"list","data":[{"start_timestamp":"2024-05-22 00:00:00","end_timestamp":"2024-05-22 01:00:00","t_price_has_pro_incl_vat":25.58,"unit":"ct/kWh"}]}"#;
+        let r = openhems_tariff_parse(&h, b);
+        // 00:00 in Berlin (summer time) is 22:00 UTC the day before.
+        assert_eq!(r[0].0.start.to_string(), "2024-05-21T22:00:00Z");
+        assert!((h.points(r)[0].price.as_per_kwh() - 0.2558).abs() < 1e-9);
+
+        let s = super::JsonPrices::swisspower("t", "CH123");
+        assert_eq!(s.spec.headers["Authorization"], "Bearer t");
+        let b = br#"{"status":"ok","prices":[{"start_timestamp":"2024-05-22T00:00:00+02:00","end_timestamp":"2024-05-22T00:15:00+02:00","integrated":[{"value":0.2331,"unit":"CHF_kWh"}]}]}"#;
+        let r = openhems_tariff_parse(&s, b);
+        assert!((r[0].1 - 0.2331).abs() < 1e-9);
     }
 
     fn openhems_tariff_parse(p: &super::JsonPrices, b: &[u8]) -> Vec<(openhems_units::Interval, f64)> {
