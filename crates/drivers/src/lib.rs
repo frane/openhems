@@ -88,6 +88,7 @@ pub mod knx;
 pub mod kraftplugg;
 pub mod lightwave_energy;
 pub mod livisi;
+pub mod madoka_ble;
 pub mod maxsmart;
 pub mod meters;
 pub mod miio;
@@ -343,6 +344,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    MadokaBle(madoka_ble::MadokaBleConfig),
     DknCloud(dkn_cloud::DknCloudConfig),
     TclHeatPump(tcl_heat_pump::TclHeatPumpConfig),
     EcoflowApp(ecoflow_app::EcoflowAppConfig),
@@ -742,6 +744,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::MadokaBle(c) => Box::new(madoka_ble::MadokaBle::new(c.clone())),
         DriverConfig::DknCloud(c) => Box::new(dkn_cloud::DknCloud::new(c.clone())),
         DriverConfig::TclHeatPump(c) => Box::new(tcl_heat_pump::TclHeatPump::new(c.clone())),
         DriverConfig::EcoflowApp(c) => Box::new(ecoflow_app::EcoflowApp::new(c.clone())),
@@ -3222,6 +3225,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "madoka_ble",
+        "Daikin",
+        "Madoka thermostat (BRC1H) over Bluetooth (paired once with the host)",
+        &[
+            "Daikin Madoka BRC1H",
+            "Daikin BRC1HHDW",
+            "Daikin BRC1HHDS",
+            "Daikin BRC1HHDK",
+        ],
+        &[
+            f("mac", "text", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3991,6 +4009,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "madoka_ble" => &["heat_pump"],
         "dkn_cloud" => &["heat_pump"],
         "tcl_heat_pump" => &["heat_pump"],
         "ecoflow_app" => &["battery", "pv", "grid", "load"],
@@ -4362,6 +4381,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("daikin madoka bluetooth", "madoka_ble"),
             ("daikin dkn cloud", "dkn_cloud"),
             ("tcl heat pump cloud", "tcl_heat_pump"),
             ("ecoflow river 3 app account", "ecoflow_app"),
