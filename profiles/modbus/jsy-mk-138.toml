@@ -1,0 +1,487 @@
+# JSY-MK-138 twelve-channel power meter over Modbus RTU.
+#
+# Holding registers from 0x0040, seven per channel: voltage (0.01 V), current (0.001 A),
+# power (W), energy (u32, 0.01 kWh), power factor (0.001), frequency (0.01 Hz). The
+# documentation gives all values as unsigned.
+id = "jsy-mk-138"
+vendor = "JSY"
+model = "JSY-MK-138 (12 channels)"
+description = "Twelve-channel meter: power, energy, voltage, current per channel"
+unit = 1
+poll = "5s"
+products = ["JSY-MK-138"]
+quirks = [
+  "Power is unsigned: each channel measures consumption only.",
+]
+
+[defaults]
+baud = 9600
+parity = "none"
+
+[[assets]]
+key = "ch1"
+kind = "meter"
+
+[[assets]]
+key = "ch2"
+kind = "meter"
+
+[[assets]]
+key = "ch3"
+kind = "meter"
+
+[[assets]]
+key = "ch4"
+kind = "meter"
+
+[[assets]]
+key = "ch5"
+kind = "meter"
+
+[[assets]]
+key = "ch6"
+kind = "meter"
+
+[[assets]]
+key = "ch7"
+kind = "meter"
+
+[[assets]]
+key = "ch8"
+kind = "meter"
+
+[[assets]]
+key = "ch9"
+kind = "meter"
+
+[[assets]]
+key = "ch10"
+kind = "meter"
+
+[[assets]]
+key = "ch11"
+kind = "meter"
+
+[[assets]]
+key = "ch12"
+kind = "meter"
+
+[[read]]
+asset = "ch1"
+channel = "power"
+table = "holding"
+address = 0x0042
+type = "u16"
+
+[[read]]
+asset = "ch1"
+channel = "energy_in"
+table = "holding"
+address = 0x0043
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch1"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0040
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch1"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0041
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch2"
+channel = "power"
+table = "holding"
+address = 0x0049
+type = "u16"
+
+[[read]]
+asset = "ch2"
+channel = "energy_in"
+table = "holding"
+address = 0x004A
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch2"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0047
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch2"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0048
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch3"
+channel = "power"
+table = "holding"
+address = 0x0050
+type = "u16"
+
+[[read]]
+asset = "ch3"
+channel = "energy_in"
+table = "holding"
+address = 0x0051
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch3"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x004E
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch3"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x004F
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch4"
+channel = "power"
+table = "holding"
+address = 0x0057
+type = "u16"
+
+[[read]]
+asset = "ch4"
+channel = "energy_in"
+table = "holding"
+address = 0x0058
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch4"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0055
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch4"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0056
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch5"
+channel = "power"
+table = "holding"
+address = 0x005E
+type = "u16"
+
+[[read]]
+asset = "ch5"
+channel = "energy_in"
+table = "holding"
+address = 0x005F
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch5"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x005C
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch5"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x005D
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch6"
+channel = "power"
+table = "holding"
+address = 0x0065
+type = "u16"
+
+[[read]]
+asset = "ch6"
+channel = "energy_in"
+table = "holding"
+address = 0x0066
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch6"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0063
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch6"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0064
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch7"
+channel = "power"
+table = "holding"
+address = 0x006C
+type = "u16"
+
+[[read]]
+asset = "ch7"
+channel = "energy_in"
+table = "holding"
+address = 0x006D
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch7"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x006A
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch7"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x006B
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch8"
+channel = "power"
+table = "holding"
+address = 0x0073
+type = "u16"
+
+[[read]]
+asset = "ch8"
+channel = "energy_in"
+table = "holding"
+address = 0x0074
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch8"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0071
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch8"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0072
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch9"
+channel = "power"
+table = "holding"
+address = 0x007A
+type = "u16"
+
+[[read]]
+asset = "ch9"
+channel = "energy_in"
+table = "holding"
+address = 0x007B
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch9"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0078
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch9"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0079
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch10"
+channel = "power"
+table = "holding"
+address = 0x0081
+type = "u16"
+
+[[read]]
+asset = "ch10"
+channel = "energy_in"
+table = "holding"
+address = 0x0082
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch10"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x007F
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch10"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0080
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch11"
+channel = "power"
+table = "holding"
+address = 0x0088
+type = "u16"
+
+[[read]]
+asset = "ch11"
+channel = "energy_in"
+table = "holding"
+address = 0x0089
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch11"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x0086
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch11"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x0087
+type = "u16"
+scale = 0.001
+
+[[read]]
+asset = "ch12"
+channel = "power"
+table = "holding"
+address = 0x008F
+type = "u16"
+
+[[read]]
+asset = "ch12"
+channel = "energy_in"
+table = "holding"
+address = 0x0090
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "ch12"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x008D
+type = "u16"
+scale = 0.01
+every = 6
+
+[[read]]
+asset = "ch12"
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x008E
+type = "u16"
+scale = 0.001
