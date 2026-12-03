@@ -1,0 +1,53 @@
+# Proxon FWT 2.0 heat pump and ventilation units (Modbus TCP), with the T300 hot water heat
+# pump.
+id = "proxon-fwt"
+vendor = "Proxon"
+model = "FWT 2.0"
+description = "Heat pump and ventilation: power, outdoor and hot water temperatures, T300 hot water setpoint"
+unit = 41
+poll = "30s"
+products = ["Proxon FWT 2.0", "Proxon T300"]
+quirks = [
+  "Input register 25 is the power drawn in 0.1 W, 198 the fresh air (outdoor) temperature in 0.01 °C.",
+  "The T300 hot water values: input 814 (0.1 °C − 100), holding 2000 the set temperature (0.1 °C) and 2002 on/off.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 25
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 198
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 814
+type = "i16"
+scale = 0.1
+offset = -100.0
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+register = { table = "holding", address = 2000, type = "i16" }
+scale = 0.1
+min = 20.0
+max = 55.0
+tolerance = 0.5

@@ -83,6 +83,7 @@ pub mod pulsatrix;
 pub mod pylontech;
 pub mod ratio;
 pub mod rct;
+pub mod rego;
 pub mod renogy_ble;
 pub mod revpi;
 pub mod rijndael;
@@ -299,6 +300,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Rego(rego::RegoConfig),
     EsphomeDevice(Box<esphome::EsphomeDeviceConfig>),
     EsphomeTesla(esphome::EsphomeTeslaConfig),
     WallboxGateway(wallbox_bapi::WallboxGatewayConfig),
@@ -654,6 +656,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Rego(c) => Box::new(rego::Rego::new(c.clone())),
         DriverConfig::EsphomeDevice(c) => Box::new(esphome::EsphomeDevice::new((**c).clone())),
         DriverConfig::EsphomeTesla(c) => Box::new(esphome::EsphomeTesla::new(c.clone())),
         DriverConfig::WallboxGateway(c) => Box::new(wallbox_bapi::WallboxGateway::new(c.clone())),
@@ -2258,6 +2261,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "rego",
+        "Rego",
+        "Rego 6xx heat pump controller (serial)",
+        &["Rego 600", "Rego 636", "Rego 637"],
+        &[
+            f("host", "text", false, None),
+            f("port", "number", false, Some("9500")),
+            f("device_path", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2897,6 +2911,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "rego" => &["heat_pump"],
         "esphome_device" => &["grid", "pv", "battery", "load"],
         "esphome_tesla" => &["wallbox"],
         "wallbox_gateway" => &["wallbox"],
@@ -3220,6 +3235,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("rego 600 heat pump", "rego"),
             ("esphome native api", "esphome_device"),
             ("tesla esphome bluetooth", "esphome_tesla"),
             ("wallbox pulsar gateway", "wallbox_gateway"),

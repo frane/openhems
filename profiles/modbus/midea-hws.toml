@@ -1,0 +1,72 @@
+# Midea heat pump water heaters (and rebrands) with a Modbus RTU port, usually through an
+# RS485-to-network converter.
+id = "midea-hws"
+vendor = "Midea"
+model = "Heat pump water heater (Modbus)"
+description = "Hot water heat pump: on/off, operating mode, tank and outdoor temperatures, set temperature"
+unit = 1
+poll = "60s"
+products = [
+  "Midea 170L heat pump water heater (RSJ-15/190RDN3-C)",
+  "Chromagen HP170",
+  "EcoSpring HP300",
+]
+quirks = [
+  "Holding register 0 switches the unit on (1) and off (0), register 1 holds the mode (1 eco, 2 performance, 4 electric), register 2 the set temperature in °C.",
+  "Temperatures in registers 101 to 106 are raw × 0.5 − 15 °C.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 0
+true_when = [1]
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 1
+labels = { "1" = "eco", "2" = "performance", "4" = "electric" }
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "holding"
+address = 102
+scale = 0.5
+offset = -15.0
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 104
+scale = 0.5
+offset = -15.0
+
+[[control]]
+control = "switch"
+register = { table = "holding", address = 0 }
+release = true
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+register = { table = "holding", address = 2 }
+scale = 1.0
+min = 60.0
+max = 70.0
+tolerance = 0.5
+
+[[control]]
+control = "mode"
+register = { table = "holding", address = 1 }
+values = { eco = 1, performance = 2, electric = 4 }
+release = "eco"
