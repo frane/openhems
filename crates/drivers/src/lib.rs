@@ -45,6 +45,7 @@ pub mod evcnet;
 pub mod evduty;
 pub mod evnex;
 pub mod evsemaster;
+pub mod eybond_ascii;
 pub mod felicity;
 pub mod fhe_solar;
 pub mod foxess_cloud;
@@ -330,6 +331,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    EybondAscii(eybond_ascii::EybondAsciiConfig),
     Miio(miio::MiioConfig),
     HomewizardLite(homewizard_lite::HomewizardLiteConfig),
     Denkovi(denkovi::DenkoviConfig),
@@ -716,6 +718,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::EybondAscii(c) => Box::new(eybond_ascii::EybondAscii::new(c.clone())),
         DriverConfig::Miio(c) => Box::new(miio::Miio::new(c.clone())),
         DriverConfig::HomewizardLite(c) => Box::new(homewizard_lite::HomewizardLite::new(c.clone())),
         DriverConfig::Denkovi(c) => Box::new(denkovi::Denkovi::new(c.clone())),
@@ -2759,6 +2762,26 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST, f("token", "password", true, None)],
     ),
     (
+        "eybond_ascii",
+        "EyeBond",
+        "Inverters on a serial ASCII dialect behind the EyeBond Wi-Fi collector",
+        &[
+            "LVYUAN TY-SIC-3.6KBE-W1",
+            "Gootu GT-H2436M14P5",
+            "ZL Power GSIII 12 kW",
+            "Panda VS10048AMN",
+            "V-Series VPHB inverters",
+            "URTU1920 short-ASCII inverters",
+        ],
+        &[
+            f("collector", "text", false, Some("192.168.1.60")),
+            f("collector_port", "number", false, Some("8899")),
+            f("dialect", "text", true, Some("g_ascii")),
+            f("address", "number", false, Some("1")),
+            f("rated_power", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2962,6 +2985,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
             f("device_path", "text", false, Some("/dev/hidraw0")),
             f("collector", "text", false, Some("192.168.1.60")),
             f("collector_port", "number", false, Some("8899")),
+            f("protocol", "text", false, Some("pi30")),
         ],
     ),
     (
@@ -3445,6 +3469,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "eybond_ascii" => &["load", "pv", "battery"],
         "miio" => &["load"],
         "homewizard_lite" => &["load"],
         "denkovi" => &["load"],
@@ -3803,6 +3828,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("zl power gsiii eybond", "eybond_ascii"),
             ("xiaomi chuangmi plug miio", "miio"),
             ("homewizard lite plug", "homewizard_lite"),
             ("denkovi smartden relay", "denkovi"),

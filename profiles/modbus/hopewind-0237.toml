@@ -1,0 +1,43 @@
+# String inverters on the Hopewind protocol 0237 (Bluesun BSM15K-B and others) over their
+# EyeBond Wi-Fi collector or RS-485.
+#
+# Holding registers: PV power 40541 (10 W), PV energy total 40550 (u32, low word first,
+# 0.01 kWh).
+id = "hopewind-0237"
+vendor = "Hopewind"
+model = "Protocol 0237 string inverter"
+description = "PV power and energy"
+products = ["Bluesun BSM15K-B", "Hopewind protocol 0237 inverters"]
+unit = 1
+poll = "10s"
+quirks = [
+  "Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899.",
+]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 40541
+type = "i16"
+scale = 10.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 40550
+type = "u32"
+scale = 10.0
+every = 12
+word_order = "little"

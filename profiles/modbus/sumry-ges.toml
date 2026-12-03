@@ -1,0 +1,29 @@
+# Sumry GES all-in-one inverters (sold as ANENJI GES) over their EyeBond Wi-Fi collector,
+# unit 1.
+#
+# Holding register 30002 (0x7532): state of charge.
+id = "sumry-ges"
+vendor = "Sumry"
+model = "GES all-in-one battery inverter"
+description = "State of charge"
+products = ["ANENJI GES48120M250-500P", "Sumry GES series"]
+unit = 1
+poll = "10s"
+quirks = [
+  "Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899.",
+]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 30002

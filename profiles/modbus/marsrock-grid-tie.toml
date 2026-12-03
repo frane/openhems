@@ -1,0 +1,43 @@
+# Marsrock grid-tie inverters over their EyeBond Wi-Fi collector or RS-485.
+#
+# Holding registers: generation power 86 (u32, low word first, 0.1 W), generation energy
+# total 63 (u32, low word first, 0.1 kWh).
+id = "marsrock-grid-tie"
+vendor = "Marsrock"
+model = "Grid-tie inverter"
+description = "PV power and energy"
+products = ["Marsrock grid-tie inverters"]
+unit = 1
+poll = "10s"
+quirks = [
+  "Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899.",
+]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 86
+type = "u32"
+scale = 0.1
+negate = true
+word_order = "little"
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 63
+type = "u32"
+scale = 100.0
+every = 12
+word_order = "little"

@@ -583,7 +583,13 @@ mod tests {
                 Err(_) => tokio::time::sleep(Duration::from_millis(20)).await,
             }
         };
-        let hb = Frame { tid: 7, code: 0, address: 1, function: 1, payload: b"Q0033".to_vec() };
+        let hb = Frame {
+            tid: 7,
+            code: 0,
+            address: 1,
+            function: 1,
+            payload: b"Q0033".to_vec(),
+        };
         s.write_all(&hb.encode()).await.unwrap();
         let mut buf = Vec::new();
         let mut chunk = [0u8; 256];
@@ -646,7 +652,8 @@ mod tests {
         let port = 38_871;
         tokio::spawn(fake_binary(port));
         let mut c = Collector::new("", port, "");
-        let req = crate::modbus::rtu_frame(1, &crate::modbus::read_pdu(crate::modbus::Table::Holding, 184, 1));
+        let req =
+            crate::modbus::rtu_frame(1, &crate::modbus::read_pdu(crate::modbus::Table::Holding, 184, 1));
         let a = c.exchange(&req, rtu_complete).await.unwrap();
         assert_eq!(crate::modbus::parse_rtu(&a).unwrap(), &[3, 2, 0, 4]);
         assert_eq!(c.identity.as_deref(), Some("Q0033123456789"));
@@ -657,7 +664,8 @@ mod tests {
         let port = 38_872;
         tokio::spawn(fake_at(port));
         let mut c = Collector::new("", port, "");
-        let req = crate::modbus::rtu_frame(1, &crate::modbus::read_pdu(crate::modbus::Table::Holding, 171, 1));
+        let req =
+            crate::modbus::rtu_frame(1, &crate::modbus::read_pdu(crate::modbus::Table::Holding, 171, 1));
         let a = c.exchange(&req, rtu_complete).await.unwrap();
         assert_eq!(crate::modbus::parse_rtu(&a).unwrap(), &[3, 2, 0x80, 0x03]);
         assert_eq!(c.identity.as_deref(), Some("Q0088ABC"));

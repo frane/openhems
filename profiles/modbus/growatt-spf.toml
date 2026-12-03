@@ -1,0 +1,114 @@
+# Growatt SPF off-grid inverters (SPF 3000/5000/6000 ES and ES Plus) over their Wi-Fi
+# collector or the RS-485 port, unit 1.
+#
+# Input registers: PV1 power 3 and PV2 power 5 (u32, 0.1 W), load power 9 (u32, 0.1 W),
+# state of charge 18, grid input power 36 (u32, 0.1 W), battery power 77 (i32, 0.1 W,
+# positive while discharging; the profile turns it), PV energy totals 50 and 54, load
+# energy total 66 (u32, 0.1 kWh).
+id = "growatt-spf"
+vendor = "Growatt"
+model = "SPF off-grid inverter"
+description = "PV, battery, grid input and load"
+products = ["Growatt SPF 3000 ES", "Growatt SPF 5000 ES", "Growatt SPF 6000 ES Plus"]
+unit = 1
+poll = "10s"
+quirks = ["Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899."]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 3
+type = "u32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "input"
+address = 5
+type = "u32"
+scale = 0.1
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 50
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 54
+type = "u32"
+scale = 100.0
+add = true
+every = 12
+
+[[read]]
+asset = "load"
+channel = "power"
+table = "input"
+address = 9
+type = "u32"
+scale = 0.1
+
+[[read]]
+asset = "load"
+channel = "energy_in"
+table = "input"
+address = 66
+type = "u32"
+scale = 100.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 18
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "input"
+address = 77
+type = "i32"
+scale = 0.1
+negate = true
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "input"
+address = 36
+type = "u32"
+scale = 0.1

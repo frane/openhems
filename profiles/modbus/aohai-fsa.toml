@@ -1,0 +1,55 @@
+# Aohai FSA hybrid inverters (sold as Sandi) over their EyeBond Wi-Fi collector or RS-485,
+# unit 1.
+#
+# Input registers: state of charge 128, load power 330 (u32, 0.1 W), PV energy total 381
+# (u32, 0.1 kWh). The map has no PV or grid power.
+id = "aohai-fsa"
+vendor = "Aohai"
+model = "FSA hybrid inverter"
+description = "Load, state of charge and PV energy"
+products = ["Sandi FSA series", "Aohai FSA series"]
+unit = 1
+poll = "10s"
+quirks = [
+  "Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899.",
+]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "input"
+address = 128
+
+[[read]]
+asset = "load"
+channel = "power"
+table = "input"
+address = 330
+type = "u32"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "input"
+address = 381
+type = "u32"
+scale = 100.0
+every = 12

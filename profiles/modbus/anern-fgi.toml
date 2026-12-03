@@ -1,0 +1,108 @@
+# Anern FGI hybrid inverters over their EyeBond Wi-Fi collector or RS-485, unit 1.
+#
+# Holding registers: grid power 83, load power 91, state of charge 132, battery power 133,
+# PV power 152; energy totals (u32, 0.01 kWh): grid export 445, grid import 453, load 551,
+# PV1 635. Battery power is positive while charging, grid power positive while importing.
+id = "anern-fgi"
+vendor = "Anern"
+model = "FGI-S5000 / FGI 5KU"
+description = "PV, battery, grid and load"
+products = ["Anern FGI-S5000", "Anern FGI 5KU"]
+unit = 1
+poll = "10s"
+quirks = [
+  "Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899.",
+]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 83
+type = "i16"
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 445
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 453
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "load"
+channel = "power"
+table = "holding"
+address = 91
+type = "i16"
+
+[[read]]
+asset = "load"
+channel = "energy_in"
+table = "holding"
+address = 551
+type = "u32"
+scale = 10.0
+every = 12
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 132
+type = "i16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 133
+type = "i16"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 152
+type = "i16"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 635
+type = "u32"
+scale = 10.0
+every = 12

@@ -1,0 +1,38 @@
+# LVYUAN TY-SIC-6.5KBE-W1 hybrid inverters over their EyeBond Wi-Fi collector, unit 1.
+#
+# Holding registers: load power 91, state of charge 132.
+id = "lvyuan-6-5kbe"
+vendor = "LVYUAN"
+model = "TY-SIC-6.5KBE-W1"
+description = "Load and state of charge"
+products = ["LVYUAN TY-SIC-6.5KBE-W1"]
+unit = 1
+poll = "10s"
+quirks = [
+  "Over Wi-Fi choose the EyeBond transport and enter the collector's IP address; openHEMS asks it to connect back on port 8899.",
+]
+
+[defaults]
+transport = "eybond"
+port = 8899
+baud = 9600
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[read]]
+asset = "load"
+channel = "power"
+table = "holding"
+address = 91
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 132

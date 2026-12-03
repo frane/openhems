@@ -6,6 +6,11 @@
 //! `(`, CR or LF is incremented) and CR; the answer is `(`, the data, the CRC and CR. Over
 //! USB the command goes out in 8-byte reports and the answer arrives zero-padded.
 //!
+//! PI18 units (newer Axpert/MPP models) take `^P005GS` and answer `^D` + three digits +
+//! comma-separated fields: 5 AC output active power (W), 7 battery voltage (0.1 V), 10
+//! battery discharge current (A), 11 battery charging current (A), 12 battery capacity (%),
+//! 16 and 17 PV1 and PV2 input power (W). Their CRC has no byte substitution.
+//!
 //! `QPIGS` answers space-separated fields: 0 grid voltage, 2 AC output voltage, 5 AC output
 //! active power (W), 8 battery voltage (V), 9 battery charging current (A), 10 battery
 //! capacity (%), 12 PV input current (A), 13 PV input voltage (V), 15 battery discharge
@@ -36,6 +41,9 @@ pub struct VoltronicConfig {
     /// TCP port OpenHEMS listens on for the collector (8899 when empty).
     #[serde(default)]
     pub collector_port: Option<u16>,
+    /// `pi30` (default) or `pi18`.
+    #[serde(default)]
+    pub protocol: Option<String>,
 }
 
 pub struct Voltronic {
@@ -84,6 +92,95 @@ pub fn answer(raw: &[u8]) -> Result<String> {
         return Err(Error::Protocol("CRC mismatch".into()));
     }
     Ok(String::from_utf8_lossy(data.strip_prefix(b"(").unwrap_or(data)).to_string())
+}
+
+/// A PI18 command: the text, its plain CRC-16/XMODEM and CR.
+pub fn pi18_frame(cmd: &str) -> Vec<u8> {
+    let mut c: u16 = 0;
+    for &b in cmd.as_bytes() {
+        c ^= u16::from(b) << 8;
+        for _ in 0..8 {
+            c = if c & 0x8000 != 0 {
+                (c << 1) ^ 0x1021
+            } else {
+                c << 1
+            };
+        }
+    }
+    let mut v = cmd.as_bytes().to_vec();
+    v.extend_from_slice(&c.to_be_bytes());
+    v.push(b'\r');
+    v
+}
+
+/// The fields of a PI18 answer (after `^D` and the three length digits).
+pub fn pi18_answer(raw: &[u8]) -> Result<String> {
+    let raw: Vec<u8> = raw.iter().copied().filter(|b| *b != 0).collect();
+    let end = raw
+        .iter()
+        .position(|b| *b == b'\r')
+        .ok_or_else(|| Error::Protocol("no answer".into()))?;
+    if end < 6 {
+        return Err(Error::Protocol("short answer".into()));
+    }
+    let body = &raw[..end - 2];
+    let want = pi18_frame(std::str::from_utf8(body).map_err(|_| Error::Protocol("not text".into()))?);
+    if want[want.len() - 3..want.len() - 1] != raw[end - 2..end] {
+        return Err(Error::Protocol("CRC mismatch".into()));
+    }
+    let text = String::from_utf8_lossy(body);
+    let rest = text
+        .strip_prefix("^D")
+        .filter(|r| r.len() >= 3 && r[..3].bytes().all(|b| b.is_ascii_digit()))
+        .ok_or_else(|| Error::Protocol(format!("unexpected answer {text}")))?;
+    let data = rest[3..].to_owned();
+    if matches!(data.as_str(), "NAK" | "NOA" | "ERCRC") {
+        return Err(Error::Device(format!("inverter answered {data}")));
+    }
+    Ok(data)
+}
+
+/// Channel updates from a PI18 `GS` answer.
+pub fn pi18_updates(gs: &str, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
+    let p: Vec<f64> = gs
+        .split(',')
+        .map(|x| x.trim().parse().unwrap_or(f64::NAN))
+        .collect();
+    let get = |i: usize| p.get(i).copied().filter(|x| x.is_finite());
+    let mut out = Vec::new();
+    if let (Some(v), Some(dis), Some(ch)) = (get(7), get(10), get(11)) {
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Power,
+            Value::Power(Power::watts(v / 10.0 * (ch - dis))),
+            now,
+        ));
+    }
+    if let Some(s) = get(12) {
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Soc,
+            Value::Soc(Soc::percent(s)),
+            now,
+        ));
+    }
+    if let (Some(a), Some(b)) = (get(16), get(17)) {
+        out.push(ChannelUpdate::new(
+            "pv",
+            Channel::Power,
+            Value::Power(Power::watts(-(a + b).abs())),
+            now,
+        ));
+    }
+    if let Some(w) = get(5) {
+        out.push(ChannelUpdate::new(
+            "output",
+            Channel::Power,
+            Value::Power(Power::watts(w)),
+            now,
+        ));
+    }
+    out
 }
 
 /// Channel updates from a QPIGS answer.
@@ -190,8 +287,12 @@ impl Voltronic {
         }
     }
 
+    fn pi18(&self) -> bool {
+        self.cfg.protocol.as_deref().map(str::trim) == Some("pi18")
+    }
+
     async fn command(&mut self, cmd: &str) -> Result<String> {
-        let f = frame(cmd);
+        let f = if self.pi18() { pi18_frame(cmd) } else { frame(cmd) };
         let port = self.cfg.device_path.trim().to_string();
         let raw = if let Some(c) = self.collector.as_mut() {
             c.exchange(&f, openhems_driver::eybond::line_complete).await?
@@ -222,7 +323,11 @@ impl Voltronic {
             }
             out
         };
-        answer(&raw)
+        if self.pi18() {
+            pi18_answer(&raw)
+        } else {
+            answer(&raw)
+        }
     }
 }
 
@@ -259,6 +364,10 @@ impl Driver for Voltronic {
     }
 
     async fn connect(&mut self, _cx: &DriverCx) -> Result<()> {
+        if self.pi18() {
+            self.command("^P005GS").await?;
+            return Ok(());
+        }
         let r = self.command("QPIRI").await?;
         self.priority_before = r
             .split_whitespace()
@@ -269,11 +378,18 @@ impl Driver for Voltronic {
     }
 
     async fn poll(&mut self, cx: &DriverCx) -> Result<Vec<ChannelUpdate>> {
+        if self.pi18() {
+            let r = self.command("^P005GS").await?;
+            return Ok(pi18_updates(&r, cx.now()));
+        }
         let r = self.command("QPIGS").await?;
         Ok(updates(&r, cx.now()))
     }
 
     async fn apply(&mut self, _cx: &DriverCx, _a: &str, c: Control, v: &Value) -> Result<ApplyOutcome> {
+        if self.pi18() {
+            return Err(Error::Unsupported("modes over PI18".into()));
+        }
         let (Control::Mode, Value::Text(m)) = (c, v) else {
             return Err(Error::Unsupported(format!("{c} {v:?}")));
         };
@@ -300,6 +416,20 @@ impl Driver for Voltronic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pi18() {
+        let body = "^D1062300,500,2300,500,0920,0870,018,516,000,000,004,012,055,035,031,000,0820,0410,3100,2900,2,1,1,1,1,2,0,0";
+        let mut raw = pi18_frame(body);
+        raw.extend_from_slice(&[0, 0]);
+        let d = pi18_answer(&raw).unwrap();
+        let u = pi18_updates(&d, jiff::Timestamp::UNIX_EPOCH);
+        assert_eq!(u[0].value, Value::Power(Power::watts(51.6 * 8.0)));
+        assert_eq!(u[1].value, Value::Soc(Soc::percent(55.0)));
+        assert_eq!(u[2].value, Value::Power(Power::watts(-1230.0)));
+        assert_eq!(u[3].value, Value::Power(Power::watts(870.0)));
+        assert!(pi18_answer(b"^D005NAK\x00\x00\r").is_err());
+    }
 
     #[test]
     fn frames_and_answers() {
