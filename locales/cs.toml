@@ -790,6 +790,8 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_ident_key" = "Identifikační klíč (16 hex číslic, firmware 8)"
+"p_external_sensor" = "Výkon sítě z externího čidla"
 "p_output" = "Výstup (proměnná v PiCtory, např. O_1)"
 "p_input" = "Vstup (proměnná v PiCtory, např. I_1)"
 "p_sensor" = "ID čidla (např. 28-0316a2794d3f)"

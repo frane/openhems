@@ -790,6 +790,8 @@
 "p_station_id" = "Anlægs-ID"
 "p_rated_power" = "Nominel effekt (W)"
 "p_unit_id" = "Enheds-ID"
+"p_ident_key" = "Identifikationsnøgle (16 hex-cifre, firmware 8)"
+"p_external_sensor" = "Neteffekt fra den eksterne sensor"
 "p_output" = "Udgang (variabel i PiCtory, f.eks. O_1)"
 "p_input" = "Indgang (variabel i PiCtory, f.eks. I_1)"
 "p_sensor" = "Sensor-id (f.eks. 28-0316a2794d3f)"

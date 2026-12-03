@@ -790,6 +790,8 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_ident_key" = "Tunnistusavain (16 heksanumeroa, laiteohjelmisto 8)"
+"p_external_sensor" = "Verkon teho ulkoisesta anturista"
 "p_output" = "Lähtö (PiCtory-muuttuja, esim. O_1)"
 "p_input" = "Tulo (PiCtory-muuttuja, esim. I_1)"
 "p_sensor" = "Anturin tunnus (esim. 28-0316a2794d3f)"

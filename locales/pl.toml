@@ -790,6 +790,8 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_ident_key" = "Klucz identyfikacyjny (16 cyfr hex, firmware 8)"
+"p_external_sensor" = "Moc sieci z czujnika zewnętrznego"
 "p_output" = "Wyjście (zmienna PiCtory, np. O_1)"
 "p_input" = "Wejście (zmienna PiCtory, np. I_1)"
 "p_sensor" = "ID czujnika (np. 28-0316a2794d3f)"

@@ -49,6 +49,7 @@ pub mod homevolt;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
 pub mod ingeteam;
+pub mod kaco_hybrid10;
 pub mod kaco_nh3;
 pub mod kasa;
 pub mod keba;
@@ -288,6 +289,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    KacoHybrid10(kaco_hybrid10::KacoHybrid10Config),
     RevPi(revpi::RevPiConfig),
     OneWire(onewire::OneWireConfig),
     SamsungEss(samsung_ess::SamsungEssConfig),
@@ -626,6 +628,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::KacoHybrid10(c) => Box::new(kaco_hybrid10::KacoHybrid10::new(c.clone())),
         DriverConfig::RevPi(c) => Box::new(revpi::RevPi::new(c.clone())),
         DriverConfig::OneWire(c) => Box::new(onewire::OneWire::new(c.clone())),
         DriverConfig::SamsungEss(c) => Box::new(samsung_ess::SamsungEss::new(c.clone())),
@@ -2051,6 +2054,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "kaco_hybrid10",
+        "KACO",
+        "blueplanet hybrid 10.0 TL3 (EDCOM, local network)",
+        &["KACO blueplanet hybrid 10.0 TL3"],
+        &[
+            HOST,
+            f("password", "password", false, Some("user")),
+            f("ident_key", "password", false, None),
+            f("external_sensor", "bool", false, Some("false")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2689,6 +2704,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "kaco_hybrid10" => &["battery", "pv", "grid"],
         "rev_pi" => &["load", "control_input"],
         "one_wire" => &["sensor"],
         "samsung_ess" => &["battery", "pv"],
@@ -2999,6 +3015,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("kaco blueplanet hybrid 10", "kaco_hybrid10"),
             ("revolution pi", "rev_pi"),
             ("1-wire ds18b20", "one_wire"),
             ("samsung sdi", "samsung_ess"),

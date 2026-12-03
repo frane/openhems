@@ -790,6 +790,8 @@
 "p_station_id" = "Installatie-ID"
 "p_rated_power" = "Nominaal vermogen (W)"
 "p_unit_id" = "Unit-ID"
+"p_ident_key" = "Identificatiesleutel (16 hex-cijfers, firmware 8)"
+"p_external_sensor" = "Netvermogen van de externe sensor"
 "p_output" = "Uitgang (variabele in PiCtory, bijv. O_1)"
 "p_input" = "Ingang (variabele in PiCtory, bijv. I_1)"
 "p_sensor" = "Sensor-ID (bijv. 28-0316a2794d3f)"

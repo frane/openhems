@@ -790,6 +790,8 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_ident_key" = "Chave de identificação (16 dígitos hex, firmware 8)"
+"p_external_sensor" = "Potência da rede do sensor externo"
 "p_output" = "Saída (variável PiCtory, p. ex. O_1)"
 "p_input" = "Entrada (variável PiCtory, p. ex. I_1)"
 "p_sensor" = "ID do sensor (p. ex. 28-0316a2794d3f)"
