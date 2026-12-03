@@ -23,6 +23,7 @@ pub mod lynkco;
 pub mod mazda;
 pub mod mercedes;
 pub mod myskoda;
+pub mod nio;
 pub mod nissan;
 pub mod niu;
 pub mod octopus;
@@ -193,6 +194,7 @@ impl State {
 
     /// Stores an OAuth token response (`access_token`, `refresh_token`, `expires_in`).
     pub fn store_tokens(&mut self, v: &serde_json::Value, now: i64) -> Result<String> {
+        let v = envelope(v);
         let access = v["access_token"]
             .as_str()
             .or_else(|| v["accessToken"].as_str())
@@ -266,6 +268,15 @@ impl Cx<'_> {
             return Ok(serde_json::Value::Null);
         }
         serde_json::from_slice(&r.body).map_err(|e| Error::Protocol(format!("{e}: {}", short(&r.text()))))
+    }
+}
+
+/// Token answers some services wrap in `{"result_code": .., "data": {..}}`.
+pub fn envelope(v: &serde_json::Value) -> &serde_json::Value {
+    if v.get("access_token").is_none() && v["data"].get("access_token").is_some() {
+        &v["data"]
+    } else {
+        v
     }
 }
 
@@ -528,7 +539,7 @@ impl OAuthApp {
         let r = http.send(req).await.map_err(|e| Error::Connect(e.to_string()))?;
         let v: serde_json::Value =
             serde_json::from_slice(&r.body).map_err(|e| Error::Protocol(e.to_string()))?;
-        v["refresh_token"]
+        envelope(&v)["refresh_token"]
             .as_str()
             .map(str::to_owned)
             .ok_or_else(|| Error::Device(format!("sign-in refused: {}", short(&r.text()))))
@@ -562,7 +573,7 @@ pub fn browser_sign_in(brand: &str) -> bool {
     psa::brand(brand).is_some()
         || matches!(
             brand,
-            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini" | "lynkco" | "smartcar"
+            "tibber" | "volvo" | "ford" | "ford_connect" | "bmw" | "mini" | "lynkco" | "smartcar" | "nio"
         )
 }
 
@@ -580,6 +591,7 @@ pub async fn sign_in_start(http: &dyn openhems_http::Http, cfg: &VehicleConfig) 
         "bmw" | "mini" => cardata::device_start(http, cfg).await?,
         "lynkco" => lynkco::auth_url(),
         "smartcar" => smartcar::APP.url(&cfg.client_id, &cfg.redirect_uri),
+        "nio" => nio::APP.url(&cfg.client_id, &cfg.redirect_uri),
         b => return Err(Error::Config(format!("{b} signs in without the browser"))),
     })
 }
@@ -622,6 +634,11 @@ pub async fn sign_in_finish(
         "lynkco" => lynkco::exchange(http, back, pending).await,
         "smartcar" => {
             smartcar::APP
+                .exchange(http, &cfg.client_id, &cfg.token, &cfg.redirect_uri, back, pending)
+                .await
+        }
+        "nio" => {
+            nio::APP
                 .exchange(http, &cfg.client_id, &cfg.token, &cfg.redirect_uri, back, pending)
                 .await
         }
@@ -680,6 +697,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "tronity" => Box::new(tronity::Tronity::default()),
         "tibber" => Box::new(tibber::Tibber::default()),
         "smartcar" => Box::new(smartcar::Smartcar::default()),
+        "nio" => Box::new(nio::Nio),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
         b if vwgroup::brand(b).is_some() => {
             Box::new(vwgroup::VwGroup::new(vwgroup::brand(b).expect("checked")))

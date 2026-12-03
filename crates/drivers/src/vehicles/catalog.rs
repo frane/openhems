@@ -410,6 +410,20 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[CLIENT_ID, SECRET, VIN, INTERVAL],
     ),
     (
+        "nio",
+        "NIO",
+        "Open Telematics (Europe, own application)",
+        &[
+            "NIO ET5",
+            "NIO ET5 Touring",
+            "NIO ET7",
+            "NIO EL6",
+            "NIO EL7",
+            "NIO EL8",
+        ],
+        &[CLIENT_ID, SECRET, REDIRECT, VIN_REQ, SIGNED_IN, INTERVAL],
+    ),
+    (
         "smartcar",
         "Smartcar",
         "Smartcar API (own Smartcar application)",
