@@ -404,6 +404,13 @@ pub(crate) mod bluez {
 
     impl Link {
         pub async fn open(adapter: &str, mac: &str) -> Result<Self> {
+            Self::open_as(adapter, mac, "NoInputNoOutput").await
+        }
+
+        /// Opens the link; a pairing that is still needed runs with an agent of this
+        /// capability (`KeyboardDisplay` makes BlueZ ask for protection against
+        /// man-in-the-middle attacks, which some devices insist on even for Just Works).
+        pub async fn open_as(adapter: &str, mac: &str, capability: &str) -> Result<Self> {
             let conn = zbus::Connection::system().await.map_err(err)?;
             let adapter_path = format!("/org/bluez/{adapter}");
             let device = format!(
@@ -426,7 +433,7 @@ pub(crate) mod bluez {
                 let _: core::result::Result<(), _> = a.call("StopDiscovery", &()).await;
                 if !found {
                     return Err(Error::Connect(
-                        "NRGkick not found; is Bluetooth on and the charger in range?".into(),
+                        "device not found; is Bluetooth on and the device in range?".into(),
                     ));
                 }
             }
@@ -436,8 +443,7 @@ pub(crate) mod bluez {
                 conn.object_server().at(AGENT, Agent).await.map_err(err)?;
                 let am = proxy(&conn, "/org/bluez", "org.bluez.AgentManager1").await?;
                 let path = ObjectPath::try_from(AGENT).map_err(err)?;
-                let _: core::result::Result<(), _> =
-                    am.call("RegisterAgent", &(&path, "NoInputNoOutput")).await;
+                let _: core::result::Result<(), _> = am.call("RegisterAgent", &(&path, capability)).await;
                 let _: () = d.call("Pair", &()).await.map_err(err)?;
                 let _: core::result::Result<(), _> = am.call("UnregisterAgent", &(&path,)).await;
             }
@@ -493,6 +499,39 @@ pub(crate) mod bluez {
             let c = proxy(&self.conn, &path, "org.bluez.GattCharacteristic1").await?;
             let opts: HashMap<&str, Value<'_>> = HashMap::new();
             c.call("WriteValue", &(data, opts)).await.map_err(err)
+        }
+
+        /// Writes with a response from the device (a write request, not a command).
+        pub async fn write_request(&self, uuid: &str, data: Vec<u8>) -> Result<()> {
+            let path = self.characteristic(uuid).await?;
+            let c = proxy(&self.conn, &path, "org.bluez.GattCharacteristic1").await?;
+            let mut opts: HashMap<&str, Value<'_>> = HashMap::new();
+            opts.insert("type", Value::from("request"));
+            c.call("WriteValue", &(data, opts)).await.map_err(err)
+        }
+
+        /// The next notification of a characteristic, waiting at most `within`.
+        pub async fn next_notification(&self, uuid: &str, within: Duration) -> Result<Vec<u8>> {
+            use futures::StreamExt;
+            let npath = self.characteristic(uuid).await?;
+            let n = proxy(&self.conn, &npath, "org.bluez.GattCharacteristic1").await?;
+            let mut changes = n.receive_property_changed::<Vec<u8>>("Value").await;
+            let notifying: bool = n.get_property("Notifying").await.unwrap_or(false);
+            if !notifying {
+                let _: () = n.call("StartNotify", &()).await.map_err(err)?;
+            }
+            let Ok(Some(c)) = tokio::time::timeout(within, changes.next()).await else {
+                return Err(Error::Timeout);
+            };
+            c.get().await.map_err(err)
+        }
+
+        /// Whether the device is still connected.
+        pub async fn connected(&self) -> bool {
+            match proxy(&self.conn, self.device.as_str(), "org.bluez.Device1").await {
+                Ok(d) => d.get_property::<bool>("Connected").await.unwrap_or(false),
+                Err(_) => false,
+            }
         }
 
         /// Writes `data` to one characteristic and collects the notifications of another

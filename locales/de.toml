@@ -790,6 +790,8 @@
 "p_station_id" = "Anlagen-ID"
 "p_rated_power" = "Nennleistung (W)"
 "p_unit_id" = "Geräte-ID (Unit)"
+"p_pairing_code" = "Kopplungscode (sechs Ziffern, von der Karte oder aus der App)"
+"p_pulses_per_kwh" = "Impulsrate des Zählers (imp/kWh)"
 "p_ident_key" = "Ident-Key (16 Hex-Ziffern, Firmware 8)"
 "p_external_sensor" = "Netzleistung vom externen Sensor"
 "p_output" = "Ausgang (Variable in PiCtory, z. B. O_1)"

@@ -790,6 +790,8 @@
 "p_station_id" = "Aseman tunnus"
 "p_rated_power" = "Nimellisteho (W)"
 "p_unit_id" = "Yksikön tunnus"
+"p_pairing_code" = "Pariliitoskoodi (kuusi numeroa, kortista tai sovelluksesta)"
+"p_pulses_per_kwh" = "Mittarin pulssimäärä (imp/kWh)"
 "p_ident_key" = "Tunnistusavain (16 heksanumeroa, laiteohjelmisto 8)"
 "p_external_sensor" = "Verkon teho ulkoisesta anturista"
 "p_output" = "Lähtö (PiCtory-muuttuja, esim. O_1)"

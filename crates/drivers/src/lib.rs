@@ -70,6 +70,7 @@ pub mod openwb_native;
 pub mod optolink;
 pub mod plugwise;
 pub mod podpoint;
+pub mod powerpal_ble;
 pub mod powersensor;
 pub mod powervault;
 pub mod pulsatrix;
@@ -291,6 +292,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    PowerpalBle(powerpal_ble::PowerpalBleConfig),
     GoodweSec1000(goodwe_sec1000::GoodweSec1000Config),
     SmaEnnexos(sma_ennexos::SmaEnnexosConfig),
     KacoHybrid10(kaco_hybrid10::KacoHybrid10Config),
@@ -636,6 +638,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::PowerpalBle(c) => Box::new(powerpal_ble::PowerpalBle::new(c.clone())),
         DriverConfig::GoodweSec1000(c) => Box::new(goodwe_sec1000::GoodweSec1000::new(c.clone())),
         DriverConfig::SmaEnnexos(c) => Box::new(sma_ennexos::SmaEnnexos::new(c.clone())),
         DriverConfig::KacoHybrid10(c) => Box::new(kaco_hybrid10::KacoHybrid10::new(c.clone())),
@@ -2111,6 +2114,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST, f("port", "number", false, Some("1234"))],
     ),
     (
+        "powerpal_ble",
+        "Powerpal",
+        "Energy monitor on the meter's pulse LED (Bluetooth, Linux with BlueZ)",
+        &["Powerpal"],
+        &[
+            f("mac", "text", true, None),
+            f("pairing_code", "number", true, None),
+            f("pulses_per_kwh", "number", false, Some("1000")),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2749,6 +2764,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "powerpal_ble" => &["meter"],
         "goodwe_sec1000" => &["grid", "inverter"],
         "sma_ennexos" => &["grid", "pv", "battery"],
         "kaco_hybrid10" => &["battery", "pv", "grid"],
@@ -3062,6 +3078,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("powerpal", "powerpal_ble"),
             ("goodwe sec1000", "goodwe_sec1000"),
             ("sma tripower x", "sma_ennexos"),
             ("kaco blueplanet hybrid 10", "kaco_hybrid10"),

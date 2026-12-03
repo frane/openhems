@@ -790,6 +790,8 @@
 "p_station_id" = "ID dell'impianto"
 "p_rated_power" = "Potenza nominale (W)"
 "p_unit_id" = "ID dell'unità"
+"p_pairing_code" = "Codice di abbinamento (sei cifre, dalla scheda o dall'app)"
+"p_pulses_per_kwh" = "Impulsi del contatore (imp/kWh)"
 "p_ident_key" = "Chiave di identificazione (16 cifre esadecimali, firmware 8)"
 "p_external_sensor" = "Potenza di rete dal sensore esterno"
 "p_output" = "Uscita (variabile PiCtory, es. O_1)"

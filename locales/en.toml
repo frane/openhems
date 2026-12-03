@@ -790,6 +790,8 @@
 "p_station_id" = "Station ID"
 "p_rated_power" = "Rated power (W)"
 "p_unit_id" = "Unit ID"
+"p_pairing_code" = "Pairing code (six digits, from the card or app)"
+"p_pulses_per_kwh" = "Meter pulse rate (imp/kWh)"
 "p_ident_key" = "Identification key (16 hex digits, firmware 8)"
 "p_external_sensor" = "Grid power from the external sensor"
 "p_output" = "Output variable (PiCtory name, e.g. O_1)"
