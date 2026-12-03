@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 pub mod allpowers_ble;
+pub mod anker_solix;
 pub mod apsystems_ecu;
 pub mod base_power;
 pub mod beem;
@@ -339,6 +340,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    AnkerSolix(anker_solix::AnkerSolixConfig),
     Energytrak(energytrak::EnergytrakConfig),
     DjiPowerBle(dji_power_ble::DjiPowerBleConfig),
     AllpowersBle(allpowers_ble::AllpowersBleConfig),
@@ -734,6 +736,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::AnkerSolix(c) => Box::new(anker_solix::AnkerSolix::new(c.clone())),
         DriverConfig::Energytrak(c) => {
             Box::new(energytrak::Energytrak::new(c.clone(), shared.state_dir.clone()))
         }
@@ -3080,6 +3083,25 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "anker_solix",
+        "Anker",
+        "SOLIX Solarbank systems through the Anker cloud",
+        &[
+            "Anker SOLIX Solarbank E1600",
+            "Anker SOLIX Solarbank 2 E1600 Pro",
+            "Anker SOLIX Solarbank 2 E1600 Plus",
+            "Anker SOLIX Solarbank 2 E1600 AC",
+            "Anker SOLIX Solarbank 3 E2700 Pro",
+            "Anker SOLIX Smart Meter",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("country", "text", false, Some("DE")),
+            f("site_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3842,6 +3864,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "anker_solix" => &["battery", "pv", "grid", "load"],
         "energytrak" => &["meter"],
         "dji_power_ble" => &["battery"],
         "allpowers_ble" => &["battery"],
@@ -4209,6 +4232,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("anker solix solarbank cloud", "anker_solix"),
             ("briggs stratton generator energytrak", "energytrak"),
             ("dji power bluetooth", "dji_power_ble"),
             ("allpowers bluetooth", "allpowers_ble"),
