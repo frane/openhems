@@ -33,6 +33,8 @@ pub struct Report {
     pub energy_total: Option<f64>,
     pub serial: Option<String>,
     pub firmware: Option<String>,
+    /// RFID tag of the current session (report 100), `None` without one.
+    pub rfid: Option<String>,
 }
 
 pub fn parse(json: &str, r: &mut Report) -> Result<()> {
@@ -55,6 +57,14 @@ pub fn parse(json: &str, r: &mut Report) -> Result<()> {
             r.power_mw = n("P");
             r.energy_total = n("E total");
         }
+        Some("100") => {
+            r.rfid = v
+                .get("RFID tag")
+                .and_then(Json::as_str)
+                .map(str::trim)
+                .filter(|t| !t.is_empty() && !t.chars().all(|c| c == '0'))
+                .map(str::to_owned);
+        }
         _ => {}
     }
     Ok(())
@@ -66,6 +76,8 @@ pub struct Keba {
     report: Report,
     /// Failsafe timeout and current sent on connect.
     failsafe: Option<(u32, u32)>,
+    /// The box did not answer report 100; not asked again.
+    no_sessions: bool,
 }
 
 impl Keba {
@@ -75,6 +87,7 @@ impl Keba {
             sock: None,
             report: Report::default(),
             failsafe,
+            no_sessions: false,
         }
     }
 
@@ -115,6 +128,7 @@ impl Driver for Keba {
             Capability::Reads(Channel::VehicleConnected),
             Capability::Reads(Channel::Active),
             Capability::Reads(Channel::CurrentLimit),
+            Capability::Reads(Channel::Identifier),
             Capability::Accepts(Control::CurrentLimit),
             Capability::Accepts(Control::Switch),
         ];
@@ -149,6 +163,16 @@ impl Driver for Keba {
             let r = self.call(c).await?;
             parse(&r, &mut self.report)?;
         }
+        // The current session's RFID tag (P30); older firmware does not answer report 100.
+        if !self.no_sessions {
+            match self.call("report 100").await {
+                Ok(r) => {
+                    let _ = parse(&r, &mut self.report);
+                }
+                Err(Error::Timeout) => self.no_sessions = true,
+                Err(e) => return Err(e),
+            }
+        }
         let r = &self.report;
         let mut out = Vec::new();
         if let Some(p) = r.power_mw {
@@ -180,6 +204,14 @@ impl Driver for Keba {
                 "charger",
                 Channel::Active,
                 Value::Bool(s == 3),
+                now,
+            ));
+        }
+        if let Some(t) = &r.rfid {
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::Identifier,
+                Value::Text(t.clone()),
                 now,
             ));
         }
@@ -284,5 +316,9 @@ mod tests {
         assert_eq!(r.plug, Some(7));
         assert_eq!(r.power_mw, Some(10_950_000.0));
         assert_eq!(r.currents_ma[1], Some(15_800.0));
+        parse(r#"{"ID": "100","Session ID": 35,"RFID tag": "e3f76b8d00000000","RFID class": "01010400000000000000"}"#, &mut r).unwrap();
+        assert_eq!(r.rfid.as_deref(), Some("e3f76b8d00000000"));
+        parse(r#"{"ID": "100","RFID tag": "0000000000000000"}"#, &mut r).unwrap();
+        assert_eq!(r.rfid, None);
     }
 }

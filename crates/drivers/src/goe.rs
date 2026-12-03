@@ -31,7 +31,7 @@ impl GoE {
         let r = cx
             .http
             .send(Request::get(format!(
-                "{}/api/status?filter=car,amp,amx,nrg,psm,frc,eto,alw,sse,fwv",
+                "{}/api/status?filter=car,amp,amx,nrg,psm,frc,eto,alw,sse,fwv,trx,cards",
                 self.base
             )))
             .await?;
@@ -75,6 +75,16 @@ pub fn updates(v: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
     if let Some(a) = v.get("amx").or_else(|| v.get("amp")).and_then(Json::as_f64) {
         push(Channel::CurrentLimit, Value::Current(Current::amps(a)));
     }
+    // The RFID card of the session: `trx` is its 1-based index into `cards`, 0 without one.
+    if let Some(name) = v
+        .get("trx")
+        .and_then(Json::as_u64)
+        .filter(|t| *t > 0)
+        .and_then(|t| v.get("cards")?.get(t as usize - 1)?.get("name")?.as_str())
+        .filter(|n| !n.is_empty())
+    {
+        push(Channel::Identifier, Value::Text(name.to_owned()));
+    }
     if let Some(p) = v.get("psm").and_then(Json::as_i64) {
         push(
             Channel::PhasesInUse,
@@ -102,6 +112,7 @@ impl Driver for GoE {
                     Capability::Reads(Channel::Active),
                     Capability::Reads(Channel::CurrentLimit),
                     Capability::Reads(Channel::PhasesInUse),
+                    Capability::Reads(Channel::Identifier),
                     Capability::Accepts(Control::CurrentLimit),
                     Capability::Accepts(Control::Phases),
                     Capability::Accepts(Control::Switch),
@@ -181,10 +192,15 @@ mod tests {
     #[test]
     fn parses_status() {
         let v: Json = serde_json::from_str(
-            r#"{"car":2,"amx":10,"nrg":[230,231,229,0,9.9,10.0,10.1,2270,2300,2290,0,6860,0.99,1,1,1],"psm":2,"eto":1234567}"#,
+            r#"{"car":2,"amx":10,"nrg":[230,231,229,0,9.9,10.0,10.1,2270,2300,2290,0,6860,0.99,1,1,1],"psm":2,"eto":1234567,
+                "trx":2,"cards":[{"name":"Anna","energy":0,"cardId":true},{"name":"Ben","energy":0,"cardId":true}]}"#,
         )
         .unwrap();
         let u = updates(&v, "2026-11-30T10:00:00Z".parse().unwrap());
+        assert!(
+            u.iter()
+                .any(|x| x.channel == Channel::Identifier && x.value == Value::Text("Ben".into()))
+        );
         assert!(
             u.iter()
                 .any(|x| x.channel == Channel::Power && x.value == Value::Power(Power::watts(6860.0)))
