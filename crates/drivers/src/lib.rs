@@ -3364,7 +3364,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "naturela_burnertouch",
+        "naturela",
         "Naturela",
         "Pellet burner controller BurnerTouch (cloud)",
         &["Naturela BurnerTouch NPBC_V6T_2"],
@@ -3376,7 +3376,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "naturela_npbc",
+        "naturela",
         "Naturela",
         "Pellet burner controller NPBC-V3C-1 (cloud)",
         &["Naturela NPBC-V3C-1"],
@@ -3388,7 +3388,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "eurevia_regate",
+        "eurevia",
         "Eurevia",
         "reGATE (rSmart) zone thermostat (local MQTT)",
         &["Eurevia reGATE (rSmart)", "Eurevia reSENS"],
@@ -3402,7 +3402,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "ravelli_smart_wifi",
+        "ravelli",
         "Ravelli",
         "Pellet stoves with the Smart Wi-Fi module (local)",
         &[
@@ -3457,7 +3457,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "haier_evo_ru",
+        "haier_evo",
         "Haier",
         "Air conditioners and water heaters on the Haier Evo app, Russia (cloud)",
         &[
@@ -3494,7 +3494,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "haier_evo_kz",
+        "haier_evo",
         "Haier",
         "Air conditioners and water heaters on the Haier Evo app, Kazakhstan (cloud)",
         &[
@@ -3531,7 +3531,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "haier_evo_by",
+        "haier_evo",
         "Haier",
         "Air conditioners and water heaters on the Haier Evo app, Belarus (cloud)",
         &[
@@ -3568,7 +3568,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "ge_smarthq_us",
+        "ge_smart_hq",
         "GE Appliances",
         "Water heaters and air conditioners on SmartHQ, US accounts (cloud)",
         &[
@@ -3586,7 +3586,7 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
-        "ge_smarthq_eu",
+        "ge_smart_hq",
         "GE Appliances",
         "Water heaters and air conditioners on SmartHQ, EU accounts (cloud)",
         &[
@@ -4370,7 +4370,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
-        "ge_smarthq" => &["heat_pump"],
+        "ge_smart_hq" => &["heat_pump"],
         "haier_evo" => &["heat_pump"],
         "bradford_white_wave" => &["heat_pump"],
         "bradford_white_connect" => &["heat_pump"],
@@ -4756,14 +4756,14 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
-            ("ge appliances", "smarthq"),
-            ("haier evo", "haier water heater"),
-            ("bradford white wave", "bradford white"),
-            ("bradford white", "aerotherm"),
-            ("solisart", "solar heating"),
-            ("ravelli", "winet"),
-            ("eurevia", "regate"),
-            ("naturela", "pellet burner naturela"),
+            ("ge appliances smarthq", "ge_smart_hq"),
+            ("haier evo", "haier_evo"),
+            ("bradford white wave", "bradford_white_wave"),
+            ("bradford white aerotherm", "bradford_white_connect"),
+            ("solisart", "solisart"),
+            ("ravelli", "ravelli"),
+            ("eurevia regate", "eurevia"),
+            ("naturela", "naturela"),
             ("loex xsmart", "loex"),
             ("riello besmart boiler", "besmart"),
             ("duepi evo pellet stove", "duepi_evo"),
