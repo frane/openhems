@@ -42,6 +42,7 @@ pub mod fusionsolar;
 pub mod givenergy;
 pub mod goe;
 pub mod gpio;
+pub mod heat_meter;
 pub mod hinen;
 pub mod hisense_ac;
 pub mod homevolt;
@@ -312,6 +313,7 @@ pub enum DriverConfig {
     /// Huawei FusionSolar through the portal's Northbound API.
     FusionSolar(fusionsolar::FusionSolarConfig),
     /// Hinen inverters through the Hinen Open API.
+    HeatMeter(heat_meter::HeatMeterConfig),
     Hinen(hinen::HinenConfig),
     /// Powervault batteries (local API or cloud).
     Powervault(powervault::PowervaultConfig),
@@ -631,6 +633,7 @@ pub fn build_with(
         DriverConfig::SolaxMicro(c) => Box::new(solax_micro::SolaxMicro::new(c.clone())),
         DriverConfig::Felicity(c) => Box::new(felicity::Felicity::new(c.clone())),
         DriverConfig::FusionSolar(c) => Box::new(fusionsolar::FusionSolar::new(c.clone())),
+        DriverConfig::HeatMeter(c) => Box::new(heat_meter::HeatMeter::new(c.clone())),
         DriverConfig::Hinen(c) => Box::new(hinen::Hinen::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::Powervault(c) => Box::new(powervault::Powervault::new(c.clone())),
         DriverConfig::Plugwise(c) => Box::new(plugwise::Plugwise::new(c.clone())),
@@ -1976,6 +1979,26 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "heat_meter",
+        "Landis+Gyr",
+        "Ultraheat heat meters (optical probe on a serial port)",
+        &["Landis+Gyr Ultraheat T550", "Landis+Gyr Ultraheat UH50"],
+        &[
+            f("kind", "fixed", true, Some("ultraheat")),
+            f("device_path", "text", true, Some("/dev/ttyUSB0")),
+        ],
+    ),
+    (
+        "heat_meter",
+        "Kamstrup",
+        "403 heat meters (optical probe on a serial port)",
+        &["Kamstrup MULTICAL 403", "Kamstrup 403"],
+        &[
+            f("kind", "fixed", true, Some("kamstrup")),
+            f("device_path", "text", true, Some("/dev/ttyUSB0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2610,7 +2633,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "ocpp" | "myenergi" | "ohme" | "pod_point" | "hypervolt" | "chargeu" | "chargebig" | "defa"
         | "ratio" | "evnex" | "evcnet" | "evduty" => &["wallbox"],
         "smappee_ev" => &["wallbox", "grid", "pv"],
-        "neurio" | "energyflip" => &["meter"],
+        "neurio" | "energyflip" | "heat_meter" => &["meter"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
         "dess" => &["battery", "pv"],
@@ -2922,6 +2945,7 @@ mod catalog_tests {
             ("ac heating xcc", "xcc"),
             ("dess monitor", "dess"),
             ("huisbaasje", "energyflip"),
+            ("ultraheat", "heat_meter"),
             ("energenie", "energenie"),
             ("aeh-w4a1", "hisense_ac"),
             ("livisi", "livisi"),

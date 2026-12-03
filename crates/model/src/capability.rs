@@ -71,8 +71,12 @@ pub enum Channel {
     PowerLimit,
     /// Current current limit in force on the device.
     CurrentLimit,
-    /// Volume flow (heat pumps).
+    /// Volume flow in l/h (heat pumps, heat meters).
     Flow,
+    /// Thermal energy counter (heat meters), in Wh.
+    HeatEnergy,
+    /// Thermal power (heat meters), in W.
+    HeatPower,
     /// Pressure (heating circuits).
     Pressure,
     /// Contact input (control box, ripple control).
