@@ -53,6 +53,7 @@ pub mod heat_meter;
 pub mod hinen;
 pub mod hisense_ac;
 pub mod homevolt;
+pub mod homewizard_v2;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
 pub mod ingeteam;
@@ -308,6 +309,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    HomeWizardV2(homewizard_v2::HomeWizardV2Config),
     MaxSmart(maxsmart::MaxSmartConfig),
     Bromic(bromic::BromicConfig),
     Smartbox(smartbox::SmartboxConfig),
@@ -672,6 +674,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::HomeWizardV2(c) => Box::new(homewizard_v2::HomeWizardV2::new(c.clone())),
         DriverConfig::MaxSmart(c) => Box::new(maxsmart::MaxSmart::new(c.clone())),
         DriverConfig::Bromic(c) => Box::new(bromic::Bromic::new(c.clone())),
         DriverConfig::Smartbox(c) => Box::new(smartbox::Smartbox::new(c.clone())),
@@ -2393,12 +2396,24 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "max_smart",
         "Max Hauri",
         "MaxSmart power strips and plugs (local)",
-        &["Max Hauri MaxSmart", "Revogi power strip"],
+        &["Max Hauri MaxSmart"],
         &[
             HOST,
             f("outlet", "number", false, Some("0")),
             f("serial", "text", false, None),
         ],
+    ),
+    (
+        "home_wizard_v2",
+        "HomeWizard",
+        "P1 meter, kWh meter, Plug-In Battery and Energy Socket (local API v2)",
+        &[
+            "HomeWizard P1 meter",
+            "HomeWizard kWh meter",
+            "HomeWizard Plug-In Battery",
+            "HomeWizard Energy Socket",
+        ],
+        &[HOST, f("token", "password", false, None)],
     ),
     (
         "energenie",
@@ -3040,6 +3055,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "home_wizard_v2" => &["meter", "battery", "load"],
         "max_smart" => &["load"],
         "bromic" => &["load"],
         "smartbox" => &["load"],
@@ -3373,7 +3389,8 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
-            ("maxsmart revogi strip", "max_smart"),
+            ("homewizard api v2 plug-in battery", "home_wizard_v2"),
+            ("max hauri maxsmart", "max_smart"),
             ("bromic smart heat link", "bromic"),
             ("helki smartbox heaters", "smartbox"),
             ("t-smart immersion thermostat", "t_smart"),
