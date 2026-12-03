@@ -1,0 +1,99 @@
+# Solarfocus heating systems with the eco manager-touch controller (Modbus TCP), e.g. the
+# vampair heat pump.
+id = "solarfocus"
+vendor = "Solarfocus"
+model = "eco manager-touch"
+description = "Heat pump: power, flow, return, hot water, buffer and outdoor temperatures, SG Ready, HEMS target power"
+unit = 1
+poll = "15s"
+products = ["Solarfocus vampair", "Solarfocus eco manager-touch"]
+quirks = [
+  "Addresses of the heat pump block follow firmware 25.030 and later (electrical power at input 2322); older firmware has it at 2319.",
+  "The HEMS target power (holding 33415) needs firmware 26.020 or later; SG Ready is holding 33405 (0 off, 1 utility lock, 2 normal, 3 recommended, 4 forced).",
+  "Temperatures are signed tenths of °C; hot water tank 1 is input 500 (set temperature holding 32000), buffer 1 input 1900.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 2322
+type = "i16"
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 2300
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "return"
+table = "input"
+address = 2301
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 2408
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 500
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "buffer"
+table = "input"
+address = 1900
+type = "i16"
+scale = 0.1
+
+[[control]]
+control = "sg_ready"
+release = "2"
+sequences.1 = [
+  { table = "holding", address = 33405, type = "i16", value = 1.0 },
+]
+sequences.2 = [
+  { table = "holding", address = 33405, type = "i16", value = 2.0 },
+]
+sequences.3 = [
+  { table = "holding", address = 33405, type = "i16", value = 3.0 },
+]
+sequences.4 = [
+  { table = "holding", address = 33405, type = "i16", value = 4.0 },
+]
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 33415, type = "i16" }
+min = 0.0
+tolerance = 50.0
+release = 0.0
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+register = { table = "holding", address = 32000, type = "i16" }
+scale = 0.1
+min = 0.0
+max = 80.0
+tolerance = 0.5
