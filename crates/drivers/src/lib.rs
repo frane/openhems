@@ -70,6 +70,7 @@ pub mod opendtu;
 pub mod openwb_native;
 pub mod optolink;
 pub mod owl_cm160;
+pub mod pace_bms;
 pub mod plugwise;
 pub mod podpoint;
 pub mod powerpal_ble;
@@ -294,6 +295,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    PaceBms(pace_bms::PaceBmsConfig),
     LightwaveEnergy(lightwave_energy::LightwaveEnergyConfig),
     OwlCm160(owl_cm160::OwlCm160Config),
     PowerpalBle(powerpal_ble::PowerpalBleConfig),
@@ -642,6 +644,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::PaceBms(c) => Box::new(pace_bms::PaceBms::new(c.clone())),
         DriverConfig::LightwaveEnergy(c) => Box::new(lightwave_energy::LightwaveEnergy::new(c.clone())),
         DriverConfig::OwlCm160(c) => Box::new(owl_cm160::OwlCm160::new(c.clone())),
         DriverConfig::PowerpalBle(c) => Box::new(powerpal_ble::PowerpalBle::new(c.clone())),
@@ -2149,6 +2152,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[f("host", "text", false, None)],
     ),
     (
+        "pace_bms",
+        "Pace",
+        "Battery packs with Pace BMS (RS232, direct or through a serial-to-network converter)",
+        &["Pace BMS", "Gobel Power battery (Pace BMS)"],
+        &[
+            f("host", "text", false, None),
+            f("port", "number", false, Some("8899")),
+            f("device_path", "text", false, None),
+            f("baud", "number", false, Some("115200")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2787,6 +2802,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "pace_bms" => &["battery"],
         "lightwave_energy" => &["meter"],
         "owl_cm160" => &["meter"],
         "powerpal_ble" => &["meter"],
@@ -3103,6 +3119,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("pace bms gobel", "pace_bms"),
             ("lightwaverf energy", "lightwave_energy"),
             ("owl cm160", "owl_cm160"),
             ("powerpal", "powerpal_ble"),

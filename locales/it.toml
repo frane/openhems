@@ -790,6 +790,7 @@
 "p_station_id" = "ID dell'impianto"
 "p_rated_power" = "Potenza nominale (W)"
 "p_unit_id" = "ID dell'unità"
+"p_baud" = "Velocità (baud)"
 "p_voltage" = "Tensione per la stima della potenza (V)"
 "p_pairing_code" = "Codice di abbinamento (sei cifre, dalla scheda o dall'app)"
 "p_pulses_per_kwh" = "Impulsi del contatore (imp/kWh)"

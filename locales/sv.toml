@@ -790,6 +790,7 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_baud" = "Baudhastighet"
 "p_voltage" = "Spänning för effektuppskattningen (V)"
 "p_pairing_code" = "Parkopplingskod (sex siffror, från kortet eller appen)"
 "p_pulses_per_kwh" = "Mätarens pulstal (imp/kWh)"

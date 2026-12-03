@@ -790,6 +790,7 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_baud" = "Prędkość (bod)"
 "p_voltage" = "Napięcie do szacowania mocy (V)"
 "p_pairing_code" = "Kod parowania (sześć cyfr, z karty lub aplikacji)"
 "p_pulses_per_kwh" = "Liczba impulsów licznika (imp/kWh)"
