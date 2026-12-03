@@ -56,6 +56,7 @@ pub mod gne;
 pub mod goe;
 pub mod goodwe_sec1000;
 pub mod gpio;
+pub mod growatt_shiner;
 pub mod heat_meter;
 pub mod hinen;
 pub mod hisense_ac;
@@ -323,6 +324,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    GrowattShiner(growatt_shiner::GrowattShinerConfig),
     SajBle(saj_ble::SajBleConfig),
     SajEsolar(saj_esolar::SajEsolarConfig),
     FoxessCloud(foxess_cloud::FoxessCloudConfig),
@@ -702,6 +704,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::GrowattShiner(c) => Box::new(growatt_shiner::GrowattShiner::new(c.clone())),
         DriverConfig::SajBle(c) => Box::new(saj_ble::SajBle::new(c.clone())),
         DriverConfig::SajEsolar(c) => Box::new(saj_esolar::SajEsolar::new(c.clone())),
         DriverConfig::FoxessCloud(c) => Box::new(foxess_cloud::FoxessCloud::new(c.clone())),
@@ -2657,6 +2660,19 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "growatt_shiner",
+        "Growatt",
+        "Inverters on the Growatt Shiner cloud",
+        &["Growatt Shiner"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("server", "text", false, Some("https://shiner-us.growatt.com")),
+            f("serial", "text", false, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3041,6 +3057,17 @@ pub async fn oauth_start(
             String::new(),
         ));
     }
+    if profile == "growatt_shiner" {
+        let server = params
+            .get("server")
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("https://shiner-us.growatt.com");
+        let http = openhems_http::Client::new();
+        return growatt_shiner::sign_in_start(&http, server)
+            .await
+            .map_err(|e| e.to_string());
+    }
     if profile == "obi_energy" {
         let (verifier, challenge) = openhems_driver::http_json::pkce();
         let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
@@ -3093,6 +3120,16 @@ pub async fn oauth_finish(
         return hinen::sign_in(secret, returned).await;
     }
     let http = openhems_http::Client::new();
+    if profile == "growatt_shiner" {
+        let get = |k: &str| params.get(k).map(|v| v.trim()).unwrap_or_default();
+        let server = Some(get("server"))
+            .filter(|s| !s.is_empty())
+            .unwrap_or("https://shiner-us.growatt.com");
+        let password = params.get("password").map(String::as_str).unwrap_or_default();
+        return growatt_shiner::sign_in_finish(&http, server, get("username"), password, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
     if profile == "obi_energy" {
         return obi_energy::oauth()
             .exchange(&http, params, returned, verifier)
@@ -3310,6 +3347,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "growatt_shiner" => &["pv", "grid", "battery"],
         "saj_ble" => &["pv"],
         "saj_esolar" => &["pv", "battery", "grid"],
         "foxess_cloud" => &["pv", "grid", "battery"],
@@ -3661,6 +3699,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("growatt shiner cloud", "growatt_shiner"),
             ("saj mc20 bluetooth", "saj_ble"),
             ("saj esolar portal", "saj_esolar"),
             ("foxess cloud openapi", "foxess_cloud"),

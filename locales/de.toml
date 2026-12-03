@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Angemeldet"
 "oauth_start" = "Beim Konto anmelden"
 "oauth_steps" = "1. Anmeldeseite öffnen und anmelden. 2. Der Anbieter leitet den Browser auf eine Adresse weiter, die vielleicht nicht lädt. Diese ganze Adresse aus der Adresszeile kopieren und hier einfügen."
+"captcha_steps" = "Gib die Zeichen aus dem Bild ein und schließe die Anmeldung ab."
 "oauth_steps_app" = "1. Entwicklerwerkzeuge des Browsers öffnen (F12), Reiter Netzwerk, dann die Anmeldeseite öffnen und anmelden. 2. Der letzte Schritt schickt den Browser an eine msauth://-Adresse, die er nicht öffnen kann. Diese Adresse aus dem Location-Header der letzten Weiterleitung kopieren und hier einfügen."
 "code_steps" = "Auf Anmelden drücken: Der Code kommt per SMS. Hier eingeben und bestätigen."
 "code_placeholder" = "Code aus der SMS"

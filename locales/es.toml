@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Sesión iniciada"
 "oauth_start" = "Iniciar sesión en la cuenta"
 "oauth_steps" = "1. Abre la página de inicio de sesión e inicia sesión. 2. El proveedor devuelve el navegador a una dirección que quizá no cargue; copia esa dirección completa de la barra y pégala aquí."
+"captcha_steps" = "Escribe los caracteres de la imagen y termina el inicio de sesión."
 "oauth_steps_app" = "1. Abra las herramientas de desarrollo del navegador (F12), pestaña Red, luego abra la página de inicio de sesión e inicie sesión. 2. El último paso envía el navegador a una dirección msauth:// que no puede abrir. Copie esa dirección de la cabecera Location de la última redirección y péguela aquí."
 "code_steps" = "Pulse iniciar sesión: el código llega por SMS. Escríbalo aquí y confirme."
 "code_placeholder" = "Código del SMS"

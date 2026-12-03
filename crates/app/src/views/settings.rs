@@ -710,6 +710,10 @@ pub fn AddDevice() -> Element {
                                 if oauth_url() == openhems_drivers::CODE_SIGN_IN {
                                     div { class: "muted", style: "max-width:60ch", "{l.t(\"code_steps\")}" }
                                     input { class: "input", inputmode: "numeric", autocomplete: "one-time-code", placeholder: "{l.t(\"code_placeholder\")}", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
+                                } else if oauth_url().starts_with("data:image/") {
+                                    div { class: "muted", style: "max-width:60ch", "{l.t(\"captcha_steps\")}" }
+                                    img { src: "{oauth_url}", alt: "", style: "max-width: 240px; background: #fff; border-radius: 4px" }
+                                    input { class: "input", autocomplete: "off", value: "{oauth_back}", oninput: move |ev| oauth_back.set(ev.value()) }
                                 } else {
                                     if oauth_url().contains("redirect_uri=msauth") {
                                         div { class: "muted", style: "max-width:60ch", "{l.t(\"oauth_steps_app\")}" }

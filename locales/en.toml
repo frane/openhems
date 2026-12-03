@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Signed in"
 "oauth_start" = "Sign in to the account"
 "oauth_steps" = "1. Open the sign-in page and log in. 2. The provider sends the browser back to an address that may not load; copy that whole address from the address bar and paste it here."
+"captcha_steps" = "Type the characters shown in the picture, then finish the sign-in."
 "oauth_steps_app" = "1. Open the developer tools of the browser (F12), tab Network, then open the sign-in page and log in. 2. The last step sends the browser to an msauth:// address it cannot open. Copy that address from the Location header of the last redirect and paste it here."
 "code_steps" = "Press the sign-in button: the code arrives by SMS. Type it here and confirm."
 "code_placeholder" = "Code from the SMS"

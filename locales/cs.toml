@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Přihlášeno"
 "oauth_start" = "Přihlásit se k účtu"
 "oauth_steps" = "1. Otevřete přihlašovací stránku a přihlaste se. 2. Poskytovatel přesměruje prohlížeč na adresu, která se možná nenačte; zkopírujte celou adresu z adresního řádku a vložte ji sem."
+"captcha_steps" = "Opiš znaky z obrázku a dokonči přihlášení."
 "oauth_steps_app" = "1. Otevřete vývojářské nástroje prohlížeče (F12), záložku Síť, pak otevřete přihlašovací stránku a přihlaste se. 2. Poslední krok pošle prohlížeč na adresu msauth://, kterou neotevře. Zkopírujte tuto adresu z hlavičky Location posledního přesměrování a vložte ji sem."
 "code_steps" = "Stiskněte přihlášení: kód přijde SMS. Zadejte ho sem a potvrďte."
 "code_placeholder" = "Kód z SMS"

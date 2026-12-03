@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Zalogowano"
 "oauth_start" = "Zaloguj się do konta"
 "oauth_steps" = "1. Otwórz stronę logowania i zaloguj się. 2. Dostawca przekieruje przeglądarkę na adres, który może się nie wczytać; skopiuj cały adres z paska i wklej go tutaj."
+"captcha_steps" = "Wpisz znaki z obrazka, a potem dokończ logowanie."
 "oauth_steps_app" = "1. Otwórz narzędzia deweloperskie przeglądarki (F12), kartę Sieć, potem otwórz stronę logowania i zaloguj się. 2. Ostatni krok kieruje przeglądarkę na adres msauth://, którego nie może otworzyć. Skopiuj ten adres z nagłówka Location ostatniego przekierowania i wklej go tutaj."
 "code_steps" = "Naciśnij logowanie: kod przyjdzie SMS-em. Wpisz go tutaj i potwierdź."
 "code_placeholder" = "Kod z SMS"

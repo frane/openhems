@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Logget inn"
 "oauth_start" = "Logg inn på kontoen"
 "oauth_steps" = "1. Åpne innloggingssiden og logg inn. 2. Leverandøren sender nettleseren tilbake til en adresse som kanskje ikke lastes; kopier hele adressen fra adressefeltet og lim den inn her."
+"captcha_steps" = "Skriv tegnene i bildet, og fullfør innloggingen."
 "oauth_steps_app" = "1. Åpne nettleserens utviklerverktøy (F12), fanen Nettverk, åpne deretter innloggingssiden og logg inn. 2. Siste trinn sender nettleseren til en msauth://-adresse den ikke kan åpne. Kopier adressen fra Location-headeren i den siste omdirigeringen og lim den inn her."
 "code_steps" = "Trykk logg inn: koden kommer på SMS. Skriv den her og bekreft."
 "code_placeholder" = "Kode fra SMS"

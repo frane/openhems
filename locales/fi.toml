@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Kirjautunut"
 "oauth_start" = "Kirjaudu tilille"
 "oauth_steps" = "1. Avaa kirjautumissivu ja kirjaudu. 2. Palveluntarjoaja ohjaa selaimen osoitteeseen, joka ei ehkä lataudu; kopioi koko osoite osoiteriviltä ja liitä se tähän."
+"captcha_steps" = "Kirjoita kuvan merkit ja viimeistele kirjautuminen."
 "oauth_steps_app" = "1. Avaa selaimen kehittäjätyökalut (F12), välilehti Verkko, avaa sitten kirjautumissivu ja kirjaudu. 2. Viimeinen vaihe ohjaa selaimen msauth://-osoitteeseen, jota se ei voi avata. Kopioi osoite viimeisen uudelleenohjauksen Location-otsakkeesta ja liitä se tähän."
 "code_steps" = "Paina kirjautumista: koodi tulee tekstiviestillä. Kirjoita se tähän ja vahvista."
 "code_placeholder" = "Koodi tekstiviestistä"

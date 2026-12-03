@@ -672,6 +672,7 @@
 "oauth_signed_in" = "Accesso eseguito"
 "oauth_start" = "Accedi all'account"
 "oauth_steps" = "1. Apri la pagina di accesso ed effettua l'accesso. 2. Il fornitore rimanda il browser a un indirizzo che potrebbe non caricarsi; copia l'intero indirizzo dalla barra e incollalo qui."
+"captcha_steps" = "Digita i caratteri mostrati nell'immagine, poi completa l'accesso."
 "oauth_steps_app" = "1. Apri gli strumenti per sviluppatori del browser (F12), scheda Rete, poi apri la pagina di accesso e accedi. 2. L’ultimo passaggio invia il browser a un indirizzo msauth:// che non può aprire. Copia quell’indirizzo dall’intestazione Location dell’ultimo reindirizzamento e incollalo qui."
 "code_steps" = "Premi accedi: il codice arriva via SMS. Inseriscilo qui e conferma."
 "code_placeholder" = "Codice dall'SMS"
