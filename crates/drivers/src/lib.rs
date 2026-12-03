@@ -59,6 +59,7 @@ pub mod goe;
 pub mod goodwe_sec1000;
 pub mod gpio;
 pub mod growatt_shiner;
+pub mod haipower;
 pub mod heat_meter;
 pub mod hinen;
 pub mod hisense_ac;
@@ -331,6 +332,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Haipower(haipower::HaipowerConfig),
     EybondAscii(eybond_ascii::EybondAsciiConfig),
     Miio(miio::MiioConfig),
     HomewizardLite(homewizard_lite::HomewizardLiteConfig),
@@ -718,6 +720,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Haipower(c) => Box::new(haipower::Haipower::new(c.clone())),
         DriverConfig::EybondAscii(c) => Box::new(eybond_ascii::EybondAscii::new(c.clone())),
         DriverConfig::Miio(c) => Box::new(miio::Miio::new(c.clone())),
         DriverConfig::HomewizardLite(c) => Box::new(homewizard_lite::HomewizardLite::new(c.clone())),
@@ -2782,6 +2785,29 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "haipower",
+        "Aohai",
+        "HaiPower / Sandisolar hybrid inverters through the HaiPower cloud",
+        &[
+            "Sandisolar SD-PRO-EU",
+            "Sandisolar SD-HYM-4862HWP",
+            "Aohai AO-6KSL-G3",
+            "Aohai GSA-6.2K1P-BL",
+            "Aohai HSC-5K1P-BL",
+            "Aohai AH-6KSL-G2",
+            "Aohai FSA-4K1P-BL",
+            "Aohai FSC-10K1P-BL",
+            "Aohai HSA-12K1P-BL",
+            "Aohai HUA three-phase",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", false, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3185,6 +3211,10 @@ pub async fn oauth_start(
             .await
             .map_err(|e| e.to_string());
     }
+    if profile == "haipower" {
+        let http = openhems_http::Client::new();
+        return haipower::sign_in_start(&http).await.map_err(|e| e.to_string());
+    }
     if profile == "obi_energy" {
         let (verifier, challenge) = openhems_driver::http_json::pkce();
         let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
@@ -3244,6 +3274,13 @@ pub async fn oauth_finish(
             .unwrap_or("https://shiner-us.growatt.com");
         let password = params.get("password").map(String::as_str).unwrap_or_default();
         return growatt_shiner::sign_in_finish(&http, server, get("username"), password, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if profile == "haipower" {
+        let password = params.get("password").map(String::as_str).unwrap_or_default();
+        let user = params.get("username").map(|v| v.trim()).unwrap_or_default();
+        return haipower::sign_in_finish(&http, user, password, returned, verifier)
             .await
             .map_err(|e| e.to_string());
     }
@@ -3469,6 +3506,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "haipower" => &["pv", "battery", "load"],
         "eybond_ascii" => &["load", "pv", "battery"],
         "miio" => &["load"],
         "homewizard_lite" => &["load"],
@@ -3828,6 +3866,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("haipower sandisolar cloud", "haipower"),
             ("zl power gsiii eybond", "eybond_ascii"),
             ("xiaomi chuangmi plug miio", "miio"),
             ("homewizard lite plug", "homewizard_lite"),
