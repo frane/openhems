@@ -1,0 +1,33 @@
+# Emaux SPV150 variable-speed pool pump over its local CGI interface.
+#
+# GET /cgi-bin/EpvCgi?name=AllRd&val=0&type=get answers CurrentWatts (W), CurrentSpeed
+# (rpm), CurrentGPM and RunningStatus ("1" running), as text. name=RunStop&val=1 starts,
+# val=2 stops; name=SetCurrentSpeed&val=<rpm> sets the speed.
+id = "emaux-spv150"
+vendor = "Emaux"
+model = "SPV150 pool pump"
+description = "Pool pump: power, running, start and stop"
+url = "http://{host}"
+poll = "30s"
+products = ["Emaux SPV150"]
+quirks = ["The pump's small web server is slow; polling more often than every 30 s overloads it."]
+
+[[assets]]
+key = "pump"
+kind = "load"
+
+[[read]]
+channel = "power"
+path = "/cgi-bin/EpvCgi?name=AllRd&val=0&type=get"
+pointer = "/CurrentWatts"
+
+[[read]]
+channel = "active"
+path = "/cgi-bin/EpvCgi?name=AllRd&val=0&type=get"
+pointer = "/RunningStatus"
+true_when = [1.0]
+
+[[control]]
+control = "switch"
+path = "/cgi-bin/EpvCgi?name=RunStop&val={value}&type=set"
+values = { "true" = "1", "false" = "2" }
