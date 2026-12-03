@@ -874,6 +874,7 @@
 "p_meter_id" = "Meter-ID (leeg voor de eerste meter)"
 "p_metering_point" = "Aansluitpunt (leeg voor het eerste)"
 "p_meter_point" = "Aansluitpuntnummer zoals in het portaal"
+"p_mprn" = "Aansluitpuntnummer (MPRN)"
 "p_server" = "Server"
 "p_interval_min" = "Uitlezen elke (minuten)"
 "p_command_proxy" = "Adres van de commandoproxy"

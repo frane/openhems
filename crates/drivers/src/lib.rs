@@ -55,6 +55,7 @@ pub mod energenie;
 pub mod energyflip;
 pub mod energytrak;
 pub mod ep_cube;
+pub mod esb_networks;
 pub mod esphome;
 pub mod eurevia;
 pub mod evcnet;
@@ -376,6 +377,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    EsbNetworks(esb_networks::EsbNetworksConfig),
     Energa(energa::EnergaConfig),
     NetzNoe(netz_noe::NetzNoeConfig),
     WienerNetze(wiener_netze::WienerNetzeConfig),
@@ -806,6 +808,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::EsbNetworks(c) => Box::new(esb_networks::EsbNetworks::new(c.clone())),
         DriverConfig::Energa(c) => Box::new(energa::Energa::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::NetzNoe(c) => Box::new(netz_noe::NetzNoe::new(c.clone())),
         DriverConfig::WienerNetze(c) => Box::new(wiener_netze::WienerNetze::new(c.clone())),
@@ -3892,6 +3895,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "esb_networks",
+        "ESB Networks",
+        "Smart meter half-hourly values from the ESB Networks portal (Ireland, delayed)",
+        &[],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("mprn", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4670,6 +4684,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "esb_networks" => &["grid"],
         "energa" => &["grid"],
         "netz_noe" => &["grid"],
         "wiener_netze" => &["grid"],
@@ -5072,6 +5087,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("esb networks", "esb_networks"),
             ("energa", "energa"),
             ("netz noe", "netz_noe"),
             ("wiener netze", "wiener_netze"),

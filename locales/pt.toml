@@ -874,6 +874,7 @@
 "p_meter_id" = "ID do contador (vazio para o primeiro)"
 "p_metering_point" = "Ponto de medição (vazio para o primeiro)"
 "p_meter_point" = "Número do ponto de medição como no portal"
+"p_mprn" = "Número do ponto de medição (MPRN)"
 "p_server" = "Servidor"
 "p_interval_min" = "Ler a cada (minutos)"
 "p_command_proxy" = "Endereço do proxy de comandos"

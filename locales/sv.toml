@@ -874,6 +874,7 @@
 "p_meter_id" = "Mätar-ID (tomt för den första mätaren)"
 "p_metering_point" = "Mätpunkt (tom för den första)"
 "p_meter_point" = "Mätpunktsnummer som i portalen"
+"p_mprn" = "Mätpunktsnummer (MPRN)"
 "p_server" = "Server"
 "p_interval_min" = "Läs var (minuter)"
 "p_command_proxy" = "Adress till kommandoproxy"

@@ -874,6 +874,7 @@
 "p_meter_id" = "ID elektroměru (prázdné pro první)"
 "p_metering_point" = "Odběrné místo (prázdné pro první)"
 "p_meter_point" = "Číslo odběrného místa jako v portálu"
+"p_mprn" = "Číslo odběrného místa (MPRN)"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

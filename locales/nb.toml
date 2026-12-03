@@ -874,6 +874,7 @@
 "p_meter_id" = "Måler-ID (tom for den første måleren)"
 "p_metering_point" = "Målepunkt (tomt for det første)"
 "p_meter_point" = "Målepunktnummer som i portalen"
+"p_mprn" = "Målepunktnummer (MPRN)"
 "p_server" = "Server"
 "p_interval_min" = "Les hvert (minutter)"
 "p_command_proxy" = "Adresse til kommandoproxy"

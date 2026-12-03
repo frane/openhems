@@ -874,6 +874,7 @@
 "p_meter_id" = "Zähler-ID (leer für den ersten Zähler)"
 "p_metering_point" = "Zählpunkt (leer für den ersten)"
 "p_meter_point" = "Zählpunktnummer wie im Portal"
+"p_mprn" = "Zählpunktnummer (MPRN)"
 "p_server" = "Server"
 "p_interval_min" = "Abfrage alle (Minuten)"
 "p_command_proxy" = "Adresse des Befehls-Proxys"
