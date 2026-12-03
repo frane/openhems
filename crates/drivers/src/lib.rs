@@ -38,6 +38,7 @@ pub mod e3dc_rscp;
 pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
+pub mod ecoflow_app;
 pub mod ecoflow_usb;
 pub mod eebus;
 pub mod eleven_energy;
@@ -340,6 +341,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    EcoflowApp(ecoflow_app::EcoflowAppConfig),
     AnkerSolix(anker_solix::AnkerSolixConfig),
     Energytrak(energytrak::EnergytrakConfig),
     DjiPowerBle(dji_power_ble::DjiPowerBleConfig),
@@ -736,6 +738,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::EcoflowApp(c) => Box::new(ecoflow_app::EcoflowApp::new(c.clone())),
         DriverConfig::AnkerSolix(c) => Box::new(anker_solix::AnkerSolix::new(c.clone())),
         DriverConfig::Energytrak(c) => {
             Box::new(energytrak::Energytrak::new(c.clone(), shared.state_dir.clone()))
@@ -3102,6 +3105,25 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ecoflow_app",
+        "EcoFlow",
+        "Delta 3 and River 3 series through the EcoFlow app connection (account)",
+        &[
+            "EcoFlow River 3",
+            "EcoFlow River 3 Plus",
+            "EcoFlow River 3 Plus Wireless",
+            "EcoFlow Delta 3",
+            "EcoFlow Delta 3 Plus",
+            "EcoFlow Delta 3 Max Plus",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", true, None),
+            f("family", "fixed", true, Some("delta3")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3864,6 +3886,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "ecoflow_app" => &["battery", "pv"],
         "anker_solix" => &["battery", "pv", "grid", "load"],
         "energytrak" => &["meter"],
         "dji_power_ble" => &["battery"],
@@ -4232,6 +4255,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("ecoflow river 3 app account", "ecoflow_app"),
             ("anker solix solarbank cloud", "anker_solix"),
             ("briggs stratton generator energytrak", "energytrak"),
             ("dji power bluetooth", "dji_power_ble"),
