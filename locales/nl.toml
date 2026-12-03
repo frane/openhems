@@ -873,6 +873,7 @@
 "p_gateway_id" = "Gateway-ID (uit het HAN-adres)"
 "p_meter_id" = "Meter-ID (leeg voor de eerste meter)"
 "p_metering_point" = "Aansluitpunt (leeg voor het eerste)"
+"p_meter_point" = "Aansluitpuntnummer zoals in het portaal"
 "p_server" = "Server"
 "p_interval_min" = "Uitlezen elke (minuten)"
 "p_command_proxy" = "Adres van de commandoproxy"

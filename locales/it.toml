@@ -873,6 +873,7 @@
 "p_gateway_id" = "ID del gateway (dall'indirizzo HAN)"
 "p_meter_id" = "ID del contatore (vuoto per il primo)"
 "p_metering_point" = "Punto di prelievo (vuoto per il primo)"
+"p_meter_point" = "Numero del punto di prelievo come nel portale"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"
