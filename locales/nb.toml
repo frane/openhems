@@ -760,6 +760,8 @@
 "p_site" = "Anleggs- eller steds-ID"
 "p_instance" = "Batteriinstans"
 "p_port" = "Port"
+"p_community" = "SNMP-community"
+"p_snmp_version" = "SNMP-versjon (v2c eller v1)"
 "p_unit" = "Modbus-adresse (unit-ID)"
 "p_invert_meter" = "Måleren teller eksport positivt"
 "p_meter" = "Målerens serienummer"

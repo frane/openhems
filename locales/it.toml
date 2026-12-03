@@ -760,6 +760,8 @@
 "p_site" = "ID del sito o dell'impianto"
 "p_instance" = "Istanza della batteria"
 "p_port" = "Porta"
+"p_community" = "Community SNMP"
+"p_snmp_version" = "Versione SNMP (v2c o v1)"
 "p_unit" = "Indirizzo Modbus (unit ID)"
 "p_invert_meter" = "Il contatore conta l'immissione come positiva"
 "p_meter" = "Numero di serie del contatore"

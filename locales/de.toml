@@ -760,6 +760,8 @@
 "p_site" = "Standort- oder Anlagen-ID"
 "p_instance" = "Batterie-Instanz"
 "p_port" = "Port"
+"p_community" = "SNMP-Community"
+"p_snmp_version" = "SNMP-Version (v2c oder v1)"
 "p_unit" = "Modbus-Geräteadresse (Unit-ID)"
 "p_invert_meter" = "Zähler zählt Einspeisung positiv"
 "p_meter" = "Zählernummer"

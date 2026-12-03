@@ -760,6 +760,8 @@
 "p_site" = "Site or installation ID"
 "p_instance" = "Battery instance"
 "p_port" = "Port"
+"p_community" = "SNMP community"
+"p_snmp_version" = "SNMP version (v2c or v1)"
 "p_unit" = "Modbus unit ID"
 "p_invert_meter" = "Meter counts export as positive"
 "p_meter" = "Meter serial number"

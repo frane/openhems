@@ -760,6 +760,8 @@
 "p_site" = "ID du site ou de l'installation"
 "p_instance" = "Instance de la batterie"
 "p_port" = "Port"
+"p_community" = "Communauté SNMP"
+"p_snmp_version" = "Version SNMP (v2c ou v1)"
 "p_unit" = "Adresse Modbus (unit ID)"
 "p_invert_meter" = "Le compteur compte l'injection en positif"
 "p_meter" = "Numéro de série du compteur"

@@ -760,6 +760,8 @@
 "p_site" = "ID lokalizacji lub instalacji"
 "p_instance" = "Instancja baterii"
 "p_port" = "Port"
+"p_community" = "Społeczność SNMP"
+"p_snmp_version" = "Wersja SNMP (v2c lub v1)"
 "p_unit" = "Adres Modbus (unit ID)"
 "p_invert_meter" = "Licznik liczy oddawanie jako dodatnie"
 "p_meter" = "Numer seryjny licznika"

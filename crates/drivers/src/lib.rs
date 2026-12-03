@@ -28,6 +28,7 @@ pub mod chargeu;
 pub mod cognito;
 pub mod comlynx;
 pub mod composite;
+pub mod cyberpower_pdu;
 pub mod d3net;
 pub mod daikin_hotwater;
 pub mod defa;
@@ -153,6 +154,7 @@ pub mod smart_pv_router;
 pub mod smartbox;
 pub mod smartguard;
 pub mod smgw;
+pub mod snmp;
 pub mod solarbuffer;
 pub mod solaredge_optimizers;
 pub mod solax_micro;
@@ -370,6 +372,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    CyberpowerPdu(cyberpower_pdu::CyberpowerPduConfig),
     Lightwave(lightwave::LightwaveConfig),
     PowerniKeypad(powerni_keypad::PowerniKeypadConfig),
     HughesWatchdog(hughes_watchdog::HughesWatchdogConfig),
@@ -796,6 +799,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::CyberpowerPdu(c) => Box::new(cyberpower_pdu::CyberpowerPdu::new(c.clone())),
         DriverConfig::Lightwave(c) => Box::new(lightwave::Lightwave::new(c.clone())),
         DriverConfig::PowerniKeypad(c) => Box::new(powerni_keypad::PowerniKeypad::new(c.clone())),
         DriverConfig::HughesWatchdog(c) => Box::new(hughes_watchdog::HughesWatchdog::new(c.clone())),
@@ -3832,6 +3836,19 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "cyberpower_pdu",
+        "CyberPower",
+        "Switched PDUs over SNMP v1/v2c (power, energy, one outlet switched)",
+        &["CyberPower PDU41001"],
+        &[
+            f("host", "text", true, None),
+            f("community", "text", false, Some("private")),
+            f("port", "number", false, Some("161")),
+            f("snmp_version", "text", false, Some("v2c")),
+            f("outlet", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4610,6 +4627,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "cyberpower_pdu" => &["load"],
         "lightwave" => &["load"],
         "powerni_keypad" => &["grid"],
         "hughes_watchdog" => &["load"],
@@ -5008,6 +5026,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("cyberpower pdu", "cyberpower_pdu"),
             ("lightwave", "lightwave"),
             ("power ni", "powerni_keypad"),
             ("power watchdog", "hughes_watchdog"),

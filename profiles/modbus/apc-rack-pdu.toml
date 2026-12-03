@@ -1,0 +1,51 @@
+# APC NetShelter Rack PDUs (AP8xxx) over Modbus TCP, unit 1.
+#
+# Holding registers: 0x00CF real power of the PDU (i16, 0.01 kW), 0x00D2 energy (u32, high
+# word first, 0.1 kWh), 0x029B phase L1 current (i16, 0.1 A), 0x029C phase L1 voltage (V).
+id = "apc-rack-pdu"
+vendor = "APC"
+model = "NetShelter Rack PDU (Modbus)"
+description = "Power, energy, current and voltage of the PDU"
+products = ["APC AP8652", "APC AP8861"]
+quirks = [
+  "Switch on Modbus TCP in the PDU's network settings.",
+]
+unit = 1
+poll = "10s"
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pdu"
+kind = "load"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x00CF
+type = "i16"
+scale = 10.0
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 0x00D2
+type = "u32"
+scale = 100.0
+every = 6
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "holding"
+address = 0x029B
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 0x029C
+type = "u16"

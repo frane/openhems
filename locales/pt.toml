@@ -760,6 +760,8 @@
 "p_site" = "ID do local ou instalação"
 "p_instance" = "Instância da bateria"
 "p_port" = "Porta"
+"p_community" = "Comunidade SNMP"
+"p_snmp_version" = "Versão SNMP (v2c ou v1)"
 "p_unit" = "Endereço Modbus (unit ID)"
 "p_invert_meter" = "O contador conta a exportação como positiva"
 "p_meter" = "Número de série do contador"

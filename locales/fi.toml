@@ -760,6 +760,8 @@
 "p_site" = "Kohteen tai järjestelmän tunnus"
 "p_instance" = "Akun instanssi"
 "p_port" = "Portti"
+"p_community" = "SNMP-yhteisö"
+"p_snmp_version" = "SNMP-versio (v2c tai v1)"
 "p_unit" = "Modbus-osoite (unit ID)"
 "p_invert_meter" = "Mittari laskee myynnin positiiviseksi"
 "p_meter" = "Mittarin sarjanumero"
