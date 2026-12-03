@@ -1,0 +1,170 @@
+# FENECON Pro 9-12 (three-phase AC storage with PV input), Modbus unit 4.
+# Battery: state of charge (109), charge / discharge energy (104 / 106, Wh), phase powers
+# (124..126, W, positive when discharging). Setpoints per phase at 206 / 208 / 210 (W,
+# positive discharging) take effect in PCS mode "remote" (30559 = 6), which is set while
+# setup mode is on (30558 = 1, then 0). PV: phase powers at 2066 / 2166 / 2266 (W + 10000),
+# energy at 2035 / 2135 / 2235 (0.1 kWh).
+id = "fenecon-pro"
+vendor = "FENECON"
+model = "Pro 9-12"
+description = "Battery and PV: power, state of charge, energy; battery power setpoint"
+products = ["FENECON Pro 9-12", "FENECON Pro Hybrid 9-12"]
+unit = 4
+poll = "5s"
+quirks = [
+  "The setpoint is split evenly across the three phases (9 kVA in total).",
+]
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 109
+type = "u16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 124
+type = "i16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 125
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 126
+type = "i16"
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+table = "holding"
+address = 104
+type = "u32"
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "holding"
+address = 106
+type = "u32"
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 121
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l2"
+table = "holding"
+address = 122
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "battery"
+channel = "phase_voltage"
+of = "l3"
+table = "holding"
+address = 123
+type = "u16"
+scale = 0.1
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 2066
+type = "u16"
+offset = -10000.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 2166
+type = "u16"
+offset = -10000.0
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 2266
+type = "u16"
+offset = -10000.0
+negate = true
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 2035
+type = "u32"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 2135
+type = "u32"
+scale = 100.0
+add = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 2235
+type = "u32"
+scale = 100.0
+add = true
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 206, type = "i16" }
+mirror = [
+  { table = "holding", address = 208, type = "i16" },
+  { table = "holding", address = 210, type = "i16" },
+]
+scale = -3.0
+min = -9000.0
+max = 9000.0
+before = [
+  { address = 30558, value = 1 },
+  { address = 30559, value = 6 },
+  { address = 30558, value = 0 },
+]

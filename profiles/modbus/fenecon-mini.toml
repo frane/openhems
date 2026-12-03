@@ -1,0 +1,82 @@
+# FENECON Mini 3-3 / 3-6 (single-phase AC storage with grid and PV meter), Modbus unit 4.
+# State of charge at 4812. Storage power per phase at 2007 / 2107 / 2207 (W + 10000,
+# positive discharging; 0 on phases without the unit). Grid power at 4004 (i16, W,
+# positive exporting, -10000 when unavailable). PV power at 4006 (W).
+id = "fenecon-mini"
+vendor = "FENECON"
+model = "Mini 3-3 / 3-6"
+description = "Grid, PV and battery: power, state of charge"
+products = ["FENECON Mini 3-3", "FENECON Mini 3-6"]
+unit = 4
+poll = "5s"
+quirks = [
+  "Monitoring only: the storage is charged and discharged by its own controller here.",
+]
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 4004
+type = "i16"
+min_raw = -9999.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 4006
+type = "u16"
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 4812
+type = "u16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 2007
+type = "u16"
+min_raw = 1.0
+offset = -10000.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 2107
+type = "u16"
+min_raw = 1.0
+offset = -10000.0
+negate = true
+add = true
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 2207
+type = "u16"
+min_raw = 1.0
+offset = -10000.0
+negate = true
+add = true

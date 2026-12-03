@@ -1,0 +1,87 @@
+# FENECON Commercial 40 AC / DC / Hybrid, Modbus unit 100.
+# AC power at 0x0228 (i16, 100 W, positive discharging), charge / discharge energy at
+# 0x0208 / 0x020A (u32, low word first, 100 Wh), state of charge at 0x1402. DC PV inputs:
+# power at 0xA735 (PV 1) and 0xAA35 (PV 2), i16 in 100 W. Control: work state 0x0500
+# (64 start, 32 standby, 4 stop) and the active power setpoint at 0x0501 (i16, 100 W,
+# positive discharging).
+id = "fenecon-commercial-40"
+vendor = "FENECON"
+model = "Commercial 40"
+description = "Battery and DC PV: power, state of charge, energy; battery power setpoint"
+products = [
+  "FENECON Commercial 40 AC",
+  "FENECON Commercial 40 DC",
+  "FENECON Commercial 40 Hybrid",
+]
+unit = 100
+poll = "5s"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 5122
+type = "u16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 552
+type = "i16"
+scale = 100.0
+negate = true
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+table = "holding"
+address = 520
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "holding"
+address = 522
+type = "u32"
+word_order = "little"
+scale = 100.0
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 42805
+type = "i16"
+scale = 100.0
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 43573
+type = "i16"
+scale = 100.0
+negate = true
+add = true
+
+[[control]]
+asset = "battery"
+control = "power_setpoint"
+register = { table = "holding", address = 1281, type = "i16" }
+scale = -100.0
+min = -40000.0
+max = 40000.0
+before_each = [{ address = 1280, value = 64 }]
