@@ -139,6 +139,7 @@ pub mod tibber_pulse;
 pub mod toon;
 pub mod tsmart;
 pub mod tuya;
+pub mod ugreen_ble;
 pub mod vehicle_charger;
 pub mod vehicles;
 pub mod victron_ble;
@@ -335,6 +336,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    UgreenBle(ugreen_ble::UgreenBleConfig),
     EcoflowUsb(ecoflow_usb::EcoflowUsbConfig),
     BasePower(base_power::BasePowerConfig),
     SolaredgeOptimizers(solaredge_optimizers::SolaredgeOptimizersConfig),
@@ -726,6 +728,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::UgreenBle(c) => Box::new(ugreen_ble::UgreenBle::new(c.clone())),
         DriverConfig::EcoflowUsb(c) => Box::new(ecoflow_usb::EcoflowUsb::new(c.clone())),
         DriverConfig::BasePower(c) => {
             Box::new(base_power::BasePower::new(c.clone(), shared.state_dir.clone()))
@@ -2991,6 +2994,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ugreen_ble",
+        "UGREEN",
+        "PowerRoam power stations over Bluetooth",
+        &["UGREEN PowerRoam GS1200", "UGREEN PowerRoam 1200"],
+        &[
+            f("mac", "text", true, None),
+            f("capacity_wh", "number", false, Some("1024")),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3723,6 +3737,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "ugreen_ble" => &["battery"],
         "ecoflow_usb" => &["battery", "pv"],
         "base_power" => &["battery", "pv", "grid", "load"],
         "solaredge_optimizers" => &["pv"],
@@ -4086,6 +4101,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("ugreen powerroam bluetooth", "ugreen_ble"),
             ("ecoflow river 3 usb", "ecoflow_usb"),
             ("base power battery", "base_power"),
             ("solaredge optimizers panel", "solaredge_optimizers"),

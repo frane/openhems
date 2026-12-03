@@ -730,6 +730,7 @@
 "p_mac" = "Bluetooth-adres (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "Pincode"
 "p_adapter" = "Bluetooth-adapter"
+"p_capacity_wh" = "Accucapaciteit (Wh)"
 "p_ohmpilot" = "Ohmpilot-nummer (0 voor de eerste)"
 "p_channel" = "Kanaal of fase (1, 2, 3)"
 "p_power_uuid" = "UUID: vermogen"

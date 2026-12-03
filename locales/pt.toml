@@ -730,6 +730,7 @@
 "p_mac" = "Endereço Bluetooth (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN"
 "p_adapter" = "Adaptador Bluetooth"
+"p_capacity_wh" = "Capacidade da bateria (Wh)"
 "p_ohmpilot" = "Número do Ohmpilot (0 para o primeiro)"
 "p_channel" = "Canal ou fase (1, 2, 3)"
 "p_power_uuid" = "UUID: potência"

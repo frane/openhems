@@ -730,6 +730,7 @@
 "p_mac" = "Adresa Bluetooth (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN"
 "p_adapter" = "Adaptér Bluetooth"
+"p_capacity_wh" = "Kapacita baterie (Wh)"
 "p_ohmpilot" = "Číslo Ohmpilotu (0 pro první)"
 "p_channel" = "Kanál nebo fáze (1, 2, 3)"
 "p_power_uuid" = "UUID: výkon"

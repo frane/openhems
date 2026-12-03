@@ -730,6 +730,7 @@
 "p_mac" = "Bluetooth-osoite (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN-koodi"
 "p_adapter" = "Bluetooth-sovitin"
+"p_capacity_wh" = "Akun kapasiteetti (Wh)"
 "p_ohmpilot" = "Ohmpilotin numero (0 ensimmäiselle)"
 "p_channel" = "Kanava tai vaihe (1, 2, 3)"
 "p_power_uuid" = "UUID: teho"
