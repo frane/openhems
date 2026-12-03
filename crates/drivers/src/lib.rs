@@ -132,6 +132,7 @@ pub mod voltronic;
 pub mod wallbox_bapi;
 pub mod waterkotte;
 pub mod wattpilot;
+pub mod weg_solar;
 pub mod wolf;
 pub mod xcc;
 pub mod zendure;
@@ -318,6 +319,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    WegSolar(weg_solar::WegSolarConfig),
     Gne(gne::GneConfig),
     SmartPvRouter(smart_pv_router::SmartPvRouterConfig),
     Beem(beem::BeemConfig),
@@ -692,6 +694,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::WegSolar(c) => Box::new(weg_solar::WegSolar::new(c.clone())),
         DriverConfig::Gne(c) => Box::new(gne::Gne::new(c.clone())),
         DriverConfig::SmartPvRouter(c) => Box::new(smart_pv_router::SmartPvRouter::new(c.clone())),
         DriverConfig::Beem(c) => Box::new(beem::Beem::new(c.clone())),
@@ -2585,6 +2588,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "weg_solar",
+        "WEG",
+        "Solar inverters through the WEG Solar Portal API (cloud)",
+        &["WEG Solar Portal"],
+        &[
+            f("api_key", "password", true, None),
+            f("client_secret", "password", true, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3238,6 +3252,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "weg_solar" => &["pv"],
         "gne" => &["pv"],
         "smart_pv_router" => &["heating_rod", "grid", "pv", "battery"],
         "beem" => &["battery", "pv", "grid"],
@@ -3584,6 +3599,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("weg solar portal", "weg_solar"),
             ("gne micro inverter", "gne"),
             ("smart electromation", "smart_pv_router"),
             ("beem battery", "beem"),
