@@ -83,6 +83,7 @@ pub mod semp;
 pub mod sense;
 pub mod shelly;
 pub mod sigenergy;
+pub mod sma_ennexos;
 pub mod sma_speedwire;
 pub mod smappee_ev;
 pub mod smgw;
@@ -289,6 +290,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SmaEnnexos(sma_ennexos::SmaEnnexosConfig),
     KacoHybrid10(kaco_hybrid10::KacoHybrid10Config),
     RevPi(revpi::RevPiConfig),
     OneWire(onewire::OneWireConfig),
@@ -632,6 +634,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SmaEnnexos(c) => Box::new(sma_ennexos::SmaEnnexos::new(c.clone())),
         DriverConfig::KacoHybrid10(c) => Box::new(kaco_hybrid10::KacoHybrid10::new(c.clone())),
         DriverConfig::RevPi(c) => Box::new(revpi::RevPi::new(c.clone())),
         DriverConfig::OneWire(c) => Box::new(onewire::OneWire::new(c.clone())),
@@ -2081,6 +2084,23 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "sma_ennexos",
+        "SMA",
+        "ennexOS devices (local web API)",
+        &[
+            "SMA Sunny Tripower X15",
+            "SMA Sunny Tripower X25",
+            "SMA Sunny Tripower X60",
+            "SMA Sunny Tripower Hybrid X",
+            "SMA Data Manager M",
+        ],
+        &[
+            HOST,
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2719,6 +2739,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "sma_ennexos" => &["grid", "pv", "battery"],
         "kaco_hybrid10" => &["battery", "pv", "grid"],
         "rev_pi" => &["load", "control_input"],
         "one_wire" => &["sensor"],
@@ -3030,6 +3051,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("sma tripower x", "sma_ennexos"),
             ("kaco blueplanet hybrid 10", "kaco_hybrid10"),
             ("revolution pi", "rev_pi"),
             ("1-wire ds18b20", "one_wire"),
