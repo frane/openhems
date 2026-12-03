@@ -80,6 +80,7 @@ pub mod gpio;
 pub mod growatt_shiner;
 pub mod haier_evo;
 pub mod haier_smartair2;
+pub mod haier_smartair2_cloud;
 pub mod haipower;
 pub mod heat_meter;
 pub mod hedno;
@@ -114,6 +115,7 @@ pub mod meter_macs;
 pub mod meters;
 pub mod miio;
 pub mod miraie;
+pub mod mqtt31;
 pub mod myenergi;
 pub mod naturela;
 pub mod netz_noe;
@@ -381,6 +383,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    HaierSmartAir2Cloud(haier_smartair2_cloud::HaierSmartAir2CloudConfig),
     MeterMacs(meter_macs::MeterMacsConfig),
     ERedes(e_redes::ERedesConfig),
     Leneda(leneda::LenedaConfig),
@@ -816,6 +819,10 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::HaierSmartAir2Cloud(c) => Box::new(haier_smartair2_cloud::HaierSmartAir2Cloud::new(
+            c.clone(),
+            shared.state_dir.clone(),
+        )),
         DriverConfig::MeterMacs(c) => Box::new(meter_macs::MeterMacs::new(c.clone())),
         DriverConfig::ERedes(c) => Box::new(e_redes::ERedes::new(c.clone())),
         DriverConfig::Leneda(c) => Box::new(leneda::Leneda::new(c.clone())),
@@ -3961,6 +3968,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "haier_smart_air2_cloud",
+        "Haier",
+        "Air conditioners on the SmartAir2 app through the Haier cloud (region eu, us or sg)",
+        &[],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("region", "text", false, Some("eu")),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4739,6 +4758,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "haier_smart_air2_cloud" => &["heat_pump"],
         "meter_macs" => &["grid"],
         "e_redes" => &["grid"],
         "leneda" => &["grid"],
@@ -5146,6 +5166,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("haier smartair2 cloud", "haier_smart_air2_cloud"),
             ("meter macs", "meter_macs"),
             ("e-redes", "e_redes"),
             ("leneda", "leneda"),
@@ -5162,7 +5183,7 @@ mod catalog_tests {
             ("panasonic comfort cloud", "panasonic_cc"),
             ("vestel air conditioners", "vestel"),
             ("tcl intelligent ac", "tcl_ac"),
-            ("haier smartair2", "haier_smart_air2"),
+            ("haier smartair2 local", "haier_smart_air2"),
             ("mitsubishi heavy wf-rac", "wf_rac"),
             ("pool lab pl35", "pool_lab"),
             ("pentair intellipool", "intellipool"),
