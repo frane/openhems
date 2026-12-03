@@ -15,8 +15,9 @@
 //! `title`, `val` and `unit`. The titles depend on the collector: PV power appears as a
 //! total ("Total PV Power", "Solar total panel power", "DC Input Power", ...) or per input,
 //! the state of charge as "Battery SOC", "Battery Capacity", "BMS SOC" and similar, the load
-//! as "Load active power" or "AC output active power". Battery and grid power are left
-//! out: their signs differ between collectors and are not documented.
+//! as "Load active power" or "AC output active power". Battery power follows from "Battery
+//! voltage" and the separate "Battery charging current" and "Battery discharge current".
+//! The collectors report no power drawn from or fed into the grid.
 
 use async_trait::async_trait;
 use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
@@ -48,7 +49,16 @@ const PV_PART: &[&str] = &[
     "solar panel 2 power",
     "pv charging power",
     "pv input power",
+    "mppt1 input power",
+    "mppt2 input power",
+    "mppt3 input power",
+    "mppt4 input power",
+    "dc input 1 power",
+    "dc input 2 power",
 ];
+const BAT_V: &[&str] = &["battery voltage"];
+const BAT_CHARGE: &[&str] = &["battery charging current"];
+const BAT_DISCHARGE: &[&str] = &["battery discharge current", "battery discharging current"];
 const SOC: &[&str] = &[
     "battery soc",
     "bms soc",
@@ -161,6 +171,15 @@ pub fn updates(points: &Json, now: jiff::Timestamp) -> Vec<ChannelUpdate> {
             "pv",
             Channel::Power,
             Value::Power(Power::watts(w)),
+            now,
+        ));
+    }
+    if let (Some((v, _)), Some((c, _))) = (find(BAT_V), find(BAT_CHARGE)) {
+        let d = find(BAT_DISCHARGE).map_or(0.0, |(d, _)| d);
+        out.push(ChannelUpdate::new(
+            "battery",
+            Channel::Power,
+            Value::Power(Power::watts((v * (c - d) * 10.0).round() / 10.0)),
             now,
         ));
     }
@@ -310,7 +329,7 @@ impl Driver for Dess {
                 AssetDescription {
                     key: "battery".into(),
                     kind: AssetKind::Battery,
-                    capabilities: vec![Capability::Reads(Channel::Soc)],
+                    capabilities: vec![Capability::Reads(Channel::Soc), Capability::Reads(Channel::Power)],
                 },
                 AssetDescription {
                     key: "load".into(),
@@ -371,12 +390,16 @@ mod tests {
             {"title": "PV Charging power", "val": "820", "unit": "W"},
             {"title": "PV2 Charging power", "val": "0.41", "unit": "kW"},
             {"title": "Battery Capacity", "val": "57", "unit": "%"},
-            {"title": "AC output active power", "val": "1310", "unit": "W"}
+            {"title": "AC output active power", "val": "1310", "unit": "W"},
+            {"title": "Battery voltage", "val": "52.4", "unit": "V"},
+            {"title": "Battery charging current", "val": "0", "unit": "A"},
+            {"title": "Battery discharge current", "val": "12", "unit": "A"}
         ]);
         let u = updates(&p, jiff::Timestamp::UNIX_EPOCH);
         assert_eq!(u[0].value, Value::Power(Power::watts(1230.0)));
-        assert_eq!(u[1].value, Value::Soc(Soc::percent(57.0)));
-        assert_eq!(u[2].value, Value::Power(Power::watts(1310.0)));
+        assert_eq!(u[1].value, Value::Power(Power::watts(-628.8)));
+        assert_eq!(u[2].value, Value::Soc(Soc::percent(57.0)));
+        assert_eq!(u[3].value, Value::Power(Power::watts(1310.0)));
         let p = json!([{"title": "Total PV Power", "val": "2000", "unit": "W"},
             {"title": "PV1 Power", "val": "1000", "unit": "W"}]);
         assert_eq!(

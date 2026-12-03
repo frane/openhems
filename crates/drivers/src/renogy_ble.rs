@@ -9,8 +9,10 @@
 //! DC-DC chargers: Wh). On controllers the high bit of `0x0120` is the load output state,
 //! written through register `0x010A` (1 on, 0 off).
 //!
-//! The Smart Shunt sends 110-byte notifications on `c411` without a request; the state of
-//! charge sits at byte 34 (two bytes, 0.1 %).
+//! The Smart Shunt sends 110-byte notifications on `c411` without a request: current at
+//! byte 21 (three bytes, signed, mA, positive while charging; the manual names a negative
+//! reading while charging as reversed wiring), voltage at byte 25 (three bytes, mV), state
+//! of charge at byte 34 (two bytes, 0.1 %).
 
 use async_trait::async_trait;
 use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
@@ -141,15 +143,22 @@ pub fn updates(kind: RenogyKind, w: &[u16], now: jiff::Timestamp) -> Vec<Channel
     out
 }
 
-/// The state of charge from a Smart Shunt notification stream (the first plausible
-/// 110-byte window).
-pub fn shunt_soc(b: &[u8]) -> Option<f64> {
+/// State of charge and battery power from a Smart Shunt notification stream (the first
+/// plausible 110-byte window).
+pub fn shunt(b: &[u8]) -> Option<(f64, f64)> {
     let num = |w: &[u8], o: usize, l: usize| w[o..o + l].iter().fold(0u32, |a, x| a << 8 | u32::from(*x));
     (0..=b.len().checked_sub(SHUNT_LEN)?).find_map(|o| {
         let w = &b[o..o + SHUNT_LEN];
+        let raw = num(w, 21, 3);
+        let ma = if raw & 0x80_0000 != 0 {
+            f64::from(raw) - f64::from(0x100_0000u32)
+        } else {
+            f64::from(raw)
+        };
         let volts = f64::from(num(w, 25, 3)) * 0.001;
         let soc = f64::from(num(w, 34, 2)) / 10.0;
-        ((6.0..=80.0).contains(&volts) && (0.0..=100.0).contains(&soc)).then_some(soc)
+        ((6.0..=80.0).contains(&volts) && (0.0..=100.0).contains(&soc))
+            .then(|| (soc, (volts * ma / 1000.0 * 10.0).round() / 10.0))
     })
 }
 
@@ -191,14 +200,12 @@ impl RenogyBle {
 
     async fn read(&mut self, now: jiff::Timestamp) -> Result<Vec<ChannelUpdate>> {
         if self.cfg.kind == RenogyKind::Shunt {
-            let b = self.exchange(Vec::new(), |b| shunt_soc(b).is_some()).await?;
-            let s = shunt_soc(&b).ok_or_else(|| Error::Protocol("bad shunt data".into()))?;
-            return Ok(vec![ChannelUpdate::new(
-                "battery",
-                Channel::Soc,
-                Value::Soc(Soc::percent(s)),
-                now,
-            )]);
+            let b = self.exchange(Vec::new(), |b| shunt(b).is_some()).await?;
+            let (s, w) = shunt(&b).ok_or_else(|| Error::Protocol("bad shunt data".into()))?;
+            return Ok(vec![
+                ChannelUpdate::new("battery", Channel::Soc, Value::Soc(Soc::percent(s)), now),
+                ChannelUpdate::new("battery", Channel::Power, Value::Power(Power::watts(w)), now),
+            ]);
         }
         let b = self
             .exchange(request(self.cfg.unit_id, 0x0100, self.count()), |b| {
@@ -230,11 +237,7 @@ impl Driver for RenogyBle {
         let battery = AssetDescription {
             key: "battery".into(),
             kind: AssetKind::Battery,
-            capabilities: if self.cfg.kind == RenogyKind::Shunt {
-                vec![Capability::Reads(Channel::Soc)]
-            } else {
-                vec![Capability::Reads(Channel::Soc), Capability::Reads(Channel::Power)]
-            },
+            capabilities: vec![Capability::Reads(Channel::Soc), Capability::Reads(Channel::Power)],
         };
         let mut assets = vec![battery];
         if self.cfg.kind != RenogyKind::Shunt {
@@ -345,10 +348,11 @@ mod tests {
     fn shunt_frame() {
         let mut b = vec![0u8; 3];
         let mut w = vec![0u8; SHUNT_LEN];
+        w[21..24].copy_from_slice(&[0xFF, 0xD8, 0xF0]);
         w[25..28].copy_from_slice(&[0x00, 0x33, 0x90]);
         w[34..36].copy_from_slice(&[0x02, 0x9E]);
         b.extend_from_slice(&w);
-        assert_eq!(shunt_soc(&b), Some(67.0));
-        assert_eq!(shunt_soc(&b[..50]), None);
+        assert_eq!(shunt(&b), Some((67.0, -132.0)));
+        assert_eq!(shunt(&b[..50]), None);
     }
 }

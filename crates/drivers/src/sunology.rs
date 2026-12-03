@@ -2,10 +2,10 @@
 //! (`ws://<hub>:20199/ws`, no sign-in).
 //!
 //! The hub pushes JSON events `{event, data}`, each `data` carrying the device `id`:
-//! `solarEvent` (`pvP` PV power in W, `batPct` state of charge in %), `batteryEvent`
+//! `solarEvent` (`pvP` PV power in W, `batP` battery power in W, positive while charging,
+//! `batPct` state of charge in %), `batteryEvent`
 //! (state of charge as `pct`, or `batPct` flat or below `battery`) and `gridEvent` from
 //! the meter (`electrical_data.power` in W, positive while feeding into the grid).
-//! Battery power is left out: its sign is not documented.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -38,6 +38,7 @@ pub struct Sunology {
     /// Latest values per device id: PV power, state of charge, grid power.
     pv: BTreeMap<String, f64>,
     soc: BTreeMap<String, f64>,
+    bat: BTreeMap<String, f64>,
     grid: Option<f64>,
 }
 
@@ -63,6 +64,20 @@ pub fn event(text: &str) -> Option<(String, Option<f64>, Option<f64>, Option<f64
     }
 }
 
+/// Battery power (positive while charging) of a `solarEvent`, with the device id.
+pub fn battery_power(text: &str) -> Option<(String, f64)> {
+    let m: Json = serde_json::from_str(text).ok()?;
+    if m.get("event")?.as_str()? != "solarEvent" {
+        return None;
+    }
+    let d = m.get("data")?;
+    let id = match d.get("id")? {
+        Json::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    Some((id, d.get("batP")?.as_f64()?))
+}
+
 impl Sunology {
     pub fn new(cfg: SunologyConfig) -> Self {
         Self {
@@ -70,6 +85,7 @@ impl Sunology {
             ws: None,
             pv: BTreeMap::new(),
             soc: BTreeMap::new(),
+            bat: BTreeMap::new(),
             grid: None,
         }
     }
@@ -85,6 +101,9 @@ impl Sunology {
     }
 
     fn take(&mut self, text: &str) {
+        if let Some((id, w)) = battery_power(text) {
+            self.bat.insert(id, w);
+        }
         if let Some((id, pv, soc, grid)) = event(text) {
             if let Some(p) = pv {
                 self.pv.insert(id.clone(), p);
@@ -157,7 +176,7 @@ impl Driver for Sunology {
                 AssetDescription {
                     key: "battery".into(),
                     kind: AssetKind::Battery,
-                    capabilities: vec![Capability::Reads(Channel::Soc)],
+                    capabilities: vec![Capability::Reads(Channel::Soc), Capability::Reads(Channel::Power)],
                 },
                 AssetDescription {
                     key: "grid".into(),
@@ -193,6 +212,14 @@ impl Driver for Sunology {
                 now,
             ));
         }
+        if !self.bat.is_empty() {
+            out.push(ChannelUpdate::new(
+                "battery",
+                Channel::Power,
+                Value::Power(Power::watts(self.bat.values().sum())),
+                now,
+            ));
+        }
         if let Some(g) = self.grid {
             out.push(ChannelUpdate::new(
                 "grid",
@@ -223,7 +250,7 @@ mod tests {
             host: "x".into(),
             port: 20199,
         });
-        s.take(r#"{"event":"solarEvent","data":{"id":"a","pvP":135.5,"batPct":65}}"#);
+        s.take(r#"{"event":"solarEvent","data":{"id":"a","pvP":135.5,"batP":-101.4,"batPct":65}}"#);
         s.take(r#"{"event":"solarEvent","data":{"id":"b","pvP":200}}"#);
         s.take(r#"{"event":"batteryEvent","data":{"id":"c","power":234.0,"pct":48}}"#);
         s.take(r#"{"event":"gridEvent","data":{"id":"1218","electrical_data":{"power":319.96}}}"#);
@@ -231,5 +258,6 @@ mod tests {
         assert_eq!(s.pv.values().sum::<f64>(), 335.5);
         assert_eq!(s.soc.len(), 2);
         assert_eq!(s.grid, Some(-319.96));
+        assert_eq!(s.bat.values().sum::<f64>(), -101.4);
     }
 }
