@@ -119,6 +119,7 @@ pub mod powervault;
 pub mod pulsatrix;
 pub mod pylontech;
 pub mod ratio;
+pub mod ravelli;
 pub mod rct;
 pub mod rego;
 pub mod renogy_ble;
@@ -352,6 +353,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Ravelli(ravelli::RavelliConfig),
     Eurevia(eurevia::EureviaConfig),
     Naturela(naturela::NaturelaConfig),
     Loex(loex::LoexConfig),
@@ -760,6 +762,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Ravelli(c) => Box::new(ravelli::Ravelli::new(c.clone())),
         DriverConfig::Eurevia(c) => Box::new(eurevia::Eurevia::new(c.clone())),
         DriverConfig::Naturela(c) => Box::new(naturela::Naturela::new(c.clone())),
         DriverConfig::Loex(c) => Box::new(loex::Loex::new(c.clone())),
@@ -3380,6 +3383,22 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ravelli_smart_wifi",
+        "Ravelli",
+        "Pellet stoves with the Smart Wi-Fi module (local)",
+        &[
+            "Ravelli AIR-TOUCH",
+            "Ravelli KTR-AIR",
+            "Ravelli KTR-HYDRO",
+            "Ravelli AIR-RDS",
+            "Ravelli KTR-AIR BLDC",
+            "Ravelli HYDRO-RDS",
+            "Ravelli ECO-RDS",
+            "Ravelli STILO",
+        ],
+        &[f("host", "text", true, None)],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4149,6 +4168,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "ravelli" => &["heat_pump"],
         "eurevia" => &["heat_pump"],
         "naturela" => &["heat_pump"],
         "loex" => &["sensor"],
@@ -4529,6 +4549,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("ravelli", "winet"),
             ("eurevia", "regate"),
             ("naturela", "pellet burner naturela"),
             ("loex xsmart", "loex"),
