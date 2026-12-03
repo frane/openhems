@@ -1,0 +1,425 @@
+# EnergyMe Home energy monitor (local HTTP API v1, digest authentication).
+#
+# GET /api/v1/ade7953/meter-values answers a list of active channels, each
+# {index, label, phase, data: {voltage, current, activePower (W), activeEnergyImported,
+# activeEnergyExported (Wh), ...}}. Channel 0 is the main channel; up to 17 channels.
+id = "energyme"
+vendor = "EnergyMe"
+model = "Home (local HTTP)"
+description = "Multi-channel meter: power and energy per channel"
+url = "http://{host}"
+poll = "10s"
+basic_auth = true
+products = ["EnergyMe Home"]
+quirks = [
+  "The default user is admin with the password energyme.",
+  "Channels that are not active in the device's configuration stay without readings.",
+]
+
+[[assets]]
+key = "ch0"
+kind = "meter"
+
+[[assets]]
+key = "ch1"
+kind = "meter"
+
+[[assets]]
+key = "ch2"
+kind = "meter"
+
+[[assets]]
+key = "ch3"
+kind = "meter"
+
+[[assets]]
+key = "ch4"
+kind = "meter"
+
+[[assets]]
+key = "ch5"
+kind = "meter"
+
+[[assets]]
+key = "ch6"
+kind = "meter"
+
+[[assets]]
+key = "ch7"
+kind = "meter"
+
+[[assets]]
+key = "ch8"
+kind = "meter"
+
+[[assets]]
+key = "ch9"
+kind = "meter"
+
+[[assets]]
+key = "ch10"
+kind = "meter"
+
+[[assets]]
+key = "ch11"
+kind = "meter"
+
+[[assets]]
+key = "ch12"
+kind = "meter"
+
+[[assets]]
+key = "ch13"
+kind = "meter"
+
+[[assets]]
+key = "ch14"
+kind = "meter"
+
+[[assets]]
+key = "ch15"
+kind = "meter"
+
+[[assets]]
+key = "ch16"
+kind = "meter"
+
+[[read]]
+asset = "ch0"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=0]/data/activePower"
+
+[[read]]
+asset = "ch0"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=0]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch0"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=0]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch1"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=1]/data/activePower"
+
+[[read]]
+asset = "ch1"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=1]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch1"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=1]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch2"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=2]/data/activePower"
+
+[[read]]
+asset = "ch2"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=2]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch2"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=2]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch3"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=3]/data/activePower"
+
+[[read]]
+asset = "ch3"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=3]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch3"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=3]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch4"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=4]/data/activePower"
+
+[[read]]
+asset = "ch4"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=4]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch4"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=4]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch5"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=5]/data/activePower"
+
+[[read]]
+asset = "ch5"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=5]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch5"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=5]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch6"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=6]/data/activePower"
+
+[[read]]
+asset = "ch6"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=6]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch6"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=6]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch7"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=7]/data/activePower"
+
+[[read]]
+asset = "ch7"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=7]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch7"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=7]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch8"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=8]/data/activePower"
+
+[[read]]
+asset = "ch8"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=8]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch8"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=8]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch9"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=9]/data/activePower"
+
+[[read]]
+asset = "ch9"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=9]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch9"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=9]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch10"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=10]/data/activePower"
+
+[[read]]
+asset = "ch10"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=10]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch10"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=10]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch11"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=11]/data/activePower"
+
+[[read]]
+asset = "ch11"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=11]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch11"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=11]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch12"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=12]/data/activePower"
+
+[[read]]
+asset = "ch12"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=12]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch12"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=12]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch13"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=13]/data/activePower"
+
+[[read]]
+asset = "ch13"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=13]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch13"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=13]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch14"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=14]/data/activePower"
+
+[[read]]
+asset = "ch14"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=14]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch14"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=14]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch15"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=15]/data/activePower"
+
+[[read]]
+asset = "ch15"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=15]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch15"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=15]/data/activeEnergyExported"
+every = 6
+
+[[read]]
+asset = "ch16"
+channel = "power"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=16]/data/activePower"
+
+[[read]]
+asset = "ch16"
+channel = "energy_in"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=16]/data/activeEnergyImported"
+every = 6
+
+[[read]]
+asset = "ch16"
+channel = "energy_out"
+path = "/api/v1/ade7953/meter-values"
+pointer = "/[index=16]/data/activeEnergyExported"
+every = 6
