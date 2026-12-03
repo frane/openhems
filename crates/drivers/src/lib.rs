@@ -138,6 +138,7 @@ pub mod sunology;
 pub mod sunpower;
 pub mod sunspec;
 pub mod tapo;
+pub mod tcl_heat_pump;
 pub mod tesla;
 pub mod thermia;
 pub mod tibber_pulse;
@@ -341,6 +342,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    TclHeatPump(tcl_heat_pump::TclHeatPumpConfig),
     EcoflowApp(ecoflow_app::EcoflowAppConfig),
     AnkerSolix(anker_solix::AnkerSolixConfig),
     Energytrak(energytrak::EnergytrakConfig),
@@ -738,6 +740,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::TclHeatPump(c) => Box::new(tcl_heat_pump::TclHeatPump::new(c.clone())),
         DriverConfig::EcoflowApp(c) => Box::new(ecoflow_app::EcoflowApp::new(c.clone())),
         DriverConfig::AnkerSolix(c) => Box::new(anker_solix::AnkerSolix::new(c.clone())),
         DriverConfig::Energytrak(c) => {
@@ -3190,6 +3193,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "tcl_heat_pump",
+        "TCL",
+        "Air-to-water heat pumps through the TCL Home cloud",
+        &[
+            "TCL air-to-water heat pump",
+            "TCL TACM monobloc heat pump",
+            "TCL split heat pump",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3895,8 +3913,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         return vec![k.into()];
     }
     if e.driver == "ecoflow_app"
-        && e
-            .fields
+        && e.fields
             .iter()
             .any(|f| f.key == "family" && f.default == Some("powerpulse"))
     {
@@ -3960,6 +3977,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "tcl_heat_pump" => &["heat_pump"],
         "ecoflow_app" => &["battery", "pv", "grid", "load"],
         "anker_solix" => &["battery", "pv", "grid", "load"],
         "energytrak" => &["meter"],
@@ -4329,6 +4347,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("tcl heat pump cloud", "tcl_heat_pump"),
             ("ecoflow river 3 app account", "ecoflow_app"),
             ("anker solix solarbank cloud", "anker_solix"),
             ("briggs stratton generator energytrak", "energytrak"),

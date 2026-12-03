@@ -31,6 +31,19 @@ fn hmac256(key: &[u8], s: &str) -> Vec<u8> {
 
 /// Signature version 4 headers for a request (`X-Amz-Date`, token, `Authorization`).
 pub fn sign_v4(req: Request, key_id: &str, secret: &str, token: &str, amz_date: &str) -> Request {
+    sign_v4_in(req, key_id, secret, token, amz_date, REGION, "execute-api")
+}
+
+/// As [`sign_v4`] for any region and service.
+pub fn sign_v4_in(
+    req: Request,
+    key_id: &str,
+    secret: &str,
+    token: &str,
+    amz_date: &str,
+    region: &str,
+    service: &str,
+) -> Request {
     let url = url::Url::parse(&req.url).expect("url");
     let date = &amz_date[..8];
     let mut req = req.header("X-Amz-Date", amz_date.to_owned());
@@ -64,13 +77,13 @@ pub fn sign_v4(req: Request, key_id: &str, secret: &str, token: &str, amz_date: 
     let path = if url.path().is_empty() { "/" } else { url.path() };
     let method = format!("{:?}", req.method).to_ascii_uppercase();
     let canonical = format!("{method}\n{path}\n{query}\n{canonical_headers}\n{signed}\n{payload}");
-    let scope = format!("{date}/{REGION}/execute-api/aws4_request");
+    let scope = format!("{date}/{region}/{service}/aws4_request");
     let to_sign = format!(
         "AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{}",
         hex(&sha2::Sha256::digest(canonical.as_bytes()))
     );
     let mut k = format!("AWS4{secret}").into_bytes();
-    for s in [date, REGION, "execute-api", "aws4_request"] {
+    for s in [date, region, service, "aws4_request"] {
         k = hmac256(&k, s);
     }
     let sig = hex(&hmac256(&k, &to_sign));
