@@ -186,6 +186,7 @@ pub mod waterkotte;
 pub mod wattpilot;
 pub mod weg_solar;
 pub mod wf_rac;
+pub mod wiener_netze;
 pub mod wolf;
 pub mod xcc;
 pub mod zendure;
@@ -372,6 +373,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    WienerNetze(wiener_netze::WienerNetzeConfig),
     CyberpowerPdu(cyberpower_pdu::CyberpowerPduConfig),
     Lightwave(lightwave::LightwaveConfig),
     PowerniKeypad(powerni_keypad::PowerniKeypadConfig),
@@ -799,6 +801,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::WienerNetze(c) => Box::new(wiener_netze::WienerNetze::new(c.clone())),
         DriverConfig::CyberpowerPdu(c) => Box::new(cyberpower_pdu::CyberpowerPdu::new(c.clone())),
         DriverConfig::Lightwave(c) => Box::new(lightwave::Lightwave::new(c.clone())),
         DriverConfig::PowerniKeypad(c) => Box::new(powerni_keypad::PowerniKeypad::new(c.clone())),
@@ -3849,6 +3852,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "wiener_netze",
+        "Wiener Netze",
+        "Smart meter readings from the Wiener Netze portal (daily, next day)",
+        &[],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("metering_point", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4627,6 +4641,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "wiener_netze" => &["grid"],
         "cyberpower_pdu" => &["load"],
         "lightwave" => &["load"],
         "powerni_keypad" => &["grid"],
@@ -5026,6 +5041,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("wiener netze", "wiener_netze"),
             ("cyberpower pdu", "cyberpower_pdu"),
             ("lightwave", "lightwave"),
             ("power ni", "powerni_keypad"),

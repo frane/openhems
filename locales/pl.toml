@@ -872,6 +872,7 @@
 "p_station_code" = "Kod instalacji (puste: pierwsza instalacja)"
 "p_gateway_id" = "ID bramki (z adresu HAN)"
 "p_meter_id" = "ID licznika (puste dla pierwszego)"
+"p_metering_point" = "Punkt poboru (puste dla pierwszego)"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

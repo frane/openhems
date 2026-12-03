@@ -872,6 +872,7 @@
 "p_station_code" = "Anleggskode (tom: første anlegg)"
 "p_gateway_id" = "Gateway-ID (fra HAN-adressen)"
 "p_meter_id" = "Måler-ID (tom for den første måleren)"
+"p_metering_point" = "Målepunkt (tomt for det første)"
 "p_server" = "Server"
 "p_interval_min" = "Les hvert (minutter)"
 "p_command_proxy" = "Adresse til kommandoproxy"

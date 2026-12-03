@@ -872,6 +872,7 @@
 "p_station_code" = "Code de l'installation (vide : première installation)"
 "p_gateway_id" = "ID de la passerelle (dans l'adresse HAN)"
 "p_meter_id" = "ID du compteur (vide pour le premier)"
+"p_metering_point" = "Point de comptage (vide pour le premier)"
 "p_server" = "Serveur"
 "p_interval_min" = "Lecture toutes les (minutes)"
 "p_command_proxy" = "Adresse du proxy de commandes"
