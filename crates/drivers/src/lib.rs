@@ -17,6 +17,8 @@ pub mod base_power;
 pub mod beem;
 pub mod besmart;
 pub mod bluetti_ble;
+pub mod bradford_white_connect;
+pub mod bradford_white_wave;
 pub mod bromic;
 pub mod centrometal;
 pub mod charge_amps;
@@ -354,6 +356,8 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    BradfordWhiteWave(bradford_white_wave::BradfordWhiteWaveConfig),
+    BradfordWhiteConnect(bradford_white_connect::BradfordWhiteConnectConfig),
     Solisart(solisart::SolisartConfig),
     Ravelli(ravelli::RavelliConfig),
     Eurevia(eurevia::EureviaConfig),
@@ -764,6 +768,12 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::BradfordWhiteWave(c) => {
+            Box::new(bradford_white_wave::BradfordWhiteWave::new(c.clone()))
+        }
+        DriverConfig::BradfordWhiteConnect(c) => {
+            Box::new(bradford_white_connect::BradfordWhiteConnect::new(c.clone()))
+        }
         DriverConfig::Solisart(c) => Box::new(solisart::Solisart::new(c.clone())),
         DriverConfig::Ravelli(c) => Box::new(ravelli::Ravelli::new(c.clone())),
         DriverConfig::Eurevia(c) => Box::new(eurevia::Eurevia::new(c.clone())),
@@ -3419,6 +3429,28 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "bradford_white_connect",
+        "Bradford White",
+        "Heat pump water heaters on the BWConnect app (cloud)",
+        &["Bradford White AeroTherm"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", false, None),
+        ],
+    ),
+    (
+        "bradford_white_wave",
+        "Bradford White",
+        "Water heaters on the Wave app (cloud)",
+        &["Bradford White Wave"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4188,6 +4220,8 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "bradford_white_wave" => &["heat_pump"],
+        "bradford_white_connect" => &["heat_pump"],
         "solisart" => &["heat_pump"],
         "ravelli" => &["heat_pump"],
         "eurevia" => &["heat_pump"],
@@ -4570,6 +4604,8 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("bradford white wave", "bradford white"),
+            ("bradford white", "aerotherm"),
             ("solisart", "solar heating"),
             ("ravelli", "winet"),
             ("eurevia", "regate"),
