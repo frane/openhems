@@ -1,0 +1,50 @@
+# Pool controllers on the Sugar Valley NeoPool platform (Hayward and other brands) over
+# Modbus TCP, unit 1.
+#
+# Holding registers: 0x0411 filtration mode (0 manual), 0x0413 filtration state in manual
+# mode (1 on, 0 off; writable), 0x0421 filtration state (1 on). The controller ignores the
+# manual state while a cell boost runs.
+id = "neopool"
+vendor = "Sugar Valley"
+model = "NeoPool pool controller"
+description = "Pool filtration pump: running, switching in manual mode"
+products = [
+  "Sugar Valley Hidrolife",
+  "Sugar Valley Aquascenic",
+  "Sugar Valley Oxilife",
+  "Sugar Valley Bionet",
+  "Sugar Valley Hidroniser",
+  "Sugar Valley UVScenic",
+  "Sugar Valley Station",
+  "Hayward Aquarite",
+]
+quirks = [
+  "Set the filtration mode to manual on the controller; in other modes it runs its own schedule.",
+  "The controller reports no power: enter the pump's rated power as nominal power.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "pump"
+kind = "load"
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 0x0421
+type = "u16"
+true_when = [1.0]
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 0x0421
+type = "u16"
+scale = 100.0
+percent_of_nominal = true
+
+[[control]]
+control = "switch"
+register = { table = "holding", address = 0x0413, type = "u16" }
