@@ -10,6 +10,7 @@ use openhems_driver::profile::{Profile, ProfileDriver};
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
+pub mod allpowers_ble;
 pub mod apsystems_ecu;
 pub mod base_power;
 pub mod beem;
@@ -336,6 +337,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    AllpowersBle(allpowers_ble::AllpowersBleConfig),
     UgreenBle(ugreen_ble::UgreenBleConfig),
     EcoflowUsb(ecoflow_usb::EcoflowUsbConfig),
     BasePower(base_power::BasePowerConfig),
@@ -728,6 +730,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::AllpowersBle(c) => Box::new(allpowers_ble::AllpowersBle::new(c.clone())),
         DriverConfig::UgreenBle(c) => Box::new(ugreen_ble::UgreenBle::new(c.clone())),
         DriverConfig::EcoflowUsb(c) => Box::new(ecoflow_usb::EcoflowUsb::new(c.clone())),
         DriverConfig::BasePower(c) => {
@@ -3005,6 +3008,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "allpowers_ble",
+        "ALLPOWERS",
+        "Power stations over Bluetooth",
+        &[
+            "ALLPOWERS R600",
+            "ALLPOWERS VOLIX P1800",
+            "ALLPOWERS R1500 LITE",
+            "ALLPOWERS S300",
+        ],
+        &[
+            f("mac", "text", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3737,6 +3755,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "allpowers_ble" => &["battery"],
         "ugreen_ble" => &["battery"],
         "ecoflow_usb" => &["battery", "pv"],
         "base_power" => &["battery", "pv", "grid", "load"],
@@ -4101,6 +4120,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("allpowers bluetooth", "allpowers_ble"),
             ("ugreen powerroam bluetooth", "ugreen_ble"),
             ("ecoflow river 3 usb", "ecoflow_usb"),
             ("base power battery", "base_power"),
