@@ -20,6 +20,7 @@ pub mod besmart;
 pub mod bluetti_ble;
 pub mod bradford_white_connect;
 pub mod bradford_white_wave;
+pub mod braiins_os;
 pub mod bromic;
 pub mod centrometal;
 pub mod charge_amps;
@@ -391,6 +392,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    BraiinsOs(braiins_os::BraiinsOsConfig),
     HeatmiserV3(heatmiser_v3::HeatmiserV3Config),
     Vistapool(vistapool::VistapoolConfig),
     Tolo(tolo::ToloConfig),
@@ -835,6 +837,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::BraiinsOs(c) => Box::new(braiins_os::BraiinsOs::new(c.clone())),
         DriverConfig::HeatmiserV3(c) => Box::new(heatmiser_v3::HeatmiserV3::new(c.clone())),
         DriverConfig::Vistapool(c) => Box::new(vistapool::Vistapool::new(c.clone())),
         DriverConfig::Tolo(c) => Box::new(tolo::Tolo::new(c.clone())),
@@ -4095,6 +4098,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "braiins_os",
+        "Braiins OS",
+        "Bitcoin miners running Braiins OS as a switchable load (pause and resume mining)",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("username", "text", false, Some("root")),
+            f("password", "password", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4887,6 +4901,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "braiins_os" => &["load"],
         "heatmiser_v3" => &["load"],
         "vistapool" => &["load"],
         "tolo" => &["load"],
@@ -5303,6 +5318,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("braiins", "braiins_os"),
             ("heatmiser prt", "heatmiser_v3"),
             ("vistapool", "vistapool"),
             ("tolo sauna", "tolo"),
