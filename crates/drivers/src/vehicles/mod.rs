@@ -25,6 +25,7 @@ pub mod mercedes;
 pub mod myskoda;
 pub mod nio;
 pub mod nissan;
+pub mod nissan_na;
 pub mod niu;
 pub mod octopus;
 pub mod ovms;
@@ -698,6 +699,7 @@ pub fn brand(cfg: &VehicleConfig) -> Result<Box<dyn CloudVehicle>> {
         "tibber" => Box::new(tibber::Tibber::default()),
         "smartcar" => Box::new(smartcar::Smartcar::default()),
         "nio" => Box::new(nio::Nio),
+        "nissan_ca" => Box::new(nissan_na::NissanNa),
         "myskoda" => Box::new(myskoda::MySkoda::default()),
         b if vwgroup::brand(b).is_some() => {
             Box::new(vwgroup::VwGroup::new(vwgroup::brand(b).expect("checked")))

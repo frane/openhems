@@ -410,6 +410,13 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[CLIENT_ID, SECRET, VIN, INTERVAL],
     ),
     (
+        "nissan_ca",
+        "Nissan",
+        "MyNISSAN (Canada)",
+        &["Nissan Leaf", "Nissan Ariya"],
+        &[USER, PASSWORD, VIN_REQ, INTERVAL],
+    ),
+    (
         "nio",
         "NIO",
         "Open Telematics (Europe, own application)",
