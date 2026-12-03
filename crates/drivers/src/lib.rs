@@ -12,6 +12,7 @@ use sha2::Digest;
 
 pub mod apsystems_ecu;
 pub mod bluetti_ble;
+pub mod bromic;
 pub mod charge_amps;
 pub mod chargebig;
 pub mod chargepoint;
@@ -306,6 +307,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Bromic(bromic::BromicConfig),
     Smartbox(smartbox::SmartboxConfig),
     TSmart(tsmart::TSmartConfig),
     Toon(toon::ToonConfig),
@@ -668,6 +670,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Bromic(c) => Box::new(bromic::Bromic::new(c.clone())),
         DriverConfig::Smartbox(c) => Box::new(smartbox::Smartbox::new(c.clone())),
         DriverConfig::TSmart(c) => Box::new(tsmart::TSmart::new(c.clone())),
         DriverConfig::Toon(c) => Box::new(toon::Toon::new(c.clone())),
@@ -2372,6 +2375,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "bromic",
+        "Bromic",
+        "Outdoor heaters through the Smart Heat Link (RS232)",
+        &["Bromic Smart Heat Link"],
+        &[
+            f("device_path", "text", true, None),
+            f("id_location", "number", true, Some("1")),
+            f("controller", "text", false, Some("onoff")),
+            f("rated_power", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3011,6 +3026,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "bromic" => &["load"],
         "smartbox" => &["load"],
         "t_smart" => &["heating_rod"],
         "toon" => &["grid", "pv"],
@@ -3342,6 +3358,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("bromic smart heat link", "bromic"),
             ("helki smartbox heaters", "smartbox"),
             ("t-smart immersion thermostat", "t_smart"),
             ("eneco toon meter", "toon"),

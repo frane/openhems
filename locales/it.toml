@@ -790,6 +790,8 @@
 "p_station_id" = "ID dell'impianto"
 "p_rated_power" = "Potenza nominale (W)"
 "p_unit_id" = "ID dell'unità"
+"p_id_location" = "Posizione ID del telecomando abbinato (da 1 a 50)"
+"p_controller" = "Tipo di comando (onoff o dimmer)"
 "p_client" = "Client dell'app (Base64 id:secret, se non è quello generico)"
 "p_indoor_unit" = "Numero dell'unità interna (da 0 a 63)"
 "p_switch_dp" = "Data point acceso/spento"

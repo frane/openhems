@@ -790,6 +790,8 @@
 "p_station_id" = "ID instalacji"
 "p_rated_power" = "Moc znamionowa (W)"
 "p_unit_id" = "ID jednostki"
+"p_id_location" = "Miejsce ID sparowanego pilota (1 do 50)"
+"p_controller" = "Typ sterownika (onoff lub dimmer)"
 "p_client" = "Klient aplikacji (Base64 id:secret, jeśli nie ogólny)"
 "p_indoor_unit" = "Numer jednostki wewnętrznej (0 do 63)"
 "p_switch_dp" = "Punkt danych wł./wył."

@@ -790,6 +790,8 @@
 "p_station_id" = "ID stanice"
 "p_rated_power" = "Jmenovitý výkon (W)"
 "p_unit_id" = "ID jednotky"
+"p_id_location" = "ID pozice spárovaného ovladače (1 až 50)"
+"p_controller" = "Typ ovladače (onoff nebo dimmer)"
 "p_client" = "Klient aplikace (Base64 id:secret, pokud není obecný)"
 "p_indoor_unit" = "Číslo vnitřní jednotky (0 až 63)"
 "p_switch_dp" = "Datový bod zap./vyp."
