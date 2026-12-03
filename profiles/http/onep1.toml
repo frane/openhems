@@ -1,0 +1,98 @@
+# ONEp1 Energie Manager (P1 dongle) through the ONEp1 cloud API for Home Assistant.
+#
+# GET https://onep1.nl/api/ha/v2/state with the header x-api-key answers {meters: [{power:
+# {consumed_kw, produced_kw, net_kw, phases: [{net_kw, voltage_v, current_a}]}, energy:
+# {consumed_total, produced_total}}]}.
+id = "onep1"
+vendor = "ONEev"
+model = "ONEp1 Energie Manager (cloud)"
+description = "Grid meter: power, per-phase values, energy"
+url = "https://onep1.nl/api/ha"
+poll = "10s"
+products = ["ONEp1 Energie Manager"]
+quirks = [
+  "Needs an API key from the ONEp1 dashboard and an active ONEp1 subscription.",
+  "With several ONEp1 dongles on one account the first one is read.",
+]
+
+[headers]
+x-api-key = "{api_key}"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+channel = "power"
+path = "/v2/state"
+pointer = "/meters/0/power/net_kw"
+scale = 1000.0
+
+[[read]]
+channel = "energy_in"
+path = "/v2/state"
+pointer = "/meters/0/energy/consumed_total"
+scale = 1000.0
+
+[[read]]
+channel = "energy_out"
+path = "/v2/state"
+pointer = "/meters/0/energy/produced_total"
+scale = 1000.0
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/0/net_kw"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/0/voltage_v"
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/0/current_a"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/1/net_kw"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/1/voltage_v"
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/1/current_a"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/2/net_kw"
+scale = 1000.0
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/2/voltage_v"
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+path = "/v2/state"
+pointer = "/meters/0/power/phases/2/current_a"
