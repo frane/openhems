@@ -169,6 +169,7 @@ pub mod vaillant_plus;
 pub mod vaillant_vsmart;
 pub mod vehicle_charger;
 pub mod vehicles;
+pub mod vestel;
 pub mod victron_ble;
 pub mod victron_mk3;
 pub mod volkszaehler_ws;
@@ -364,6 +365,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Vestel(vestel::VestelConfig),
     TclAc(tcl_ac::TclAcConfig),
     HaierSmartAir2(haier_smartair2::HaierSmartAir2Config),
     WfRac(wf_rac::WfRacConfig),
@@ -784,6 +786,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Vestel(c) => Box::new(vestel::Vestel::new(c.clone())),
         DriverConfig::TclAc(c) => Box::new(tcl_ac::TclAc::new(c.clone())),
         DriverConfig::HaierSmartAir2(c) => Box::new(haier_smartair2::HaierSmartAir2::new(c.clone())),
         DriverConfig::WfRac(c) => Box::new(wf_rac::WfRac::new(c.clone(), shared.state_dir.clone())),
@@ -3695,6 +3698,16 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "vestel",
+        "Vestel",
+        "Air conditioners on the Akıllı Yaşam / Evin Aklı app (cloud)",
+        &["Vestel air conditioners (Akıllı Yaşam app)"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4464,6 +4477,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "vestel" => &["heat_pump"],
         "tcl_ac" => &["heat_pump"],
         "haier_smart_air2" => &["heat_pump"],
         "wf_rac" => &["heat_pump"],
@@ -4856,6 +4870,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("vestel air conditioners", "vestel"),
             ("tcl intelligent ac", "tcl_ac"),
             ("haier smartair2", "haier_smart_air2"),
             ("mitsubishi heavy wf-rac", "wf_rac"),
