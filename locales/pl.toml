@@ -875,6 +875,8 @@
 "p_metering_point" = "Punkt poboru (puste dla pierwszego)"
 "p_meter_point" = "Numer punktu poboru jak w portalu"
 "p_mprn" = "Numer punktu poboru (MPRN)"
+"p_supply_number" = "Numer przyłącza"
+"p_tax_number" = "NIP właściciela konta"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

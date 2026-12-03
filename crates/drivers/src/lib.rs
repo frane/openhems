@@ -81,6 +81,7 @@ pub mod haier_evo;
 pub mod haier_smartair2;
 pub mod haipower;
 pub mod heat_meter;
+pub mod hedno;
 pub mod hinen;
 pub mod hisense_ac;
 pub mod homevolt;
@@ -377,6 +378,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Hedno(hedno::HednoConfig),
     EsbNetworks(esb_networks::EsbNetworksConfig),
     Energa(energa::EnergaConfig),
     NetzNoe(netz_noe::NetzNoeConfig),
@@ -808,6 +810,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Hedno(c) => Box::new(hedno::Hedno::new(c.clone())),
         DriverConfig::EsbNetworks(c) => Box::new(esb_networks::EsbNetworks::new(c.clone())),
         DriverConfig::Energa(c) => Box::new(energa::Energa::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::NetzNoe(c) => Box::new(netz_noe::NetzNoe::new(c.clone())),
@@ -3906,6 +3909,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "hedno",
+        "HEDNO",
+        "Smart meter hourly values through the HEDNO (ΔΕΔΔΗΕ) API with a personal token (Greece, delayed)",
+        &[],
+        &[
+            f("token", "password", true, None),
+            f("supply_number", "text", true, None),
+            f("tax_number", "text", true, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4684,6 +4698,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "hedno" => &["grid"],
         "esb_networks" => &["grid"],
         "energa" => &["grid"],
         "netz_noe" => &["grid"],
@@ -5087,6 +5102,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("hedno", "hedno"),
             ("esb networks", "esb_networks"),
             ("energa", "energa"),
             ("netz noe", "netz_noe"),

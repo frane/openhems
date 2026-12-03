@@ -875,6 +875,8 @@
 "p_metering_point" = "Målepunkt (tom for det første)"
 "p_meter_point" = "Målepunktsnummer som i portalen"
 "p_mprn" = "Målepunktsnummer (MPRN)"
+"p_supply_number" = "Forsyningsnummer"
+"p_tax_number" = "Skattenummer for kontoindehaveren"
 "p_server" = "Server"
 "p_interval_min" = "Læs hvert (minutter)"
 "p_command_proxy" = "Adresse på kommandoproxy"

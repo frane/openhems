@@ -875,6 +875,8 @@
 "p_metering_point" = "Zählpunkt (leer für den ersten)"
 "p_meter_point" = "Zählpunktnummer wie im Portal"
 "p_mprn" = "Zählpunktnummer (MPRN)"
+"p_supply_number" = "Versorgungsnummer"
+"p_tax_number" = "Steuernummer des Vertragsinhabers"
 "p_server" = "Server"
 "p_interval_min" = "Abfrage alle (Minuten)"
 "p_command_proxy" = "Adresse des Befehls-Proxys"

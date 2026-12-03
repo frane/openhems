@@ -875,6 +875,8 @@
 "p_metering_point" = "Point de comptage (vide pour le premier)"
 "p_meter_point" = "Numéro du point de comptage comme dans le portail"
 "p_mprn" = "Numéro de point de comptage (MPRN)"
+"p_supply_number" = "Numéro de fourniture"
+"p_tax_number" = "Numéro fiscal du titulaire"
 "p_server" = "Serveur"
 "p_interval_min" = "Lecture toutes les (minutes)"
 "p_command_proxy" = "Adresse du proxy de commandes"

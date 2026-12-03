@@ -875,6 +875,8 @@
 "p_metering_point" = "Punto di prelievo (vuoto per il primo)"
 "p_meter_point" = "Numero del punto di prelievo come nel portale"
 "p_mprn" = "Numero del punto di prelievo (MPRN)"
+"p_supply_number" = "Numero di fornitura"
+"p_tax_number" = "Codice fiscale dell'intestatario"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"

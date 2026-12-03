@@ -875,6 +875,8 @@
 "p_metering_point" = "Käyttöpaikka (tyhjä: ensimmäinen)"
 "p_meter_point" = "Käyttöpaikan numero kuten portaalissa"
 "p_mprn" = "Käyttöpaikan numero (MPRN)"
+"p_supply_number" = "Toimitusnumero"
+"p_tax_number" = "Tilinhaltijan verotunniste"
 "p_server" = "Palvelin"
 "p_interval_min" = "Lue (minuutin) välein"
 "p_command_proxy" = "Komentovälityspalvelimen osoite"
