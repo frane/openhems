@@ -646,6 +646,7 @@
 "p_charger" = "Ladestation-ID"
 "p_connector" = "Ladepunkt"
 "p_prefix" = "Topic-Präfix"
+"p_zone" = "Zonen-ID (HVAC-Gerät)"
 "f_broker_host" = "MQTT-Broker"
 "p_status" = "Status"
 "p_power" = "Leistung"

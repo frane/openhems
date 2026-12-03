@@ -646,6 +646,7 @@
 "p_charger" = "Laadpaal-ID"
 "p_connector" = "Aansluiting"
 "p_prefix" = "Topic-prefix"
+"p_zone" = "Zone-ID (HVAC-apparaat)"
 "f_broker_host" = "MQTT-broker"
 "p_status" = "Status"
 "p_power" = "Vermogen"

@@ -646,6 +646,7 @@
 "p_charger" = "ID del cargador"
 "p_connector" = "Conector"
 "p_prefix" = "Prefijo de los topics"
+"p_zone" = "ID de zona (dispositivo HVAC)"
 "f_broker_host" = "Bróker MQTT"
 "p_status" = "Estado"
 "p_power" = "Potencia"

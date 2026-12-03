@@ -52,6 +52,7 @@ pub mod energyflip;
 pub mod energytrak;
 pub mod ep_cube;
 pub mod esphome;
+pub mod eurevia;
 pub mod evcnet;
 pub mod evduty;
 pub mod evnex;
@@ -351,6 +352,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Eurevia(eurevia::EureviaConfig),
     Naturela(naturela::NaturelaConfig),
     Loex(loex::LoexConfig),
     Besmart(besmart::BesmartConfig),
@@ -758,6 +760,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Eurevia(c) => Box::new(eurevia::Eurevia::new(c.clone())),
         DriverConfig::Naturela(c) => Box::new(naturela::Naturela::new(c.clone())),
         DriverConfig::Loex(c) => Box::new(loex::Loex::new(c.clone())),
         DriverConfig::Besmart(c) => Box::new(besmart::Besmart::new(c.clone())),
@@ -3363,6 +3366,20 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "eurevia_regate",
+        "Eurevia",
+        "reGATE (rSmart) zone thermostat (local MQTT)",
+        &["Eurevia reGATE (rSmart)", "Eurevia reSENS"],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", false, Some("1883")),
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+            f("prefix", "text", false, Some("local")),
+            f("zone", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4132,6 +4149,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "eurevia" => &["heat_pump"],
         "naturela" => &["heat_pump"],
         "loex" => &["sensor"],
         "besmart" => &["heat_pump"],
@@ -4511,6 +4529,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("eurevia", "regate"),
             ("naturela", "pellet burner naturela"),
             ("loex xsmart", "loex"),
             ("riello besmart boiler", "besmart"),

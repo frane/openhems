@@ -646,6 +646,7 @@
 "p_charger" = "ID de la borne"
 "p_connector" = "Connecteur"
 "p_prefix" = "Préfixe des topics"
+"p_zone" = "ID de zone (appareil CVC)"
 "f_broker_host" = "Broker MQTT"
 "p_status" = "État"
 "p_power" = "Puissance"

@@ -646,6 +646,7 @@
 "p_charger" = "Laddar-ID"
 "p_connector" = "Uttag"
 "p_prefix" = "Ämnesprefix"
+"p_zone" = "Zon-ID (HVAC-enhet)"
 "f_broker_host" = "MQTT-broker"
 "p_status" = "Status"
 "p_power" = "Effekt"

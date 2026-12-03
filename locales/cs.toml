@@ -646,6 +646,7 @@
 "p_charger" = "ID nabíječky"
 "p_connector" = "Konektor"
 "p_prefix" = "Předpona témat"
+"p_zone" = "ID zóny (HVAC zařízení)"
 "f_broker_host" = "MQTT broker"
 "p_status" = "Stav"
 "p_power" = "Výkon"

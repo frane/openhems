@@ -646,6 +646,7 @@
 "p_charger" = "Laturin tunnus"
 "p_connector" = "Liitin"
 "p_prefix" = "Aiheen etuliite"
+"p_zone" = "Vyöhykkeen tunnus (HVAC-laite)"
 "f_broker_host" = "MQTT-välittäjä"
 "p_status" = "Tila"
 "p_power" = "Teho"
