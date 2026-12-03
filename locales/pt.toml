@@ -878,6 +878,8 @@
 "p_supply_number" = "Número de fornecimento"
 "p_tax_number" = "NIF do titular"
 "p_energy_id" = "Energy ID"
+"p_cpe" = "CPE do contador (PT…)"
+"p_listen_port" = "Porta local para os envios"
 "p_server" = "Servidor"
 "p_interval_min" = "Ler a cada (minutos)"
 "p_command_proxy" = "Endereço do proxy de comandos"

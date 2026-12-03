@@ -878,6 +878,8 @@
 "p_supply_number" = "Numero di fornitura"
 "p_tax_number" = "Codice fiscale dell'intestatario"
 "p_energy_id" = "Energy ID"
+"p_cpe" = "CPE del contatore (PT…)"
+"p_listen_port" = "Porta locale per gli invii"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"

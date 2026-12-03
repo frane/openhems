@@ -42,6 +42,7 @@ pub mod dlms;
 pub mod duepi_evo;
 pub mod duosida;
 pub mod e3dc_rscp;
+pub mod e_redes;
 pub mod earne;
 pub mod ebus_bus;
 pub mod ecoflow;
@@ -379,6 +380,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    ERedes(e_redes::ERedesConfig),
     Leneda(leneda::LenedaConfig),
     Hedno(hedno::HednoConfig),
     EsbNetworks(esb_networks::EsbNetworksConfig),
@@ -812,6 +814,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::ERedes(c) => Box::new(e_redes::ERedes::new(c.clone())),
         DriverConfig::Leneda(c) => Box::new(leneda::Leneda::new(c.clone())),
         DriverConfig::Hedno(c) => Box::new(hedno::Hedno::new(c.clone())),
         DriverConfig::EsbNetworks(c) => Box::new(esb_networks::EsbNetworks::new(c.clone())),
@@ -3934,6 +3937,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "e_redes",
+        "E-REDES",
+        "Smart Metering Plus: meter readings pushed by E-REDES to a local port (Portugal)",
+        &[],
+        &[
+            f("cpe", "text", true, None),
+            f("listen_port", "number", false, Some("8095")),
+            f("token", "password", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4712,6 +4726,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "e_redes" => &["grid"],
         "leneda" => &["grid"],
         "hedno" => &["grid"],
         "esb_networks" => &["grid"],
@@ -5117,6 +5132,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("e-redes", "e_redes"),
             ("leneda", "leneda"),
             ("hedno", "hedno"),
             ("esb networks", "esb_networks"),

@@ -878,6 +878,8 @@
 "p_supply_number" = "Numer przyłącza"
 "p_tax_number" = "NIP właściciela konta"
 "p_energy_id" = "Energy ID"
+"p_cpe" = "CPE licznika (PT…)"
+"p_listen_port" = "Port lokalny dla przesyłanych danych"
 "p_server" = "Serwer"
 "p_interval_min" = "Odczyt co (minuty)"
 "p_command_proxy" = "Adres proxy poleceń"

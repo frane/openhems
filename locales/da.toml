@@ -878,6 +878,8 @@
 "p_supply_number" = "Forsyningsnummer"
 "p_tax_number" = "Skattenummer for kontoindehaveren"
 "p_energy_id" = "Energy-ID"
+"p_cpe" = "Målerens CPE (PT…)"
+"p_listen_port" = "Lokal port til de tilsendte data"
 "p_server" = "Server"
 "p_interval_min" = "Læs hvert (minutter)"
 "p_command_proxy" = "Adresse på kommandoproxy"

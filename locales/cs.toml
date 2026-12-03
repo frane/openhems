@@ -878,6 +878,8 @@
 "p_supply_number" = "Číslo odběru"
 "p_tax_number" = "DIČ majitele účtu"
 "p_energy_id" = "Energy ID"
+"p_cpe" = "CPE elektroměru (PT…)"
+"p_listen_port" = "Místní port pro zasílaná data"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"
