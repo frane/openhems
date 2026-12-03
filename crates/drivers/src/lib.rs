@@ -43,6 +43,7 @@ pub mod eleven_energy;
 pub mod emporia;
 pub mod energenie;
 pub mod energyflip;
+pub mod energytrak;
 pub mod ep_cube;
 pub mod esphome;
 pub mod evcnet;
@@ -338,6 +339,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Energytrak(energytrak::EnergytrakConfig),
     DjiPowerBle(dji_power_ble::DjiPowerBleConfig),
     AllpowersBle(allpowers_ble::AllpowersBleConfig),
     UgreenBle(ugreen_ble::UgreenBleConfig),
@@ -732,6 +734,9 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Energytrak(c) => {
+            Box::new(energytrak::Energytrak::new(c.clone(), shared.state_dir.clone()))
+        }
         DriverConfig::DjiPowerBle(c) => Box::new(dji_power_ble::DjiPowerBle::new(c.clone())),
         DriverConfig::AllpowersBle(c) => Box::new(allpowers_ble::AllpowersBle::new(c.clone())),
         DriverConfig::UgreenBle(c) => Box::new(ugreen_ble::UgreenBle::new(c.clone())),
@@ -3060,6 +3065,21 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "energytrak",
+        "Briggs & Stratton",
+        "Standby generators through EnergyTrak (paste the sign-in link from the e-mail)",
+        &[
+            "Briggs & Stratton standby generator",
+            "Briggs & Stratton PowerProtect",
+            "Briggs & Stratton Fortress",
+        ],
+        &[
+            f("email", "text", true, None),
+            f("site_id", "text", false, None),
+            f("credentials", "hidden", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3473,6 +3493,10 @@ pub async fn oauth_start(
             .await
             .map_err(|e| e.to_string());
     }
+    if profile == "energytrak" {
+        // The link arrives by e-mail from the EnergyTrak app and is pasted into the form.
+        return Ok((CODE_SIGN_IN.into(), String::new()));
+    }
     if profile == "base_power" {
         let email = params.get("email").map(|p| p.trim()).unwrap_or_default();
         if email.is_empty() {
@@ -3543,6 +3567,12 @@ pub async fn oauth_finish(
             .unwrap_or("https://shiner-us.growatt.com");
         let password = params.get("password").map(String::as_str).unwrap_or_default();
         return growatt_shiner::sign_in_finish(&http, server, get("username"), password, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if profile == "energytrak" {
+        let email = params.get("email").map(|p| p.trim()).unwrap_or_default();
+        return energytrak::sign_in(&http, email, returned)
             .await
             .map_err(|e| e.to_string());
     }
@@ -3812,6 +3842,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "energytrak" => &["meter"],
         "dji_power_ble" => &["battery"],
         "allpowers_ble" => &["battery"],
         "ugreen_ble" => &["battery"],
@@ -4178,6 +4209,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("briggs stratton generator energytrak", "energytrak"),
             ("dji power bluetooth", "dji_power_ble"),
             ("allpowers bluetooth", "allpowers_ble"),
             ("ugreen powerroam bluetooth", "ugreen_ble"),
