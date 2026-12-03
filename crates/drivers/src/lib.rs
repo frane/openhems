@@ -75,6 +75,7 @@ pub mod goodwe_sec1000;
 pub mod gpio;
 pub mod growatt_shiner;
 pub mod haier_evo;
+pub mod haier_smartair2;
 pub mod haipower;
 pub mod heat_meter;
 pub mod hinen;
@@ -362,6 +363,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    HaierSmartAir2(haier_smartair2::HaierSmartAir2Config),
     WfRac(wf_rac::WfRacConfig),
     PoolLab(pool_lab::PoolLabConfig),
     Intellipool(intellipool::IntellipoolConfig),
@@ -780,6 +782,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::HaierSmartAir2(c) => Box::new(haier_smartair2::HaierSmartAir2::new(c.clone())),
         DriverConfig::WfRac(c) => Box::new(wf_rac::WfRac::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::PoolLab(c) => Box::new(pool_lab::PoolLab::new(c.clone())),
         DriverConfig::Intellipool(c) => Box::new(intellipool::Intellipool::new(c.clone())),
@@ -3657,6 +3660,28 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[f("host", "text", true, None)],
     ),
     (
+        "haier_smart_air2",
+        "Haier",
+        "SmartAir2 air conditioner with a byte-layout module, e.g. MK-QTWIFI08 (local)",
+        &["Haier air conditioners (SmartAir2 app)"],
+        &[
+            f("host", "text", true, None),
+            f("mac_address", "text", true, None),
+            f("generation", "fixed", true, Some("v3")),
+        ],
+    ),
+    (
+        "haier_smart_air2",
+        "Haier",
+        "SmartAir2 air conditioner with a word-layout module (local)",
+        &["Haier air conditioners (SmartAir2 app)"],
+        &[
+            f("host", "text", true, None),
+            f("mac_address", "text", true, None),
+            f("generation", "fixed", true, Some("v2")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4426,6 +4451,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "haier_smart_air2" => &["heat_pump"],
         "wf_rac" => &["heat_pump"],
         "pool_lab" => &["load"],
         "intellipool" => &["load"],
@@ -4816,6 +4842,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("haier smartair2", "haier_smart_air2"),
             ("mitsubishi heavy wf-rac", "wf_rac"),
             ("pool lab pl35", "pool_lab"),
             ("pentair intellipool", "intellipool"),
