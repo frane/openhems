@@ -2,10 +2,15 @@
 id = "daikin-homehub"
 vendor = "Daikin"
 model = "HomeHub (SG Ready)"
-description = "Heat pump: power, SG Ready, power limit"
+description = "Heat pump: power, temperatures, compressor, SG Ready, power limit, hot water setpoint"
 products = [
   "Daikin HomeHub (SG Ready)",
+  "Daikin HomeHub EKRHH",
+  "Daikin Altherma 3 (HomeHub)",
   "Daikin Altherma 4 (SG Ready)",
+]
+quirks = [
+  "Register numbers in the HomeHub manual count from 1; temperatures are signed 0.01 °C, power 0.01 kW. 32765 means not available, 32767 not supported.",
 ]
 
 [defaults]
@@ -21,6 +26,66 @@ table = "input"
 address = 50
 type = "i16"
 scale = 10.0
+
+[[read]]
+channel = "active"
+table = "input"
+address = 30
+true_when = [1]
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 40
+type = "i16"
+scale = 0.01
+max_raw = 32764
+
+[[read]]
+channel = "temperature"
+of = "return"
+table = "input"
+address = 41
+type = "i16"
+scale = 0.01
+max_raw = 32764
+
+[[read]]
+channel = "temperature"
+of = "hot_water"
+table = "input"
+address = 42
+type = "i16"
+scale = 0.01
+max_raw = 32764
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 43
+type = "i16"
+scale = 0.01
+max_raw = 32764
+
+[[read]]
+channel = "temperature"
+of = "room"
+table = "input"
+address = 49
+type = "i16"
+scale = 0.01
+max_raw = 32764
+
+[[control]]
+control = "temperature_setpoint"
+of = "hot_water"
+register = { table = "holding", address = 9, type = "i16" }
+scale = 1.0
+min = 30.0
+max = 60.0
+tolerance = 0.5
 
 [[control]]
 control = "sg_ready"
