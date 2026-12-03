@@ -1,0 +1,28 @@
+# Tele Haase NA003.COM-M64 grid and system protection relay (Modbus RTU).
+# Holding registers: 10007 protection state (bits 0..10 trips: over/undervoltage, 10-minute
+# overvoltage, over/underfrequency, rate of change, phase shift, remote shutdown or self
+# test, system error), 10020 frequency (mHz).
+id = "telehaase-na003"
+vendor = "Tele Haase"
+model = "NA003.COM-M64 protection relay"
+description = "Grid protection relay: frequency, trip state"
+products = ["Tele Haase NA003.COM-M64"]
+poll = "10s"
+
+[[assets]]
+key = "relay"
+kind = "sensor"
+
+[[read]]
+channel = "frequency"
+table = "holding"
+address = 10020
+type = "u16"
+scale = 0.001
+
+[[read]]
+channel = "fault_code"
+table = "holding"
+address = 10007
+type = "u16"
+mask = 2047

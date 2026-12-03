@@ -1,0 +1,36 @@
+# HYDAC fluid cooling units (Modbus). Input registers: 1020 outlet temperature,
+# 1021 pump outlet temperature, 1025 ambient temperature (0.01 °C), 1023 flow of
+# circuit 1 (10 ml/min).
+id = "hydac-fluid-cooler"
+vendor = "HYDAC"
+model = "Fluid cooling unit"
+description = "Fluid cooler: temperatures, flow"
+products = ["HYDAC fluid cooling unit"]
+poll = "30s"
+
+[[assets]]
+key = "cooler"
+kind = "load"
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "input"
+address = 1020
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "input"
+address = 1025
+type = "u16"
+scale = 0.01
+
+[[read]]
+channel = "flow"
+table = "input"
+address = 1023
+type = "u16"
+scale = 0.6

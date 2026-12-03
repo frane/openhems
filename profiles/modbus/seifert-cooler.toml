@@ -1,0 +1,52 @@
+# Seifert enclosure cooling units with a Carel controller (Modbus).
+# Holding registers in 0.1 °C: 0 cooling setpoint (writable), 12 control sensor (inside
+# the enclosure), 17 internal air outlet, 18 ambient. 14 faults and warnings (bits 0..11
+# and 15 faults, 12..14 warnings), 15 outputs (bit 3 compressor running).
+id = "seifert-cooler"
+vendor = "Seifert"
+model = "Enclosure cooling unit (Carel controller)"
+description = "Enclosure cooler: temperatures, compressor, faults; cooling setpoint"
+products = ["Seifert enclosure cooling unit"]
+poll = "30s"
+
+[[assets]]
+key = "cooler"
+kind = "load"
+
+[[read]]
+channel = "temperature"
+of = "device"
+table = "holding"
+address = 12
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 18
+type = "i16"
+scale = 0.1
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 15
+type = "u16"
+shift = 3
+mask = 1
+true_when = [1]
+
+[[read]]
+channel = "fault_code"
+table = "holding"
+address = 14
+type = "u16"
+mask = 36863
+
+[[control]]
+control = "temperature_setpoint"
+of = "device"
+register = { table = "holding", address = 0, type = "i16" }
+scale = 0.1
