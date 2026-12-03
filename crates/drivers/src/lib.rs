@@ -24,6 +24,7 @@ pub mod composite;
 pub mod d3net;
 pub mod daikin_hotwater;
 pub mod defa;
+pub mod denkovi;
 pub mod dess;
 pub mod dewarmte;
 pub mod discovery;
@@ -327,6 +328,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Denkovi(denkovi::DenkoviConfig),
     Isypower(isypower::IsypowerConfig),
     Siseli(siseli::SiseliConfig),
     HoymilesCloud(hoymiles_cloud::HoymilesCloudConfig),
@@ -710,6 +712,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Denkovi(c) => Box::new(denkovi::Denkovi::new(c.clone())),
         DriverConfig::Isypower(c) => Box::new(isypower::Isypower::new(c.clone())),
         DriverConfig::Siseli(c) => Box::new(siseli::Siseli::new(c.clone())),
         DriverConfig::HoymilesCloud(c) => Box::new(hoymiles_cloud::HoymilesCloud::new(c.clone())),
@@ -2715,6 +2718,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "denkovi",
+        "Denkovi",
+        "Relay boards over the JSON API (local)",
+        &["Denkovi smartDEN IP", "Denkovi DAEnetIP4"],
+        &[
+            HOST,
+            f("password", "password", false, None),
+            f("outlet", "number", false, Some("1")),
+            f("rated_power", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3390,6 +3405,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "denkovi" => &["load"],
         "isypower" => &["pv", "battery"],
         "siseli" => &["pv", "battery"],
         "hoymiles_cloud" => &["pv", "battery"],
@@ -3745,6 +3761,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("denkovi smartden relay", "denkovi"),
             ("isypower materfrance", "isypower"),
             ("solar of things siseli", "siseli"),
             ("hoymiles s-miles home cloud", "hoymiles_cloud"),
