@@ -101,6 +101,7 @@ pub mod rego;
 pub mod renogy_ble;
 pub mod revpi;
 pub mod rijndael;
+pub mod saj_esolar;
 pub mod samsung_ess;
 pub mod semp;
 pub mod sense;
@@ -321,6 +322,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    SajEsolar(saj_esolar::SajEsolarConfig),
     FoxessCloud(foxess_cloud::FoxessCloudConfig),
     FroniusSolarweb(fronius_solarweb::FroniusSolarwebConfig),
     WegSolar(weg_solar::WegSolarConfig),
@@ -698,6 +700,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::SajEsolar(c) => Box::new(saj_esolar::SajEsolar::new(c.clone())),
         DriverConfig::FoxessCloud(c) => Box::new(foxess_cloud::FoxessCloud::new(c.clone())),
         DriverConfig::FroniusSolarweb(c) => Box::new(fronius_solarweb::FroniusSolarweb::new(c.clone())),
         DriverConfig::WegSolar(c) => Box::new(weg_solar::WegSolar::new(c.clone())),
@@ -2629,6 +2632,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "saj_esolar",
+        "SAJ",
+        "Inverters and H1 storage through the eSolar portal (cloud)",
+        &["SAJ eSolar", "Greenheiss eSolar"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("device_id", "text", false, None),
+            f("server", "text", false, Some("fop.saj-electric.com/saj")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3282,6 +3297,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "saj_esolar" => &["pv", "battery", "grid"],
         "foxess_cloud" => &["pv", "grid", "battery"],
         "fronius_solarweb" => &["pv", "grid", "battery"],
         "weg_solar" => &["pv"],
@@ -3631,6 +3647,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("saj esolar portal", "saj_esolar"),
             ("foxess cloud openapi", "foxess_cloud"),
             ("fronius solar.web query", "fronius_solarweb"),
             ("weg solar portal", "weg_solar"),
