@@ -435,6 +435,14 @@ fn kaifa(items: &[&Data], r: &mut Reading) {
     });
     // The hourly list carries a clock and the energy registers.
     let clock = items.iter().any(|d| matches!(d, Data::Bytes(b) if b.len() == 12));
+    // Wiener Netze customer interface: [serial], clock, A+ A− R+ R− (Wh, varh), P+ P− Q+ Q−.
+    if n.len() == 8 && clock {
+        r.import_wh = Some(n[0]);
+        r.export_wh = Some(n[1]);
+        r.power_w = Some(n[4] - n[5]);
+        r.meter_id = id.next();
+        return;
+    }
     let (phases, energy) = match (n.len(), clock) {
         (6, false) => (1, false),
         (10, true) => (1, true),
@@ -623,6 +631,20 @@ mod tests {
         assert_eq!(r.phase_voltage_v[1], Some(232.0));
         assert_eq!(r.export_wh, Some(89.0));
         assert_eq!(r.meter_id.as_deref(), Some("1ESY"));
+    }
+
+    #[test]
+    fn wiener_netze_list() {
+        let mut d = vec![0x0f, 0x40, 0, 0, 0, 0x00, 0x02, 0x09];
+        d.extend([0x09, 0x0c]);
+        d.extend([0x07, 0xe8, 11, 12, 2, 10, 0, 0, 0, 0xff, 0xc4, 0]);
+        for v in [5_000_000u32, 1_000, 10, 20, 1_200, 0, 5, 0] {
+            d.push(0x06);
+            d.extend(v.to_be_bytes());
+        }
+        let r = apdu_reading(&d, None).unwrap();
+        assert_eq!(r.import_wh, Some(5_000_000.0));
+        assert_eq!(r.power_w, Some(1200.0));
     }
 
     #[test]
