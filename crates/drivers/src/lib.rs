@@ -19,6 +19,7 @@ pub mod chargeu;
 pub mod cognito;
 pub mod comlynx;
 pub mod composite;
+pub mod daikin_hotwater;
 pub mod defa;
 pub mod dess;
 pub mod dewarmte;
@@ -301,6 +302,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    DaikinHotWater(daikin_hotwater::DaikinHotWaterConfig),
     SmartGuard(smartguard::SmartGuardConfig),
     Rego(rego::RegoConfig),
     EsphomeDevice(Box<esphome::EsphomeDeviceConfig>),
@@ -658,6 +660,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::DaikinHotWater(c) => Box::new(daikin_hotwater::DaikinHotWater::new(c.clone())),
         DriverConfig::SmartGuard(c) => Box::new(smartguard::SmartGuard::new(c.clone())),
         DriverConfig::Rego(c) => Box::new(rego::Rego::new(c.clone())),
         DriverConfig::EsphomeDevice(c) => Box::new(esphome::EsphomeDevice::new((**c).clone())),
@@ -2305,6 +2308,13 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST],
     ),
     (
+        "daikin_hot_water",
+        "Daikin",
+        "Heat pump hot water with AirBase controller (local)",
+        &["Daikin AirBase hot water", "Daikin BRP15B61"],
+        &[HOST],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2944,6 +2954,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "daikin_hot_water" => &["heat_pump"],
         "smart_guard" => &["heat_pump"],
         "rego" => &["heat_pump"],
         "esphome_device" => &["grid", "pv", "battery", "load"],
@@ -3270,6 +3281,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("daikin airbase hot water", "daikin_hot_water"),
             ("meier tobler smartguard", "smart_guard"),
             ("rego 600 heat pump", "rego"),
             ("esphome native api", "esphome_device"),
