@@ -544,6 +544,18 @@ pub(crate) mod bluez {
             data: Vec<u8>,
             done: impl Fn(&[u8]) -> bool,
         ) -> Result<Vec<u8>> {
+            self.exchange_as(write_uuid, notify_uuid, data, false, done).await
+        }
+
+        /// As [`Link::exchange`]; `request` writes with a response from the device.
+        pub async fn exchange_as(
+            &self,
+            write_uuid: &str,
+            notify_uuid: &str,
+            data: Vec<u8>,
+            request: bool,
+            done: impl Fn(&[u8]) -> bool,
+        ) -> Result<Vec<u8>> {
             use futures::StreamExt;
             let npath = self.characteristic(notify_uuid).await?;
             let n = proxy(&self.conn, &npath, "org.bluez.GattCharacteristic1").await?;
@@ -553,7 +565,11 @@ pub(crate) mod bluez {
                 let _: () = n.call("StartNotify", &()).await.map_err(err)?;
             }
             if !data.is_empty() {
-                self.write(write_uuid, data).await?;
+                if request {
+                    self.write_request(write_uuid, data).await?;
+                } else {
+                    self.write(write_uuid, data).await?;
+                }
             }
             let mut out = Vec::new();
             let deadline = tokio::time::Instant::now() + Duration::from_secs(5);

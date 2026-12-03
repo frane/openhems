@@ -109,6 +109,7 @@ pub mod victron_ble;
 pub mod victron_mk3;
 pub mod volkszaehler_ws;
 pub mod voltronic;
+pub mod wallbox_bapi;
 pub mod waterkotte;
 pub mod wattpilot;
 pub mod wolf;
@@ -297,6 +298,8 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    WallboxGateway(wallbox_bapi::WallboxGatewayConfig),
+    WallboxBle(wallbox_bapi::WallboxBleConfig),
     ChargePoint(chargepoint::ChargePointConfig),
     ChargeAmps(charge_amps::ChargeAmpsConfig),
     PaceBms(pace_bms::PaceBmsConfig),
@@ -648,6 +651,8 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::WallboxGateway(c) => Box::new(wallbox_bapi::WallboxGateway::new(c.clone())),
+        DriverConfig::WallboxBle(c) => Box::new(wallbox_bapi::WallboxBle::new(c.clone())),
         DriverConfig::ChargePoint(c) => Box::new(chargepoint::ChargePoint::new(c.clone())),
         DriverConfig::ChargeAmps(c) => Box::new(charge_amps::ChargeAmps::new(c.clone())),
         DriverConfig::PaceBms(c) => Box::new(pace_bms::PaceBms::new(c.clone())),
@@ -2195,6 +2200,27 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "wallbox_ble",
+        "Wallbox",
+        "Pulsar over Bluetooth (Linux with BlueZ)",
+        &["Wallbox Pulsar", "Wallbox Pulsar Plus"],
+        &[
+            f("mac", "text", true, None),
+            f("adapter", "text", false, Some("hci0")),
+        ],
+    ),
+    (
+        "wallbox_gateway",
+        "Wallbox",
+        "Pulsar through an ESP32 BLE gateway",
+        &["Wallbox Pulsar", "Wallbox Pulsar Plus"],
+        &[
+            HOST,
+            f("username", "text", false, None),
+            f("password", "password", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2834,6 +2860,8 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "wallbox_gateway" => &["wallbox"],
+        "wallbox_ble" => &["wallbox"],
         "charge_point" => &["wallbox"],
         "charge_amps" => &["wallbox"],
         "pace_bms" => &["battery"],
@@ -3153,6 +3181,8 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("wallbox pulsar gateway", "wallbox_gateway"),
+            ("wallbox pulsar bluetooth", "wallbox_ble"),
             ("chargepoint home flex", "charge_point"),
             ("charge amps", "charge_amps"),
             ("pace bms gobel", "pace_bms"),
