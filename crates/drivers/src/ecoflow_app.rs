@@ -15,10 +15,16 @@
 //! `Header`: `pdata` 1, `enc_type` 6 (1: `pdata` XORed with the low byte of `seq`),
 //! `cmd_func` 8, `cmd_id` 9, `seq` 14.
 //!
-//! Delta 3 generation (Delta 3, Delta 3 Plus/Max, River 3, River 3 Plus): `cmd_func` 254,
-//! `cmd_id` 21 holds floats `pow_in_sum_w` 3, `pow_out_sum_w` 4, `pow_get_pv` 361,
-//! `pow_get_pv2` 70, `cms_batt_soc` 262; it arrives in parts, so the newest value of each
-//! field counts. The battery power is all inputs minus all outputs.
+//! Frames arrive in parts: the newest value of each field counts. By family:
+//! - Delta 3 generation (Delta 3, Delta 3 Plus/Max, River 3, River 3 Plus): 254/21 floats
+//!   `pow_in_sum_w` 3, `pow_out_sum_w` 4, `pow_get_pv` 361, `pow_get_pv2` 70,
+//!   `cms_batt_soc` 262; the battery power is all inputs minus all outputs.
+//! - Stream (BK series): 254/21 battery 518 (positive while charging), state of charge
+//!   262, solar strings 361, 70, 996, 997, home 516.
+//! - OCEAN Pro and Smart Panel 40: 254/21 grid 515 (positive while importing), home 516,
+//!   solar 517, battery 518 (positive while charging), state of charge 262.
+//! - Ocean 2: 254/39, flow block 87 (else 7): home 1, grid 2 (positive while importing),
+//!   solar 3, battery 4 (positive while charging); state of charge 65.17.
 
 use aes::cipher::{BlockEncrypt, KeyInit};
 use async_trait::async_trait;
@@ -199,46 +205,138 @@ pub fn headers(frame: &[u8]) -> Vec<(u64, u64, Vec<u8>)> {
     out
 }
 
-/// Fields of a family: (cmd_func, cmd_id) and the field numbers of input sum, output sum,
-/// solar inputs and state of charge (floats).
+/// One value: (cmd_func, cmd_id) and the field path through nested messages.
+pub type Path = (u64, u64, &'static [u64]);
+
+/// Where a family keeps its values. Lists name alternatives, the first present counts;
+/// `pv` paths are summed.
 pub struct Fields {
-    pub cmd: (u64, u64),
-    pub input: u64,
-    pub output: u64,
-    pub pv: &'static [u64],
-    pub soc: u64,
+    /// All inputs and all outputs (W); the battery is the difference.
+    pub net: Option<(Path, Path)>,
+    /// Battery power (W, positive while charging).
+    pub battery: &'static [Path],
+    pub soc: &'static [Path],
+    pub pv: &'static [Path],
+    /// Grid power (W, positive while importing).
+    pub grid: &'static [Path],
+    pub home: &'static [Path],
 }
 
+const NONE: Fields = Fields {
+    net: None,
+    battery: &[],
+    soc: &[],
+    pv: &[],
+    grid: &[],
+    home: &[],
+};
+
 pub fn fields_of(family: &str) -> Option<Fields> {
-    match family {
-        "delta3" => Some(Fields {
-            cmd: (254, 21),
-            input: 3,
-            output: 4,
-            pv: &[361, 70],
-            soc: 262,
-        }),
-        _ => None,
+    Some(match family {
+        // Delta 3, River 3
+        "delta3" => Fields {
+            net: Some(((254, 21, &[3]), (254, 21, &[4]))),
+            soc: &[(254, 21, &[262])],
+            pv: &[(254, 21, &[361]), (254, 21, &[70])],
+            ..NONE
+        },
+        // Stream (BK series): battery and home as the app's flow shows them.
+        "stream" => Fields {
+            battery: &[(254, 21, &[518])],
+            soc: &[(254, 21, &[262])],
+            pv: &[
+                (254, 21, &[361]),
+                (254, 21, &[70]),
+                (254, 21, &[996]),
+                (254, 21, &[997]),
+            ],
+            home: &[(254, 21, &[516])],
+            ..NONE
+        },
+        // OCEAN Pro, Smart Panel 40: system totals.
+        "cms" => Fields {
+            grid: &[(254, 21, &[515])],
+            home: &[(254, 21, &[516])],
+            pv: &[(254, 21, &[517])],
+            battery: &[(254, 21, &[518])],
+            soc: &[(254, 21, &[262])],
+            ..NONE
+        },
+        // Ocean 2: flow block 87, else 7.
+        "ocean2" => Fields {
+            home: &[(254, 39, &[87, 1]), (254, 39, &[7, 1])],
+            grid: &[(254, 39, &[87, 2]), (254, 39, &[7, 2])],
+            pv: &[(254, 39, &[87, 3])],
+            battery: &[(254, 39, &[87, 4]), (254, 39, &[7, 4])],
+            soc: &[(254, 39, &[65, 17])],
+            ..NONE
+        },
+        _ => return None,
+    })
+}
+
+impl Fields {
+    fn paths(&self) -> Vec<Path> {
+        let mut v: Vec<Path> = self.net.iter().flat_map(|(a, b)| [*a, *b]).collect();
+        for l in [self.battery, self.soc, self.pv, self.grid, self.home] {
+            v.extend_from_slice(l);
+        }
+        v
     }
 }
 
-/// Puts the values of a frame into `state` (field number → value).
-pub fn absorb(f: &Fields, frame: &[u8], state: &mut BTreeMap<u64, f64>) {
-    for (func, id, p) in headers(frame) {
-        if (func, id) != f.cmd {
+fn scalar(b: &[u8], path: &[u64]) -> Option<f64> {
+    let (first, rest) = path.split_first()?;
+    let mut found = None;
+    for (n, f) in fields(b) {
+        if n != *first {
             continue;
         }
-        for (n, v) in fields(&p) {
-            if let F::F32(x) = v {
-                state.insert(n, f64::from(x));
+        found = match (f, rest.is_empty()) {
+            (F::F32(x), true) => Some(f64::from(x)),
+            (F::V(v), true) => Some(v as i64 as f64),
+            (F::B(sub), false) => scalar(sub, rest),
+            _ => None,
+        }
+        .or(found);
+    }
+    found
+}
+
+/// Puts the values of a frame into `state` (incremental frames: a missing field keeps
+/// its last value).
+pub fn absorb(f: &Fields, frame: &[u8], state: &mut BTreeMap<String, f64>) {
+    let wanted = f.paths();
+    for (func, id, p) in headers(frame) {
+        for (wf, wi, path) in &wanted {
+            if (func, id) == (*wf, *wi)
+                && let Some(v) = scalar(&p, path)
+            {
+                state.insert(key(&(*wf, *wi, path)), v);
             }
         }
     }
 }
 
+fn key(p: &Path) -> String {
+    format!("{}/{}/{:?}", p.0, p.1, p.2)
+}
+
+/// (battery, state of charge, PV, grid, home) from the collected values.
+pub fn values(f: &Fields, s: &BTreeMap<String, f64>) -> [Option<f64>; 5] {
+    let first = |l: &[Path]| l.iter().find_map(|p| s.get(&key(p)).copied());
+    let battery = match f.net {
+        Some((i, o)) => s.get(&key(&i)).zip(s.get(&key(&o))).map(|(i, o)| i - o),
+        None => first(f.battery),
+    };
+    let pvs: Vec<f64> = f.pv.iter().filter_map(|p| s.get(&key(p)).copied()).collect();
+    let pv = (!pvs.is_empty()).then(|| pvs.iter().sum());
+    [battery, first(f.soc), pv, first(f.grid), first(f.home)]
+}
+
 // ---------------------------------------------------------------------------- driver
 
-type State = Arc<Mutex<BTreeMap<u64, f64>>>;
+type State = Arc<Mutex<BTreeMap<String, f64>>>;
 
 pub struct EcoflowApp {
     cfg: EcoflowAppConfig,
@@ -377,6 +475,16 @@ impl Driver for EcoflowApp {
                     kind: AssetKind::Pv,
                     capabilities: vec![Capability::Reads(Channel::Power)],
                 },
+                AssetDescription {
+                    key: "grid".into(),
+                    kind: AssetKind::Grid,
+                    capabilities: vec![Capability::Reads(Channel::Power)],
+                },
+                AssetDescription {
+                    key: "load".into(),
+                    kind: AssetKind::Load,
+                    capabilities: vec![Capability::Reads(Channel::Power)],
+                },
             ],
         }
     }
@@ -393,32 +501,29 @@ impl Driver for EcoflowApp {
         self.start(cx).await?;
         let f = fields_of(&self.cfg.family).expect("checked");
         let s = self.state.lock().map(|s| s.clone()).unwrap_or_default();
+        let [battery, soc, pv, grid, home] = values(&f, &s);
         let now = cx.now();
+        let w = |x: f64| Value::Power(Power::watts(x));
         let mut out = Vec::new();
-        if let (Some(i), Some(o)) = (s.get(&f.input), s.get(&f.output)) {
-            out.push(ChannelUpdate::new(
-                "battery",
-                Channel::Power,
-                Value::Power(Power::watts(i - o)),
-                now,
-            ));
+        if let Some(x) = battery {
+            out.push(ChannelUpdate::new("battery", Channel::Power, w(x), now));
         }
-        if let Some(p) = s.get(&f.soc) {
+        if let Some(p) = soc {
             out.push(ChannelUpdate::new(
                 "battery",
                 Channel::Soc,
-                Value::Soc(Soc::percent(*p)),
+                Value::Soc(Soc::percent(p)),
                 now,
             ));
         }
-        let pv: Vec<f64> = f.pv.iter().filter_map(|n| s.get(n).copied()).collect();
-        if !pv.is_empty() {
-            out.push(ChannelUpdate::new(
-                "pv",
-                Channel::Power,
-                Value::Power(Power::watts(-pv.iter().sum::<f64>().abs())),
-                now,
-            ));
+        if let Some(x) = pv {
+            out.push(ChannelUpdate::new("pv", Channel::Power, w(-x.abs()), now));
+        }
+        if let Some(x) = grid {
+            out.push(ChannelUpdate::new("grid", Channel::Power, w(x), now));
+        }
+        if let Some(x) = home {
+            out.push(ChannelUpdate::new("load", Channel::Power, w(x.abs()), now));
         }
         Ok(out)
     }
@@ -476,9 +581,18 @@ mod tests {
         let frame = ld(1, &header);
         let mut s = BTreeMap::new();
         absorb(&fields_of("delta3").unwrap(), &frame, &mut s);
+        let f = fields_of("delta3").unwrap();
+        assert_eq!(values(&f, &s), [Some(380.0), Some(64.0), Some(300.0), None, None]);
+        // Ocean 2: nested flow block.
+        let flow = [f32f(1, 900.0), f32f(2, -200.0), f32f(3, 1500.0), f32f(4, 400.0)].concat();
+        let p = [ld(87, &flow), ld(65, &f32f(17, 55.0))].concat();
+        let header = [ld(1, &p), vec![8 << 3, 254, 1, 9 << 3, 39]].concat();
+        let o = fields_of("ocean2").unwrap();
+        let mut s = BTreeMap::new();
+        absorb(&o, &ld(1, &header), &mut s);
         assert_eq!(
-            (s.get(&3), s.get(&4), s.get(&361), s.get(&262)),
-            (Some(&500.0), Some(&120.0), Some(&300.0), Some(&64.0))
+            values(&o, &s),
+            [Some(400.0), Some(55.0), Some(1500.0), Some(-200.0), Some(900.0)]
         );
         let id = client_id("123", 1700000000000);
         assert!(id.starts_with("WEB_") && id.contains("_123_") && id.len() > 100);
