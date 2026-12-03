@@ -1,0 +1,91 @@
+# Remeha boilers and heat pumps with the GTW-08 Modbus interface (Modbus RTU, directly or
+# through an RS485-to-network converter).
+id = "remeha-gtw08"
+vendor = "Remeha"
+model = "GTW-08 Modbus interface"
+description = "Boiler or heat pump: status, outdoor, flow and return temperatures, produced heat, energy used"
+unit = 100
+poll = "30s"
+products = [
+  "Remeha Azorra Ace",
+  "Remeha Confida 40 / 10",
+  "Remeha Confida 50E",
+  "Remeha Elga Ace",
+  "Remeha Elga Ace MB",
+  "Remeha Eria Tower",
+  "Remeha Eria Tower Ace (S)",
+  "Remeha Gas 220 Ace",
+  "Remeha Gas 320/620 Ace",
+  "Remeha Hera Condens HC 3-32",
+  "Remeha Mercuria",
+  "Remeha Mercuria Ace",
+  "Remeha Mercuria Ace MB",
+  "Remeha miTerra",
+  "Remeha miTerra plus",
+  "Remeha Quinta Ace 65",
+  "Remeha Quinta Ace 160",
+]
+quirks = [
+  "Holding registers: 384 outdoor, 400 flow, 401 return temperature (signed, 0.01 °C), 411 appliance status, 439 total energy used (kWh), 460 produced heat (0.001 kW).",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "heat_pump"
+kind = "heat_pump"
+
+[[read]]
+channel = "status"
+table = "holding"
+address = 411
+mask = 255
+labels = { "0" = "standby", "1" = "heat demand", "2" = "generator start", "3" = "heating", "4" = "hot water", "5" = "generator stop", "6" = "pump post run", "7" = "cooling", "8" = "controlled shutdown", "9" = "start prevention", "10" = "locking mode", "15" = "manual heat demand", "16" = "frost protection", "17" = "venting" }
+
+[[read]]
+channel = "active"
+table = "holding"
+address = 411
+mask = 255
+true_when = [3, 4, 7]
+
+[[read]]
+channel = "temperature"
+of = "outdoor"
+table = "holding"
+address = 384
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "temperature"
+of = "flow"
+table = "holding"
+address = 400
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "temperature"
+of = "return"
+table = "holding"
+address = 401
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "heat_power"
+table = "holding"
+address = 460
+type = "u32"
+scale = 1.0
+max_raw = 4294967294
+
+[[read]]
+channel = "energy_in"
+table = "holding"
+address = 439
+type = "u32"
+scale = 1000.0
+max_raw = 4294967294
