@@ -1,0 +1,90 @@
+# FranklinWH aGate (aPower batteries) over Modbus TCP.
+#
+# SunSpec DER models at fixed addresses with scale factors in the same model:
+# model 701 (data from 72): grid power 80 (i16, + drawn), voltage 86, frequency 87, scale
+# factors 184 (V), 185 (Hz), 186 (W); model 713 (from 1035): state of charge 1037, scale
+# factor 1041; model 714 (from 1042): battery DC power 1048 (i16, + discharging), scale
+# factor 1059. FranklinWH registers: PV power 15502 (u16, W; 0xFFFF without a reading),
+# operating mode 15507 (1 emergency backup, 2 self-consumption, 3 time of use),
+# self-consumption reserve 15508 (%).
+id = "franklinwh-agate"
+vendor = "FranklinWH"
+model = "aGate (Modbus TCP)"
+description = "Grid, PV, battery: power, state of charge; operating mode"
+unit = 0
+poll = "10s"
+products = ["FranklinWH aGate", "FranklinWH aPower"]
+quirks = [
+  "Writing the operating mode needs the installer-level Modbus unlock; without it the aGate keeps its mode.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+asset = "grid"
+channel = "power"
+table = "holding"
+address = 80
+type = "i16"
+exponent = { table = "holding", address = 186 }
+
+[[read]]
+asset = "grid"
+channel = "phase_voltage"
+of = "l1"
+table = "holding"
+address = 86
+type = "u16"
+exponent = { table = "holding", address = 184 }
+
+[[read]]
+asset = "grid"
+channel = "frequency"
+table = "holding"
+address = 87
+type = "u16"
+exponent = { table = "holding", address = 185 }
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 15502
+type = "u16"
+
+[[read]]
+asset = "battery"
+channel = "power"
+table = "holding"
+address = 1048
+type = "i16"
+negate = true
+exponent = { table = "holding", address = 1059 }
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 1037
+type = "u16"
+exponent = { table = "holding", address = 1041 }
+
+[[control]]
+asset = "battery"
+control = "mode"
+register = { table = "holding", address = 15507 }
+values = { emergency_backup = 1, self_consumption = 2, time_of_use = 3 }
+release = "self_consumption"
