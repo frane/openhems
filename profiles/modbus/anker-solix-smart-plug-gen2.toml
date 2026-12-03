@@ -1,0 +1,43 @@
+# Anker SOLIX Smart Plug Gen 2 over Modbus TCP (firmware 0.0.8.4 or later).
+#
+# Input registers: power 30030 (0.1 W), voltage 30031 (0.1 V), current 30032 (0.01 A),
+# energy 30033 (u32, 0.001 kWh). Holding register 30047 switches the outlet (0 off, 1 on).
+id = "anker-solix-smart-plug-gen2"
+vendor = "Anker"
+model = "SOLIX Smart Plug Gen 2"
+description = "Smart plug: power, energy, switch"
+unit = 1
+poll = "5s"
+products = ["Anker SOLIX Smart Plug Gen 2"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "plug"
+kind = "load"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 30030
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 30033
+type = "u32"
+every = 12
+
+[[read]]
+channel = "switch_state"
+table = "input"
+address = 30029
+type = "u16"
+
+[[control]]
+control = "switch"
+register = { table = "holding", address = 30047 }
+release = true

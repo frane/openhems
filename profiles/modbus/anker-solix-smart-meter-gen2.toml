@@ -1,0 +1,110 @@
+# Anker SOLIX Smart Meter Gen 2 over Modbus TCP (main current transformers).
+#
+# Input registers: voltages 10632..10634 (0.1 V), currents 10635..10637 (i16, 0.01 A),
+# power per phase 10638/10640/10642 and total 10644 (i32, W); energy forward 10656 and
+# reverse 10664 (u32, 0.1 kWh).
+id = "anker-solix-smart-meter-gen2"
+vendor = "Anker"
+model = "SOLIX Smart Meter Gen 2"
+description = "Grid meter: power, per-phase values, energy"
+unit = 1
+poll = "5s"
+products = ["Anker SOLIX Smart Meter Gen 2"]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "meter"
+kind = "grid"
+
+[[read]]
+channel = "power"
+table = "input"
+address = 10644
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l1"
+table = "input"
+address = 10638
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l2"
+table = "input"
+address = 10640
+type = "i32"
+
+[[read]]
+channel = "phase_power"
+of = "l3"
+table = "input"
+address = 10642
+type = "i32"
+
+[[read]]
+channel = "phase_voltage"
+of = "l1"
+table = "input"
+address = 10632
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l2"
+table = "input"
+address = 10633
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "phase_voltage"
+of = "l3"
+table = "input"
+address = 10634
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "phase_current"
+of = "l1"
+table = "input"
+address = 10635
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l2"
+table = "input"
+address = 10636
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "phase_current"
+of = "l3"
+table = "input"
+address = 10637
+type = "i16"
+scale = 0.01
+
+[[read]]
+channel = "energy_in"
+table = "input"
+address = 10656
+type = "u32"
+scale = 100.0
+every = 10
+
+[[read]]
+channel = "energy_out"
+table = "input"
+address = 10664
+type = "u32"
+scale = 100.0
+every = 10

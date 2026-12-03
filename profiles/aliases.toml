@@ -47,7 +47,7 @@ products = ["Amperfied Wallbox connect.business", "Amperfied Wallbox connect.hom
 products = ["amsleser.no Pow-K", "amsleser.no Pow-P1", "amsleser.no Pow-U"]
 
 ["anker-solix-solarbank-max-ac"]
-products = ["Anker SOLIX Solarbank Max AC"]
+products = ["Anker SOLIX Solarbank Max AC", "Anker SOLIX Solarbank Max", "Anker SOLIX XE AC", "Anker SOLIX XE", "Anker SOLIX Solarbank 4 E5000 Pro"]
 
 ["anker-solix-x1"]
 products = ["Anker SOLIX X1 Hybrid Inverter"]
