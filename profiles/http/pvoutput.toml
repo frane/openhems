@@ -1,0 +1,44 @@
+# PVOutput: the live output a PV system uploads to pvoutput.org, read back with the
+# system's read-only API key.
+#
+# GET /service/r2/getstatus.jsp with the headers X-Pvoutput-Apikey and X-Pvoutput-SystemId
+# answers one CSV line: date, time, energy generated today (Wh), power generated (W), energy
+# consumed today, power consumed (W), normalised output, temperature, voltage.
+id = "pvoutput"
+vendor = "PVOutput"
+model = "PV system on pvoutput.org"
+description = "PV and consumption power as uploaded to PVOutput"
+url = "https://pvoutput.org/service/r2"
+poll = "5m"
+products = ["PVOutput"]
+quirks = [
+  "Enter the API key (read-only is enough) and the system ID from the PVOutput settings.",
+  "PVOutput shows what the system uploads, usually in five-minute steps.",
+]
+
+[headers]
+"X-Pvoutput-Apikey" = "{api_key}"
+"X-Pvoutput-SystemId" = "{system_id}"
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "house"
+kind = "load"
+
+[[read]]
+asset = "pv"
+channel = "power"
+path = "/getstatus.jsp"
+pointer = ""
+regex = '^[^,]*,[^,]*,[^,]*,([0-9.]+)'
+negate = true
+
+[[read]]
+asset = "house"
+channel = "power"
+path = "/getstatus.jsp"
+pointer = ""
+regex = '^[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,([0-9.]+)'

@@ -885,6 +885,7 @@
 "p_dial_code" = "Mezinárodní předvolba účtu (např. 66)"
 "p_battery_id" = "ID baterie (prázdné pro první baterii)"
 "p_heat_pump_id" = "ID tepelného čerpadla"
+"p_system_id" = "ID systému"
 "p_server" = "Server"
 "p_interval_min" = "Číst každých (minut)"
 "p_command_proxy" = "Adresa proxy pro příkazy"

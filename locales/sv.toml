@@ -885,6 +885,7 @@
 "p_dial_code" = "Kontots landsnummer (t.ex. 66)"
 "p_battery_id" = "Batteri-ID (tomt för det första batteriet)"
 "p_heat_pump_id" = "Värmepumps-ID"
+"p_system_id" = "System-ID"
 "p_server" = "Server"
 "p_interval_min" = "Läs var (minuter)"
 "p_command_proxy" = "Adress till kommandoproxy"

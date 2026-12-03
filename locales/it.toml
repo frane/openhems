@@ -885,6 +885,7 @@
 "p_dial_code" = "Prefisso internazionale dell'account (es. 66)"
 "p_battery_id" = "ID della batteria (vuoto per la prima)"
 "p_heat_pump_id" = "ID della pompa di calore"
+"p_system_id" = "ID del sistema"
 "p_server" = "Server"
 "p_interval_min" = "Lettura ogni (minuti)"
 "p_command_proxy" = "Indirizzo del proxy comandi"
