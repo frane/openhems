@@ -1,0 +1,31 @@
+# F&F (Filipowski) MR-AO-1: four analog voltage outputs (0..10 V) over Modbus TCP, unit
+# 100 by default. Output n at holding register 3000 + n - 1, in 0.1 V (100 = 10 V). Used
+# to drive a load that takes a 0..10 V power signal (heating rods, power controllers).
+id = "ff-mr-ao-1"
+vendor = "F&F"
+model = "MR-AO-1 analog output"
+description = "Load driven by a 0..10 V signal: power setpoint"
+products = ["F&F MR-AO-1", "Filipowski MR-AO-1"]
+unit = 100
+poll = "10s"
+quirks = [
+  "Each output is a circuit (1..4): choose the output the load is wired to.",
+  "Enter the load's power at 10 V as nominal power; the output is set in proportion.",
+]
+
+[circuits]
+count = 4
+stride = 1
+
+[[assets]]
+key = "load"
+kind = "load"
+
+[[control]]
+asset = "load"
+control = "power_setpoint"
+register = { table = "holding", address = 3000, type = "u16" }
+percent_of_nominal = true
+scale = 1.0
+min = 0.0
+release = 0.0
