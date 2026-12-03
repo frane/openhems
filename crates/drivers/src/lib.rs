@@ -33,6 +33,7 @@ pub mod eebus;
 pub mod energenie;
 pub mod energyflip;
 pub mod ep_cube;
+pub mod esphome;
 pub mod evcnet;
 pub mod evduty;
 pub mod evnex;
@@ -298,6 +299,8 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    EsphomeDevice(Box<esphome::EsphomeDeviceConfig>),
+    EsphomeTesla(esphome::EsphomeTeslaConfig),
     WallboxGateway(wallbox_bapi::WallboxGatewayConfig),
     WallboxBle(wallbox_bapi::WallboxBleConfig),
     ChargePoint(chargepoint::ChargePointConfig),
@@ -651,6 +654,8 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::EsphomeDevice(c) => Box::new(esphome::EsphomeDevice::new((**c).clone())),
+        DriverConfig::EsphomeTesla(c) => Box::new(esphome::EsphomeTesla::new(c.clone())),
         DriverConfig::WallboxGateway(c) => Box::new(wallbox_bapi::WallboxGateway::new(c.clone())),
         DriverConfig::WallboxBle(c) => Box::new(wallbox_bapi::WallboxBle::new(c.clone())),
         DriverConfig::ChargePoint(c) => Box::new(chargepoint::ChargePoint::new(c.clone())),
@@ -2221,6 +2226,38 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "esphome_tesla",
+        "Tesla",
+        "Vehicle over Bluetooth through an ESP32 with ESPHome Tesla BLE",
+        &["ESPHome Tesla BLE (Tesla vehicles)"],
+        &[
+            HOST,
+            f("port", "number", false, Some("6053")),
+            f("api_key", "password", false, None),
+            f("password", "password", false, None),
+        ],
+    ),
+    (
+        "esphome_device",
+        "ESPHome",
+        "Any device with ESPHome (native API)",
+        &["ESPHome devices"],
+        &[
+            HOST,
+            f("port", "number", false, Some("6053")),
+            f("api_key", "password", false, None),
+            f("password", "password", false, None),
+            f("asset_kind", "text", false, Some("grid")),
+            f("power_entity", "text", false, None),
+            f("power_unit", "text", false, Some("W")),
+            f("negate", "bool", false, None),
+            f("soc_entity", "text", false, None),
+            f("energy_in_entity", "text", false, None),
+            f("energy_out_entity", "text", false, None),
+            f("switch_entity", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2860,6 +2897,8 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "esphome_device" => &["grid", "pv", "battery", "load"],
+        "esphome_tesla" => &["wallbox"],
         "wallbox_gateway" => &["wallbox"],
         "wallbox_ble" => &["wallbox"],
         "charge_point" => &["wallbox"],
@@ -3181,6 +3220,8 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("esphome native api", "esphome_device"),
+            ("tesla esphome bluetooth", "esphome_tesla"),
             ("wallbox pulsar gateway", "wallbox_gateway"),
             ("wallbox pulsar bluetooth", "wallbox_ble"),
             ("chargepoint home flex", "charge_point"),
