@@ -1,5 +1,6 @@
-//! Vehicles through connectedcars.io (e.g. Volkswagen Australia's app), with the device
-//! token of the app.
+//! Vehicles through connectedcars.io (e.g. Volkswagen Australia's GoConnect app), with the
+//! device token of the app or the account's e-mail and password
+//! (`POST auth-api.<server>/auth/login/deviceToken` or `.../auth/login/email/password`).
 
 use async_trait::async_trait;
 use openhems_driver::{Error, Result};
@@ -34,11 +35,22 @@ impl ConnectedCars {
             return Ok(t);
         }
         let (d, ns, dt) = (Self::domain(cx), Self::namespace(cx), cx.cfg.token.clone());
+        // The device token of the app, or else the account's e-mail and password.
+        let (path, body) = if !dt.is_empty() {
+            ("deviceToken", serde_json::json!({ "deviceToken": dt }))
+        } else if !cx.cfg.user.is_empty() {
+            (
+                "email/password",
+                serde_json::json!({ "email": cx.cfg.user.trim(), "password": cx.cfg.password }),
+            )
+        } else {
+            return Err(Error::Config("device token or e-mail and password needed".into()));
+        };
         let v = cx
             .json(
-                Request::post(format!("https://auth-api.{d}/auth/login/deviceToken"))
+                Request::post(format!("https://auth-api.{d}/auth/login/{path}"))
                     .header("X-Organization-Namespace", ns)
-                    .json(&serde_json::json!({ "deviceToken": dt })),
+                    .json(&body),
             )
             .await?;
         let t = v["token"]

@@ -468,9 +468,11 @@ pub const CATALOG: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         "connected_cars",
         "connectedcars.io",
         "Connected Cars",
-        &["Volkswagen Australia app"],
+        &["Volkswagen Australia app", "Volkswagen GoConnect"],
         &[
-            f("token", "password", true, None),
+            f("user", "text", false, None),
+            f("password", "password", false, None),
+            f("token", "password", false, None),
             VIN,
             f("server", "text", false, Some("au1.connectedcars.io")),
             f("account", "text", false, Some("vwaustralia:app")),
