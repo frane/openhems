@@ -1,0 +1,93 @@
+# EcoFlow STREAM 5000 and STREAM AC 5000 over local Modbus TCP (firmware 1.1.7.28 or later).
+#
+# Register map of the manufacturer: address = 40001 + offset, 32-bit values and floats with
+# the high word first. 0x020A system PV power (W), 0x020E system SoC (%), energy totals in
+# kWh: 0x0870 grid import, 0x0880 grid export, 0x08B0 battery charge, 0x08C0 battery
+# discharge, 0x08D0 solar. 0x025F is a heartbeat the device wants at least once a minute
+# while a client is connected. The map gives no sign for the system grid and battery power
+# (0x0208, 0x020C) nor for the target power registers, so these are not used.
+id = "ecoflow-stream-5000"
+vendor = "EcoFlow"
+model = "STREAM 5000 / AC 5000 (Modbus TCP)"
+description = "PV power, state of charge, grid and battery energy"
+word_order = "big"
+products = ["EcoFlow STREAM 5000", "EcoFlow STREAM AC 5000"]
+quirks = [
+  "Switch on Modbus TCP in the EcoFlow app under Energy management, Device integration, Third-party control.",
+  "With several units in one system, connect to the master unit.",
+  "Grid and battery power are not read: the register map does not state their sign. Use a separate grid meter.",
+]
+
+[defaults]
+port = 502
+
+[keepalive]
+every = "20s"
+writes = [{ table = "holding", address = 40608, value = 1 }]
+
+[[assets]]
+key = "pv"
+kind = "pv"
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[assets]]
+key = "grid"
+kind = "grid"
+
+[[read]]
+asset = "pv"
+channel = "power"
+table = "holding"
+address = 40523
+type = "f32"
+negate = true
+
+[[read]]
+asset = "pv"
+channel = "energy_out"
+table = "holding"
+address = 42257
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "soc"
+table = "holding"
+address = 40527
+type = "u16"
+
+[[read]]
+asset = "battery"
+channel = "energy_in"
+table = "holding"
+address = 42225
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "battery"
+channel = "energy_out"
+table = "holding"
+address = 42241
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_in"
+table = "holding"
+address = 42161
+type = "f32"
+scale = 1000.0
+
+[[read]]
+asset = "grid"
+channel = "energy_out"
+table = "holding"
+address = 42177
+type = "f32"
+scale = 1000.0
