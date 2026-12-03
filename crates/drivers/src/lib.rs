@@ -3178,6 +3178,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "ecoflow_app",
+        "EcoFlow",
+        "PowerPulse 2 wallbox through the EcoFlow app connection (account)",
+        &["EcoFlow PowerPulse 2"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", true, None),
+            f("family", "fixed", true, Some("powerpulse")),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3881,6 +3893,14 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         && e.driver == "eebus"
     {
         return vec![k.into()];
+    }
+    if e.driver == "ecoflow_app"
+        && e
+            .fields
+            .iter()
+            .any(|f| f.key == "family" && f.default == Some("powerpulse"))
+    {
+        return vec!["wallbox".into()];
     }
     // EcoFlow portable families: a station brings a battery (and solar inputs), the plug a
     // load.

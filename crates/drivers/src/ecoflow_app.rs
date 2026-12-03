@@ -27,6 +27,7 @@
 //!   11.8) and in W (solar 11.9), state of charge 11.5, meter 15.3 or 16.16 (positive while
 //!   drawing), battery from the flows 12.x: into 7 (grid), 2, 9, 15 (solar), out 4 (home),
 //!   5 (grid), 19 (socket).
+//! - PowerPulse 2 wallbox: 2/33, charging power 8.4 (W), energy counter 44 (Wh).
 //! - Ocean 2: 254/39, flow block 87 (else 7): home 1, grid 2 (positive while importing),
 //!   solar 3, battery 4 (positive while charging); state of charge 65.17.
 
@@ -36,7 +37,7 @@ use md5::{Digest, Md5};
 use openhems_driver::{AssetDescription, ChannelUpdate, DeviceDescription, Driver, DriverCx, Error, Result};
 use openhems_http::Request;
 use openhems_model::{ApplyOutcome, AssetKind, Capability, Channel, Control, Value};
-use openhems_units::{Power, Soc};
+use openhems_units::{Energy, Power, Soc};
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS, Transport};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
@@ -229,6 +230,9 @@ pub struct Fields {
     /// Grid power (W, positive while importing).
     pub grid: &'static [Path],
     pub home: &'static [Path],
+    /// Wallbox charging power (W) and its energy counter (Wh).
+    pub charger: &'static [Path],
+    pub charger_energy: &'static [Path],
 }
 
 const NONE: Fields = Fields {
@@ -239,6 +243,8 @@ const NONE: Fields = Fields {
     pv: &[],
     grid: &[],
     home: &[],
+    charger: &[],
+    charger_energy: &[],
 };
 
 pub fn fields_of(family: &str) -> Option<Fields> {
@@ -290,6 +296,12 @@ pub fn fields_of(family: &str) -> Option<Fields> {
             home: &[(254, 39, &[11, 1], 0.5)],
             ..NONE
         },
+        // PowerPulse 2 wallbox: heartbeat 2/33, charge readings in field 8, energy 44.
+        "powerpulse" => Fields {
+            charger: &[(2, 33, &[8, 4], 1.0)],
+            charger_energy: &[(2, 33, &[44], 1.0)],
+            ..NONE
+        },
         // Ocean 2: flow block 87, else 7.
         "ocean2" => Fields {
             home: &[(254, 39, &[87, 1], 1.0), (254, 39, &[7, 1], 1.0)],
@@ -311,7 +323,15 @@ impl Fields {
                 v.extend_from_slice(l);
             }
         }
-        for l in [self.battery, self.soc, self.pv, self.grid, self.home] {
+        for l in [
+            self.battery,
+            self.soc,
+            self.pv,
+            self.grid,
+            self.home,
+            self.charger,
+            self.charger_energy,
+        ] {
             v.extend_from_slice(l);
         }
         v
@@ -499,33 +519,32 @@ impl EcoflowApp {
 #[async_trait]
 impl Driver for EcoflowApp {
     fn describe(&self) -> DeviceDescription {
+        let reads = |k: &str, kind, chans: Vec<Channel>| AssetDescription {
+            key: k.into(),
+            kind,
+            capabilities: chans.into_iter().map(Capability::Reads).collect(),
+        };
+        let wallbox = fields_of(&self.cfg.family).is_some_and(|f| !f.charger.is_empty());
+        let assets = if wallbox {
+            vec![reads(
+                "charger",
+                AssetKind::Wallbox,
+                vec![Channel::Power, Channel::EnergyIn],
+            )]
+        } else {
+            vec![
+                reads("battery", AssetKind::Battery, vec![Channel::Power, Channel::Soc]),
+                reads("pv", AssetKind::Pv, vec![Channel::Power]),
+                reads("grid", AssetKind::Grid, vec![Channel::Power]),
+                reads("load", AssetKind::Load, vec![Channel::Power]),
+            ]
+        };
         DeviceDescription {
             vendor: "EcoFlow".into(),
             model: format!("{} (app connection)", self.cfg.family),
             serial: Some(self.cfg.serial.clone()),
             firmware: None,
-            assets: vec![
-                AssetDescription {
-                    key: "battery".into(),
-                    kind: AssetKind::Battery,
-                    capabilities: vec![Capability::Reads(Channel::Power), Capability::Reads(Channel::Soc)],
-                },
-                AssetDescription {
-                    key: "pv".into(),
-                    kind: AssetKind::Pv,
-                    capabilities: vec![Capability::Reads(Channel::Power)],
-                },
-                AssetDescription {
-                    key: "grid".into(),
-                    kind: AssetKind::Grid,
-                    capabilities: vec![Capability::Reads(Channel::Power)],
-                },
-                AssetDescription {
-                    key: "load".into(),
-                    kind: AssetKind::Load,
-                    capabilities: vec![Capability::Reads(Channel::Power)],
-                },
-            ],
+            assets,
         }
     }
 
@@ -564,6 +583,18 @@ impl Driver for EcoflowApp {
         }
         if let Some(x) = home {
             out.push(ChannelUpdate::new("load", Channel::Power, w(x.abs()), now));
+        }
+        let first = |l: &[Path]| l.iter().find_map(|p| s.get(&key(p)).copied());
+        if let Some(x) = first(f.charger) {
+            out.push(ChannelUpdate::new("charger", Channel::Power, w(x.abs()), now));
+        }
+        if let Some(x) = first(f.charger_energy) {
+            out.push(ChannelUpdate::new(
+                "charger",
+                Channel::EnergyIn,
+                Value::Energy(Energy::wh(x)),
+                now,
+            ));
         }
         Ok(out)
     }
