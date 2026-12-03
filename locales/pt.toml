@@ -790,6 +790,7 @@
 "p_station_id" = "ID da instalação"
 "p_rated_power" = "Potência nominal (W)"
 "p_unit_id" = "ID da unidade"
+"p_client" = "Cliente da app (Base64 id:secret, se não for o genérico)"
 "p_indoor_unit" = "Número da unidade interior (0 a 63)"
 "p_switch_dp" = "Ponto de dados ligar/desligar"
 "p_water_dp" = "Ponto de dados temperatura da água"

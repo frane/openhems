@@ -97,6 +97,7 @@ pub mod sigenergy;
 pub mod sma_ennexos;
 pub mod sma_speedwire;
 pub mod smappee_ev;
+pub mod smartbox;
 pub mod smartguard;
 pub mod smgw;
 pub mod solax_micro;
@@ -305,6 +306,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Smartbox(smartbox::SmartboxConfig),
     TSmart(tsmart::TSmartConfig),
     Toon(toon::ToonConfig),
     D3net(d3net::D3netConfig),
@@ -666,6 +668,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Smartbox(c) => Box::new(smartbox::Smartbox::new(c.clone())),
         DriverConfig::TSmart(c) => Box::new(tsmart::TSmart::new(c.clone())),
         DriverConfig::Toon(c) => Box::new(toon::Toon::new(c.clone())),
         DriverConfig::D3net(c) => Box::new(d3net::D3net::new(c.clone())),
@@ -2350,6 +2353,25 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         &[HOST],
     ),
     (
+        "smartbox",
+        "Helki",
+        "Electric heaters with Smartbox (cloud)",
+        &[
+            "Haverland Smartbox",
+            "Ducasa Smartbox",
+            "Elnur Smartbox",
+            "Climastar Smartbox",
+            "Lucht LHZ Smartbox",
+            "Technotherm Smartbox",
+        ],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("server", "text", false, Some("api")),
+            f("client", "password", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -2989,6 +3011,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "smartbox" => &["load"],
         "t_smart" => &["heating_rod"],
         "toon" => &["grid", "pv"],
         "d3net" => &["heat_pump"],
@@ -3319,6 +3342,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("helki smartbox heaters", "smartbox"),
             ("t-smart immersion thermostat", "t_smart"),
             ("eneco toon meter", "toon"),
             ("daikin diii-net dta116a51", "d3net"),

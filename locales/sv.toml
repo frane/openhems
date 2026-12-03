@@ -790,6 +790,7 @@
 "p_station_id" = "Anläggnings-ID"
 "p_rated_power" = "Märkeffekt (W)"
 "p_unit_id" = "Enhets-ID"
+"p_client" = "Appklient (Base64 id:secret, om inte den allmänna)"
 "p_indoor_unit" = "Inomhusenhetens nummer (0 till 63)"
 "p_switch_dp" = "Datapunkt på/av"
 "p_water_dp" = "Datapunkt vattentemperatur"
