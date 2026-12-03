@@ -670,6 +670,8 @@
 "p_meter_channel" = "Meter channel"
 "p_serial" = "Serial number"
 "p_token" = "Token or client secret"
+"p_room_sensor_backup" = "Backup asset with the room temperature"
+"p_room_sensor" = "Asset with the room temperature"
 "p_max_charge_power" = "Highest grid charging power (W)"
 "p_remote_control" = "Allow remote control of the batteries"
 "p_url" = "Address (URL)"

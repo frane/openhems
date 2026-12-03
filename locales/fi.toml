@@ -670,6 +670,8 @@
 "p_meter_channel" = "Mittauskanava"
 "p_serial" = "Sarjanumero"
 "p_token" = "Tunnus tai asiakassalaisuus"
+"p_room_sensor_backup" = "Varalaite huonelämpötilalle"
+"p_room_sensor" = "Laite, jolta huonelämpötila tulee"
 "p_max_charge_power" = "Suurin verkosta lataamisen teho (W)"
 "p_remote_control" = "Salli akkujen etäohjaus"
 "p_url" = "Osoite (URL)"

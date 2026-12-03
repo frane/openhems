@@ -670,6 +670,8 @@
 "p_meter_channel" = "Mätkanal"
 "p_serial" = "Serienummer"
 "p_token" = "Token eller klienthemlighet"
+"p_room_sensor_backup" = "Reservenhet med rumstemperaturen"
+"p_room_sensor" = "Enhet med rumstemperaturen"
 "p_max_charge_power" = "Högsta laddeffekt från nätet (W)"
 "p_remote_control" = "Tillåt fjärrstyrning av batterierna"
 "p_url" = "Adress (URL)"

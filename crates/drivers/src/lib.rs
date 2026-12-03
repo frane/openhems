@@ -126,6 +126,7 @@ pub mod naturela;
 pub mod netz_noe;
 pub mod neurio;
 pub mod niko;
+pub mod nilan_cts600;
 pub mod nrgkick_ble;
 pub mod nuheat;
 pub mod obi_energy;
@@ -394,6 +395,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    NilanCts600(nilan_cts600::NilanCts600Config),
     CleverPv(clever_pv::CleverPvConfig),
     SamsungDplug(samsung_dplug::SamsungDplugConfig),
     BraiinsOs(braiins_os::BraiinsOsConfig),
@@ -841,6 +843,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::NilanCts600(c) => Box::new(nilan_cts600::NilanCts600::new(c.clone())),
         DriverConfig::CleverPv(c) => Box::new(clever_pv::CleverPv::new(c.clone())),
         DriverConfig::SamsungDplug(c) => Box::new(samsung_dplug::SamsungDplug::new(
             c.clone(),
@@ -4141,6 +4144,18 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "nilan_cts600",
+        "Nilan CTS600 (panel emulation)",
+        "Nilan VP18 and other CTS600 units through a TCP-RS485 gateway in place of the control panel; the room temperature comes from another device",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", true, None),
+            f("room_sensor", "text", true, None),
+            f("room_sensor_backup", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4933,6 +4948,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "nilan_cts600" => &["heat_pump"],
         "clever_pv" => &["control_input"],
         "samsung_dplug" => &["load"],
         "braiins_os" => &["load"],
@@ -5352,6 +5368,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("nilan cts600", "nilan_cts600"),
             ("clever-pv", "clever_pv"),
             ("samsung dplug", "samsung_dplug"),
             ("braiins", "braiins_os"),

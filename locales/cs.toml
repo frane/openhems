@@ -670,6 +670,8 @@
 "p_meter_channel" = "Měřicí kanál"
 "p_serial" = "Sériové číslo"
 "p_token" = "Token nebo tajný klíč klienta"
+"p_room_sensor_backup" = "Záložní zařízení s teplotou místnosti"
+"p_room_sensor" = "Zařízení s teplotou místnosti"
 "p_max_charge_power" = "Nejvyšší nabíjecí výkon ze sítě (W)"
 "p_remote_control" = "Povolit dálkové řízení baterií"
 "p_url" = "Adresa (URL)"

@@ -670,6 +670,8 @@
 "p_meter_channel" = "Messkanal"
 "p_serial" = "Seriennummer"
 "p_token" = "Token oder Client-Secret"
+"p_room_sensor_backup" = "Ersatzgerät mit der Raumtemperatur"
+"p_room_sensor" = "Gerät mit der Raumtemperatur"
 "p_max_charge_power" = "Höchste Ladeleistung aus dem Netz (W)"
 "p_remote_control" = "Fernsteuerung der Batterien erlauben"
 "p_url" = "Adresse (URL)"

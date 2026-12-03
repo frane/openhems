@@ -670,6 +670,8 @@
 "p_meter_channel" = "Canal de medição"
 "p_serial" = "Número de série"
 "p_token" = "Token ou segredo de cliente"
+"p_room_sensor_backup" = "Equipamento de reserva com a temperatura ambiente"
+"p_room_sensor" = "Equipamento com a temperatura ambiente"
 "p_max_charge_power" = "Potência máxima de carga a partir da rede (W)"
 "p_remote_control" = "Permitir o controlo remoto das baterias"
 "p_url" = "Endereço (URL)"

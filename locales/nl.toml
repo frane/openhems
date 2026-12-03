@@ -670,6 +670,8 @@
 "p_meter_channel" = "Meetkanaal"
 "p_serial" = "Serienummer"
 "p_token" = "Token of clientgeheim"
+"p_room_sensor_backup" = "Reserveapparaat met de kamertemperatuur"
+"p_room_sensor" = "Apparaat met de kamertemperatuur"
 "p_max_charge_power" = "Hoogste laadvermogen uit het net (W)"
 "p_remote_control" = "Afstandsbediening van de batterijen toestaan"
 "p_url" = "Adres (URL)"
