@@ -735,6 +735,7 @@
 "f_nmi" = "NMI (meteridentificatie)"
 "f_circuit" = "Groep (bv. E1)"
 "p_mac" = "Bluetooth-adres (AA:BB:CC:DD:EE:FF)"
+"p_mac_address" = "MAC-adres van het apparaat (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "Pincode"
 "p_adapter" = "Bluetooth-adapter"
 "p_pair_key" = "Koppelsleutel (32 tekens; leeg: uit de aanmelding bij het DJI-account)"

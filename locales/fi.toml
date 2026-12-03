@@ -735,6 +735,7 @@
 "f_nmi" = "NMI (mittarin tunnus)"
 "f_circuit" = "Piiri (esim. E1)"
 "p_mac" = "Bluetooth-osoite (AA:BB:CC:DD:EE:FF)"
+"p_mac_address" = "Laitteen MAC-osoite (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN-koodi"
 "p_adapter" = "Bluetooth-sovitin"
 "p_pair_key" = "Pariliitosavain (32 merkkiä; tyhjä: DJI-tilin kirjautumisesta)"

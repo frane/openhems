@@ -735,6 +735,7 @@
 "f_nmi" = "NMI (Zählerkennung)"
 "f_circuit" = "Stromkreis (z. B. E1)"
 "p_mac" = "Bluetooth-Adresse (AA:BB:CC:DD:EE:FF)"
+"p_mac_address" = "MAC-Adresse des Geräts (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN"
 "p_adapter" = "Bluetooth-Adapter"
 "p_pair_key" = "Kopplungsschlüssel (32 Zeichen; leer: aus der Anmeldung beim DJI-Konto)"

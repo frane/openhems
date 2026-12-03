@@ -735,6 +735,7 @@
 "f_nmi" = "NMI (identificador do contador)"
 "f_circuit" = "Circuito (p. ex. E1)"
 "p_mac" = "Endereço Bluetooth (AA:BB:CC:DD:EE:FF)"
+"p_mac_address" = "Endereço MAC do aparelho (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "PIN"
 "p_adapter" = "Adaptador Bluetooth"
 "p_pair_key" = "Chave de emparelhamento (32 caracteres; vazia: do início de sessão na conta DJI)"

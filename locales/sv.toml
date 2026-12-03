@@ -735,6 +735,7 @@
 "f_nmi" = "NMI (mätar-id)"
 "f_circuit" = "Krets (t.ex. E1)"
 "p_mac" = "Bluetooth-adress (AA:BB:CC:DD:EE:FF)"
+"p_mac_address" = "Enhetens MAC-adress (AA:BB:CC:DD:EE:FF)"
 "p_pin" = "Pinkod"
 "p_adapter" = "Bluetooth-adapter"
 "p_pair_key" = "Parkopplingsnyckel (32 tecken; tom: från inloggningen på DJI-kontot)"
