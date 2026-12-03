@@ -788,6 +788,7 @@
 "p_access_key" = "Access key"
 "p_secret_key" = "Secret key"
 "p_circuit" = "Groep of aansluiting (1, 2, …)"
+"p_circuit_name" = "Naam van het circuit (zoals in de app)"
 "p_nominal_power" = "Nominaal vermogen (W)"
 "p_user" = "E-mail of gebruikersnaam"
 "p_refresh_token" = "Refresh-token"

@@ -788,6 +788,7 @@
 "p_access_key" = "Chave de acesso"
 "p_secret_key" = "Chave secreta"
 "p_circuit" = "Circuito ou conector (1, 2, …)"
+"p_circuit_name" = "Nome do circuito (como na app)"
 "p_nominal_power" = "Potência nominal (W)"
 "p_user" = "E-mail ou nome de utilizador"
 "p_refresh_token" = "Token de atualização"

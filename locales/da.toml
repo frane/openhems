@@ -788,6 +788,7 @@
 "p_access_key" = "Adgangsnøgle"
 "p_secret_key" = "Hemmelig nøgle"
 "p_circuit" = "Kreds eller stik (1, 2, …)"
+"p_circuit_name" = "Kredsens navn (som i appen)"
 "p_nominal_power" = "Nominel effekt (W)"
 "p_user" = "E-mail eller brugernavn"
 "p_refresh_token" = "Opdateringstoken"

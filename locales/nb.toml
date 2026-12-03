@@ -788,6 +788,7 @@
 "p_access_key" = "Tilgangsnøkkel"
 "p_secret_key" = "Hemmelig nøkkel"
 "p_circuit" = "Krets eller kontakt (1, 2, …)"
+"p_circuit_name" = "Kretsens navn (som i appen)"
 "p_nominal_power" = "Merkeeffekt (W)"
 "p_user" = "E-post eller brukernavn"
 "p_refresh_token" = "Oppdateringstoken"

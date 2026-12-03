@@ -788,6 +788,7 @@
 "p_access_key" = "Klucz dostępu"
 "p_secret_key" = "Klucz tajny"
 "p_circuit" = "Obwód lub złącze (1, 2, …)"
+"p_circuit_name" = "Nazwa obwodu (jak w aplikacji)"
 "p_nominal_power" = "Moc znamionowa (W)"
 "p_user" = "E-mail lub nazwa użytkownika"
 "p_refresh_token" = "Token odświeżania"

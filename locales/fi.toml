@@ -788,6 +788,7 @@
 "p_access_key" = "Käyttöavain"
 "p_secret_key" = "Salainen avain"
 "p_circuit" = "Piiri tai liitin (1, 2, …)"
+"p_circuit_name" = "Piirin nimi (kuten sovelluksessa)"
 "p_nominal_power" = "Nimellisteho (W)"
 "p_user" = "Sähköposti tai käyttäjätunnus"
 "p_refresh_token" = "Päivitystunnus"

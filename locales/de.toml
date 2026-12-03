@@ -788,6 +788,7 @@
 "p_access_key" = "Access Key"
 "p_secret_key" = "Secret Key"
 "p_circuit" = "Kreis oder Ladepunkt (1, 2, …)"
+"p_circuit_name" = "Name des Kreises (wie in der App)"
 "p_nominal_power" = "Nennleistung (W)"
 "p_user" = "E-Mail oder Benutzername"
 "p_refresh_token" = "Refresh-Token"

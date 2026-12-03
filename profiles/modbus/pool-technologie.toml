@@ -1,0 +1,45 @@
+# Pool Technologie salt electrolysers over RS-485 (Modbus RTU through a serial-to-network
+# converter), unit set with the electrolyser's "AD" setting (1 or 10).
+#
+# Holding registers: 260 water temperature (0.1 °C), 1063 power of the electrolysis cell
+# (W, not reported by every model), 770 production actually applied (%).
+id = "pool-technologie"
+vendor = "Pool Technologie"
+model = "Salt electrolyser"
+description = "Pool water temperature and electrolysis cell power"
+products = [
+  "Pool Technologie Ibiza iBasel Duo",
+  "Pool Technologie WaterAir Salt Gold Duo",
+  "Pool Technologie Poolsquad UV",
+  "Pool Technologie Just Salt Pro",
+  "Pool Technologie Racer",
+  "Pool Technologie SERENE DUO",
+]
+unit = 1
+poll = "30s"
+quirks = [
+  "The Modbus address is the electrolyser's AD setting; some units are set to 10.",
+  "The electrolyser answers only while it is powered, which usually means while the filtration pump runs.",
+  "Cell power (register 1063) is confirmed on Poolsquad UV and Racer only.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "electrolyser"
+kind = "load"
+
+[[read]]
+channel = "temperature"
+of = "pool"
+table = "holding"
+address = 260
+type = "u16"
+scale = 0.1
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 1063
+type = "u16"

@@ -86,6 +86,7 @@ pub mod hoymiles_cloud;
 pub mod hoymiles_dtu;
 pub mod hypervolt;
 pub mod ingeteam;
+pub mod intellicenter;
 pub mod isypower;
 pub mod kaco_hybrid10;
 pub mod kaco_nh3;
@@ -358,6 +359,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    IntelliCenter(intellicenter::IntelliCenterConfig),
     GeSmartHq(ge_smarthq::GeSmartHqConfig),
     HaierEvo(haier_evo::HaierEvoConfig),
     BradfordWhiteWave(bradford_white_wave::BradfordWhiteWaveConfig),
@@ -772,6 +774,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::IntelliCenter(c) => Box::new(intellicenter::IntelliCenter::new(c.clone())),
         DriverConfig::GeSmartHq(c) => Box::new(ge_smarthq::GeSmartHq::new(c.clone())),
         DriverConfig::HaierEvo(c) => Box::new(haier_evo::HaierEvo::new(c.clone())),
         DriverConfig::BradfordWhiteWave(c) => {
@@ -3601,6 +3604,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "intelli_center",
+        "Pentair",
+        "IntelliCenter pool controller (local)",
+        &["Pentair IntelliCenter"],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", false, Some("6681")),
+            f("circuit_name", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4370,6 +4384,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "intelli_center" => &["load"],
         "ge_smart_hq" => &["heat_pump"],
         "haier_evo" => &["heat_pump"],
         "bradford_white_wave" => &["heat_pump"],
@@ -4756,6 +4771,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("pentair intellicenter", "intelli_center"),
             ("ge appliances smarthq", "ge_smart_hq"),
             ("haier evo", "haier_evo"),
             ("bradford white wave", "bradford_white_wave"),
