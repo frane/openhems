@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 pub mod apsystems_ecu;
+pub mod beem;
 pub mod bluetti_ble;
 pub mod bromic;
 pub mod charge_amps;
@@ -315,6 +316,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Beem(beem::BeemConfig),
     ElevenEnergy(eleven_energy::ElevenEnergyConfig),
     Emporia(emporia::EmporiaConfig),
     ObiEnergy(obi_energy::ObiEnergyConfig),
@@ -686,6 +688,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Beem(c) => Box::new(beem::Beem::new(c.clone())),
         DriverConfig::ElevenEnergy(c) => Box::new(eleven_energy::ElevenEnergy::new(c.clone())),
         DriverConfig::Emporia(c) => Box::new(emporia::Emporia::new(c.clone())),
         DriverConfig::ObiEnergy(c) => {
@@ -2540,6 +2543,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "beem",
+        "Beem",
+        "Beem Battery with solar panels (cloud)",
+        &["Beem Battery"],
+        &[
+            f("username", "text", true, None),
+            f("password", "password", true, None),
+            f("serial", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -3193,6 +3207,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "beem" => &["battery", "pv", "grid"],
         "eleven_energy" => &["pv", "battery"],
         "emporia" if e.id == "emporia-monitor" => &["grid"],
         "emporia" if e.id == "emporia-charger" => &["wallbox"],
@@ -3536,6 +3551,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("beem battery", "beem"),
             ("eleven energy hybrid", "eleven_energy"),
             ("emporia vue", "emporia"),
             ("obi energy tracker", "obi_energy"),
