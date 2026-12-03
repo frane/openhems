@@ -1,0 +1,67 @@
+# MyGrid ModuleTwo battery over Modbus TCP (register map version 2).
+#
+# Holding registers: 0 map version, 1 state of charge (%), 2 power set point (i16,
+# 0.1 kW, + charging; writable), 3/4 maximum charge / discharge (0.1 kW), 5 power (i16, W,
+# + charging), 6 status (0 normal, 1 fault, 2 stale), 10 stored energy and 16 capacity
+# (u32 low word first, Wh).
+id = "mygrid-moduletwo"
+vendor = "MyGrid"
+model = "ModuleTwo (Modbus TCP)"
+description = "Battery: power, state of charge, stored energy; power set point"
+unit = 1
+poll = "5s"
+products = ["MyGrid ModuleTwo"]
+quirks = [
+  "Modbus TCP opens when \"Home Assistant\" is selected as control source in the MyGrid app.",
+  "The battery serves one Modbus client at a time; in a cluster connect to the leader.",
+  "Set points are in 100 W steps; values beyond the current limits are clamped by the battery.",
+]
+
+[defaults]
+port = 502
+
+[[assets]]
+key = "battery"
+kind = "battery"
+
+[[read]]
+channel = "soc"
+table = "holding"
+address = 1
+type = "u16"
+
+[[read]]
+channel = "power"
+table = "holding"
+address = 5
+type = "i16"
+
+[[read]]
+channel = "stored_energy"
+table = "holding"
+address = 10
+type = "u32"
+word_order = "little"
+every = 6
+
+[[read]]
+channel = "max_charge_power"
+table = "holding"
+address = 3
+type = "u16"
+scale = 100.0
+every = 6
+
+[[read]]
+channel = "max_discharge_power"
+table = "holding"
+address = 4
+type = "u16"
+scale = 100.0
+every = 6
+
+[[control]]
+control = "power_setpoint"
+register = { table = "holding", address = 2, type = "i16" }
+scale = 0.01
+release = 0
