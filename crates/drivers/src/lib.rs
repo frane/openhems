@@ -175,6 +175,7 @@ pub mod sunspec;
 pub mod tapo;
 pub mod tcl_ac;
 pub mod tcl_heat_pump;
+pub mod tcl_home;
 pub mod tesla;
 pub mod thermia;
 pub mod tibber_pulse;
@@ -383,6 +384,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    TclHome(tcl_home::TclHomeConfig),
     HaierSmartAir2Cloud(haier_smartair2_cloud::HaierSmartAir2CloudConfig),
     MeterMacs(meter_macs::MeterMacsConfig),
     ERedes(e_redes::ERedesConfig),
@@ -819,6 +821,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::TclHome(c) => Box::new(tcl_home::TclHome::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::HaierSmartAir2Cloud(c) => Box::new(haier_smartair2_cloud::HaierSmartAir2Cloud::new(
             c.clone(),
             shared.state_dir.clone(),
@@ -3981,6 +3984,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "tcl_home",
+        "TCL",
+        "Air conditioners on the TCL Home app (cloud; sign in by scanning a code with the app)",
+        &[],
+        &[
+            f("country", "text", true, Some("DE")),
+            f("credentials", "hidden", false, None),
+            f("device_id", "text", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4413,6 +4427,15 @@ pub async fn oauth_start(
         // The browser ends at the app's address; it is pasted back into the form.
         return Ok(panasonic_cc::sign_in_start());
     }
+    if profile == "tcl_home" {
+        // The address shows the code to scan with the TCL Home app; afterwards the
+        // address (or anything) is pasted back to finish.
+        let country = params.get("country").map(|p| p.trim()).unwrap_or_default();
+        let http = openhems_http::Client::new();
+        return tcl_home::sign_in_start(&http, country)
+            .await
+            .map_err(|e| e.to_string());
+    }
     if profile == "obi_energy" {
         let (verifier, challenge) = openhems_driver::http_json::pkce();
         let state: String = (0..8).map(|_| format!("{:02x}", rand::random::<u8>())).collect();
@@ -4509,6 +4532,11 @@ pub async fn oauth_finish(
     }
     if profile == "panasonic_cc" {
         return panasonic_cc::sign_in_finish(&http, returned, verifier)
+            .await
+            .map_err(|e| e.to_string());
+    }
+    if profile == "tcl_home" {
+        return tcl_home::sign_in_finish(&http, verifier)
             .await
             .map_err(|e| e.to_string());
     }
@@ -4759,6 +4787,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "tcl_home" => &["heat_pump"],
         "haier_smart_air2_cloud" => &["heat_pump"],
         "meter_macs" => &["grid"],
         "e_redes" => &["grid"],
@@ -5167,6 +5196,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("tcl home", "tcl_home"),
             ("haier smartair2 cloud", "haier_smart_air2_cloud"),
             ("meter macs", "meter_macs"),
             ("e-redes", "e_redes"),
