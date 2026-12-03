@@ -12,6 +12,7 @@ use sha2::Digest;
 
 pub mod allpowers_ble;
 pub mod anker_solix;
+pub mod apcupsd;
 pub mod apsystems_ecu;
 pub mod base_power;
 pub mod beem;
@@ -386,6 +387,7 @@ pub enum DriverConfig {
     /// Pylontech high-voltage batteries through the console.
     Optolink(optolink::OptolinkConfig),
     Pylontech(pylontech::PylontechConfig),
+    Apcupsd(apcupsd::ApcupsdConfig),
     Zinvolt(zinvolt::ZinvoltConfig),
     Haismart(haismart::HaismartConfig),
     TclHome(tcl_home::TclHomeConfig),
@@ -825,6 +827,7 @@ pub fn build_with(
         DriverConfig::Km200(c) => Box::new(km200::Km200::new(c.clone())),
         DriverConfig::Optolink(c) => Box::new(optolink::Optolink::new(c.clone())),
         DriverConfig::Pylontech(c) => Box::new(pylontech::Pylontech::new(c.clone())),
+        DriverConfig::Apcupsd(c) => Box::new(apcupsd::Apcupsd::new(c.clone())),
         DriverConfig::Zinvolt(c) => Box::new(zinvolt::Zinvolt::new(c.clone())),
         DriverConfig::Haismart(c) => Box::new(haismart::Haismart::new(c.clone(), shared.state_dir.clone())),
         DriverConfig::TclHome(c) => Box::new(tcl_home::TclHome::new(c.clone(), shared.state_dir.clone())),
@@ -4026,6 +4029,17 @@ const NATIVE: &[(&str, &str, &str, &[&str], &[NativeField])] = &[
         ],
     ),
     (
+        "apcupsd",
+        "APC",
+        "UPS through the apcupsd network information server (load power, battery charge)",
+        &[],
+        &[
+            f("host", "text", true, None),
+            f("port", "number", false, Some("3551")),
+            f("nominal_power", "number", false, None),
+        ],
+    ),
+    (
         "energenie",
         "Energenie",
         "USB power strip (Linux)",
@@ -4818,6 +4832,7 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
         "optolink" => &["sensor"],
         "voltronic" | "ep_cube" | "sunology" => &["battery", "pv"],
         "xcc" => &["heat_pump", "battery", "pv"],
+        "apcupsd" => &["load", "battery"],
         "zinvolt" => &["battery", "pv"],
         "haismart" => &["heat_pump"],
         "tcl_home" => &["heat_pump"],
@@ -5229,6 +5244,7 @@ mod catalog_tests {
             ("canadian solar ep cube", "ep_cube"),
             ("sunology stream", "sunology"),
             ("ac heating xcc", "xcc"),
+            ("apcupsd", "apcupsd"),
             ("zinvolt", "zinvolt"),
             ("haismart", "haismart"),
             ("tcl home", "tcl_home"),
