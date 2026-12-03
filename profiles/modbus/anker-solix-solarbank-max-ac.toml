@@ -4,6 +4,7 @@ vendor = "Anker"
 model = "SOLIX Solarbank Max AC"
 description = "Grid meter, PV, battery: power, energy, state of charge, battery mode control"
 
+products = ["Anker SOLIX Solarbank Max AC", "Anker SOLIX Solarbank Max", "Anker SOLIX XE AC", "Anker SOLIX XE", "Anker SOLIX Solarbank 4 E5000 Pro"]
 quirks = ["Hold raises the backup SoC to the current state of charge; normal operation sets it back to 0 %."]
 [defaults]
 port = 502
