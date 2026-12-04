@@ -59,6 +59,8 @@ struct House {
     started: Instant,
     seen: Instant,
     sockets: Arc<AtomicUsize>,
+    /// A request came back with the house's cookie: someone is using it.
+    visited: bool,
 }
 
 struct Demo {
@@ -174,6 +176,7 @@ impl Demo {
             started: Instant::now(),
             seen: Instant::now(),
             sockets: Arc::new(AtomicUsize::new(0)),
+            visited: false,
         };
         let deadline = Instant::now() + Duration::from_secs(30);
         loop {
@@ -195,8 +198,11 @@ impl Demo {
         Ok((id, port))
     }
 
-    /// A new house if there is room, counting the ones still starting.
-    async fn new_house(&self) -> Option<Result<(String, u16)>> {
+    /// A new house if there is room, counting the ones still starting. The start runs on
+    /// its own task: a visitor who leaves while the house boots (or a crawler that hangs up)
+    /// must not leave the count of starting houses raised, or the demo stays "busy" with
+    /// no house running.
+    async fn new_house(self: &Arc<Self>) -> Option<Result<(String, u16)>> {
         {
             let houses = self.houses.lock().await;
             if houses.len() + self.starting.load(Ordering::SeqCst) >= self.args.max {
@@ -204,9 +210,22 @@ impl Demo {
             }
             self.starting.fetch_add(1, Ordering::SeqCst);
         }
-        let r = self.start_house().await;
-        self.starting.fetch_sub(1, Ordering::SeqCst);
-        Some(r)
+        struct Starting(Arc<Demo>);
+        impl Drop for Starting {
+            fn drop(&mut self) {
+                self.0.starting.fetch_sub(1, Ordering::SeqCst);
+            }
+        }
+        let guard = Starting(self.clone());
+        let task = tokio::spawn(async move {
+            let r = guard.0.start_house().await;
+            drop(guard);
+            r
+        });
+        Some(
+            task.await
+                .unwrap_or_else(|e| Err(anyhow::anyhow!("starting a house: {e}"))),
+        )
     }
 
     async fn end_house(&self, id: &str) {
@@ -225,6 +244,13 @@ impl Demo {
             let ids: Vec<String> = houses
                 .iter_mut()
                 .filter_map(|(id, h)| {
+                    // A house nobody came back to (the visitor left while it started, or
+                    // a crawler) gives its place up after two minutes.
+                    let idle = if h.visited {
+                        idle
+                    } else {
+                        idle.min(Duration::from_secs(120))
+                    };
                     let quiet = h.sockets.load(Ordering::SeqCst) == 0 && h.seen.elapsed() > idle;
                     let ended = matches!(h.child.try_wait(), Ok(Some(_)));
                     (quiet || ended || h.started.elapsed() > max_age).then(|| id.clone())
@@ -268,6 +294,7 @@ impl Demo {
                 let mut houses = self.houses.lock().await;
                 houses.get_mut(i).map(|h| {
                     h.seen = Instant::now();
+                    h.visited = true;
                     (h.port, h.sockets.clone())
                 })
             }
@@ -276,8 +303,18 @@ impl Demo {
         let (port, sockets, new_id) = match known {
             Some((p, s)) => (p, s, None),
             None => {
-                if is_upgrade(&req) {
-                    // An app page left open from an earlier house: reload it into a new one.
+                if path == "/robots.txt" {
+                    return Ok(Response::new(full("User-agent: *\nDisallow: /\n")));
+                }
+                // Only a page view starts a house: files, API calls and sockets without a
+                // house (crawlers, an app page left open from an earlier house) do not.
+                let wants_page = req.method() == hyper::Method::GET
+                    && req
+                        .headers()
+                        .get(header::ACCEPT)
+                        .and_then(|v| v.to_str().ok())
+                        .is_some_and(|a| a.contains("text/html"));
+                if is_upgrade(&req) || !wants_page {
                     return Ok(page(StatusCode::GONE, None, "Demo ended", "Reload the page."));
                 }
                 match self.new_house().await {

@@ -6,7 +6,8 @@
 
 - **A house per visitor:** A visitor without a demo cookie gets a new openHEMS process with its own folder and database. The demo passes the visitor's requests and the app's WebSocket on to that process.
 - **Start over:** `/_demo/reset` replaces the visitor's house with a fresh one. The bar at the top of the app links there.
-- **Stopping houses:** A house stops after 20 minutes without traffic, or after 2 hours in any case. Its folder is removed with it.
+- **Stopping houses:** A house stops after 20 minutes without traffic, or after 2 hours in any case. A house nobody came back to (the visitor left while it started) stops after 2 minutes. Its folder is removed with it.
+- **Crawlers:** Only a page view (GET accepting HTML) starts a house. The demo answers `robots.txt` itself and turns crawlers away.
 - **When it is full:** If all houses are in use, new visitors see a page that tries again by itself.
 - **A month behind it:** A new house first runs through the last 30 days of the simulated household, so statistics, costs and savings are filled from the first visit. This takes about a second.
 - **Try it:** The bar at the top lets visitors bring clouds or sun, raise market prices for three hours or make the heat pump stop answering for ten minutes. openHEMS plans again and shows the change like it would at home.
