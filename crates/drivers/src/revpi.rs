@@ -118,7 +118,13 @@ impl RevPi {
             Some(bit) => {
                 let [lo, hi] = loc.byte.to_le_bytes();
                 let mut v = [lo, hi, bit, u8::from(on)];
+                #[cfg(not(target_os = "linux"))]
+                let r: i32 = {
+                    let _ = (f, &mut v, KB_SET_VALUE);
+                    return Err(Error::Unsupported("Revolution Pi needs Linux".into()));
+                };
                 // SAFETY: the buffer outlives the call and has the size the request reads.
+                #[cfg(target_os = "linux")]
                 let r = unsafe { libc::ioctl(f.as_raw_fd(), KB_SET_VALUE as _, v.as_mut_ptr()) };
                 if r < 0 {
                     return Err(Error::Device(format!(

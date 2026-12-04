@@ -135,6 +135,7 @@ fn hci0() -> String {
 
 pub struct WallboxBle {
     cfg: WallboxBleConfig,
+    #[cfg(target_os = "linux")]
     link: Option<crate::nrgkick_ble::bluez::Link>,
     id: u32,
 }
@@ -143,11 +144,19 @@ impl WallboxBle {
     pub fn new(cfg: WallboxBleConfig) -> Self {
         Self {
             cfg,
+            #[cfg(target_os = "linux")]
             link: None,
             id: 0,
         }
     }
 
+    #[cfg(not(target_os = "linux"))]
+    async fn request(&mut self, _met: &str, _par: &str) -> Result<Json> {
+        let _ = (&self.cfg, self.id);
+        Err(Error::Unsupported("Bluetooth needs Linux with BlueZ".into()))
+    }
+
+    #[cfg(target_os = "linux")]
     async fn request(&mut self, met: &str, par: &str) -> Result<Json> {
         if self.link.as_ref().is_none() {
             let l = crate::nrgkick_ble::bluez::Link::open(self.cfg.adapter.trim(), &self.cfg.mac).await?;
@@ -213,7 +222,10 @@ impl Driver for WallboxBle {
     }
 
     async fn release(&mut self, _cx: &DriverCx) -> Result<()> {
-        self.link = None;
+        #[cfg(target_os = "linux")]
+        {
+            self.link = None;
+        }
         Ok(())
     }
 
