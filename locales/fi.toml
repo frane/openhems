@@ -946,6 +946,7 @@ vehicle_as_charger_done = "Auto lasketaan nyt latauspisteeksi, kun se on kotona.
 "demo_banner" = "Live-demo: simuloitu talo. Muutoksesi koskevat vain tätä käyntiä."
 "demo_reset" = "Aloita alusta"
 "demo_unavailable" = "Ei käytettävissä live-demossa."
+"demo_add_hint" = "Demossa laite simuloidaan talossa. Osoitetta tai tiliä ei tarvita. Valitse sitten kohdassa Laitteet, mitä sen osat ovat."
 "demo_try" = "Kokeile:"
 "demo_clouds" = "Pilviä"
 "demo_sun" = "Aurinkoa"

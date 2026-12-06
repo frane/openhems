@@ -15,6 +15,9 @@ pub struct NewDevice {
     pub driver: DriverConfig,
     #[serde(default)]
     pub read_only: bool,
+    /// The catalog entry the device is added from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog: Option<String>,
 }
 
 /// An asset to add (what a device's part is in the house).
@@ -84,11 +87,13 @@ pub fn add_device(cfg: &str, dev: &NewDevice) -> Result<String, String> {
         return Err(format!("a device `{}` exists already", dev.id));
     }
     // EEBUS devices pair through the EEBUS service, which runs with an `[eebus]` section.
-    if matches!(dev.driver, DriverConfig::Eebus { .. }) && d.get("eebus").is_none() {
+    // The demo simulates every device and runs neither service.
+    let demo = crate::demo_mode();
+    if matches!(dev.driver, DriverConfig::Eebus { .. }) && d.get("eebus").is_none() && !demo {
         d.insert("eebus", Item::Table(Table::new()));
     }
     // Charge points connect to the OCPP central system, which runs with an `[ocpp]` section.
-    if matches!(dev.driver, DriverConfig::Ocpp { .. }) && d.get("ocpp").is_none() {
+    if matches!(dev.driver, DriverConfig::Ocpp { .. }) && d.get("ocpp").is_none() && !demo {
         d.insert("ocpp", Item::Table(Table::new()));
     }
     push(&mut d, "device", table(dev)?);
@@ -233,6 +238,15 @@ pub fn update_device(cfg: &str, dev: &NewDevice) -> Result<String, String> {
         .find(|t| t.get("id").and_then(|v| v.as_str()) == Some(dev.id.as_str()))
         .ok_or_else(|| format!("no device `{}`", dev.id))?;
     let decor = t.decor().clone();
+    let mut new = new;
+    // What the device form does not edit stays as it was.
+    for k in ["catalog", "simulate", "enabled", "poll"] {
+        if !new.contains_key(k)
+            && let Some(v) = t.get(k)
+        {
+            new.insert(k, v.clone());
+        }
+    }
     *t = new;
     *t.decor_mut() = decor;
     Ok(d.to_string())

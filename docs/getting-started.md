@@ -32,6 +32,8 @@ The app opens with a short setup in four steps.
 
 On the first step you can start the **simulated house** instead: a 10 kWp roof, a 10 kWh battery, a heat pump with a hot-water tank, a wallbox with a car and a pool pump. Drag the slider under the house to see earlier today or what the plan does later. Switch the car between *Smart*, *Solar only* and *Fast* and watch the plan change.
 
+The devices of the simulated house are real products (a Fronius inverter, a go-e wallbox, a Stiebel Eltron heat pump, a Shelly plug and a Renault) set to `simulate` in the configuration: they run in the simulated house and connect to nothing. A device added from the catalog with `simulate = true` joins the simulated house the same way.
+
 ## 3. Settings
 
 Everything from the setup can be changed under **Settings**:

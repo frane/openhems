@@ -18,6 +18,9 @@ use openhems_model::{
 use openhems_units::{Current, Energy, Power, Soc, Temperature};
 use serde::{Deserialize, Serialize};
 
+mod stand_in;
+pub use stand_in::{Extra, Slot, StandIn, stand_in};
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldConfig {
     pub latitude: f64,
@@ -118,6 +121,13 @@ pub struct WorldState {
     pub import_wh: f64,
     pub export_wh: f64,
     pub writes: Vec<String>,
+    /// Which device and asset key stands for each part of the house (first claim wins).
+    pub owners: Vec<(AssetKind, String, String, u64)>,
+    /// Which device and asset key switches each relay.
+    pub relay_owners: [Option<(String, String, u64)>; 4],
+    /// Equipment beyond the house's own: a second wallbox, more panels, another battery.
+    pub extras: Vec<Extra>,
+    pub next_token: u64,
 }
 
 #[derive(Clone)]
@@ -150,11 +160,15 @@ impl World {
             hot_water_setpoint: 48.0,
             heat_pump_down_until: None,
             relays: [false; 4],
-            relay_w: [800.0, 2000.0, 0.0, 0.0],
+            relay_w: [800.0, 2000.0, 1500.0, 600.0],
             grid_w: 0.0,
             import_wh: 0.0,
             export_wh: 0.0,
             writes: Vec::new(),
+            owners: Vec::new(),
+            relay_owners: [None, None, None, None],
+            extras: Vec::new(),
+            next_token: 1,
             now: None,
             cfg,
         };
@@ -224,6 +238,11 @@ impl World {
 
     /// PV power from the sky reduced by clouds.
     fn pv_available(s: &WorldState, t: Timestamp) -> f64 {
+        Self::pv_for(s, t, s.cfg.pv_peak_w)
+    }
+
+    /// What an array of `peak` W facing south at 30° makes now.
+    pub(crate) fn pv_for(s: &WorldState, t: Timestamp, peak: f64) -> f64 {
         let sun = openhems_forecast::sun::position(t, s.cfg.latitude, s.cfg.longitude);
         if !sun.is_up() {
             return 0.0;
@@ -231,7 +250,7 @@ impl World {
         let ghi = Self::ghi_at(s, t, false);
         let irr = openhems_forecast::sun::decompose(ghi, &sun);
         let poa = openhems_forecast::sun::plane_of_array(&irr, &sun, 30.0, 180.0, 0.2);
-        (s.cfg.pv_peak_w * poa / 1000.0 * 0.86).max(0.0)
+        (peak * poa / 1000.0 * 0.86).max(0.0)
     }
 
     fn base_load(s: &WorldState, t: Timestamp) -> f64 {
@@ -298,6 +317,7 @@ impl World {
             };
             let heat = into_tank - 1.5 * (s.tank_temp - 20.0) - tapped;
             s.tank_temp += heat * h / c;
+            stand_in::advance_extras(&mut s, h);
             if s.grid_w > 0.0 {
                 s.import_wh += s.grid_w * h;
             } else {
@@ -368,8 +388,9 @@ impl World {
             .map(|(_, w)| w)
             .sum();
         s.house_w = Self::base_load(s, t);
-        let load = s.house_w + s.ev_w + s.hp_w + relays;
-        let net = load - s.pv_w;
+        let (extra_load, extra_pv) = stand_in::settle_extras(s, t);
+        let load = s.house_w + s.ev_w + s.hp_w + relays + extra_load;
+        let net = load - s.pv_w - extra_pv;
         let soc = s.battery_soc;
         let maxw = s.cfg.battery_max_w;
         s.battery_w = match s.battery_mode {
@@ -396,7 +417,7 @@ impl World {
                 }
             }
         };
-        s.grid_w = net + s.battery_w;
+        s.grid_w = stand_in::extra_batteries(s, net + s.battery_w);
     }
 }
 

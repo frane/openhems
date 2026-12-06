@@ -946,6 +946,7 @@ vehicle_as_charger_done = "Das Auto gilt jetzt als Ladepunkt, solange es zu Haus
 "demo_banner" = "Live-Demo: ein simuliertes Haus. Was du änderst, gilt nur für diesen Besuch."
 "demo_reset" = "Neu starten"
 "demo_unavailable" = "In der Live-Demo nicht verfügbar."
+"demo_add_hint" = "In der Demo wird das Gerät im Haus simuliert. Adresse oder Konto sind nicht nötig. Danach legst du unter Geräte fest, wofür seine Teile stehen."
 "demo_try" = "Ausprobieren:"
 "demo_clouds" = "Wolken"
 "demo_sun" = "Sonne"

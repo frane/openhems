@@ -699,7 +699,17 @@ fn connection_kind(k: &str, v: &Json) -> Kind {
 }
 
 /// Settings that are not the user's business: how the configuration links things.
-const INTERNAL: &[&str] = &["id", "driver", "sim", "profile", "read_only", "enabled", "brand"];
+const INTERNAL: &[&str] = &[
+    "id",
+    "driver",
+    "sim",
+    "profile",
+    "read_only",
+    "enabled",
+    "brand",
+    "catalog",
+    "simulate",
+];
 
 /// The fields of a configured part (`[[asset]]` number `i`), with units.
 fn asset_fields(l: Locale, i: usize, a: &Json) -> Vec<Field> {
@@ -1077,7 +1087,7 @@ fn UnusedParts(dev: DeviceStatus) -> Element {
                                             Ok(d) => d,
                                             Err(e) => return ctx.say(e.to_string()),
                                         };
-                                        match be.update_device(NewDevice { id: id.clone(), driver, read_only: false }).await {
+                                        match be.update_device(NewDevice { id: id.clone(), driver, read_only: false, catalog: None }).await {
                                             Ok(()) => ctx.say(l.t("vehicle_as_charger_done")),
                                             Err(e) => ctx.say(e),
                                         }

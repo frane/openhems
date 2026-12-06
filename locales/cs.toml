@@ -946,6 +946,7 @@ vehicle_as_charger_done = "Auto se teď počítá jako nabíječka, dokud je dom
 "demo_banner" = "Živé demo: simulovaný dům. Co změníte, platí jen pro tuto návštěvu."
 "demo_reset" = "Začít znovu"
 "demo_unavailable" = "V živém demu není k dispozici."
+"demo_add_hint" = "V demu se zařízení simuluje v domě. Adresa ani účet nejsou potřeba. Potom v části Zařízení určete, co jeho části představují."
 "demo_try" = "Vyzkoušet:"
 "demo_clouds" = "Mraky"
 "demo_sun" = "Slunce"

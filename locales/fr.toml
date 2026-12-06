@@ -946,6 +946,7 @@ vehicle_as_charger_done = "La voiture compte maintenant comme borne tant qu’el
 "demo_banner" = "Démo en direct : une maison simulée. Vos modifications ne valent que pour cette visite."
 "demo_reset" = "Recommencer"
 "demo_unavailable" = "Indisponible dans la démo en direct."
+"demo_add_hint" = "Dans la démo, l'appareil est simulé dans la maison. Ni adresse ni compte nécessaires. Choisissez ensuite sous Appareils ce que sont ses parties."
 "demo_try" = "Essayer :"
 "demo_clouds" = "Nuages"
 "demo_sun" = "Soleil"

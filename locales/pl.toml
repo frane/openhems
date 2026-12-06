@@ -946,6 +946,7 @@ vehicle_as_charger_done = "Samochód liczy się teraz jako ładowarka, gdy jest 
 "demo_banner" = "Demo na żywo: symulowany dom. Twoje zmiany obowiązują tylko podczas tej wizyty."
 "demo_reset" = "Zacznij od nowa"
 "demo_unavailable" = "Niedostępne w demo na żywo."
+"demo_add_hint" = "W demo urządzenie jest symulowane w domu. Adres ani konto nie są potrzebne. Potem w sekcji Urządzenia wybierz, czym są jego części."
 "demo_try" = "Wypróbuj:"
 "demo_clouds" = "Chmury"
 "demo_sun" = "Słońce"

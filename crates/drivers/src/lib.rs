@@ -5309,6 +5309,121 @@ pub fn catalog_kinds(e: &CatalogEntry) -> Vec<String> {
     native.iter().map(|s| (*s).to_owned()).collect()
 }
 
+/// The catalog entry a device configuration was made from: by `catalog` (the entry id the
+/// app records), by profile, or by driver and fixed settings.
+pub fn catalog_entry_for(cfg: &DriverConfig, catalog_id: Option<&str>) -> Option<&'static CatalogEntry> {
+    let all = catalog();
+    if let Some(id) = catalog_id
+        && let Some(e) = all.iter().find(|e| e.id == id)
+    {
+        return Some(e);
+    }
+    let v = serde_json::to_value(cfg).ok()?;
+    let driver = v.get("driver")?.as_str()?;
+    if let Some(p) = v.get("profile").and_then(|p| p.as_str()) {
+        return all.iter().find(|e| e.id == p);
+    }
+    let text = |x: &serde_json::Value| match x {
+        serde_json::Value::String(s) => s.clone(),
+        o => o.to_string(),
+    };
+    all.iter()
+        .filter(|e| e.driver == driver)
+        .filter(|e| {
+            e.fields
+                .iter()
+                .filter(|f| f.kind == "fixed")
+                .all(|f| v.get(f.key).map(text).as_deref() == f.default)
+        })
+        .max_by_key(|e| e.fields.iter().filter(|f| f.kind == "fixed").count())
+}
+
+/// Vendor, model and asset kinds of a configured device as the catalog names them, for a
+/// simulated stand-in. The model is the first product name when the entry lists products.
+pub fn identity(
+    cfg: &DriverConfig,
+    catalog_id: Option<&str>,
+) -> (String, String, Vec<openhems_model::AssetKind>) {
+    let driver = serde_json::to_value(cfg)
+        .ok()
+        .and_then(|v| v.get("driver").and_then(|d| d.as_str()).map(str::to_owned))
+        .unwrap_or_default();
+    let Some(e) = catalog_entry_for(cfg, catalog_id) else {
+        return (driver, String::new(), vec![openhems_model::AssetKind::Meter]);
+    };
+    let model = e
+        .products
+        .first()
+        .map(|p| p.strip_prefix(&format!("{} ", e.vendor)).unwrap_or(p).to_owned())
+        .unwrap_or_else(|| e.model.clone());
+    let mut kinds: Vec<openhems_model::AssetKind> = catalog_kinds(e)
+        .iter()
+        .filter_map(|k| serde_json::from_value(serde_json::Value::String(k.clone())).ok())
+        .collect();
+    if kinds.is_empty() {
+        kinds.push(openhems_model::AssetKind::Meter);
+    }
+    (e.vendor.clone(), model, kinds)
+}
+
+/// A configuration of a catalog entry that needs no real connection: placeholders where
+/// the entry asks for an address, account or key. For simulated devices (the demo).
+pub fn demo_config(e: &CatalogEntry) -> serde_json::Value {
+    let mut c = serde_json::json!({ "driver": e.driver });
+    if e.fields.is_empty() {
+        c["profile"] = e.id.into();
+        match e.driver {
+            "mqtt" => {
+                c["broker"] = serde_json::json!({ "host": "192.168.1.10", "port": 1883 });
+                if e.params.iter().any(|p| p == "prefix") {
+                    c["prefix"] = "demo".into();
+                }
+            }
+            "http" => {
+                if !e.cloud {
+                    c["host"] = "192.168.1.50".into();
+                }
+                let ps: serde_json::Map<String, serde_json::Value> =
+                    e.params.iter().map(|p| (p.clone(), "demo".into())).collect();
+                if !ps.is_empty() {
+                    c["params"] = ps.into();
+                }
+            }
+            _ => {
+                c["transport"] = "tcp".into();
+                c["host"] = "192.168.1.50".into();
+                c["port"] = 502.into();
+                c["unit"] = e.unit.into();
+                if e.params.iter().any(|p| p == "nominal_power") {
+                    c["nominal_power"] = 10_000.0.into();
+                }
+            }
+        }
+        return c;
+    }
+    for f in &e.fields {
+        let v: serde_json::Value = match (f.kind, f.default) {
+            ("fixed", d) => d.unwrap_or_default().into(),
+            ("number", Some(d)) => d.parse::<f64>().map_or(d.into(), |n| {
+                if n.fract() == 0.0 {
+                    serde_json::json!(n as i64)
+                } else {
+                    serde_json::json!(n)
+                }
+            }),
+            ("bool", Some(d)) => (d == "true").into(),
+            (_, Some(d)) => d.into(),
+            _ if !f.required && f.kind != "hidden" => continue,
+            ("number", None) => 1.into(),
+            ("bool", None) => false.into(),
+            (_, None) if f.key == "host" => "192.168.1.50".into(),
+            (_, None) => "demo".into(),
+        };
+        c[f.key] = v;
+    }
+    c
+}
+
 /// Product names of the catalog entries beyond those of the profiles and drivers.
 const ALIASES: &str = include_str!("../../../profiles/aliases.toml");
 
@@ -5555,6 +5670,29 @@ mod catalog_tests {
             &['s', 'o', 'l', 'a', 'x'],
             &['s', 'o', 'l', 'x', 'a']
         ));
+    }
+
+    #[test]
+    fn every_catalog_entry_can_be_simulated() {
+        use crate::{DriverConfig, catalog, catalog_entry_for, demo_config, identity};
+        let mut bad = Vec::new();
+        for e in catalog() {
+            let c = demo_config(e);
+            match serde_json::from_value::<DriverConfig>(c.clone()) {
+                Ok(cfg) => {
+                    assert_eq!(catalog_entry_for(&cfg, Some(e.id)).map(|x| x.id), Some(e.id));
+                    let (_, _, kinds) = identity(&cfg, Some(e.id));
+                    assert!(!kinds.is_empty(), "{}", e.id);
+                }
+                Err(err) => bad.push(format!("{}: {err} in {c}", e.id)),
+            }
+        }
+        assert!(bad.is_empty(), "{} entries:\n{}", bad.len(), bad.join("\n"));
+        let go_e = serde_json::from_value::<DriverConfig>(serde_json::json!({"driver": "go_e", "host": "x"}))
+            .unwrap();
+        let (v, m, k) = identity(&go_e, None);
+        assert_eq!((v.as_str(), m.as_str()), ("go-e", "Charger Gemini"));
+        assert_eq!(k, vec![openhems_model::AssetKind::Wallbox]);
     }
 
     #[test]

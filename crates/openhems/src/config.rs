@@ -44,6 +44,62 @@ pub struct DeviceConfig {
     pub poll: Option<String>,
     #[serde(default)]
     pub enabled: Option<bool>,
+    /// The catalog entry the device was added from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog: Option<String>,
+    /// Run the device in the simulated house instead of connecting to it: `true`, or the
+    /// product name to show.
+    #[serde(default, skip_serializing_if = "Simulate::is_off")]
+    pub simulate: Simulate,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Simulate {
+    #[default]
+    #[serde(skip)]
+    Off,
+    On(bool),
+    As(String),
+}
+
+impl Simulate {
+    pub fn is_off(&self) -> bool {
+        matches!(self, Self::Off | Self::On(false))
+    }
+
+    /// The product name to show, if one is given.
+    pub fn product(&self) -> Option<&str> {
+        match self {
+            Self::As(p) if !p.trim().is_empty() => Some(p.trim()),
+            _ => None,
+        }
+    }
+}
+
+impl DeviceConfig {
+    /// Whether this device runs in the simulated house (always in the demo).
+    pub fn simulated(&self) -> bool {
+        matches!(self.driver, DeviceDriver::Sim { .. })
+            || !self.simulate.is_off()
+            || openhems_api::demo_mode()
+    }
+
+    /// The simulated driver of a device that runs in the simulated house: a stand-in named
+    /// like the real product for configured devices.
+    pub fn simulated_driver(&self, world: &openhems_sim::World) -> Option<Box<dyn openhems_driver::Driver>> {
+        match &self.driver {
+            DeviceDriver::Sim { sim } => Some(openhems_sim::driver(*sim, world)),
+            DeviceDriver::Real(c) if self.simulated() => {
+                let (vendor, model, kinds) = openhems_drivers::identity(c, self.catalog.as_deref());
+                let model = self.simulate.product().map_or(model, str::to_owned);
+                Some(Box::new(openhems_sim::stand_in(
+                    world, &self.id, &vendor, &model, &kinds,
+                )))
+            }
+            DeviceDriver::Real(_) => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -467,6 +523,7 @@ impl Config {
         }
         for d in &self.devices {
             if let DeviceDriver::Real(openhems_drivers::DriverConfig::Eebus { ski, .. }) = &d.driver
+                && !d.simulated()
                 && let Err(m) = openhems_drivers::eebus::parse_ski(ski)
             {
                 errs.push(format!("device `{}`: {m}", d.id));
@@ -603,13 +660,7 @@ pub const EXAMPLE: &str = include_str!("../../../examples/simulation.toml");
 /// What a visitor may not change in the public demo: real devices, and every section
 /// that makes the instance reach out to other hosts or touch its own files.
 pub fn demo_check(cur: &Config, next: &Config) -> std::result::Result<(), String> {
-    if next
-        .devices
-        .iter()
-        .any(|d| matches!(d.driver, DeviceDriver::Real(_)))
-    {
-        return Err("the demo runs simulated devices only".into());
-    }
+    // Every device of the demo runs in the simulated house, whatever it is configured as.
     fn same<T: Serialize>(a: &T, b: &T) -> bool {
         serde_json::to_value(a).ok() == serde_json::to_value(b).ok()
     }
@@ -647,10 +698,10 @@ mod tests {
                 .unwrap_err()
                 .contains("[api]")
         );
-        let real =
+        let added =
             format!("{EXAMPLE}\n[[device]]\nid = \"x\"\ndriver = \"sigenergy\"\nhost = \"10.0.0.1\"\n");
-        let c = parse(&real, &BTreeMap::new()).unwrap();
-        assert!(demo_check(&cur, &c).unwrap_err().contains("simulated"));
+        let c = parse(&added, &BTreeMap::new()).unwrap();
+        assert!(demo_check(&cur, &c).is_ok());
         let mqtt = format!("{EXAMPLE}\n[mqtt]\nhost = \"10.0.0.1\"\n");
         let c = parse(&mqtt, &BTreeMap::new()).unwrap();
         assert!(demo_check(&cur, &c).unwrap_err().contains("[mqtt]"));

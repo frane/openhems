@@ -1,9 +1,10 @@
 # A complete configuration that runs against the built-in simulated household:
 #   openhems run --config examples/simulation.toml
-# Replace the `sim` devices with real drivers to control a real home.
+# The devices are real products set to `simulate`: they run in the simulated house instead
+# of connecting. Remove `simulate` and enter their addresses to control a real home.
 
 [site]
-name = "Simulated home"
+name = "Home"
 timezone = "Europe/Berlin"
 location = { latitude = 52.52, longitude = 13.40 }
 currency = "EUR"
@@ -35,19 +36,41 @@ realistic = true
 
 [[device]]
 id = "inverter"
-sim = "inverter"
+driver = "fronius"
+host = "192.168.1.20"
+simulate = "Symo GEN24 10.0 Plus"
 
 [[device]]
 id = "charger"
-sim = "charger"
+driver = "go_e"
+host = "192.168.1.21"
+simulate = "Charger Gemini 11 kW"
 
 [[device]]
 id = "heatpump"
-sim = "heat_pump"
+driver = "modbus"
+profile = "stiebel-isg-wpm"
+transport = "tcp"
+host = "192.168.1.22"
+port = 502
+unit = 1
+simulate = "WPL 25 A with ISG web"
 
 [[device]]
-id = "relays"
-sim = "relays"
+id = "pool-plug"
+driver = "shelly"
+kind = "switch"
+host = "192.168.1.23"
+simulate = "Pro 1PM"
+
+[[device]]
+id = "car"
+driver = "vehicle"
+brand = "renault"
+region = "de_DE"
+user = "demo"
+password = "demo"
+simulate = "Mégane E-Tech electric"
 
 [[asset]]
 id = "grid"
@@ -74,7 +97,7 @@ id = "wallbox"
 name = "Wallbox"
 kind = "wallbox"
 device = "charger"
-key = "charger"
+key = "wallbox"
 grid_controllable = true
 priority = 1
 mode = { kind = "charge", mode = "plan" }
@@ -85,7 +108,7 @@ id = "car"
 name = "Car"
 kind = "vehicle"
 parent = "wallbox"
-device = "charger"
+device = "car"
 key = "vehicle"
 params = { type = "vehicle", capacity = 60000.0 }
 
@@ -103,8 +126,8 @@ params = { type = "heat_pump", rated_power = 2500.0, hot_water = { volume_litres
 id = "pool"
 name = "Pool pump"
 kind = "load"
-device = "relays"
-key = "relay0"
+device = "pool-plug"
+key = "load"
 priority = 0
 params = { type = "load", power = 800.0, min_on = "15m", min_off = "15m" }
 

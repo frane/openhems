@@ -233,6 +233,9 @@ async fn main() -> Result<()> {
                 let config::DeviceDriver::Real(c) = &d.driver else {
                     continue;
                 };
+                if d.simulated() {
+                    continue;
+                }
                 if matches!(c, openhems_drivers::DriverConfig::Eebus { .. }) {
                     if cfg.eebus.is_none() {
                         println!("device `{}`: EEBUS devices need an [eebus] section", d.id);
@@ -276,14 +279,13 @@ async fn main() -> Result<()> {
                 .iter()
                 .find(|d| d.id == device)
                 .with_context(|| format!("no device `{device}`"))?;
-            let mut drv = match &d.driver {
-                config::DeviceDriver::Real(c) => {
+            let world = openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default());
+            let mut drv = match (d.simulated_driver(&world), &d.driver) {
+                (Some(s), _) => s,
+                (None, config::DeviceDriver::Real(c)) => {
                     openhems_drivers::build(c, cfg.profiles.as_deref()).map_err(anyhow::Error::msg)?
                 }
-                config::DeviceDriver::Sim { sim } => openhems_sim::driver(
-                    *sim,
-                    &openhems_sim::World::new(cfg.simulation.clone().unwrap_or_default()),
-                ),
+                (None, config::DeviceDriver::Sim { .. }) => unreachable!("simulated devices always build"),
             };
             let cx = openhems_driver::DriverCx::new(
                 std::sync::Arc::new(openhems_driver::SystemClock),

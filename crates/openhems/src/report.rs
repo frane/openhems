@@ -39,7 +39,7 @@ pub async fn commissioning(cfg: &Config) -> String {
     for d in &cfg.devices {
         let _ = writeln!(s, "### {}\n", d.id);
         let drv = match &d.driver {
-            DeviceDriver::Sim { sim } => Ok(openhems_sim::driver(*sim, &world)),
+            _ if d.simulated() => d.simulated_driver(&world).ok_or_else(String::new),
             DeviceDriver::Real(openhems_drivers::DriverConfig::Eebus { ski, .. }) => {
                 let _ = writeln!(
                     s,
@@ -55,6 +55,7 @@ pub async fn commissioning(cfg: &Config) -> String {
                 continue;
             }
             DeviceDriver::Real(c) => openhems_drivers::build(c, cfg.profiles.as_deref()),
+            DeviceDriver::Sim { .. } => d.simulated_driver(&world).ok_or_else(String::new),
         };
         let mut drv = match drv {
             Ok(d) => d,

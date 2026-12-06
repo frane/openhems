@@ -946,6 +946,7 @@ vehicle_as_charger_done = "O carro conta agora como carregador enquanto está em
 "demo_banner" = "Demo ao vivo: uma casa simulada. O que alterar vale só para esta visita."
 "demo_reset" = "Recomeçar"
 "demo_unavailable" = "Indisponível na demo ao vivo."
+"demo_add_hint" = "Na demo o dispositivo é simulado na casa. Não é preciso endereço nem conta. Depois escolha em Dispositivos o que são as suas partes."
 "demo_try" = "Experimentar:"
 "demo_clouds" = "Nuvens"
 "demo_sun" = "Sol"

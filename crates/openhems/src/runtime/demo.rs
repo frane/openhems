@@ -91,12 +91,20 @@ impl Core {
             let _ = self.store.save_prices("spot", &c);
         }
 
-        let grid = self.sim_asset(SimKind::Inverter, "grid");
-        let pv = self.sim_asset(SimKind::Inverter, "pv");
-        let battery = self.sim_asset(SimKind::Inverter, "battery");
-        let charger = self.sim_asset(SimKind::Charger, "charger");
-        let vehicle = self.sim_asset(SimKind::Charger, "vehicle");
-        let heat_pump = self.sim_asset(SimKind::HeatPump, "heat_pump");
+        // The assets that stand for the house's own grid point, roof, battery, car and
+        // heat pump: those of the simulated devices that took them.
+        let own = |kind: openhems_model::AssetKind, sim: SimKind, key: &str| {
+            live.main_owner(kind)
+                .and_then(|(d, k)| self.asset_for(&d, &k))
+                .or_else(|| self.sim_asset(sim, key))
+        };
+        use openhems_model::AssetKind as K;
+        let grid = own(K::Grid, SimKind::Inverter, "grid");
+        let pv = own(K::Pv, SimKind::Inverter, "pv");
+        let battery = own(K::Battery, SimKind::Inverter, "battery");
+        let charger = own(K::Wallbox, SimKind::Charger, "charger");
+        let vehicle = own(K::Vehicle, SimKind::Charger, "vehicle");
+        let heat_pump = own(K::HeatPump, SimKind::HeatPump, "heat_pump");
 
         let world = openhems_sim::World::new(self.cfg.simulation.clone().unwrap_or_default());
         world.with(|s| s.now = Some(start));

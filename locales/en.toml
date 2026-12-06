@@ -946,6 +946,7 @@ vehicle_as_charger_done = "The car now counts as the charger, while it is at hom
 "demo_banner" = "Live demo: a simulated house. What you change stays in this visit only."
 "demo_reset" = "Start over"
 "demo_unavailable" = "Not available in the live demo."
+"demo_add_hint" = "In the demo the device is simulated in the house. No address or account needed. Then choose what its parts are under Devices."
 "demo_try" = "Try:"
 "demo_clouds" = "Clouds"
 "demo_sun" = "Sun"

@@ -10,10 +10,11 @@
 - **Crawlers:** Only a page view (GET accepting HTML) starts a house. The demo answers `robots.txt` itself and turns crawlers away.
 - **When it is full:** If all houses are in use, new visitors see a page that tries again by itself.
 - **A month behind it:** A new house first runs through the last 30 days of the simulated household, so statistics, costs and savings are filled from the first visit. This takes about a second.
+- **Add devices:** Settings, Devices, Add a device: any device of the catalog, without an address or account. A second wallbox brings its own car, more panels make more power, another battery shares the work.
 - **Try it:** The bar at the top lets visitors bring clouds or sun, raise market prices for three hours or make the heat pump stop answering for ten minutes. openHEMS plans again and shows the change like it would at home.
 - **Health check:** `/_demo/health` answers `ok <running>/<max>`, for a load balancer or uptime check.
 
-The houses run with `OPENHEMS_DEMO=1`. In that mode openHEMS accepts simulated devices only. It also runs no network discovery and no cloud sign-in, and keeps visitors from changing the sections that reach other hosts or files: prices, forecast, MQTT, EEBUS, OCPP, notifications, API, database and logging.
+The houses run with `OPENHEMS_DEMO=1`. In that mode every device runs in the simulated house and never connects anywhere. The house is made of real products (Fronius, go-e, Stiebel Eltron, Shelly, Renault), and a visitor can add any device of the catalog: it shows up under its real name, its parts join the house and openHEMS controls them. openHEMS also runs no network discovery and no cloud sign-in, and keeps visitors from changing the sections that reach other hosts or files: prices, forecast, MQTT, EEBUS, OCPP, notifications, API, database and logging.
 
 ## Run
 

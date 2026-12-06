@@ -180,7 +180,7 @@ fn FoundRow(f: Found, done: bool, on_added: EventHandler<String>) -> Element {
                                 let Some(driver) = f.driver.clone() else { return };
                                 let mut id = if f.suggested_id.is_empty() { slug(&f.name) } else { f.suggested_id.clone() };
                                 if id.is_empty() { id = "device".into(); }
-                                let dev = NewDevice { id: id.clone(), driver, read_only: false };
+                                let dev = NewDevice { id: id.clone(), driver, read_only: false, catalog: None };
                                 match be.add_device(dev).await {
                                     Ok(()) => {
                                         ctx.say(format!("{} · {id}", l.t("added")));
@@ -387,6 +387,26 @@ pub fn AddDevice() -> Element {
         let Some(i) = chosen() else { return };
         let e = &catalog()[i];
         let be = be.clone();
+        // The demo simulates the device: nothing to connect to, nothing to enter.
+        if openhems_api::demo_mode() {
+            let driver = match serde_json::from_value(openhems_drivers::demo_config(e)) {
+                Ok(d) => d,
+                Err(err) => return ctx.say(err.to_string()),
+            };
+            let dev = NewDevice {
+                id: slug(&id()),
+                driver,
+                read_only: false,
+                catalog: Some(e.id.to_owned()),
+            };
+            spawn(async move {
+                match be.add_device(dev).await {
+                    Ok(()) => ctx.say(format!("{} · {}", l.t("added"), id())),
+                    Err(err) => ctx.say(err),
+                }
+            });
+            return;
+        }
         let mut cfg = serde_json::json!({ "driver": e.driver, "profile": e.id });
         if !e.fields.is_empty() {
             cfg = serde_json::json!({ "driver": e.driver });
@@ -539,6 +559,7 @@ pub fn AddDevice() -> Element {
                 id: slug(&id()),
                 driver,
                 read_only: false,
+                catalog: Some(e.id.to_owned()),
             };
             match be.add_device(dev).await {
                 Ok(()) => ctx.say(format!("{} · {}", l.t("added"), id())),
@@ -547,6 +568,7 @@ pub fn AddDevice() -> Element {
         });
     };
     let entry = chosen().map(|i| &catalog()[i]);
+    let demo = openhems_api::demo_mode();
     rsx! {
         div { class: "card span-6",
             h2 { "{l.t(\"set_by_brand\")}" }
@@ -623,6 +645,15 @@ pub fn AddDevice() -> Element {
                     div { class: "picked-name", "{e.vendor} {e.model}" }
                     button { class: "btn soft small", onclick: move |_| chosen.set(None), "{l.t(\"change\")}" }
                 }
+                if demo {
+                    div { class: "form-grid",
+                        div { class: "field",
+                            label { "{l.t(\"f_device_id\")}" }
+                            input { class: "input", value: "{id}", oninput: move |e| id.set(e.value()) }
+                        }
+                        div { class: "field-hint", style: "grid-column:1/-1", "{l.t(\"demo_add_hint\")}" }
+                    }
+                } else {
                 div { class: "form-grid",
                     div { class: "field",
                         label { "{l.t(\"f_device_id\")}" }
@@ -843,6 +874,7 @@ pub fn AddDevice() -> Element {
                         }
                     }
                 }
+                }
                 div { class: "row", style: "margin-top:14px",
                     button { class: "btn", onclick: add, Icon { name: "plus" } "{l.t(\"add\")}" }
                 }
@@ -930,6 +962,7 @@ pub fn AddMeter(start: String) -> Element {
                 id: slug(&id()),
                 driver,
                 read_only: false,
+                catalog: None,
             };
             match be.add_device(dev).await {
                 Ok(()) => ctx.say(format!("{} · {}", l.t("added"), id())),

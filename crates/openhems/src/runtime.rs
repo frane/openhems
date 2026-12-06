@@ -250,12 +250,12 @@ struct Spawner {
 
 impl Spawner {
     fn spawn(&self, d: &crate::config::DeviceConfig) -> Result<DeviceHandle, String> {
-        let drv: Box<dyn Driver> = match &d.driver {
-            DeviceDriver::Sim { sim } => openhems_sim::driver(*sim, &self.world),
-            DeviceDriver::Real(_) if openhems_api::demo_mode() => {
-                return Err("the demo runs simulated devices only".into());
+        let drv: Box<dyn Driver> = match (d.simulated_driver(&self.world), &d.driver) {
+            (Some(s), _) => s,
+            (None, DeviceDriver::Real(c)) => {
+                openhems_drivers::build_with(c, self.profiles.as_deref(), &self.shared)?
             }
-            DeviceDriver::Real(c) => openhems_drivers::build_with(c, self.profiles.as_deref(), &self.shared)?,
+            (None, DeviceDriver::Sim { .. }) => unreachable!("simulated devices always build"),
         };
         let every = poll_interval(d, drv.as_ref());
         let desc = drv.describe();
@@ -2162,10 +2162,11 @@ pub async fn run(
         }
     }
     let uses_ocpp = cfg.devices.iter().any(|d| {
-        matches!(
-            &d.driver,
-            DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { .. })
-        )
+        !d.simulated()
+            && matches!(
+                &d.driver,
+                DeviceDriver::Real(openhems_drivers::DriverConfig::Ocpp { .. })
+            )
     });
     if uses_ocpp || cfg.ocpp.is_some() {
         let listen = cfg
