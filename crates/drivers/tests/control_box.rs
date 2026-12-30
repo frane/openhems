@@ -7,7 +7,7 @@ use eebus::model::{DeviceType, EntityType};
 use eebus::runtime::{Hub, HubEvent, Node, TrustStore, TrustedPeer};
 use eebus::spine::{Engine, LocalDevice, LocalEntity};
 use eebus::tls::ShipTls;
-use eebus::usecases::limitation::{self, EnergyGuardActor, GuardEvent, LimitWrite};
+use eebus::usecases::limitation::{self, EnergyGuardActor, FailsafeValues, GuardEvent, LimitWrite};
 use eebus::usecases::{lpc, lpp};
 use openhems_drivers::eebus::{self as node, EebusConfig, EebusPeer, normalize_ski};
 
@@ -41,6 +41,7 @@ async fn control_box_limits_consumption_and_feed_in() {
         state_dir: dir.clone(),
         controllable_system: true,
         failsafe_w: 4200.0,
+        device_failsafe_w: 4200.0,
         nominal_max_w: Some(30_000.0),
         production_limit: true,
         production_failsafe_w: None,
@@ -58,18 +59,28 @@ async fn control_box_limits_consumption_and_feed_in() {
     let hems_ski: eebus::ship::Ski = normalize_ski(&st.ski).parse().unwrap();
     box_trust.remember(TrustedPeer::new(hems_ski));
     let mut hub = Hub::new(n, engine);
-    hub.remember(hems_ski, ([127, 0, 0, 1], st.port.unwrap()).into());
+    hub.remember(
+        hems_ski,
+        std::net::SocketAddr::from(([127, 0, 0, 1], st.port.unwrap())),
+    );
 
     let now = hub.now();
-    let mut consumption = EnergyGuardActor::new(lpc::DIRECTION, client.clone(), diagnosis.clone(), now);
-    let mut production = EnergyGuardActor::new(lpp::DIRECTION, client, diagnosis, now);
+    let mut guard = EnergyGuardActor::new(
+        client,
+        diagnosis,
+        FailsafeValues::new(Duration::from_secs(2 * 3600))
+            .consumption(4200)
+            .production(0),
+        now,
+    )
+    .unwrap();
     let mut peer = None;
     let mut ready = (false, false);
     let mut asked = false;
     let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
     let mut seen = (None, None);
     while tokio::time::Instant::now() < deadline {
-        hub.wake_at(consumption.poll_timeout().min(production.poll_timeout()));
+        hub.wake_at(guard.poll_timeout());
         hub.wake_at(hub.now() + Duration::from_millis(200));
         let ev = tokio::time::timeout(Duration::from_secs(2), hub.next()).await;
         let now = hub.now();
@@ -77,26 +88,16 @@ async fn control_box_limits_consumption_and_feed_in() {
         match ev {
             Ok(Ok(HubEvent::PeerDiscovered { device, .. })) => peer = Some(device),
             Ok(Ok(HubEvent::Spine(e))) => {
-                if let Some(r) = consumption.handle_event(hub.engine_mut(), &e, now) {
-                    reports.push((true, r));
-                }
-                if let Some(r) = production.handle_event(hub.engine_mut(), &e, now) {
-                    reports.push((false, r));
-                }
+                reports.extend(guard.handle_event(hub.engine_mut(), &e, now));
             }
             Ok(Ok(_)) | Err(_) => {
-                for r in consumption.handle_timeout(hub.engine_mut(), now) {
-                    reports.push((true, r));
-                }
-                for r in production.handle_timeout(hub.engine_mut(), now) {
-                    reports.push((false, r));
-                }
+                reports.extend(guard.handle_timeout(hub.engine_mut(), now));
             }
             Ok(Err(e)) => panic!("{e}"),
         }
-        for (lpc_side, r) in reports {
-            if let GuardEvent::Ready { .. } = r {
-                if lpc_side {
+        for r in reports {
+            if let GuardEvent::Ready { direction, .. } = r {
+                if direction == lpc::DIRECTION {
                     ready.0 = true;
                 } else {
                     ready.1 = true;
@@ -105,11 +106,11 @@ async fn control_box_limits_consumption_and_feed_in() {
         }
         if ready.0 && ready.1 && !asked {
             let d = peer.clone().expect("discovered");
-            consumption
-                .require(&d, Some(LimitWrite::active(6000.0)), now)
+            guard
+                .require(&d, lpc::DIRECTION, Some(LimitWrite::active(6000.0)))
                 .unwrap();
-            production
-                .require(&d, Some(LimitWrite::active(3000.0)), now)
+            guard
+                .require(&d, lpp::DIRECTION, Some(LimitWrite::active(3000.0)))
                 .unwrap();
             asked = true;
         }

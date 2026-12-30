@@ -95,6 +95,7 @@ async fn eebus_limits_a_heat_pump() {
         state_dir: dir.clone(),
         controllable_system: true,
         failsafe_w: 4200.0,
+        device_failsafe_w: 4200.0,
         nominal_max_w: None,
         production_limit: false,
         production_failsafe_w: None,
