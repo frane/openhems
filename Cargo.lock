@@ -2519,7 +2519,7 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openhems"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2554,7 +2554,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-api"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "argon2",
  "axum",
@@ -2587,7 +2587,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-app"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "axum",
  "dioxus",
@@ -2611,7 +2611,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-control"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "jiff",
  "openhems-grid",
@@ -2625,7 +2625,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-demo"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "anyhow",
  "bytes",
@@ -2642,7 +2642,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-driver"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2671,7 +2671,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-drivers"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -2724,7 +2724,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-forecast"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "async-trait",
  "futures",
@@ -2743,7 +2743,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-grid"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "jiff",
  "openhems-model",
@@ -2755,7 +2755,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-http"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2770,7 +2770,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-model"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "jiff",
  "openhems-units",
@@ -2782,7 +2782,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-planner"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "good_lp",
  "jiff",
@@ -2798,7 +2798,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-sim"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "async-trait",
  "jiff",
@@ -2813,7 +2813,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-site"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "anyhow",
  "clap",
@@ -2822,7 +2822,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-store"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "jiff",
  "openhems-model",
@@ -2837,7 +2837,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-tariff"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "async-trait",
  "flate2",
@@ -2855,7 +2855,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-ui"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "axum",
  "http-body-util",
@@ -2877,7 +2877,7 @@ dependencies = [
 
 [[package]]
 name = "openhems-units"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "jiff",
  "serde",
