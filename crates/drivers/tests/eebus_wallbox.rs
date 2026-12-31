@@ -7,12 +7,12 @@ use eebus::model::{DeviceType, EntityType};
 use eebus::runtime::{Hub, HubEvent, Node, TrustStore, TrustedPeer};
 use eebus::spine::{Engine, LocalDevice, LocalEntity};
 use eebus::tls::ShipTls;
-use eebus::usecases::emobility::charging::{self, ChargingCurrents, EvActor, EvCharging};
-use eebus::usecases::emobility::{evcc, opev};
+use eebus::usecases::emobility::charging::{self, ChargingCurrents, EvActor};
+use eebus::usecases::emobility::{evcc, opev, oscev};
 use openhems_drivers::eebus::{self as node, EebusConfig, EebusPeer, normalize_ski};
 
 #[tokio::test(flavor = "multi_thread")]
-async fn opev_current_reaches_the_car() {
+async fn opev_and_oscev_current_reach_the_car() {
     let dir = std::env::temp_dir().join(format!("openhems-wb-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
 
@@ -49,17 +49,13 @@ async fn opev_current_reaches_the_car() {
     }
     let mut engine = Engine::new(device);
     engine.add_use_case([1, 1], 1, &opev::EV);
+    engine.add_use_case([1, 1], 1, &oscev::EV);
     engine.add_use_case([1, 1], 1, &evcc::EV);
     let mut hub = Hub::new(n, engine);
     let now = hub.now();
-    let mut ev = EvActor::new(
-        opev::PURPOSE,
-        EvCharging::new(ChargingCurrents::same(6.0), now).with_range(6.0, 16.0),
-        load_control,
-        electrical,
-        charging::PHASES,
-        (6.0, 16.0),
-    );
+    let mut ev = EvActor::new(load_control, electrical, charging::PHASES, (6.0, 16.0))
+        .with_overload_protection(ChargingCurrents::same(6.0), now)
+        .with_self_consumption(now);
     ev.publish(hub.engine_mut(), now);
     let listener = hub.listen(("127.0.0.1", 0)).await.unwrap();
 
@@ -68,6 +64,7 @@ async fn opev_current_reaches_the_car() {
         state_dir: dir.clone(),
         controllable_system: false,
         failsafe_w: 4200.0,
+        device_failsafe_w: 4200.0,
         nominal_max_w: None,
         production_limit: false,
         production_failsafe_w: None,
@@ -97,11 +94,7 @@ async fn opev_current_reaches_the_car() {
         let now = hub.now();
         match e {
             Ok(Ok(HubEvent::PeerDiscovered { device, .. })) => {
-                if let Some(g) = hub
-                    .engine()
-                    .peer(&device)
-                    .and_then(|r| charging::locate_guard(r, opev::PURPOSE))
-                {
+                if let Some(g) = hub.engine().peer(&device).and_then(charging::locate_guard) {
                     ev.watch(hub.engine_mut(), g, now);
                 }
             }
@@ -118,12 +111,20 @@ async fn opev_current_reaches_the_car() {
             service.current(&ski, Some(10.0)).await.unwrap();
             asked = true;
         }
-        got = ev.charging().limit().and_then(|c| c.smallest());
-        if got == Some(10.0) && p.ev_id.is_some() {
+        got = ev
+            .charging(opev::PURPOSE)
+            .and_then(|c| c.limit())
+            .and_then(|c| c.smallest());
+        if got == Some(10.0) && ev.offer().smallest() == Some(10.0) && p.ev_id.is_some() {
             break;
         }
     }
     assert_eq!(got, Some(10.0), "the car follows 10 A; asked {asked}");
+    assert_eq!(
+        ev.offer().smallest(),
+        Some(10.0),
+        "the surplus recommendation arrives independently"
+    );
     let p = service.peer(&ski).unwrap_or_default();
     assert_eq!(p.ev_id.as_deref(), Some("AA-BB-CC-DD-EE-FF"));
     assert_eq!(p.ev_standard.as_deref(), Some("iso15118-2ed2"));

@@ -96,6 +96,14 @@ Devices on a serial port (Modbus RTU, smart meter readers, eBUS adapters) need t
 
 The app can also be switched off there, so openHEMS serves only the API.
 
+For EEBUS, restrict network access to trusted devices. Versions older than openHEMS 0.1.15
+use a vulnerable EEBUS dependency (see [GHSA-44c5-r4fp-h9f4](https://github.com/hupe1980/eebus/security/advisories/GHSA-44c5-r4fp-h9f4)).
+When upgrading to the fixed library, the LPC guard now commissions each downstream
+device with explicit failsafe values. `[eebus].device_failsafe_w` defaults to 4200 W
+with a two-hour failsafe duration; it is separate from the household's `failsafe_w`.
+Check that the configured value is appropriate for the connected devices before enabling EEBUS control.
+
+
 ## Log in
 
 Without users, the app is open to everyone on your network. Add users in the app under **Settings, Users**: a name, a password and a role. Roles are *views only*, *modes and targets* and *everything, including settings*. From the first user on, everyone has to log in. For scripts, `openhems token <name> --role <role>` creates an API token.
